@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -190,11 +191,28 @@ func (c *CRM) head(m Moment) string {
 		for _, w := range m.Heads.To {
 			to = append(to, or(w.Name, w.Address))
 		}
-		return "Mail " + who + ", " + at + ", " + m.Heads.From.Name + " <" + m.Heads.From.Address + "> to " + strings.Join(to, ", ") + ", subject: " + m.Title
+		return "Mail " + who + ", " + at + ", " + m.Heads.From.Name + " <" + m.Heads.From.Address + "> to " + strings.Join(to, ", ") + ", subject: " + m.Title + m.Back.told()
 	case Note:
 		return "Our own note, " + at + ". " + m.Title
 	}
 	return "Our notes on a " + string(m.Kind) + " with them, " + at + ". " + m.Title
+}
+
+func (b *Back) says() string {
+	switch b.Why {
+	case "gone":
+		return "there is no such address"
+	case "full":
+		return "the mailbox is full"
+	}
+	return "their mail server did not take it"
+}
+
+func (b *Back) told() string {
+	if b == nil {
+		return ""
+	}
+	return ". IT DID NOT ARRIVE at " + strings.Join(b.To, ", ") + ": " + b.says()
 }
 
 // situation is what the CRM knows about a company, for a model to read.
@@ -216,7 +234,13 @@ func (c *CRM) situation(ctx context.Context, x Company, skip int) (string, error
 	line("Size", x.Size)
 	line("Address", strings.TrimSpace(x.Street+" "+x.Zip+" "+x.City+" "+x.Country))
 	for _, p := range w.People {
-		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(p.Mails, " ")+", "+p.Phone, ", "))
+		mails := slices.Clone(p.Mails)
+		for i, a := range mails {
+			if c.deadEnd(ctx, a) {
+				mails[i] += " (leads nowhere, a mail to it came back)"
+			}
+		}
+		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+p.Phone, ", "))
 	}
 	for _, d := range w.Deals {
 		a := ""
@@ -247,7 +271,7 @@ func (c *CRM) situation(ctx context.Context, x Company, skip int) (string, error
 			continue
 		}
 		n++
-		line("Earlier, "+day(m.At), string(m.Kind)+" ("+m.Dir+"): "+or(m.Gist, m.Title))
+		line("Earlier, "+day(m.At), string(m.Kind)+" ("+m.Dir+"): "+or(m.Gist, m.Title)+m.Back.told())
 	}
 	return s.String(), nil
 }

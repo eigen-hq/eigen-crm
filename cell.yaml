@@ -13,7 +13,7 @@ metadata:
 spec:
   title: Eigen CRM
   usedFor: Customers and sales
-  version: '0.1.1'
+  version: '0.1.2'
   autoUpdate: true
   architectures: [amd64, arm64]
   source:

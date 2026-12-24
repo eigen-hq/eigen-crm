@@ -316,7 +316,7 @@ func (c *CRM) look(ctx context.Context, id int64) error {
 		var want []uint32
 		for _, r := range heads {
 			m, err := mail.Parse(r.Body)
-			if err == nil && c.sort(ctx, ours, m) != "" {
+			if err == nil && (m.Returned != nil || c.sort(ctx, ours, m) != "") {
 				want = append(want, r.UID)
 			}
 		}
@@ -440,6 +440,9 @@ func (c *CRM) known(ctx context.Context, k string) string {
 
 // take lets a mail in, or keeps it until its sender is judged.
 func (c *CRM) take(ctx context.Context, box int64, ours map[string]bool, m mail.Mail) error {
+	if m.Returned != nil {
+		return c.returned(ctx, *m.Returned)
+	}
 	switch c.sort(ctx, ours, m) {
 	case "in":
 		return c.letIn(ctx, box, ours, m)
@@ -459,6 +462,36 @@ func (c *CRM) take(ctx context.Context, box int64, ours map[string]bool, m mail.
 		}
 	}
 	return nil
+}
+
+// returned keeps that a mail of ours did not arrive, and sees to another way to them.
+func (c *CRM) returned(ctx context.Context, r mail.Returned) error {
+	if len(r.To) == 0 {
+		return nil // only late: the mail server goes on trying
+	}
+	for _, id := range r.IDs {
+		m, err := store.One[Moment](ctx, c.DB, momentCols+`WHERE m.source=? AND m.dir='us'`, "mail:"+id)
+		if err != nil || m.Back != nil {
+			continue
+		}
+		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "A mail did not arrive"), func(ctx context.Context, _ *store.Tx) error {
+			store.Note(ctx, ref("company", m.CompanyID), m.Company)
+			return c.DB.Update(ctx, "moment", m.ID, store.Set{"back": js(Back{To: r.To, Why: r.Why})})
+		})
+		if err != nil {
+			return err
+		}
+		c.now(ctx, m.CompanyID)
+	}
+	return nil
+}
+
+// deadEnd says whether an address is known to lead nowhere: a mail to it came
+// back, and nothing came from it since.
+func (c *CRM) deadEnd(ctx context.Context, address string) bool {
+	n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment b WHERE json_extract(b.back,'$.why')='gone' AND EXISTS (SELECT 1 FROM json_each(b.back,'$.to') WHERE value=?1)
+		AND NOT EXISTS (SELECT 1 FROM moment t WHERE t.dir='them' AND t.at>b.at AND lower(json_extract(t.heads,'$.from.address'))=?1)`, strings.ToLower(address))
+	return n > 0
 }
 
 type verdict struct {

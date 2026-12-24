@@ -561,3 +561,64 @@ func TestNamedPeopleWereThere(t *testing.T) {
 		}
 	}
 }
+
+// A mail that came back was read by nobody: the CRM says so, prepares another
+// way, and offers the address no more until something comes from it.
+func TestAMailThatCameBack(t *testing.T) {
+	b := start(t, false)
+	ctx := t.Context()
+	do[Settings](b, "saveSettings", map[string]any{"company": "Morgenrot", "aboutUs": "Kaffee für Büros."})
+	box, err := b.connect(ida(ctx, who.Page), Mailbox{Kind: "other", Address: "ida@morgenrot.example", Name: "Ida Brandt", Sub: "ida"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := ""
+	b.form = func(f map[string]bool, _, text string) any {
+		switch {
+		case f["all"]:
+			return map[string]any{"all": []verdict{{N: 1, Is: "relation", Name: "Kunde GmbH"}}}
+		case f["keptIds"]:
+			return learned{}
+		case f["without"]:
+			asked = text
+			return step{Do: "mail", Title: "Noch einmal", To: []string{"ben@kunde.example"}, Subject: "Kaffee", Text: "Hallo"}
+		}
+		return nil
+	}
+	ours, _ := b.ours(ctx)
+	take := func(m mail.Mail) {
+		t.Helper()
+		if err := b.take(ctx, box.ID, ours, m); err != nil {
+			t.Fatal(err)
+		}
+		b.settle()
+	}
+	take(letter("0@k", "Ida Brandt <ida@morgenrot.example>", "Ben Roth <ben@kunde.example>", "Kaffee", "Hier ist unser Angebot.", time.Hour))
+	report := mail.Mail{From: mail.Who{Address: "mailer-daemon@morgenrot.example"}, Bulk: "sent by a machine", Returned: &mail.Returned{IDs: []string{"0@k"}, To: []string{}}}
+	take(report)
+	x := b.named("Kunde GmbH")
+	mine := func() Moment {
+		return do[Moments](b, "listMoments", map[string]any{"companyId": x.ID}).Moments[0]
+	}
+	if m := mine(); m.Back != nil {
+		t.Fatalf("a late mail is no lost one: %+v", m.Back)
+	}
+	report.Returned.To, report.Returned.Why = []string{"ben@kunde.example"}, "gone"
+	take(report)
+	if m := mine(); m.Back == nil || m.Back.Why != "gone" {
+		t.Fatalf("nobody says that it came back: %+v", m)
+	}
+	if !strings.Contains(asked, "did not reach ben@kunde.example: there is no such address") || !strings.Contains(asked, "leads nowhere") {
+		t.Fatal("the next step was not thought over", asked)
+	}
+	if !b.deadEnd(ctx, "Ben@kunde.example") {
+		t.Fatal("the address still counts")
+	}
+	if n, _ := store.One[int](ctx, b.DB, `SELECT count(*) FROM proposal WHERE state='open'`); n != 0 {
+		t.Fatal("a mail to the same address was prepared")
+	}
+	take(letter("1@k", "Ben Roth <ben@kunde.example>", "Ida Brandt <ida@morgenrot.example>", "Kaffee", "Jetzt geht die Adresse wieder.", 0))
+	if b.deadEnd(ctx, "ben@kunde.example") {
+		t.Fatal("he wrote from it since")
+	}
+}

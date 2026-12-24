@@ -1323,6 +1323,13 @@ export interface operations {
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
+                        /** @description a mail of ours that did not arrive: nobody there has read it */
+                        back?: {
+                            /** @description the addresses it did not reach */
+                            to: string[];
+                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                            why: string;
+                        };
                         /** @description the AI has read it */
                         read: boolean;
                         /** @description the colleague it was with */
@@ -2173,6 +2180,13 @@ export interface operations {
                                 }[];
                                 /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                                 state: string;
+                                /** @description a mail of ours that did not arrive: nobody there has read it */
+                                back?: {
+                                    /** @description the addresses it did not reach */
+                                    to: string[];
+                                    /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                    why: string;
+                                };
                                 /** @description the AI has read it */
                                 read: boolean;
                                 /** @description the colleague it was with */
@@ -2258,6 +2272,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -2715,6 +2736,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -2760,6 +2788,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -2977,6 +3012,13 @@ export interface operations {
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
+                        /** @description a mail of ours that did not arrive: nobody there has read it */
+                        back?: {
+                            /** @description the addresses it did not reach */
+                            to: string[];
+                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                            why: string;
+                        };
                         /** @description the AI has read it */
                         read: boolean;
                         /** @description the colleague it was with */
@@ -3157,6 +3199,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -3559,6 +3608,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -4106,6 +4162,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -4941,6 +5004,13 @@ export interface operations {
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
                             /** @description the AI has read it */
                             read: boolean;
                             /** @description the colleague it was with */
@@ -5408,6 +5478,13 @@ export interface operations {
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
+                        /** @description a mail of ours that did not arrive: nobody there has read it */
+                        back?: {
+                            /** @description the addresses it did not reach */
+                            to: string[];
+                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                            why: string;
+                        };
                         /** @description the AI has read it */
                         read: boolean;
                         /** @description the colleague it was with */

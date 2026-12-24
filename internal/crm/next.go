@@ -102,11 +102,22 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 			}
 		}
 	}
+	since := func(m *Moment) int { return int(time.Since(store.Parse(m.At)).Hours() / 24) }
+	for i := range w.Moments {
+		m := &w.Moments[i]
+		if m.Kind == Note {
+			continue
+		}
+		if m.Back != nil && since(m) < 14 {
+			add(5, "Our mail of "+day(m.At)+" ("+m.Title+") did not reach "+strings.Join(m.Back.To, ", ")+": "+m.Back.says()+". Nobody there has read it.")
+			return out, rank
+		}
+		break // they were spoken to since
+	}
 	d, open := c.openDeal(ctx, x.ID)
 	if open && d.RestUntil > today {
 		return nil, 0 // it rests, until they write themselves
 	}
-	since := func(m *Moment) int { return int(time.Since(store.Parse(m.At)).Hours() / 24) }
 	if last != nil && last.Dir == "them" && since(last) < 45 {
 		add(5, "They wrote last and have no answer yet, "+itoa(since(last))+" days now.")
 	}
@@ -218,7 +229,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 					a = p.Mails[0]
 				}
 			}
-			if ok && strings.Contains(a, "@") {
+			if ok && strings.Contains(a, "@") && !c.deadEnd(ctx, a) {
 				out = append(out, a)
 			}
 		}

@@ -331,6 +331,9 @@ func demoStep(text string) step {
 	case strings.Contains(text, "never heard from us"):
 		return step{Do: "call", Title: person + " anrufen", Why: "Ihr habt sie gerade ausgewählt. " + after(text, "\nAbout: ") + " Ein Anruf ist hier der richtige erste Schritt.", Without: "Sie erfahren nicht, dass es euch gibt.", Rank: 3, To: []string{person},
 			Points: []string{"Sag gleich, warum du gerade dort anrufst.", "Frag, wer sich um den Kaffee kümmert und was heute daran stört.", "Biete ein kostenloses Probepaket mit drei Sorten an.", "Frag, ob du danach eine Mail schicken darfst."}}
+	case strings.Contains(text, " did not reach "):
+		return step{Do: "call", Title: person + " anrufen und nach der Adresse fragen", Why: "Deine letzte Mail kam nicht an, dort weiß also niemand davon.", Without: "Sie denken, du meldest dich nicht.", Rank: 5, To: []string{person},
+			Points: []string{"Sag, dass deine Mail zurückkam.", "Erzähl kurz, was darin stand.", "Frag nach der richtigen Adresse."}}
 	case strings.Contains(text, "We promised: "):
 		p, _, _ := strings.Cut(after(text, "We promised: "), ", due ")
 		return step{Do: "task", Title: p, Why: "Ihr habt es zugesagt.", Without: "Sie warten auf etwas, das ihr versprochen habt.", Rank: 5, To: []string{person}, Points: []string{p}}
