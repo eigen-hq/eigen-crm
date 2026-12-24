@@ -1,0 +1,197 @@
+<script lang="ts">
+  // A mail that is ready: what they said above, our answer below, on paper
+  // one can write on.
+  import { data, when, t, type CardProps } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Menu from "@cell/app/Menu.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import { api, type Moment } from "../api";
+  import { mine } from "../mine.svelte";
+  import MomentSheet from "../parts/MomentSheet.svelte";
+
+  let { input, change, done }: CardProps = $props();
+  let whole = $state(false), heads = $state(false);
+  const answers = $derived(Number(input.replyTo ?? 0));
+  const last = data(async (): Promise<Moment | undefined> => (answers ? await api.getMoment({ id: answers }) : undefined));
+  const said = $derived(last.value);
+  const theirs = $derived(said?.dir === "them");
+  const to = $derived([...(input.to ?? []), ...(input.cc ?? [])].join(", "));
+  const list = (v: string) => v.split(/[,;\s]+/).filter(Boolean);
+  const boxes = $derived(mine.boxes.filter((b) => b.state !== "trouble"));
+  const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
+</script>
+
+{#if said}
+  <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
+    <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
+    <span>
+      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}</small>
+      <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
+    </span>
+  </button>
+{/if}
+<div class="paper">
+  {#if heads && !done}
+    <div class="heads">
+      <label class="field"><span>{t("An", "To")}</span><input value={(input.to ?? []).join(", ")} onchange={(e) => change({ to: list(e.currentTarget.value) })} /></label>
+      <label class="field"><span>{t("Kopie an", "Copy to")}</span><input value={(input.cc ?? []).join(", ")} onchange={(e) => change({ cc: list(e.currentTarget.value) })} /></label>
+      <label class="field wide"><span>{t("Betreff", "Subject")}</span><input value={input.subject ?? ""} oninput={(e) => change({ subject: e.currentTarget.value })} /></label>
+    </div>
+  {:else}
+    <div class="top">
+      <button class="to" disabled={done} onclick={() => (heads = true)} aria-label={t("Empfänger und Betreff ändern", "Change recipient and subject")}>
+        <b class="cut">{input.subject}</b>
+        <small class="cut">{t("an", "to")} {to}</small>
+      </button>
+      {#if boxes.length > 1 && !done}
+        <Menu class="from" label={t("Absender wählen", "Choose the sender")} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}>{t("von", "from")} {from}<Icon name="caret" size={10} /></Menu>
+      {/if}
+    </div>
+  {/if}
+  <textarea aria-label={t("Text der Mail", "Text of the mail")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
+  {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
+  {#if input.meeting}
+    <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "Invitation goes along")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
+  {/if}
+</div>
+{#if whole && said}<MomentSheet id={said.id} onclose={() => (whole = false)} />{/if}
+
+<style>
+  .said {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  .said > span:last-child {
+    display: grid;
+    gap: 4px;
+    padding: 12px 16px;
+    border-radius: 4px 18px 18px 18px;
+    background: var(--field);
+    transition: background var(--d1) var(--ease);
+  }
+  .said:hover > span:last-child {
+    background: var(--tint2);
+  }
+  .ours {
+    opacity: 0.72;
+  }
+  .tx {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .ours .tx {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  small {
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  .paper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 20px 20px;
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+    box-shadow: inset 0 0 0 1px var(--hl);
+    transition: box-shadow var(--d1) var(--ease);
+  }
+  .paper:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--hl3);
+  }
+  .top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--hl);
+  }
+  .to {
+    display: grid;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    opacity: 1;
+  }
+  .to b {
+    font-weight: 500;
+  }
+  .to:not(:disabled):hover b {
+    text-decoration: underline;
+    text-decoration-color: var(--hl3);
+    text-underline-offset: 3px;
+  }
+  .paper :global(.from) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mute);
+    font-size: var(--t-cap);
+  }
+  .heads {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    font-size: var(--t-lead);
+    line-height: 1.6;
+    resize: none;
+    field-sizing: content;
+  }
+  .sig {
+    color: var(--mute);
+    white-space: pre-line;
+  }
+  .meet {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hl);
+    color: var(--t2);
+  }
+  @media (max-width: 720px) {
+    .said {
+      gap: 8px;
+    }
+    .top {
+      display: grid;
+      gap: 6px;
+    }
+    .paper {
+      padding: 16px;
+    }
+    .heads {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

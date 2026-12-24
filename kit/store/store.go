@@ -164,7 +164,9 @@ type Act struct {
 	// Lasting says why it has no undo; Counter names the operation that takes it back instead.
 	Lasting string
 	Counter string
-	undoOf  int64
+	// At is when it was, for example data; now when left out.
+	At     time.Time
+	undoOf int64
 
 	mu   sync.Mutex
 	id   int64
@@ -249,9 +251,12 @@ func (d *DB) Do(ctx context.Context, f func(ctx context.Context, tx *Tx) error) 
 	a.mu.Unlock()
 	fresh := a.id == 0 && (len(tables) > 0 || note != "")
 	if fresh {
-		p := who.From(ctx)
+		p, at := who.From(ctx), Now()
+		if !a.At.IsZero() {
+			at = Time(a.At)
+		}
 		if _, err := sqltx.ExecContext(ctx, `INSERT INTO kit_act (id,at,op,title_de,title_en,note,ref,by_sub,by_name,via,undo_of,lasting,counter) VALUES (?,?,?,?,?,?,?,?,?,?,nullif(?,0),?,?)`,
-			id, Now(), a.Op, a.Title.De, a.Title.En, note, ref, p.Sub, p.Name, string(p.Via), a.undoOf, a.Lasting, a.Counter); err != nil {
+			id, at, a.Op, a.Title.De, a.Title.En, note, ref, p.Sub, p.Name, string(p.Via), a.undoOf, a.Lasting, a.Counter); err != nil {
 			return err
 		}
 	}

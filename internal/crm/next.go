@@ -54,6 +54,8 @@ type Doable struct {
 	Text      string   `json:"text,omitempty"`
 	Address   string   `json:"address,omitempty"`
 	MomentID  int64    `json:"momentId,omitempty"`
+	PromiseID int64    `json:"promiseId,omitempty"` // it is kept with this
+	Said      string   `json:"said,omitempty"`      // what came of it, in the person's words
 }
 
 func (c *CRM) stepping() {
@@ -269,6 +271,13 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 		p.Kind = stepLetter
 	case "task":
 		p.Kind = stepTask
+		for _, q := range w.Promises {
+			if q.State == Open && q.Ours && q.Due != "" && q.Due <= c.day(1) && !asked {
+				mine.PromiseID = q.ID
+				break
+			}
+		}
+		input = mine
 	default:
 		if t := store.Parse(s.Again); t.After(time.Now()) {
 			return c.Jobs.Add(ctx, "next", ref("company", x.ID), nextIn{ID: x.ID}, t.Add(6*time.Hour))
@@ -383,4 +392,64 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 	raw, _ := json.Marshal(Doable{CompanyID: x.ID, Points: b.Points, MomentID: m.ID, Address: m.Place})
 	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBrief, Input: raw, Title: words.T{De: "Dein Termin mit " + x.Name, En: "Your meeting with " + x.Name}.In(c.Lang()), Why: b.Aim, Ref: ref("moment", m.ID), For: m.By, Rank: 4, Until: ""})
 	return err
+}
+
+// decided does what follows from a yes: a call someone made, a letter they
+// posted and a promise they kept are part of the story too.
+func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
+	if p.State != "done" || p.Op != "" {
+		return nil
+	}
+	var in Doable
+	if err := json.Unmarshal(p.Input, &in); err != nil || in.CompanyID == 0 {
+		return err
+	}
+	x, err := c.company(ctx, in.CompanyID)
+	if err != nil {
+		return err
+	}
+	in.Said = strings.TrimSpace(in.Said)
+	m := store.Set{"company_id": x.ID, "at": store.Now(), "title": p.Title, "by_sub": me(ctx), "text": in.Said}
+	switch p.Kind {
+	case stepCall:
+		m["kind"], m["dir"] = string(Call), "both"
+	case stepLetter:
+		m["kind"], m["dir"], m["text"] = string(Letter), "us", in.Text
+	case stepTask:
+		if in.PromiseID != 0 {
+			if err := c.DB.Update(ctx, "promise", in.PromiseID, store.Set{"state": string(Kept), "done_at": store.Now()}); err != nil {
+				return err
+			}
+		}
+		if in.Said == "" {
+			return nil
+		}
+		m["kind"], m["dir"] = string(Note), "none"
+	default:
+		return nil
+	}
+	id, err := c.DB.Insert(ctx, "moment", m)
+	if err != nil {
+		return err
+	}
+	people, err := c.peopleOf(ctx, x.ID)
+	if err != nil {
+		return err
+	}
+	for _, q := range people {
+		if strings.EqualFold(q.Name, in.Who) {
+			if err := c.with(ctx, id, []int64{q.ID}); err != nil {
+				return err
+			}
+		}
+	}
+	if d, ok := c.openDeal(ctx, x.ID); ok && d.Stage == Found {
+		if err := c.move(ctx, d, Contacted, ""); err != nil {
+			return err
+		}
+	}
+	if in.Said != "" {
+		c.now(ctx, x.ID) // reads what came of it, and prepares what follows
+	}
+	return nil
 }

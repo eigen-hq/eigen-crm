@@ -59,8 +59,8 @@ type Moment struct {
 	State     string     `json:"state" jsonschema:"here. leaving: goes out in a few seconds. sent. off: called off"`
 	Read      bool       `json:"read" jsonschema:"the AI has read it"`
 	By        string     `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague it was with"`
-	Source    string     `json:"-"`
-	Thread    string     `json:"-"`
+	Source    string     `json:"-" db:"source"`
+	Thread    string     `json:"-" db:"thread"`
 	MailboxID *int64     `json:"-" db:"mailbox_id"`
 }
 

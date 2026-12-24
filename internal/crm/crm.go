@@ -15,7 +15,6 @@ import (
 
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
-	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -90,11 +89,6 @@ func (c *CRM) alone(ctx context.Context, o *op.Op) bool {
 
 // decided hears what people say to a prepared step. Some steps are theirs to
 // do (a call), and what they decide teaches the next draft.
-func (c *CRM) decided(ctx context.Context, p desk.Proposal) {
-	if id := number(p.Ref, "company/"); id != 0 && p.State == "done" {
-		c.DB.Tell("company")
-	}
-}
 
 type none = app.None
 

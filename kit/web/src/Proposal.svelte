@@ -78,7 +78,7 @@
         <button class="b" disabled={doing.now}>{t("Weg damit", "Drop it")}</button>
       </form>
     {:else}
-      <div class="acts">
+      <div class="acts bar">
         <button class="b p l" disabled={doing.now} onclick={yes}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
         <button class="b l" onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} />{t("Ändern lassen", "Have it changed")}</button>
         <Menu
@@ -92,7 +92,7 @@
             { label: t("Brauche ich nicht", "I do not need this"), press: () => (no = true) },
           ]}>{t("Nicht jetzt", "Not now")}</Menu
         >
-        {#if p.without}<span class="without">{p.without}</span>{/if}
+        {#if p.without}<span class="without">{t("Wenn nicht: ", "If not: ")}{p.without}</span>{/if}
       </div>
     {/if}
   {/if}
@@ -137,6 +137,16 @@
   }
   .no .b {
     height: 40px;
+  }
+  /* The yes stays in reach while one reads: above the line, as long as the card is in sight. */
+  .bar {
+    position: sticky;
+    z-index: 2;
+    bottom: 92px;
+    margin: 0 -10px -10px;
+    padding: 10px;
+    border-radius: 30px;
+    background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--bg-page);
   }
   .without {
     margin-left: auto;

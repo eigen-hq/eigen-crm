@@ -1,0 +1,147 @@
+<script lang="ts">
+  // Who is close right now: we stand in the middle, and the longer the last
+  // contact lies back, the further out a company stands. Bigger means worth
+  // more. The outermost arc is where one loses people.
+  import { ago, t } from "@cell/app";
+  import Mark from "@cell/ui/Mark.svelte";
+  import { yearly, type Company } from "../api";
+  let { companies }: { companies: Company[] } = $props();
+  let W = $state(0);
+  const small = $derived(W < 620);
+  const H = $derived(small ? Math.round(W * 0.8) : Math.min(440, Math.round(W * 0.42)));
+  const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : Infinity);
+  const heard = $derived(companies.filter((c) => c.lastAt));
+  const rings = $derived.by(() => {
+    const all = [
+      { days: 7, name: t("diese Woche", "this week") },
+      { days: 31, name: t("diesen Monat", "this month") },
+      { days: 92, name: t("drei Monate", "three months") },
+      { days: Infinity, name: t("länger her", "longer ago") },
+    ];
+    // An arc nobody stands on only takes room.
+    const last = all.findIndex((r) => heard.every((c) => since(c) < r.days));
+    return all.slice(0, Math.max(3, last + 1));
+  });
+  const reach = $derived(small ? W * 0.46 : W * 0.45);
+  const rad = (i: number) => {
+    const k = 0.42 + (i * 0.58) / (rings.length - 1);
+    return { x: reach * k, y: (H - 40) * k };
+  };
+  const most = $derived(Math.max(1, ...companies.map(yearly)));
+  type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; named: boolean };
+  const placed = $derived.by(() => {
+    const out: Spot[] = [], taken: { l: number; r: number; t: number; b: number }[] = [];
+    rings.forEach((ring, i) => {
+      const from = i ? rings[i - 1]!.days : -Infinity;
+      const here = heard.filter((c) => since(c) >= from && since(c) < ring.days).slice(0, small ? 5 + i : 7 + i * 3);
+      const { x, y } = rad(i), n = here.length, wide = Math.PI * (small ? 0.8 : 0.84);
+      here.forEach((c, k) => {
+        // Spread over the arc, each arc a little turned, so nobody hides behind another.
+        const a = Math.PI + (Math.PI - wide) / 2 + (wide * (k + 0.5 + (n > 1 ? (i % 2 ? 0.16 : -0.16) : (i % 2 ? 0.2 : -0.22)))) / n;
+        const size = (small ? 26 : 34) + Math.sqrt(yearly(c) / most) * (small ? 14 : 26);
+        out.push({ c, size, left: W / 2 + Math.cos(a) * x, top: H - 22 + Math.sin(a) * y, i, k, named: false });
+      });
+    });
+    // A name shows where it has room; the others say it when pointed at.
+    for (const s of out) taken.push({ l: s.left - s.size / 2, r: s.left + s.size / 2, t: s.top - s.size / 2, b: s.top + s.size / 2 });
+    for (const s of out) {
+      const w = Math.min(150, s.c.name.length * 6.4) / 2, box = { l: s.left - w, r: s.left + w, t: s.top + s.size / 2 + 4, b: s.top + s.size / 2 + 22 };
+      s.named = !small && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
+      if (s.named) taken.push(box);
+    }
+    return out;
+  });
+</script>
+
+<div class="near play" bind:clientWidth={W} style:height="{H}px">
+  <svg width={W} height={H} aria-hidden="true">
+    {#each rings as _, i (i)}
+      {@const q = rad(i)}
+      <path d="M{W / 2 - q.x} {H - 22}A{q.x} {q.y} 0 0 1 {W / 2 + q.x} {H - 22}" style:--o={0.6 - i * 0.13} />
+    {/each}
+  </svg>
+  {#each rings as g, i (i)}<span class="lb" style:left="{W / 2 + rad(i).x}px" style:top="{H - 16}px">{g.name}</span>{/each}
+  <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
+  {#each placed as { c, size, left, top, i, k, named } (c.id)}
+    <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
+      <span data-i={[...c.name][0]}></span><small class:named>{c.name}</small>
+    </a>
+  {/each}
+</div>
+
+<style>
+  .near {
+    position: relative;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: color-mix(in oklab, var(--g1), var(--g2) 50%);
+    stroke-width: 1.5;
+    opacity: var(--o);
+  }
+  .lb {
+    position: absolute;
+    translate: -50% 0;
+    color: var(--mute);
+    font-size: var(--t-cap);
+    white-space: nowrap;
+  }
+  .us {
+    position: absolute;
+    translate: -50% -100%;
+  }
+  a {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg-page);
+    font-weight: 600;
+    box-shadow: 0 0 0 4px var(--bg-page);
+    animation: popin 0.5s var(--ease) calc(var(--i) * 40ms) backwards;
+    transition: scale var(--d2) var(--ease);
+  }
+  a.won {
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    color: #fff;
+  }
+  a.r2,
+  a.r3 {
+    background: color-mix(in oklch, var(--ink) 22%, var(--bg-page));
+    color: var(--ink);
+  }
+  a.won:is(.r2, .r3) {
+    background: color-mix(in oklch, var(--g1) 34%, var(--bg-page));
+  }
+  a:hover {
+    scale: 1.1;
+    z-index: 2;
+  }
+  small {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    max-width: 150px;
+    translate: -50% 0;
+    overflow: hidden;
+    color: var(--t2);
+    font-size: var(--t-cap);
+    font-weight: 400;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--d1) var(--ease);
+  }
+  small.named,
+  a:is(:hover, :focus-visible) small {
+    opacity: 1;
+  }
+</style>

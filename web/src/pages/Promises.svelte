@@ -1,0 +1,33 @@
+<script lang="ts">
+  // Every promise that is open, in the order it is due.
+  import { data, daysTo, t } from "@cell/app";
+  import Empty from "@cell/app/Empty.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import { api, Num } from "../api";
+  import MomentSheet from "../parts/MomentSheet.svelte";
+  import Promise from "../parts/Promise.svelte";
+  const all = data(() => api.listPromises(), ["promise"]);
+  const list = $derived(all.value?.promises ?? []);
+  const late = $derived(list.filter((p) => p.ours && p.due && daysTo(p.due) < 0));
+  const soon = $derived(list.filter((p) => p.ours && p.due && daysTo(p.due) >= 0 && daysTo(p.due) <= 2));
+  let moment = $state(0);
+</script>
+
+<div class="page">
+  {#if all.fault && !all.value}<Fault fault={all.fault} again={all.again} />
+  {:else if !all.value}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="280px"></div>
+  {:else}
+    <header class="head">
+      <h1 class="headline">{late.length ? (late.length === 1 ? t("Eine Zusage ist überfällig.", "One promise is overdue.") : t(`${Num(late.length)} Zusagen sind überfällig.`, `${Num(late.length)} promises are overdue.`)) : soon.length ? (soon.length === 1 ? t("Eine Zusage wird bald fällig.", "One promise is due soon.") : t(`${Num(soon.length)} Zusagen werden bald fällig.`, `${Num(soon.length)} promises are due soon.`)) : t("Ihr haltet Wort.", "You keep your word.")}</h1>
+      <p class="lead">{t("Ich lese sie aus Mails, Telefonaten und Terminen und hake sie ab, sobald ich sehe, dass sie erledigt sind.", "I read them from mail, calls and meetings, and tick them off as soon as I see they are done.")}</p>
+    </header>
+    {#if !list.length}<section class="card"><Empty mood="happy" title={t("Nichts offen.", "Nothing open.")} /></section>{/if}
+    <div class="grid2">
+      {#each [[true, t("Das haben wir versprochen", "What we promised")], [false, t("Das haben sie versprochen", "What they promised")]] as const as [ours, title] (title)}
+        {@const mine = list.filter((p) => p.ours === ours)}
+        {#if mine.length}<section class="card"><h2 class="ct">{title}</h2><div class="rows">{#each mine as p (p.id)}<Promise {p} company open={(m) => (moment = m)} />{/each}</div></section>{/if}
+      {/each}
+    </div>
+  {/if}
+</div>
+{#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}

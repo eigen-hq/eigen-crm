@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/ai"
+	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -139,8 +140,8 @@ type Today struct {
 
 // Card is a prepared step with the company it is about.
 type Card struct {
-	Proposal any      `json:"proposal"`
-	Company  *Company `json:"company,omitempty"`
+	Proposal desk.Proposal `json:"proposal"`
+	Company  *Company      `json:"company,omitempty"`
 }
 
 // Lately is what the AI did since yesterday morning.

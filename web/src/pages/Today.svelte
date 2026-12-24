@@ -1,0 +1,259 @@
+<script lang="ts">
+  // The one page of the day: what matters most, ready to go. One step is
+  // open, the others wait beside it; after a yes the next one comes.
+  import { data, day, list, money, onChange, t, talk, time } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Empty from "@cell/app/Empty.svelte";
+  import Fault from "@cell/app/Fault.svelte";
+  import Log from "@cell/app/Log.svelte";
+  import type { Me } from "@cell/app";
+  import Proposal from "@cell/app/Proposal.svelte";
+  import { first } from "@cell/app/words";
+  import Icon from "@cell/ui/Icon.svelte";
+  import Mascot from "@cell/ui/Mascot.svelte";
+  import { api, Num, some, stage, type Today } from "../api";
+  import { greeting } from "../greeting";
+  import MomentSheet from "../parts/MomentSheet.svelte";
+  import Promise from "../parts/Promise.svelte";
+  import Welcome from "./Welcome.svelte";
+
+  let { me }: { me: Me } = $props();
+  const today = data(() => api.getToday(), ["proposal", "moment", "promise", "deal", "company", "mailbox", "kit_setting", "x_box"]);
+  const v = $derived(today.value);
+  let picked = $state(0), moment = $state(0);
+  const cards = $derived(v?.cards ?? []);
+  const at = $derived(Math.max(0, cards.findIndex((c) => c.proposal.id === picked)));
+  const now = $derived(cards[at]);
+  // What stood open keeps its place in the row: after a yes, the one behind it comes up.
+  let place = 0;
+  $effect(() => {
+    if (cards.some((c) => c.proposal.id === picked)) place = at;
+    else if (cards.length) picked = cards[Math.min(place, cards.length - 1)]!.proposal.id;
+  });
+
+  const headline = $derived.by(() => {
+    const top = cards[0];
+    if (!top) return v?.ahead.length ? t("Alles erledigt. Als Nächstes kommt ein Termin.", "All done. Next is a meeting.") : t("Alles erledigt.", "All done.");
+    if (top.proposal.kind === "sendMail" && top.company?.lastDir === "them") return t(`${top.company.name} wartet auf deine Antwort.`, `${top.company.name} is waiting for your answer.`);
+    return cards.length === 1 ? t("Ein Schritt liegt bereit.", "One step is ready.") : t(`${Num(cards.length)} Schritte liegen bereit.`, `${Num(cards.length)} steps are ready.`);
+  });
+  const did = $derived.by(() => {
+    const l = v?.lately;
+    if (!l) return "";
+    const parts = [
+      l.mails && t(`${some(l.mails, "Mail", "Mails")} gelesen`, `read ${some(l.mails, "mail", "mails")}`),
+      l.promises && t(`${some(l.promises, "Zusage", "Zusagen")} notiert`, `noted ${some(l.promises, "promise", "promises")}`),
+      l.kept && t(`${some(l.kept, "Zusage", "Zusagen")} abgehakt`, `ticked off ${some(l.kept, "promise", "promises")}`),
+      cards.length && t(`${some(cards.length, "Schritt", "Schritte")} vorbereitet`, `prepared ${some(cards.length, "step", "steps")}`),
+    ].filter((x): x is string => !!x);
+    return parts.length ? t(`Seit gestern habe ich ${list(parts)}.`, `Since yesterday I have ${list(parts)}.`) : "";
+  });
+  const won = $derived(v?.lately.moved.filter((d) => d.stage === "won") ?? []);
+  const keys = (e: KeyboardEvent) => {
+    const el = e.target as HTMLElement;
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(el.tagName) || !cards.length) return;
+    const to = e.key === "j" ? at + 1 : e.key === "k" ? at - 1 : -1;
+    if (cards[to]) picked = cards[to]!.proposal.id;
+  };
+  $effect(() => {
+    talk.ref = now ? `proposal/${now.proposal.id}` : "";
+    return () => void (talk.ref = "");
+  });
+</script>
+
+<svelte:window onkeydown={keys} />
+
+{#if today.fault && !v}<div class="page"><Fault fault={today.fault} again={today.again} /></div>
+{:else if !v}<div class="page"><div class="head"><div class="wait" style:height="52px" style:width="min(560px, 80%)"></div></div><div class="wait" style:height="420px"></div></div>
+{:else if !v.settled || (!v.boxes && !v.reading.companies)}<Welcome {me} today={v} />
+{:else}
+  <div class="page">
+    <header class="head">
+      <p class="eyebrow">{greeting(first(me.person.name))}</p>
+      <h1 class="headline">{headline}</h1>
+      <div class="did">
+        <Mascot mood={v.reading.now ? "think" : won.length ? "happy" : "neutral"} size={32} ring />
+        <p class="lead">
+          {#if v.reading.now}{t(`Ich lese gerade eure Mails: ${some(v.reading.companies, "Firma", "Firmen")} und ${some(v.reading.people, "Mensch", "Menschen")} bisher.`, `I am reading your mail: ${some(v.reading.companies, "company", "companies")} and ${some(v.reading.people, "person", "people")} so far.`)}
+          {:else}{did}{/if}
+          {#each won as d (d.id)}{" "}<a class="lk" href="/companies/{d.companyId}">{d.company}</a> {t("ist gewonnen, Glückwunsch.", "is won, congratulations.")}{/each}
+        </p>
+      </div>
+    </header>
+
+    {#each v.troubles as b (b.id)}
+      <section class="card need">
+        <Fault fault={{ message: t(`Ich komme nicht mehr in ${b.address}.`, `I cannot get into ${b.address} any more.`), code: "mailbox", detail: b.fault || t("Neue Mails sehe ich deshalb gerade nicht. Was schon da ist, bleibt.", "So I do not see new mail right now. What is already here stays."), next: "", raw: "" }}><a class="b p" href="/settings#mail">{t("Neu verbinden", "Connect again")}</a></Fault>
+      </section>
+    {/each}
+
+    {#if now}
+      <div class="desk">
+        <nav aria-label={t("Was bereitliegt", "What is ready")}>
+          {#each cards as c (c.proposal.id)}
+            <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
+              <Avatar name={c.company?.name ?? c.proposal.title} company size={36} />
+              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.title}</small></span>
+            </button>
+          {/each}
+          {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}
+        </nav>
+        {#key now.proposal.id}
+          <section class="card ready">
+            {#if now.company}
+              <p class="ct">
+                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} /><b>{now.company.name}</b></a>
+                {#if now.company.stage}<span class="tag">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
+                {#if now.company.amount}<span class="end mute">{money(now.company.amount)}{now.company.per === "month" ? t(" im Monat", " a month") : now.company.per === "year" ? t(" im Jahr", " a year") : ""}</span>{/if}
+              </p>
+            {/if}
+            <Proposal p={now.proposal} again={today.again} />
+          </section>
+        {/key}
+      </div>
+    {:else}
+      <section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>
+    {/if}
+
+    <div class="grid2">
+      {#if v.ahead.length}
+        <section class="card">
+          <h2 class="ct"><Icon name="calendar" />{t("Nächste Termine", "Next meetings")}</h2>
+          <div class="rows">
+            {#each v.ahead as m (m.id)}
+              <a class="row" href="/companies/{m.companyId}">
+                <span class="when"><b>{time(m.at)}</b><small>{day(m.at)}</small></span>
+                <span class="mid"><b class="cut">{m.title}</b><small class="cut">{m.company}{#if m.place}, {m.place}{/if}</small></span>
+              </a>
+            {/each}
+          </div>
+        </section>
+      {/if}
+      {#if v.ours.length}
+        <section class="card">
+          <h2 class="ct"><Icon name="check" />{t("Das haben wir versprochen", "What we promised")}</h2>
+          <div class="rows">{#each v.ours as p (p.id)}<Promise {p} company open={(id) => (moment = id)} />{/each}</div>
+        </section>
+      {/if}
+      {#if v.theirs.length}
+        <section class="card">
+          <h2 class="ct"><Icon name="clock" />{t("Darauf warten wir", "What we are waiting for")}</h2>
+          <div class="rows">{#each v.theirs as p (p.id)}<Promise {p} company open={(id) => (moment = id)} />{/each}</div>
+        </section>
+      {/if}
+      <section class="card">
+        <h2 class="ct"><Icon name="ai" />{t("Was ich zuletzt gemacht habe", "What I did lately")}<a class="lk end" href="/settings/log">{t("Alles", "All of it")}</a></h2>
+        <Log via="auto" limit={5} tables={["moment", "company", "deal", "fact"]} brief />
+      </section>
+    </div>
+  </div>
+{/if}
+{#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
+
+<style>
+  .did {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .did .lead {
+    padding-top: 4px;
+  }
+  .desk {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: var(--s4);
+    align-items: start;
+  }
+  .desk nav {
+    position: sticky;
+    top: 20px;
+    display: grid;
+    gap: 2px;
+  }
+  nav .row {
+    min-height: 60px;
+  }
+  nav .mid,
+  .rows .mid {
+    display: grid;
+  }
+  nav b,
+  .rows b {
+    font-weight: 500;
+  }
+  small {
+    color: var(--mute);
+    font-size: var(--t-sm);
+  }
+  .later {
+    padding: 10px 12px;
+    color: var(--mute);
+    font-size: var(--t-sm);
+  }
+  .co {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+  }
+  .co:hover b {
+    text-decoration: underline;
+    text-decoration-color: var(--hl3);
+    text-underline-offset: 3px;
+  }
+  .when {
+    display: grid;
+    width: 76px;
+  }
+  .when b {
+    font-variant-numeric: tabular-nums;
+  }
+  @container sheet (max-width: 900px) {
+    .desk {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s3);
+    }
+    .desk nav {
+      position: static;
+      display: flex;
+      gap: 6px;
+      margin: 0 calc(var(--pad) * -1);
+      padding: 0 var(--pad);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    nav .row {
+      flex: none;
+      width: auto;
+      max-width: 220px;
+      padding-right: 16px;
+      background: var(--field);
+    }
+    nav .row.on {
+      background: var(--ink);
+      color: var(--bg-page);
+    }
+    nav .row.on small {
+      color: inherit;
+      opacity: 0.7;
+    }
+    .later {
+      flex: none;
+      align-self: center;
+    }
+  }
+  @media (max-width: 720px) {
+    .desk nav {
+      margin: 0 calc(var(--s4) * -1);
+      padding: 0 var(--s4);
+    }
+    nav .row {
+      min-height: 52px;
+    }
+    nav .row small {
+      display: none;
+    }
+  }
+</style>
