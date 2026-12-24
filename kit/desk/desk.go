@@ -69,7 +69,8 @@ type Waiting struct {
 func New(r *op.Registry) *Desk {
 	d := &Desk{r: r}
 	r.Ask = func(ctx context.Context, o *op.Op, in json.RawMessage, title, ref, why string) (any, error) {
-		p, err := d.Propose(ctx, Proposal{Op: o.Name, Input: in, Kind: o.Name, Title: title, Ref: ref, Why: why})
+		by := who.From(ctx) // who asked for it decides; what the agent came up with by itself is everyone's
+		p, err := d.Propose(ctx, Proposal{Op: o.Name, Input: in, Kind: o.Name, Title: title, Ref: ref, Why: why, For: by.Sub})
 		if err != nil {
 			return nil, err
 		}
@@ -134,6 +135,9 @@ type Accepted struct {
 
 func (d *Desk) Get(ctx context.Context, id int64) (Proposal, error) {
 	p, err := store.One[Proposal](ctx, d.r.DB, cols+`WHERE id=?`, id)
+	if me := who.From(ctx).Sub; err == nil && p.For != "" && me != "" && p.For != me {
+		err = store.ErrNone // someone else's
+	}
 	if err != nil {
 		return p, fault.Missing("Dieser Vorschlag", "This suggestion").With(err)
 	}
@@ -175,8 +179,8 @@ func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 	var result json.RawMessage
 	if o := d.r.Get(p.Op); o != nil {
 		// The log names what was done, not that someone pressed yes; undone, the step waits again.
-		if a := store.Current(ctx); a == nil || a.ID() == 0 {
-			ctx = store.Begin(ctx, &store.Act{Op: o.Name, Title: o.Title, Lasting: o.Lasting, Counter: o.Counter})
+		if a := store.Current(ctx); a != nil && a.ID() == 0 {
+			a.Op, a.Title, a.Lasting, a.Counter = o.Name, o.Title, o.Lasting, o.Counter
 		}
 		out, err := d.r.Run(op.Granted(who.As(ctx, who.Page)), p.Op, p.Input)
 		if err != nil {
