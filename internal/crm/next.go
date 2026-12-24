@@ -1,0 +1,386 @@
+package crm
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/eigen-hq/eigen-kit/ai"
+	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/jobs"
+	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/words"
+)
+
+//go:embed next.md
+var nextPrompt string
+
+// Kinds of prepared steps that are the person's own to do. A mail has the
+// operation sendMail instead, which its yes runs.
+const (
+	stepCall   = "call"
+	stepLetter = "letter"
+	stepTask   = "task"
+	stepBrief  = "brief" // what to know before a meeting
+)
+
+type step struct {
+	Do      string   `json:"do" jsonschema:"mail, call, meeting, letter, task or nothing"`
+	Title   string   `json:"title"`
+	Why     string   `json:"why"`
+	Without string   `json:"without"`
+	Rank    int      `json:"rank" jsonschema:"5 to 1"`
+	To      []string `json:"to" jsonschema:"mail addresses, or for a call the person's name; only people of this company"`
+	Cc      []string `json:"cc"`
+	Subject string   `json:"subject" jsonschema:"empty for an answer in the same thread"`
+	Text    string   `json:"text" jsonschema:"the mail or letter"`
+	ReplyTo int      `json:"replyTo" jsonschema:"the number of the text it answers, 0: none"`
+	Points  []string `json:"points" jsonschema:"for a call or task: what to say or do, one short sentence each, at most five"`
+	Start   string   `json:"start" jsonschema:"for a meeting whose time was agreed: when, in UTC (RFC 3339)"`
+	Minutes int      `json:"minutes"`
+	Place   string   `json:"place"`
+	Again   string   `json:"again" jsonschema:"for nothing: the day to look again, 2026-01-31, or empty"`
+}
+
+// Doable is the input of a step that is the person's own, for its card.
+type Doable struct {
+	CompanyID int64    `json:"companyId"`
+	Who       string   `json:"who,omitempty"`
+	Phone     string   `json:"phone,omitempty"`
+	Points    []string `json:"points"`
+	Text      string   `json:"text,omitempty"`
+	Address   string   `json:"address,omitempty"`
+	MomentID  int64    `json:"momentId,omitempty"`
+}
+
+func (c *CRM) stepping() {
+	jobs.Handle(c.Jobs, "next", 2, 6, c.next)
+	jobs.Handle(c.Jobs, "brief", 1, 4, c.brief)
+	c.Jobs.Daily("day", 6, -1, c.morning)
+	type prepare struct {
+		CompanyID int64  `json:"companyId"`
+		What      string `json:"what,omitempty" jsonschema:"what it should do, in the person's words; empty: whatever matters most now"`
+	}
+	op.Add(c.R, op.Op{Name: "prepareNext", Kind: op.Write, Title: words.T{De: "Nächsten Schritt angestoßen", En: "Asked for the next step"},
+		About: "Has the next step with a company worked out in the background and laid on the desk. For many companies at once or when the person does not wait for it; in a conversation write the mail yourself with sendMail instead."},
+		func(ctx context.Context, in prepare) (Done, error) {
+			x, err := c.company(ctx, in.CompanyID)
+			if err != nil {
+				return Done{}, err
+			}
+			store.Note(ctx, ref("company", x.ID), x.Name)
+			return done, c.Jobs.Add(ctx, "next", ref("company", x.ID), nextIn{ID: x.ID, Asked: true, What: in.What}, time.Time{})
+		})
+}
+
+type nextIn struct {
+	ID    int64  `json:"id"`
+	Asked bool   `json:"asked,omitempty"`
+	What  string `json:"what,omitempty"`
+}
+
+// reasons says why something should happen with a company now. A rule finds
+// them, so no model is asked where there is nothing to do.
+func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, rank int) {
+	add := func(r int, s string) { out, rank = append(out, s), max(rank, r) }
+	today := c.day(0)
+	quiet := c.quiet(ctx)
+	var last, mine *Moment
+	for i := range w.Moments {
+		m := &w.Moments[i]
+		if m.Kind == Mail || m.Kind == Message {
+			if last == nil {
+				last = m
+			}
+			if m.Dir == "us" && mine == nil {
+				mine = m
+			}
+		}
+	}
+	d, open := c.openDeal(ctx, x.ID)
+	if open && d.RestUntil > today {
+		return nil, 0 // it rests, until they write themselves
+	}
+	since := func(m *Moment) int { return int(time.Since(store.Parse(m.At)).Hours() / 24) }
+	if last != nil && last.Dir == "them" && since(last) < 45 {
+		add(5, "They wrote last and have no answer yet, "+itoa(since(last))+" days now.")
+	}
+	for _, p := range w.Promises {
+		switch {
+		case p.State != Open || p.Due == "":
+		case p.Ours && p.Due <= c.day(1):
+			add(5, "We promised: "+p.Text+", due "+p.Due+".")
+		case !p.Ours && p.Due < today:
+			add(3, "They promised: "+p.Text+", it was due "+p.Due+" and nothing came.")
+		}
+	}
+	if open {
+		switch {
+		case d.RestUntil != "":
+			add(3, "We let it rest until "+d.RestUntil+". That day has come.")
+		case d.Stage == Found:
+			add(2, "They are new: found and chosen, and never heard from us.")
+		case len(w.Ahead) > 0:
+		case last != nil && last.Dir == "us" && since(last) >= quiet:
+			// Twice is enough: then one lets go in a friendly way.
+			n := 0
+			for _, m := range w.Moments {
+				if m.Kind != Mail && m.Kind != Message {
+					continue
+				}
+				if m.Dir != "us" {
+					break
+				}
+				n++
+			}
+			if n <= 3 {
+				add(3, "We wrote last, "+itoa(since(last))+" days ago, and they have not answered. That was our mail number "+itoa(n)+" without an answer.")
+			}
+		case d.CloseOn != "" && d.CloseOn <= c.day(2):
+			add(4, "They wanted to decide by "+d.CloseOn+".")
+		}
+	}
+	for i := range w.Moments {
+		if m := &w.Moments[i]; (m.Kind == Meeting || m.Kind == Call) && since(m) <= 2 && (mine == nil || mine.At < m.At) && open {
+			add(4, "There was a "+string(m.Kind)+" on "+day(m.At)+" and nobody has written since.")
+			break
+		}
+	}
+	return out, rank
+}
+
+// next works out the next step with a company and lays it on the desk.
+func (c *CRM) next(ctx context.Context, in nextIn) error {
+	x, err := c.company(ctx, in.ID)
+	if err != nil {
+		return nil
+	}
+	w, err := c.whole(ctx, companyID{ID: x.ID})
+	if err != nil {
+		return err
+	}
+	why, rank := c.reasons(ctx, x, w)
+	if in.Asked {
+		why, rank = append(why, "Someone here asked for it."+strings.TrimSuffix(" What they want: "+in.What, " What they want: ")), max(rank, 4)
+	}
+	if len(why) == 0 {
+		return nil
+	}
+	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
+	know, err := c.situation(ctx, x, 0)
+	if err != nil {
+		return err
+	}
+	var t strings.Builder
+	t.WriteString("Why something should happen now:\n- " + strings.Join(why, "\n- ") + "\n\nWhat the CRM knows:\n" + know)
+	t.WriteString("\nHow one may approach them:\n")
+	for _, k := range w.Contact.Ways {
+		t.WriteString("- " + string(k.Kind) + ": " + k.May + ". " + k.Why + "\n")
+	}
+	texts, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.text<>'' AND m.state IN ('here','sent','leaving') AND m.at<=? ORDER BY m.at DESC LIMIT 6`, x.ID, store.Now())
+	if err != nil {
+		return err
+	}
+	t.WriteString("\nThe last texts, newest first:\n")
+	for i, m := range texts {
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 5000) + "\n")
+	}
+	s, err := ai.Ask[step](ctx, c.AI, ai.Req{What: "next", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, nextPrompt), "{{learned}}", c.taught(ctx))}, {Role: "user", Text: t.String()}}})
+	if err != nil {
+		return later(err)
+	}
+	return c.lay(ctx, x, w, texts, s, rank, in.Asked)
+}
+
+// lay turns the model's step into a card, and checks it on the way: only
+// people of this company, only ways that are allowed.
+func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s step, rank int, asked bool) error {
+	may := func(k Kind) bool {
+		for _, y := range w.Contact.Ways {
+			if y.Kind == k {
+				return y.May != "no"
+			}
+		}
+		return false
+	}
+	theirs := func(list []string) (out []string) {
+		for _, a := range list {
+			a = strings.ToLower(strings.TrimSpace(a))
+			ok := x.Domain != "" && domain(a) == x.Domain
+			for _, p := range w.People {
+				ok = ok || contains(p.Mails, a) || strings.EqualFold(p.Name, a) && len(p.Mails) > 0
+				if strings.EqualFold(p.Name, a) && len(p.Mails) > 0 {
+					a = p.Mails[0]
+				}
+			}
+			if ok && strings.Contains(a, "@") {
+				out = append(out, a)
+			}
+		}
+		return out
+	}
+	p := desk.Proposal{Title: s.Title, Why: s.Why, Without: s.Without, Ref: ref("company", x.ID), Rank: max(1, min(5, s.Rank))}
+	if asked {
+		p.Rank = 5
+	} else if rank < p.Rank {
+		p.Rank = rank
+	}
+	mine := Doable{CompanyID: x.ID, Points: s.Points, Text: s.Text, Phone: x.Phone, Address: strings.TrimSpace(x.Name + "\n" + x.Street + "\n" + x.Zip + " " + x.City)}
+	var people []Person
+	people = append(people, w.People...)
+	if len(s.To) > 0 {
+		for _, q := range people {
+			if strings.EqualFold(q.Name, s.To[0]) || contains(q.Mails, strings.ToLower(s.To[0])) {
+				mine.Who, mine.Phone = q.Name, or(q.Phone, x.Phone)
+			}
+		}
+	}
+	var input any = mine
+	switch s.Do {
+	case "mail", "meeting":
+		m := mailIn{CompanyID: x.ID, To: theirs(s.To), Cc: theirs(s.Cc), Subject: s.Subject, Text: strings.TrimSpace(s.Text)}
+		if s.ReplyTo >= 1 && s.ReplyTo <= len(texts) && texts[s.ReplyTo-1].Kind == Mail {
+			t := texts[s.ReplyTo-1]
+			m.ReplyTo = t.ID
+			m.Subject = or(m.Subject, reply(t.Title))
+			if len(m.To) == 0 && t.Dir == "them" {
+				m.To = []string{t.Heads.From.Address}
+			}
+		}
+		if m.Text == "" || len(m.To) == 0 || !may(Mail) {
+			return nil
+		}
+		if s.Do == "meeting" && !store.Parse(s.Start).IsZero() && store.Parse(s.Start).After(time.Now()) {
+			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: s.Start, Minutes: s.Minutes, Place: s.Place}
+		}
+		p.Op, p.Kind, input = "sendMail", "sendMail", m
+	case "call":
+		if !may(Call) {
+			return nil
+		}
+		p.Kind = stepCall
+	case "letter":
+		if !may(Letter) || strings.TrimSpace(s.Text) == "" {
+			return nil
+		}
+		p.Kind = stepLetter
+	case "task":
+		p.Kind = stepTask
+	default:
+		if t := store.Parse(s.Again); t.After(time.Now()) {
+			return c.Jobs.Add(ctx, "next", ref("company", x.ID), nextIn{ID: x.ID}, t.Add(6*time.Hour))
+		}
+		return nil
+	}
+	p.Input, _ = json.Marshal(input)
+	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		// One step per company. What a person asked for in a talk is theirs and stays.
+		if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state='open' AND ref=? AND by_sub='' AND kind<>?`, store.Now(), p.Ref, stepBrief); err != nil {
+			return err
+		}
+		store.Note(ctx, p.Ref, x.Name)
+		if p.Op == "sendMail" && !asked && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 {
+			_, err := c.R.Run(op.Granted(ctx), "sendMail", p.Input)
+			return err
+		}
+		_, err := c.Desk.Propose(ctx, p)
+		return err
+	})
+}
+
+// outdated takes prepared steps off the desk that a new mail of theirs overtook.
+func (c *CRM) outdated(ctx context.Context, company int64) error {
+	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), ref("company", company), stepBrief)
+	return err
+}
+
+// taught is what people changed and declined lately: the next draft learns from it.
+func (c *CRM) taught(ctx context.Context) string {
+	type said struct {
+		Title  string `json:"title"`
+		Answer string `json:"answer"`
+	}
+	var b strings.Builder
+	if s, _ := store.All[said](ctx, c.DB, `SELECT title, answer FROM proposal WHERE state='no' AND answer<>'' ORDER BY decided_at DESC LIMIT 12`); len(s) > 0 {
+		b.WriteString("\nWhat they declined lately, and why. Do not make the same mistake again:\n")
+		for _, x := range s {
+			b.WriteString("- " + x.Title + ": " + cut(x.Answer, 300) + "\n")
+		}
+	}
+	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND length(text) BETWEEN 120 AND 1500 ORDER BY at DESC LIMIT 4`); len(s) > 0 {
+		b.WriteString("\nMails they sent lately. Write the way they do:\n")
+		for _, x := range s {
+			b.WriteString("---\n" + cut(x, 900) + "\n")
+		}
+	}
+	return b.String()
+}
+
+// morning looks at every company where a day makes a difference.
+func (c *CRM) morning(ctx context.Context) error {
+	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)`, c.day(1))
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		// A step that waits already stays as it is.
+		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND state='open' AND kind<>?`, ref("company", id), stepBrief); n > 0 {
+			continue
+		}
+		if err := c.Jobs.Add(ctx, "next", ref("company", id), nextIn{ID: id}, time.Time{}); err != nil {
+			return err
+		}
+	}
+	meets, err := store.All[int64](ctx, c.DB, `SELECT id FROM moment WHERE kind='meeting' AND state='here' AND company_id IS NOT NULL AND at>? AND at<?`, store.Now(), store.Time(time.Now().Add(40*time.Hour)))
+	if err != nil {
+		return err
+	}
+	for _, id := range meets {
+		if err := c.Jobs.Add(ctx, "brief", ref("moment", id), one{id}, time.Time{}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type briefing struct {
+	Points []string `json:"points" jsonschema:"what to know and what to ask, most important first, one short sentence each, at most five"`
+	Aim    string   `json:"aim" jsonschema:"what this meeting should end with, in one sentence"`
+}
+
+const briefPrompt = `Someone at {{company}} meets a company soon and has one minute to prepare. Tell them what a very good assistant would say on the way there: what was said last, what is open, what matters to the people they meet, what to ask, what not to forget (above all what we promised). Only what stands below. In {{lang}}, short sentences, names instead of roles. Today is {{today}}.
+
+About {{company}}:
+{{about}}`
+
+// brief prepares a meeting.
+func (c *CRM) brief(ctx context.Context, in one) error {
+	m, err := c.moment(ctx, in.ID)
+	if err != nil || m.State == "off" {
+		return nil
+	}
+	x, err := c.company(ctx, m.CompanyID)
+	if err != nil {
+		return nil
+	}
+	if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE kind=? AND ref=?`, stepBrief, ref("moment", m.ID)); n > 0 {
+		return nil
+	}
+	know, err := c.situation(ctx, x, 0)
+	if err != nil {
+		return err
+	}
+	at := store.Parse(m.At).In(c.Config.Zone)
+	b, err := ai.Ask[briefing](ctx, c.AI, ai.Req{What: "brief", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, briefPrompt)}, {Role: "user", Text: "The meeting: " + m.Title + ", " + at.Format("Monday, 2006-01-02 15:04") + ", " + m.Place + "\n\n" + know}}})
+	if err != nil {
+		return later(err)
+	}
+	ctx = act(auto(ctx), "prepare", "Termin vorbereitet", "Prepared a meeting")
+	store.Note(ctx, ref("company", x.ID), x.Name)
+	raw, _ := json.Marshal(Doable{CompanyID: x.ID, Points: b.Points, MomentID: m.ID, Address: m.Place})
+	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBrief, Input: raw, Title: words.T{De: "Dein Termin mit " + x.Name, En: "Your meeting with " + x.Name}.In(c.Lang()), Why: b.Aim, Ref: ref("moment", m.ID), For: m.By, Rank: 4, Until: ""})
+	return err
+}

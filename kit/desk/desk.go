@@ -151,6 +151,11 @@ func (d *Desk) Get(ctx context.Context, id int64) (Proposal, error) {
 	return p, nil
 }
 
+// Open lists what waits for this person's decision, most important first.
+func (d *Desk) Open(ctx context.Context, sub string) ([]Proposal, error) {
+	return store.All[Proposal](ctx, d.r.DB, cols+`WHERE state IN ('open','failed') AND (for_sub='' OR for_sub=?) ORDER BY rank DESC, id DESC LIMIT 100`, sub)
+}
+
 func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 	p, err := d.Get(ctx, in.ID)
 	if err != nil {

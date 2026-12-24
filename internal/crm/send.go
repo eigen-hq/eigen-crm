@@ -1,0 +1,394 @@
+package crm
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	ics "github.com/arran4/golang-ical"
+
+	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/jobs"
+	"github.com/eigen-hq/eigen-kit/mail"
+	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
+)
+
+// Meet is a meeting to invite to.
+type Meet struct {
+	Title   string `json:"title"`
+	Start   string `json:"start" jsonschema:"in UTC (RFC 3339)"`
+	Minutes int    `json:"minutes" jsonschema:"30 when left out"`
+	Place   string `json:"place,omitempty" jsonschema:"an address, a phone number or a link"`
+}
+
+type mailIn struct {
+	CompanyID int64    `json:"companyId"`
+	To        []string `json:"to" jsonschema:"their addresses"`
+	Cc        []string `json:"cc,omitempty"`
+	Subject   string   `json:"subject"`
+	Text      string   `json:"text" jsonschema:"the whole mail with its greeting, but without a closing line and name: those are added"`
+	ReplyTo   int64    `json:"replyTo,omitempty" jsonschema:"the number of the mail (moment) this answers"`
+	FileIDs   []int64  `json:"fileIds,omitempty" jsonschema:"files to attach"`
+	Meeting   *Meet    `json:"meeting,omitempty" jsonschema:"an invitation that goes along; it lands in their calendar"`
+	From      string   `json:"from,omitempty" jsonschema:"which of our mailboxes sends it; left out: the one that fits"`
+	Basis     Basis    `json:"basis,omitempty" jsonschema:"only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it sells nothing, such as something they asked for"`
+}
+
+// Sent is a mail on its way.
+type Sent struct {
+	Moment Moment `json:"moment"`
+	Leaves string `json:"leaves" jsonschema:"when it goes out; undo reaches it until then"`
+}
+
+func (c *CRM) sending() {
+	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent a mail"},
+		About: "Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files, or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said."},
+		c.sendMail, op.Card(func(ctx context.Context, in mailIn) (string, string) {
+			x, err := c.company(ctx, in.CompanyID)
+			if err != nil {
+				return "", ""
+			}
+			to := x.Name
+			if len(in.To) > 0 {
+				if n, err := store.One[string](ctx, c.DB, `SELECT p.name FROM person p JOIN address a ON a.person_id=p.id WHERE a.mail=?`, strings.ToLower(in.To[0])); err == nil {
+					to = n + ", " + x.Name
+				}
+			}
+			if in.Meeting != nil {
+				return said(ctx, "Einladung an "+to, "Invitation to "+to), ref("company", x.ID)
+			}
+			if in.ReplyTo != 0 {
+				return said(ctx, "Antwort an "+to, "Answer to "+to), ref("company", x.ID)
+			}
+			return said(ctx, "Mail an "+to, "Mail to "+to), ref("company", x.ID)
+		}))
+	jobs.Handle(c.Jobs, "send", 2, 1, c.goOut)
+}
+
+func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
+	x, err := c.company(ctx, in.CompanyID)
+	if err != nil {
+		return Sent{}, err
+	}
+	if len(in.To) == 0 {
+		return Sent{}, fault.Bad("An wen geht die Mail? | | Nenn eine Adresse.", "Who is this mail for? | | Name an address.")
+	}
+	if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
+		return Sent{}, fault.Bad("Die Mail ist noch leer. | | Schreib etwas hinein, oder lass sie mich schreiben.", "This mail is still empty. | | Write something, or let me write it.")
+	}
+	people, err := c.peopleOf(ctx, x.ID)
+	if err != nil {
+		return Sent{}, err
+	}
+	if err := c.mayWrite(ctx, x, people, in); err != nil {
+		return Sent{}, err
+	}
+	var answers *Moment
+	if in.ReplyTo != 0 {
+		m, err := c.moment(ctx, in.ReplyTo)
+		if err != nil {
+			return Sent{}, err
+		}
+		answers = &m
+	}
+	box, err := c.sender(ctx, in.From, answers)
+	if err != nil {
+		return Sent{}, err
+	}
+	files, err := c.attached(ctx, in.FileIDs)
+	if err != nil {
+		return Sent{}, err
+	}
+	h, ids := Heads{From: mail.Who{Name: box.Name, Address: box.Address}, To: []mail.Who{}}, []int64{}
+	name := func(list []string) (out []mail.Who) {
+		for _, a := range list {
+			w := mail.Who{Address: strings.ToLower(strings.TrimSpace(a))}
+			for _, p := range people {
+				if contains(p.Mails, w.Address) {
+					w.Name, ids = p.Name, append(ids, p.ID)
+				}
+			}
+			out = append(out, w)
+		}
+		return out
+	}
+	h.To, h.Cc = name(in.To), name(in.Cc)
+	id := mail.NewID(box.Address)
+	thread := id
+	if answers != nil {
+		if thread = answers.Thread; in.Subject == "" {
+			in.Subject = reply(answers.Title)
+		}
+	}
+	wait := c.Leave
+	if who.From(ctx).Via == who.Auto {
+		wait = 30 * time.Minute // nobody has seen it: time to look
+	}
+	leaves := time.Now().Add(wait)
+	var moment int64
+	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		var err error
+		if moment, err = c.DB.Insert(ctx, "moment", store.Set{"company_id": x.ID, "kind": string(Mail), "dir": "us", "at": store.Now(), "title": strings.TrimSpace(in.Subject), "text": in.Text, "gist": cut(first(in.Text), 140),
+			"source": "mail:" + id, "thread": thread, "heads": js(h), "files": js(files), "mailbox_id": box.ID, "by_sub": who.From(ctx).Sub, "state": "leaving"}); err != nil {
+			return err
+		}
+		store.Note(ctx, ref("company", x.ID), x.Name)
+		if err := c.with(ctx, moment, ids); err != nil {
+			return err
+		}
+		if d, ok := c.openDeal(ctx, x.ID); ok && d.Stage == Found {
+			if err := c.move(ctx, d, Contacted, ""); err != nil {
+				return err
+			}
+		}
+		if in.Meeting != nil {
+			if _, err := c.invite(ctx, x, id, *in.Meeting, ids); err != nil {
+				return err
+			}
+		}
+		return c.Jobs.Add(ctx, "send", ref("moment", moment), leaving{Moment: moment, In: in}, leaves)
+	})
+	if err != nil {
+		return Sent{}, err
+	}
+	m, err := c.moment(ctx, moment)
+	return Sent{m, store.Time(leaves)}, err
+}
+
+func reply(subject string) string {
+	low := strings.ToLower(subject)
+	for _, p := range []string{"re:", "aw:"} {
+		if strings.HasPrefix(low, p) {
+			return subject
+		}
+	}
+	return "Re: " + subject
+}
+
+func first(text string) string {
+	for _, l := range strings.Split(text, "\n") {
+		if l = strings.TrimSpace(l); len([]rune(l)) > 30 {
+			return l
+		}
+	}
+	return strings.Join(strings.Fields(text), " ")
+}
+
+// mayWrite refuses a first mail that needs a consent nobody has noted.
+func (c *CRM) mayWrite(ctx context.Context, x Company, people []Person, in mailIn) error {
+	for _, p := range people {
+		for _, a := range in.To {
+			if p.ObjectedAt != "" && contains(p.Mails, strings.ToLower(a)) {
+				return fault.New(409, "objected",
+					p.Name+" möchte keine Mails von euch. | Das ist festgehalten: "+p.ConsentHow+". | Schreib jemand anderem dort, oder ändere es, falls sich das geklärt hat.",
+					p.Name+" does not want mail from you. | It is noted: "+p.ConsentHow+". | Write to someone else there, or change it if that has been settled.").Then("noteConsent")
+			}
+		}
+	}
+	if in.ReplyTo != 0 || in.Basis == NoAd {
+		return nil
+	}
+	k, err := c.contact(ctx, x, people)
+	if err != nil {
+		return err
+	}
+	if k.Basis != "" {
+		return nil
+	}
+	for _, w := range k.Ways {
+		if w.Kind == Mail && w.May != "no" {
+			return nil
+		}
+	}
+	best := map[Kind][2]string{Call: {"Ruf an, ich schreibe dir auf, was du sagst", "Give them a call, I write down what to say"}, Letter: {"Schick einen Brief, ich schreibe ihn dir", "Send a letter, I write it for you"}}[k.Ways[0].Kind]
+	return fault.New(409, "needs-consent",
+		"Eine erste Werbemail an "+x.Name+" ist nicht erlaubt. | Sie haben euch noch nie geschrieben und nicht zugestimmt. Das kann abgemahnt werden, auch zwischen Firmen. | "+best[0]+". Haben sie doch zugestimmt, sag mir wann und wie.",
+		"A first advertising mail to "+x.Name+" is not allowed. | They never wrote to you and did not agree to it. That can get you a warning letter, between companies too. | "+best[1]+". If they did agree, tell me when and how.").Then("noteConsent")
+}
+
+type box struct {
+	ID int64
+	*mail.Box
+	Name, Address string
+}
+
+// sender is the mailbox a mail goes out from: the one named, the one the
+// other mail came to, or the person's own.
+func (c *CRM) sender(ctx context.Context, address string, answers *Moment) (box, error) {
+	me := who.From(ctx)
+	all, err := c.boxes(ctx)
+	if err != nil {
+		return box{}, err
+	}
+	var pick *Mailbox
+	for i := range all {
+		b := &all[i]
+		if b.Kind != "shared" && b.Sub != me.Sub && me.Sub != "" {
+			continue // a colleague's own
+		}
+		switch {
+		case address != "" && b.Address == strings.ToLower(address):
+			pick = b
+		case address == "" && answers != nil && answers.MailboxID != nil && *answers.MailboxID == b.ID:
+			pick = b
+		case address == "" && pick == nil && (b.Sub == me.Sub || me.Sub == ""):
+			pick = b
+		}
+	}
+	if pick == nil {
+		return box{}, fault.New(409, "no-mailbox",
+			"Von welcher Adresse soll das losgehen? | Dein Postfach ist hier noch nicht verbunden. | Verbinde es in den Einstellungen, das dauert eine Minute.",
+			"Which address should this go out from? | Your mailbox is not connected here yet. | Connect it in the settings, it takes a minute.").Then("connectMailbox")
+	}
+	name := pick.Name
+	if name == "" {
+		name = me.Name
+	}
+	return box{ID: pick.ID, Name: name, Address: pick.Address}, nil
+}
+
+// invite keeps the meeting a mail invites to.
+func (c *CRM) invite(ctx context.Context, x Company, mailID string, m Meet, people []int64) (int64, error) {
+	start := store.Parse(m.Start)
+	if start.IsZero() || start.Before(time.Now()) {
+		return 0, fault.Bad("Wann ist der Termin? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When is the meeting? | The time is missing or already past. | Name a day and a time.")
+	}
+	if m.Minutes <= 0 {
+		m.Minutes = 30
+	}
+	id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": x.ID, "kind": string(Meeting), "dir": "both", "at": store.Time(start), "end_at": store.Time(start.Add(time.Duration(m.Minutes) * time.Minute)), "title": m.Title, "place": m.Place,
+		"source": "ics:" + mailID, "by_sub": who.From(ctx).Sub})
+	if err != nil {
+		return 0, err
+	}
+	return id, c.with(ctx, id, people)
+}
+
+type leaving struct {
+	Moment int64  `json:"moment"`
+	In     mailIn `json:"in"`
+	Tries  int    `json:"tries"`
+}
+
+// goOut sends a mail whose time has come, unless it was taken back.
+func (c *CRM) goOut(ctx context.Context, l leaving) error {
+	m, err := c.moment(ctx, l.Moment)
+	if err != nil || m.State != "leaving" {
+		return nil // taken back
+	}
+	ctx = store.Begin(ctx, &store.Act{Op: "send", Title: words.T{De: "Mail hinausgegangen", En: "Mail went out"}, Lasting: "it is out"})
+	if c.Demo {
+		return c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()})
+	}
+	raw, b, err := c.hand(ctx, m, l)
+	if err != nil {
+		var f *fault.Fault
+		if errors.As(err, &f) && f.Code == "mailbox-away" && l.Tries < 20 {
+			l.Tries++
+			return c.Jobs.Add(ctx, "send", ref("moment", m.ID), l, time.Now().Add(3*time.Minute))
+		}
+		return c.cameBack(ctx, m, l, fault.Of(err))
+	}
+	if err := c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()}); err != nil {
+		return err
+	}
+	if err := b.File(ctx, raw, strings.TrimPrefix(m.Source, "mail:")); err != nil {
+		c.Log.Warn("the sent mail has no copy in the mailbox", "error", err)
+	}
+	return nil
+}
+
+func (c *CRM) hand(ctx context.Context, m Moment, l leaving) ([]byte, *mail.Box, error) {
+	b, err := c.open(ctx, *m.MailboxID)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := mail.Out{ID: strings.TrimPrefix(m.Source, "mail:"), To: m.Heads.To, Cc: m.Heads.Cc, Subject: m.Title, Text: m.Text + "\n\n" + c.signature(ctx, m.By, b.Name)}
+	if l.In.ReplyTo != 0 {
+		if q, err := c.moment(ctx, l.In.ReplyTo); err == nil && strings.HasPrefix(q.Source, "mail:") {
+			out.InReplyTo = strings.TrimPrefix(q.Source, "mail:")
+			if q.Thread != "" && q.Thread != out.InReplyTo {
+				out.References = []string{q.Thread}
+			}
+			out.Text += "\n\n" + quoted(q, c.Config.Zone)
+		}
+	}
+	for _, f := range m.Files {
+		x, data, err := c.Files.Read(ctx, f.ID)
+		if err != nil {
+			return nil, nil, err
+		}
+		out.Files = append(out.Files, mail.Attachment{Name: x.Name, Mime: x.Mime, Data: data})
+	}
+	if l.In.Meeting != nil {
+		out.Calendar = calendar(out.ID, *l.In.Meeting, m.Heads)
+	}
+	raw, err := b.Send(ctx, out)
+	return raw, b, err
+}
+
+// quoted is the mail one answers, the way mail programs put it below.
+func quoted(m Moment, zone *time.Location) string {
+	from := m.Heads.From.Name
+	if from == "" {
+		from = m.Heads.From.Address
+	}
+	var s strings.Builder
+	fmt.Fprintf(&s, "%s, %s:\n", from, store.Parse(m.At).In(zone).Format("02.01.2006 15:04"))
+	for _, l := range strings.Split(strings.TrimSpace(m.Text), "\n") {
+		s.WriteString("> " + l + "\n")
+	}
+	return s.String()
+}
+
+func calendar(id string, m Meet, h Heads) []byte {
+	start := store.Parse(m.Start)
+	if m.Minutes <= 0 {
+		m.Minutes = 30
+	}
+	cal := ics.NewCalendar()
+	cal.SetMethod(ics.MethodRequest)
+	cal.SetProductId("-//cell//crm//EN")
+	e := cal.AddEvent(id)
+	e.SetDtStampTime(time.Now())
+	e.SetStartAt(start)
+	e.SetEndAt(start.Add(time.Duration(m.Minutes) * time.Minute))
+	e.SetSummary(m.Title)
+	if m.Place != "" {
+		e.SetLocation(m.Place)
+	}
+	e.SetOrganizer("mailto:"+h.From.Address, ics.WithCN(h.From.Name))
+	for _, w := range append(append([]mail.Who{}, h.To...), h.Cc...) {
+		n := w.Name
+		if n == "" {
+			n = w.Address
+		}
+		e.AddAttendee("mailto:"+w.Address, ics.CalendarUserTypeIndividual, ics.ParticipationStatusNeedsAction, ics.ParticipationRoleReqParticipant, ics.WithCN(n), ics.WithRSVP(true))
+	}
+	return []byte(cal.Serialize())
+}
+
+// cameBack lays a mail that could not go out on the desk again, with the reason.
+func (c *CRM) cameBack(ctx context.Context, m Moment, l leaving, f *fault.Fault) error {
+	c.Log.Error("a mail did not go out", "moment", m.ID, "error", f)
+	why := f.Say(c.Lang())
+	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		if _, _, err := c.DB.Exec(ctx, `DELETE FROM moment WHERE source=?`, "ics:"+strings.TrimPrefix(m.Source, "mail:")); err != nil {
+			return err
+		}
+		if err := c.DB.Delete(ctx, "moment", m.ID); err != nil {
+			return err
+		}
+		in, _ := json.Marshal(l.In)
+		_, err := c.Desk.Propose(ctx, desk.Proposal{Op: "sendMail", Kind: "sendMail", Input: in, Ref: ref("company", m.CompanyID), For: m.By, Rank: 100,
+			Title: words.T{De: "Diese Mail an " + m.Company + " ging nicht hinaus", En: "This mail to " + m.Company + " did not go out"}.In(c.Lang()), Why: strings.TrimSpace(why.Error + " " + why.Detail + " " + why.Next)})
+		return err
+	})
+}
