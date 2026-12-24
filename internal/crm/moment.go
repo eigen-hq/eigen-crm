@@ -41,6 +41,12 @@ type Attached struct {
 	Mime string `json:"mime"`
 }
 
+// Back is what became of a mail of ours that did not arrive.
+type Back struct {
+	To  []string `json:"to" jsonschema:"the addresses it did not reach"`
+	Why string   `json:"why" jsonschema:"gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it"`
+}
+
 // Moment is one thing that was said or happened.
 type Moment struct {
 	ID        int64      `json:"id"`
@@ -58,6 +64,7 @@ type Moment struct {
 	Heads     Heads      `json:"heads" db:"heads,json"`
 	Files     []Attached `json:"files" db:"files,json"`
 	State     string     `json:"state" jsonschema:"here. leaving: goes out in a few seconds. sent. off: called off"`
+	Back      *Back      `json:"back,omitempty" db:"back,json" jsonschema:"a mail of ours that did not arrive: nobody there has read it"`
 	Read      bool       `json:"read" jsonschema:"the AI has read it"`
 	By        string     `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague it was with"`
 	Source    string     `json:"-" db:"source"`
@@ -65,7 +72,7 @@ type Moment struct {
 	MailboxID *int64     `json:"-" db:"mailbox_id"`
 }
 
-const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
+const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
   coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
 
 // Moments is a stretch of them.

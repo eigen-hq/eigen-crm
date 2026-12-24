@@ -1,6 +1,6 @@
 <script lang="ts">
   // One thing that was said, in full.
-  import { Doing, fileURL, talk, t, tell, when } from "@cell/app";
+  import { daysTo, Doing, fileURL, talk, t, tell, when } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -17,6 +17,10 @@
   const mail = $derived(x?.kind === "mail");
   const from = $derived(x?.heads.from.name || x?.heads.from.address || "");
   const people = (l: { name?: string; address: string }[] | null | undefined) => (l ?? []).map((w) => w.name || w.address).join(", ");
+  const why = (b: { to: string[] | null; why: string }) => {
+    const to = (b.to ?? []).join(", ");
+    return b.why === "gone" ? t(`Die Adresse ${to} gibt es nicht oder nicht mehr.`, `The address ${to} does not exist, or no longer.`) : b.why === "full" ? t(`Das Postfach ${to} ist voll.`, `The mailbox ${to} is full.`) : t(`Der Mailserver von ${to} hat sie nicht angenommen.`, `The mail server of ${to} did not take it.`);
+  };
   const out = () =>
     doing.do(async () => {
       await api.leaveOut({ momentId: id });
@@ -37,6 +41,12 @@
           <small>{when(x.at)}{#if mail && x.heads.to?.length}{t(", an ", ", to ")}{people(x.heads.to)}{/if}{#if x.heads.cc?.length}{t(", Kopie an ", ", copy to ")}{people(x.heads.cc)}{/if}{#if x.place}, {x.place}{/if}</small>
         </div>
       </header>
+      {#if x.back}
+        <div class="back">
+          <b>{t("Diese Mail kam nicht an", "This mail did not arrive")}</b>
+          <p>{why(x.back)} {t("Dort hat sie also niemand gelesen.", "So nobody there has read it.")}{#if daysTo(x.at) > -14}{" "}{t("Den nächsten Schritt dazu lege ich dir auf Heute.", "I put the next step for it on Today.")}{/if}</p>
+        </div>
+      {/if}
       {#if x.text}<div class="text">{#if mail}{x.text}{:else}<Prose text={x.text} />{/if}</div>
         {#if x.foot}<div class="text below">{x.foot}</div>{/if}
       {:else}<p class="mute">{x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
@@ -88,6 +98,15 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
     user-select: text;
+  }
+  .back {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: var(--r-md);
+    background: var(--field);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
   }
   .below {
     color: var(--mute);

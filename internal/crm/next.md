@@ -11,6 +11,7 @@ Choose one step, the one that matters most now:
 - meeting: write the mail that invites, with a time only if one was agreed; otherwise offer to find one.
 - letter: write it, ready to print.
 - task: something only they can do before anything else makes sense, such as working out a price that is asked for. Say exactly what.
+- When our last mail did not arrive, nobody there knows of it. With a phone number choose call: say what the mail said, and ask for the right address. Without one, write to someone else there whose address works, or choose task: say where the right address may be found. When only the mailbox was full, the same mail again a day later is fine.
 - nothing: when it is their turn and it is too early to ask, or all is well. Say when to look again.
 
 How a mail or letter reads:
