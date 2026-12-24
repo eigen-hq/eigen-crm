@@ -634,9 +634,12 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 			}
 			files = append(files, a)
 		}
-		state := map[string]string{"them": "here", "us": "sent"}[dir]
+		state, foot := "sent", ""
+		if dir == "them" {
+			state, foot = "here", cut(m.Signature, 900)
+		}
 		sub, _ := store.One[string](ctx, c.DB, `SELECT sub FROM mailbox WHERE id=? AND kind<>'shared'`, box)
-		id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": company, "kind": string(Mail), "dir": dir, "at": store.Time(m.At), "title": m.Subject, "text": m.Text, "gist": cut(first(m.Text), 140), "source": "mail:" + m.ID, "thread": m.Thread(),
+		id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": company, "kind": string(Mail), "dir": dir, "at": store.Time(m.At), "title": m.Subject, "text": m.Text, "foot": foot, "gist": cut(first(m.Text), 140), "source": "mail:" + m.ID, "thread": m.Thread(),
 			"heads": js(Heads{m.From, m.To, m.Cc}), "files": js(files), "mailbox_id": box, "by_sub": sub, "state": state})
 		if err != nil {
 			return err

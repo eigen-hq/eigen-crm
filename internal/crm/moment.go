@@ -53,6 +53,7 @@ type Moment struct {
 	Title     string     `json:"title,omitempty"`
 	Gist      string     `json:"gist,omitempty" jsonschema:"what it comes down to"`
 	Text      string     `json:"text,omitempty"`
+	Foot      string     `json:"foot,omitempty" jsonschema:"what stands below their mail"`
 	Place     string     `json:"place,omitempty"`
 	Heads     Heads      `json:"heads" db:"heads,json"`
 	Files     []Attached `json:"files" db:"files,json"`
@@ -64,7 +65,7 @@ type Moment struct {
 	MailboxID *int64     `json:"-" db:"mailbox_id"`
 }
 
-const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.place, m.heads, m.files, m.state, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
+const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
   coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
 
 // Moments is a stretch of them.
@@ -116,6 +117,36 @@ func (c *CRM) with(ctx context.Context, moment int64, people []int64) error {
 	return nil
 }
 
+// mentioned finds the people of a company whose name stands in a text.
+func (c *CRM) mentioned(ctx context.Context, company int64, text string) (out []int64, err error) {
+	people, err := c.peopleOf(ctx, company)
+	if err != nil {
+		return nil, err
+	}
+	words := map[string]bool{}
+	for _, w := range signs.Split(strings.ToLower(text), -1) {
+		words[w] = true
+	}
+	for _, p := range people {
+		names := signs.Split(strings.ToLower(p.Name), -1)
+		if last := names[len(names)-1]; len(last) > 2 && words[last] || len(names) > 1 && len(names[0]) > 2 && words[names[0]] {
+			out = append(out, p.ID)
+		}
+	}
+	if len(out) > 1 { // Rolf and Timo Harms: a first name that is there decides
+		var by []int64
+		for _, p := range people {
+			if contains(out, p.ID) && words[signs.Split(strings.ToLower(p.Name), -1)[0]] {
+				by = append(by, p.ID)
+			}
+		}
+		if len(by) > 0 {
+			out = by
+		}
+	}
+	return out, nil
+}
+
 func (c *CRM) moments() {
 	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Title: words.T{De: "Festgehalten", En: "Noted"},
 		About: "Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. Facts, promises and the next step are then read from it by themselves: do not add those again."},
@@ -153,6 +184,11 @@ func (c *CRM) moments() {
 					return err
 				}
 				store.Note(ctx, ref("company", x.ID), x.Name)
+				if len(in.PersonIDs) == 0 {
+					if in.PersonIDs, err = c.mentioned(ctx, x.ID, in.Title+" "+in.Text); err != nil {
+						return err
+					}
+				}
 				return c.with(ctx, id, in.PersonIDs)
 			})
 			if err != nil {
@@ -245,7 +281,7 @@ func (c *CRM) moments() {
 			}
 			ms, err := store.All[Moment](ctx, c.DB, momentCols+where+` ORDER BY m.at DESC, m.id DESC LIMIT ?`, append(args, in.Limit)...)
 			for i := range ms {
-				ms[i].Text = around(ms[i].Text, strings.Fields(in.Q))
+				ms[i].Text, ms[i].Foot = around(ms[i].Text, strings.Fields(in.Q)), ""
 			}
 			return Moments{ms}, err
 		})

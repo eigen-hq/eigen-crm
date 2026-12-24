@@ -154,11 +154,13 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 		}
 		is := func(w mail.Who) bool { return contains(p.Mails, strings.ToLower(w.Address)) }
 		h := m.Heads
+		with := store.Set{}
 		if is(h.From) {
-			h.From = mail.Who{}
+			h.From, with["foot"] = mail.Who{}, ""
 		}
 		h.To, h.Cc = slices.DeleteFunc(slices.Clone(h.To), is), slices.DeleteFunc(slices.Clone(h.Cc), is)
-		if err := c.DB.Update(ctx, "moment", m.ID, store.Set{"heads": js(h)}); err != nil {
+		with["heads"] = js(h)
+		if err := c.DB.Update(ctx, "moment", m.ID, with); err != nil {
 			return err
 		}
 		quiet["moment"] = append(quiet["moment"], m.ID)

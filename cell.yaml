@@ -13,7 +13,7 @@ metadata:
 spec:
   title: Eigen CRM
   usedFor: Customers and sales
-  version: '0.1.0'
+  version: '0.1.1'
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -94,6 +94,10 @@ spec:
   access:
     subdomain: crm
     port: 8080
+    # Quotes and invoices, and what customers ask support, where these apps are installed too.
+    appTools:
+      - { app: erp }
+      - { app: service }
     auth:
       mode: oidc
       redirectPaths: [/auth/callback]

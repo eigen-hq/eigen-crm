@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/fault"
@@ -147,8 +148,13 @@ func (c *CRM) read(ctx context.Context, in one) error {
 		t.WriteString("Standing question " + strconv.FormatInt(q.ID, 10) + " (key: " + q.Short + "): " + q.Text + "\n")
 	}
 	t.WriteString("\n\nNew texts, oldest first:\n")
+	seen := map[string]bool{} // the same signature says nothing new
 	for i, m := range fresh {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 9000) + "\n")
+		if m.Foot != "" && !seen[m.Foot] {
+			seen[m.Foot] = true
+			t.WriteString("[below it] " + m.Foot + "\n")
+		}
 	}
 	l, err := ai.Ask[learned](ctx, c.AI, ai.Req{What: "read", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, readPrompt)}, {Role: "user", Text: t.String()}}})
 	if err != nil {
@@ -257,7 +263,42 @@ func proven(quote, text string) bool {
 	return len([]rune(q)) >= 4 && strings.Contains(space.ReplaceAllString(strings.ToLower(text), " "), q)
 }
 
+var (
+	digits = regexp.MustCompile(`\D+`)
+	signs  = regexp.MustCompile(`[^\p{L}\p{N}]+`)
+)
+
+// there gives v back only if it stands in the text: a number or an address a
+// model wrote from memory is worse than none. A phone number may be written
+// another way, its last seven digits may not.
+func there(v, text string) string {
+	v = strings.TrimSpace(v)
+	d := digits.ReplaceAllString(v, "")
+	if len(d) >= 7 && strings.IndexFunc(v, unicode.IsLetter) < 0 {
+		if !strings.Contains(digits.ReplaceAllString(text, ""), d[len(d)-7:]) {
+			return ""
+		}
+		return v
+	}
+	flat := func(s string) string { return signs.ReplaceAllString(strings.ToLower(s), "") }
+	if !strings.Contains(flat(text), flat(v)) {
+		return ""
+	}
+	return v
+}
+
 func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) error {
+	var said strings.Builder
+	for _, m := range fresh {
+		said.WriteString(m.Text + "\n" + m.Foot + "\n")
+	}
+	k := &l.Company
+	for _, v := range []*string{&k.Street, &k.Zip, &k.City, &k.Phone, &k.VAT} {
+		*v = there(*v, said.String())
+	}
+	for i := range l.People {
+		l.People[i].Phone = there(l.People[i].Phone, said.String())
+	}
 	at := func(n int) *Moment {
 		if n < 1 || n > len(fresh) {
 			return nil
@@ -270,7 +311,6 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		if contains([]string{"good", "fine", "unsure", "upset"}, l.Mood) {
 			s["mood"], s["mood_why"] = l.Mood, l.MoodWhy
 		}
-		k := l.Company
 		for col, v := range map[string][2]string{"about": {x.About, k.About}, "industry": {x.Industry, k.Industry}, "size": {x.Size, k.Size}, "website": {x.Website, k.Website}, "street": {x.Street, k.Street}, "zip": {x.Zip, k.Zip},
 			"city": {x.City, k.City}, "country": {x.Country, strings.ToUpper(k.Country)}, "phone": {x.Phone, k.Phone}, "vat": {x.VAT, k.VAT}} {
 			if v[0] == "" && strings.TrimSpace(v[1]) != "" {
@@ -309,7 +349,7 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		}
 		for _, f := range l.Facts {
 			m := at(f.N)
-			if m == nil || f.Key == "" || f.Value == "" || !proven(f.Quote, m.Title+"\n"+m.Text) {
+			if m == nil || f.Key == "" || f.Value == "" || !proven(f.Quote, m.Title+"\n"+m.Text+"\n"+m.Foot) {
 				continue
 			}
 			if err := c.keepFact(ctx, x.ID, named(f.Person), f.Asked, f.Key, f.Value, f.Quote, m.ID, ""); err != nil {
@@ -444,7 +484,7 @@ func (c *CRM) dealFrom(ctx context.Context, x Company, l learned) error {
 	}
 	d, ok := c.openDeal(ctx, x.ID)
 	if !ok {
-		if x.Stage == Won && (to == Won || to == Contacted) || to == Lost {
+		if x.Stage == Won && (to == Won || to == Contacted) || to == Lost && (l.Deal.Title == "" || x.Stage != "") {
 			return nil // nothing new begins with it
 		}
 		s["company_id"], s["title"], s["stage"], s["stage_at"], s["why"], s["at"] = x.ID, or(l.Deal.Title, x.Name), string(to), store.Now(), l.Deal.Why, store.Now()

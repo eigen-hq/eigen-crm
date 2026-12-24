@@ -1298,6 +1298,8 @@ export interface operations {
                         /** @description what it comes down to */
                         gist?: string;
                         text?: string;
+                        /** @description what stands below their mail */
+                        foot?: string;
                         place?: string;
                         heads: {
                             from: {
@@ -2146,6 +2148,8 @@ export interface operations {
                                 /** @description what it comes down to */
                                 gist?: string;
                                 text?: string;
+                                /** @description what stands below their mail */
+                                foot?: string;
                                 place?: string;
                                 heads: {
                                     from: {
@@ -2229,6 +2233,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -2684,6 +2690,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -2727,6 +2735,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -2942,6 +2952,8 @@ export interface operations {
                         /** @description what it comes down to */
                         gist?: string;
                         text?: string;
+                        /** @description what stands below their mail */
+                        foot?: string;
                         place?: string;
                         heads: {
                             from: {
@@ -3120,6 +3132,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -3520,6 +3534,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -4065,6 +4081,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -4898,6 +4916,8 @@ export interface operations {
                             /** @description what it comes down to */
                             gist?: string;
                             text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
                             place?: string;
                             heads: {
                                 from: {
@@ -5363,6 +5383,8 @@ export interface operations {
                         /** @description what it comes down to */
                         gist?: string;
                         text?: string;
+                        /** @description what stands below their mail */
+                        foot?: string;
                         place?: string;
                         heads: {
                             from: {

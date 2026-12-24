@@ -38,6 +38,7 @@
         </div>
       </header>
       {#if x.text}<div class="text">{#if mail}{x.text}{:else}<Prose text={x.text} />{/if}</div>
+        {#if x.foot}<div class="text below">{x.foot}</div>{/if}
       {:else}<p class="mute">{x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
       {#if x.files.length}
         <div class="acts">
@@ -87,5 +88,9 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
     user-select: text;
+  }
+  .below {
+    color: var(--mute);
+    font-size: var(--t-sm);
   }
 </style>
