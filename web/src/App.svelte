@@ -50,7 +50,7 @@
           ideas={[t("Wer wartet gerade auf uns?", "Who is waiting for us right now?"), t("Ich habe gerade mit Jan telefoniert, er will …", "I just spoke with Jan, he wants …"), t("Schreib Nadine, dass wir Montag kommen", "Write Nadine that we come on Monday"), t("Was wissen wir über Hotel Astra?", "What do we know about Hotel Astra?"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here, I will add it")]}
           areas={[
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
-            { href: "/deals", label: "Pipeline", icon: "sliders" },
+            { href: "/deals", label: "Pipeline", icon: "card" },
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
             { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
           ]}
