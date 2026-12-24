@@ -25,9 +25,16 @@
   const at = $derived(Math.max(0, cards.findIndex((c) => c.proposal.id === picked)));
   const now = $derived(cards[at]);
   // What stood open keeps its place in the row: after a yes, the one behind it comes up.
-  let place = 0;
+  // One that comes back by undo opens again.
+  let place = 0, before: number[] = [];
+  const gone = new Set<number>();
   $effect(() => {
-    if (cards.some((c) => c.proposal.id === picked)) place = at;
+    const ids = cards.map((c) => c.proposal.id);
+    for (const id of before) if (!ids.includes(id)) gone.add(id);
+    before = ids;
+    const back = ids.find((id) => gone.delete(id));
+    if (back) picked = back;
+    else if (cards.some((c) => c.proposal.id === picked)) place = at;
     else if (cards.length) picked = cards[Math.min(place, cards.length - 1)]!.proposal.id;
   });
 

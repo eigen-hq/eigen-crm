@@ -71,7 +71,7 @@
       style:--i={i}
       style:--at="{Math.round((x / W) * 100)}%"
       style:font-size="{Math.min(15, Math.max(11, r * 0.3))}px"
-      aria-label={t(`${d.company}: ${d.title}, ${money(yearly(d))} im Jahr`, `${d.company}: ${d.title}, ${money(yearly(d))} a year`)}
+      aria-label={`${d.company}: ${d.title}${yearly(d) ? t(`, ${money(yearly(d))} im Jahr`, `, ${money(yearly(d))} a year`) : ""}`}
       title="{d.company}, {d.title}"
     >
       {#if r > 38}<span class="nm">{d.company}</span>{:else}<span data-i={letters(d.company)}></span>{/if}

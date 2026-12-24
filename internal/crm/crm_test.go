@@ -414,7 +414,7 @@ func TestMergeLeaveOutAndForget(t *testing.T) {
 		t.Fatal("nothing to give out")
 	}
 	do[any](b, "forgetPerson", map[string]any{"id": p.ID})
-	for _, q := range []string{`person WHERE name LIKE '%Sommer%'`, `address WHERE mail LIKE 'm.sommer%'`, `moment WHERE heads LIKE '%m.sommer%'`, `moment WHERE heads LIKE '%Sommer%'`, `proposal WHERE title||input LIKE '%Sommer%'`, `company WHERE standing LIKE '%Sommer%'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%m.sommer%'`} {
+	for _, q := range []string{`person WHERE name LIKE '%Sommer%'`, `address WHERE mail LIKE 'm.sommer%'`, `moment WHERE heads LIKE '%m.sommer%'`, `moment WHERE heads LIKE '%Sommer%'`, `proposal WHERE title||input LIKE '%Sommer%'`, `company WHERE standing||mood_why LIKE '%Sommer%'`, `fact WHERE value||quote LIKE '%Sommer%'`, `promise WHERE text||quote LIKE '%Sommer%'`, `moment WHERE title||gist LIKE '%Sommer%'`, `moment WHERE source IS NULL AND text LIKE '%Sommer%'`, `kit_act WHERE note LIKE '%Sommer%'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%m.sommer%'`} {
 		if n := count(b, q); n != 0 {
 			t.Errorf("still there: %d %s", n, q)
 		}

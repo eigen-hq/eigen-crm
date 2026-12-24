@@ -39,12 +39,12 @@
     </div>
   {:else}
     <div class="top">
-      <button class="to" disabled={done} onclick={() => (heads = true)} aria-label={t("Empfänger und Betreff ändern", "Change recipient and subject")}>
+      <button class="to" disabled={done} onclick={() => (heads = true)} title={t("Empfänger und Betreff ändern", "Change recipient and subject")}>
         <b class="cut">{input.subject}</b>
         <small class="cut">{t("an", "to")} {to}</small>
       </button>
       {#if boxes.length > 1 && !done}
-        <Menu class="from" label={t("Absender wählen", "Choose the sender")} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}>{t("von", "from")} {from}<Icon name="caret" size={10} /></Menu>
+        <Menu class="from" label={`${t("von", "from")} ${from}, ${t("anderen Absender wählen", "choose another sender")}`} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}>{t("von", "from")} {from}<Icon name="caret" size={10} /></Menu>
       {/if}
     </div>
   {/if}

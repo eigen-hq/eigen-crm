@@ -89,7 +89,7 @@
       {#if forget}
         <div class="box">
           <b>{t(`${x.name} vergessen?`, `Forget ${x.name}?`)}</b>
-          <p class="t2">{t("Name, Adressen und alles Persönliche verschwinden für immer, auch aus dem Verlauf. Dass es ein Geschäft gab, bleibt ohne den Namen.", "Name, addresses and everything personal disappear for good, from the history too. That there was a deal stays, without the name.")}</p>
+          <p class="t2">{t("Name, Adressen und alles Persönliche verschwinden für immer, auch aus dem Verlauf. Das Geschäft bleibt, ohne den Namen. Was andere in ihren Mails schreiben, bleibt auch.", "Name, addresses and everything personal disappear for good, from the history too. The deal stays, without the name. What others wrote in their mails stays too.")}</p>
           {#if doing.fault}<Fault fault={doing.fault} small />{/if}
           <div class="acts"><button class="b p" disabled={doing.now} onclick={drop}>{t("Für immer vergessen", "Forget for good")}</button><button class="b" onclick={() => (forget = false)}>{t("Behalten", "Keep")}</button></div>
         </div>

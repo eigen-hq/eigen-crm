@@ -1,0 +1,109 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// One example company, worked through in order, as a person would.
+test.describe.configure({ mode: "serial" });
+const undo = (page: Page) => page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" });
+
+test("a prepared mail goes out with one yes and comes back with undo", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hotel Astra wartet auf deine Antwort.");
+  const card = page.getByRole("article", { name: "Antwort an Miriam Sommer" });
+  const text = card.getByRole("textbox", { name: "Text der Mail" });
+  await text.fill("Guten Morgen Frau Sommer,\n\nbeides geht.");
+  await card.getByRole("button", { name: "Senden" }).click();
+  await expect(card).toBeHidden();
+  await undo(page).click();
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Senden" }).click();
+  await page.goto("/companies/1");
+  await expect(page.getByText("beides geht").first()).toBeVisible();
+});
+
+test("not now puts it off, and no asks why", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Alster Digital/ }).click();
+  await page.getByRole("button", { name: "Nicht jetzt" }).click();
+  await page.getByRole("menuitem", { name: "Morgen wieder" }).click();
+  await expect(page.getByText("1 für später zurückgelegt")).toBeVisible();
+  await page.getByRole("button", { name: /^Kanzlei Brandis/ }).click();
+  await page.getByRole("button", { name: "Nicht jetzt" }).click();
+  await page.getByRole("menuitem", { name: "Brauche ich nicht" }).click();
+  await page.getByRole("textbox", { name: "Warum nicht?" }).fill("Ich rufe lieber an");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /^Kanzlei Brandis/ })).toBeHidden();
+});
+
+test("what one tells it is kept, read and followed up", async ({ page }) => {
+  await page.goto("/");
+  const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
+  await line.fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke ihm morgen das Angebot.");
+  await line.press("Enter");
+  await expect(page.getByText("Ist festgehalten bei")).toBeVisible();
+  await page.getByRole("link", { name: "Werft 9 Coworking" }).first().click();
+  await expect(page).toHaveURL(/companies\/\d+/);
+  await expect(page.getByText("40 kg im Monat").first()).toBeVisible();
+  await expect(page.getByText("Ich schicke ihm morgen das Angebot").first()).toBeVisible();
+});
+
+test("a mail asked for in the talk waits for a yes", async ({ page }) => {
+  await page.goto("/deals");
+  const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
+  await line.fill("Schreib Herrn Krüger vom Astra, dass die Schulung am Montag klappt");
+  await line.press("Enter");
+  await expect(page.getByText("Die Mail liegt bereit.")).toBeVisible();
+  await expect(page.getByRole("article", { name: /Krüger/ }).getByRole("button", { name: "Senden" })).toBeVisible();
+});
+
+test("a found company that fits becomes a call, not a mail", async ({ page }) => {
+  await page.goto("/find");
+  await page.getByRole("button", { name: "Passt, ansprechen" }).first().click();
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Hafenlicht/ }).click();
+  await expect(page.getByRole("article", { name: "Tomke Friedrichs anrufen" }).getByRole("button", { name: "Habe angerufen" })).toBeVisible();
+});
+
+test("a deal moves by hand and by its menu, and back by undo", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1600 }); // so that nothing scrolls under the pointer
+  await page.goto("/deals");
+  const lane = (name: string) => page.getByRole("group", { name, exact: true });
+  const deal = page.getByRole("article").filter({ hasText: "Werft 9" });
+  await deal.dragTo(lane("Angebot liegt vor"));
+  await expect(lane("Angebot liegt vor").getByRole("article").filter({ hasText: "Werft 9" })).toBeVisible();
+  await undo(page).click();
+  await expect(lane("Angebot liegt vor").getByRole("article").filter({ hasText: "Werft 9" })).toBeHidden();
+  await page.getByRole("button", { name: "Mehr zu Kanzlei Brandis & Partner" }).click();
+  await page.getByRole("menuitem", { name: "Gewonnen" }).click();
+  await expect(page.getByRole("article").filter({ hasText: "Kanzlei Brandis" })).toBeHidden();
+  await undo(page).click();
+  await expect(page.getByRole("article").filter({ hasText: "Kanzlei Brandis" })).toBeVisible();
+});
+
+test("two entries of one company become one, a person is forgotten for good", async ({ page }) => {
+  await page.goto("/companies/1");
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Mit einer anderen Firma zusammenlegen" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("textbox").fill("Moorhof");
+  await sheet.getByRole("button", { name: /Tagungshaus Moorhof/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText("Tagungshaus Moorhof gehört jetzt hierher.")).toBeVisible();
+  await undo(page).click();
+  await page.goto("/companies");
+  await expect(page.getByRole("link", { name: /Tagungshaus Moorhof/ }).first()).toBeVisible();
+
+  await page.goto("/companies/1");
+  await page.getByRole("button", { name: /Volker Krüger/ }).first().click();
+  await sheet.getByRole("button", { name: "Mehr", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Vergessen" }).click();
+  await sheet.getByRole("button", { name: "Für immer vergessen" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("main").getByText("Volker Krüger")).toHaveCount(0);
+  expect(await page.getByRole("main").getByText("Krüger").allTextContents()).toEqual([]);
+});
+
+test("a question to all is answered with proof", async ({ page }) => {
+  await page.goto("/questions");
+  await page.getByRole("textbox", { name: "Deine Frage" }).fill("Wie viel brauchen sie im Monat?");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("180 kg im Monat")).toBeVisible();
+});

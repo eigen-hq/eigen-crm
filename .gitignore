@@ -8,3 +8,5 @@ dist/*
 .DS_Store
 /web/api.json
 /test-results/
+test-results/
+playwright-report/

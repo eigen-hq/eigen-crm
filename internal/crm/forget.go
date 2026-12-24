@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -117,18 +118,31 @@ func (c *CRM) forgetting() {
 		}))
 }
 
-// unname takes a person out of what stays: mails with others too, prepared
-// steps, and what is written about their company.
+// unname takes a person out of what stays: the heads of mails with others too,
+// the steps prepared, and our own words about their company, where N. N. stands
+// for them from now on. What others wrote in their own mails stays as it is.
 func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) error {
 	last := p.Name[strings.LastIndexByte(p.Name, ' ')+1:]
-	names := func(text string) bool {
-		for _, m := range p.Mails {
-			if strings.Contains(strings.ToLower(text), m) {
-				return true
-			}
-		}
-		return len(last) > 2 && strings.Contains(text, last)
+	first, _, _ := strings.Cut(p.Name, " ")
+	ways := []string{}
+	for _, m := range p.Mails {
+		ways = append(ways, `(?i:`+regexp.QuoteMeta(m)+`)`)
 	}
+	if len(last) > 2 {
+		word := regexp.QuoteMeta(last)
+		if last[0] < 0x80 { // \b knows only plain letters
+			word = `\b` + word
+		}
+		if last[len(last)-1] < 0x80 {
+			word += `\b`
+		}
+		ways = append(ways, `((Herrn?|Frau|Mr\.?|Ms\.?|Mrs\.?|Dr\.|Prof\.)\s+)*(`+regexp.QuoteMeta(first)+`\s+)?`+word)
+	}
+	if len(ways) == 0 {
+		return nil
+	}
+	them := regexp.MustCompile(strings.Join(ways, "|"))
+	names := them.MatchString
 	quiet := map[string][]int64{}
 	shared, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT moment_id FROM moment_person WHERE person_id=?)`, p.ID)
 	if err != nil {
@@ -162,26 +176,29 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 			rows["proposal"] = append(rows["proposal"], s.ID)
 		}
 	}
-	x, err := c.company(ctx, p.CompanyID)
-	if err != nil {
-		return err
-	}
-	if names(x.Standing + " " + x.MoodWhy) {
-		if err := c.DB.Update(ctx, "company", x.ID, store.Set{"standing": "", "mood_why": ""}); err != nil {
-			return err
+	for table, words := range map[string][]string{"company": {"standing", "mood_why"}, "deal": {"title", "why"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
+		at := "company_id"
+		if table == "company" {
+			at = "id"
 		}
-		quiet["company"] = []int64{x.ID}
-	}
-	ds, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why AS text FROM deal WHERE company_id=?`, x.ID)
-	if err != nil {
-		return err
-	}
-	for _, d := range ds {
-		if names(d.Text) {
-			if err := c.DB.Update(ctx, "deal", d.ID, store.Set{"why": ""}); err != nil {
+		for _, w := range words {
+			q := `SELECT id, ` + w + ` AS text FROM ` + table + ` WHERE ` + at + `=? AND ` + w + `<>''`
+			if table == "moment" && w == "text" {
+				q += ` AND source IS NULL AND state<>'sent'` // our own notes, not letters
+			}
+			all, err := store.All[step](ctx, c.DB, q, p.CompanyID)
+			if err != nil {
 				return err
 			}
-			quiet["deal"] = append(quiet["deal"], d.ID)
+			for _, r := range all {
+				if !names(r.Text) || slices.Contains(rows[table], r.ID) {
+					continue
+				}
+				if err := c.DB.Update(ctx, table, r.ID, store.Set{w: them.ReplaceAllString(r.Text, "N. N.")}); err != nil {
+					return err
+				}
+				quiet[table] = append(quiet[table], r.ID)
+			}
 		}
 	}
 	return c.DB.Silence(ctx, quiet)

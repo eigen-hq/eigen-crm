@@ -73,7 +73,7 @@
               </header>
               <p>{p.about}</p>
               <div class="why">
-                <span class="fit" aria-label={fits(p.fit)} title={fits(p.fit)}>{#each [1, 2, 3] as n (n)}<i class:on={n <= p.fit} style:--at="{n * 30}%"></i>{/each}</span>
+                <span class="fit" role="img" aria-label={fits(p.fit)} title={fits(p.fit)}>{#each [1, 2, 3] as n (n)}<i class:on={n <= p.fit} style:--at="{n * 30}%"></i>{/each}</span>
                 <p>{p.why}</p>
               </div>
               {#if p.quote}<blockquote>„{p.quote}“</blockquote>{/if}

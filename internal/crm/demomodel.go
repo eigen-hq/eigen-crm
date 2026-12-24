@@ -428,7 +428,8 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 		}
 		return say("Ich suche. Das dauert ein paar Minuten, sie erscheinen nach und nach unter [Neue Kunden](#find). Sag zu jeder Ja oder Nein, daraus lerne ich.")
 	}
-	if card != nil {
+	tells := says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt")
+	if card != nil && !tells {
 		n, _ := strconv.ParseInt(card[1], 10, 64)
 		r, ok := result("getProposal")
 		if !ok {
@@ -479,7 +480,7 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 	if id == 0 {
 		return say("In dieser Beispielfirma antworte ich nach einfachen Regeln, ein echtes Modell ist nicht verbunden. Probier zum Beispiel:\n\n- Wer wartet auf mich?\n- Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat\n- Schreib Frau Sommer vom Hotel Astra, dass die Schulung klappt")
 	}
-	if says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt") {
+	if tells {
 		if _, ok := result("addMoment"); !ok {
 			kind := "call"
 			if says("getroffen") {
