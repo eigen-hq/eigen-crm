@@ -103,7 +103,7 @@
             {#if now.company}
               <p class="ct">
                 <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} /><b>{now.company.name}</b></a>
-                {#if now.company.stage}<span class="tag">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
+                {#if now.company.stage}<span class="tag stg">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
                 {#if now.company.amount}<span class="end mute">{money(now.company.amount)}{now.company.per === "month" ? t(" im Monat", " a month") : now.company.per === "year" ? t(" im Jahr", " a year") : ""}</span>{/if}
               </p>
             {/if}
@@ -245,6 +245,9 @@
     }
   }
   @media (max-width: 720px) {
+    .stg {
+      display: none;
+    }
     .desk nav {
       margin: 0 calc(var(--s4) * -1);
       padding: 0 var(--s4);

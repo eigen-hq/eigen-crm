@@ -7,7 +7,7 @@
   "scripts": {
     "gen": "go run . openapi > web/api.json && openapi-typescript web/api.json -o web/src/schema.d.ts",
     "check": "svelte-check --fail-on-warnings",
-    "build": "vite build",
+    "build": "rm -rf dist/assets && vite build",
     "dev": "vite",
     "e2e": "playwright test --trace off"
   },

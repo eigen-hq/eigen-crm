@@ -52,7 +52,7 @@ type asking struct {
 func (c *CRM) questions() {
 	jobs.Handle(c.Jobs, "ask", 3, 5, c.answer)
 	type ask struct {
-		Text string `json:"text" jsonschema:"the question, such as: which coffee machine do they have?"`
+		Text string `json:"text" jsonschema:"the question, such as: what do they use for it today?"`
 	}
 	op.Add(c.R, op.Op{Name: "askOfAll", Kind: op.Write, Title: words.T{De: "Frage an alle Firmen gestellt", En: "Asked a question of every company"},
 		About: "Keeps something the person wants to know of every company, and has it answered for each from everything that was said, now and whenever something new comes in. For a one-time question across companies use listMoments and findCompanies instead."},

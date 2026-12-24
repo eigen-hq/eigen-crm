@@ -29,7 +29,7 @@
   const fresh = $derived(list.reduce((n, s) => n + s.found.filter((p) => p.state === "new").length, 0));
   const fits = (n: number) => (n === 3 ? t("Passt sehr gut", "Fits very well") : n === 2 ? t("Passt gut", "Fits well") : t("Passt vielleicht", "Might fit"));
   const ideas = [
-    t("Hotels in Hamburg mit eigenem Frühstück", "Hotels in Hamburg with their own breakfast"),
+    t("Kanzleien in unserer Nähe", "Law firms near us"),
     t("Firmen, die gerade ein neues Büro beziehen", "Companies that are moving into a new office"),
     t("Betriebe, die unseren besten Kunden ähneln", "Businesses like our best customers"),
   ];
@@ -97,7 +97,7 @@
     <section class="card">
       <form class="new" onsubmit={(e) => (e.preventDefault(), begin())}>
         <h2 class="t-title">{list.length ? t("Noch jemanden suchen?", "Look for someone else?") : t("Wen suchen wir?", "Who are we looking for?")}</h2>
-        <textarea class="in" bind:value={want} placeholder={t("Zum Beispiel: Büros mit mehr als 20 Leuten in Hamburg, denen guter Kaffee wichtig ist", "For example: offices with more than 20 people in Hamburg that care about good coffee")} aria-label={t("Wen suchen wir?", "Who are we looking for?")}></textarea>
+        <textarea class="in" bind:value={want} placeholder={t("Zum Beispiel: Steuerbüros mit 10 bis 50 Leuten in Hamburg und Umland, die gerade jemanden suchen", "For example: tax offices with 10 to 50 people in and around Hamburg that are hiring")} aria-label={t("Wen suchen wir?", "Who are we looking for?")}></textarea>
         <div class="acts">{#each ideas as i (i)}<button type="button" class="tag" onclick={() => (want = i)}>{i}</button>{/each}</div>
         {#if start.fault}<Fault fault={start.fault} small />{/if}
         <div class="acts"><button class="b p l" disabled={start.now || !want.trim()}>{t("Suchen lassen", "Have me look")}</button></div>

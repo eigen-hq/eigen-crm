@@ -26,7 +26,7 @@
 </script>
 
 {#if p.kind === "call" && input.phone}
-  <a class="phone" href="tel:{input.phone.replace(/[^+\d]/g, '')}"><Icon name="aloud" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></a>
+  <a class="phone" href="tel:{input.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></a>
 {/if}
 {#if meeting}
   <p class="phone"><Icon name="calendar" size={18} /><span><b>{when(meeting.at)}</b>{#if meeting.place}<small>{meeting.place}</small>{/if}</span></p>

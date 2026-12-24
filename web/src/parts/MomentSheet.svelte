@@ -50,7 +50,7 @@
   {/if}
   {#snippet foot()}
     {#if x}
-      <button class="b" onclick={() => (onclose(), talk.begin({ ref: `moment/${id}`, label: x.title || say(kinds[x.kind].name) }))}><Icon name="ai" size={14} />{t("Dazu etwas sagen", "Say something about it")}</button>
+      <button class="b" onclick={() => (onclose(), talk.begin({ ref: `moment/${id}`, label: x.title || say(kinds[x.kind].name), ask: t("Was ist damit?", "What about it?") }))}><Icon name="ai" size={14} />{t("Dazu etwas sagen", "Say something about it")}</button>
       <Menu up label={t("Mehr", "More")} items={[{ label: t("Gehört nicht hierher", "Does not belong here"), press: out }]}><Icon name="dots" size={16} /></Menu>
     {/if}
   {/snippet}

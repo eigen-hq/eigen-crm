@@ -60,12 +60,14 @@ func (c *CRM) search(ctx context.Context, id int64) (Search, error) {
 
 func (c *CRM) finding() {
 	if c.web == nil {
-		c.web = c.Cell.Search
-		c.fetch = fetch
+		c.web, c.fetch = c.Cell.Search, fetch
+		if c.Demo {
+			c.web, c.fetch = demoWeb, demoFetch
+		}
 	}
 	jobs.Handle(c.Jobs, "find", 1, 3, c.seek)
 	type start struct {
-		Text string `json:"text" jsonschema:"whom to look for, in the person's words: offices with 20 to 100 people in Hamburg that care about good coffee"`
+		Text string `json:"text" jsonschema:"whom to look for, in the person's words: tax offices with 10 to 50 people in and around Hamburg"`
 	}
 	op.Add(c.R, op.Op{Name: "startSearch", Kind: op.Write, Title: words.T{De: "Suche nach neuen Kunden begonnen", En: "Started looking for new customers"},
 		About: "Looks for companies on the web that would fit as new customers, and says why each does. It takes some minutes; they appear one by one, and the person says yes or no to each. It learns from that."},

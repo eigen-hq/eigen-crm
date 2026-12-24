@@ -595,14 +595,15 @@ func (c *CRM) has(ctx context.Context, k string) bool {
 // letIn keeps a mail with someone we do business with.
 func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail.Mail) error {
 	dir, list := others(ours, m)
-	if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE source=?`, "mail:"+m.ID); n > 0 {
-		return nil // a colleague was in copy, or we sent it from here
-	}
 	if store.Current(ctx) == nil {
 		ctx = act(ctx, "readMail", "Mail hereingeholt", "Took in mail")
 	}
 	var company int64
 	err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		// A colleague was in copy, or we sent it from here. Two mailboxes may be read at once, so it is asked in here.
+		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE source=?`, "mail:"+m.ID); n > 0 {
+			return nil
+		}
 		var people []int64
 		for _, w := range list {
 			k := key(w.Address)

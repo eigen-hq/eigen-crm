@@ -47,12 +47,16 @@
     border-radius: 4px;
     animation: growup 0.7s var(--ease) calc(var(--i) * 14ms) backwards;
   }
-  .up {
+  .w .up {
     align-self: end;
+  }
+  .w .down {
+    align-self: start;
+  }
+  .up {
     background: color-mix(in oklab, var(--g2) var(--at, 60%), var(--g1));
   }
   .down {
-    align-self: start;
     background: color-mix(in oklch, var(--ink) 34%, transparent);
   }
   .w b {

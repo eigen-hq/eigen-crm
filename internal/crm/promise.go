@@ -149,7 +149,7 @@ func (c *CRM) promises() {
 		ID        int64  `json:"id,omitempty" jsonschema:"the fact to change; left out: a new one"`
 		CompanyID int64  `json:"companyId,omitempty"`
 		PersonID  *int64 `json:"personId,omitempty" jsonschema:"when it is about one person there"`
-		Key       string `json:"key,omitempty" jsonschema:"what it is about, in one or two words: decision, budget, coffee machine"`
+		Key       string `json:"key,omitempty" jsonschema:"what it is about, in one or two words: decision, budget, today"`
 		Value     string `json:"value,omitempty" jsonschema:"empty: the fact is wrong and goes"`
 	}
 	op.Add(c.R, op.Op{Name: "setFact", Kind: op.Write, Title: words.T{De: "Wissen festgehalten", En: "Noted a fact"},

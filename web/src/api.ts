@@ -25,7 +25,7 @@ export type Settings = Out<"getSettings">;
 /** The way a deal goes. Everything open stands on the first four. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
   { id: "found", name: { de: "Gefunden", en: "Found" }, short: { de: "Gefunden", en: "Found" } },
-  { id: "contacted", name: { de: "Angeschrieben", en: "Contacted" }, short: { de: "Angeschrieben", en: "Contacted" } },
+  { id: "contacted", name: { de: "Angesprochen", en: "Contacted" }, short: { de: "Kontakt", en: "Contacted" } },
   { id: "talking", name: { de: "Im Gespräch", en: "Talking" }, short: { de: "Gespräch", en: "Talking" } },
   { id: "offer", name: { de: "Angebot liegt vor", en: "Offer is out" }, short: { de: "Angebot", en: "Offer" } },
   { id: "won", name: { de: "Gewonnen", en: "Won" }, short: { de: "Gewonnen", en: "Won" } },
@@ -40,7 +40,7 @@ export const yearly = (d: { amount?: number | null; per?: string }) => (d.amount
 export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
   mail: { icon: "mail", name: { de: "Mail", en: "Mail" } },
   meeting: { icon: "team", name: { de: "Termin", en: "Meeting" } },
-  call: { icon: "aloud", name: { de: "Telefonat", en: "Call" } },
+  call: { icon: "phone", name: { de: "Telefonat", en: "Call" } },
   note: { icon: "write", name: { de: "Notiz", en: "Note" } },
   message: { icon: "chat", name: { de: "Nachricht", en: "Message" } },
   letter: { icon: "book", name: { de: "Brief", en: "Letter" } },

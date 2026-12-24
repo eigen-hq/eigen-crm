@@ -84,7 +84,7 @@
           <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>
         </div>
         <span class="sp"></span>
-        <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
+        <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
         <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
       </div>
       {#if c.standing}
@@ -371,8 +371,11 @@
     .id {
       gap: 12px;
     }
+    .id {
+      flex-wrap: wrap;
+    }
     .id > div {
-      flex: 1;
+      flex: 1 1 60%;
     }
     .sp {
       display: none;

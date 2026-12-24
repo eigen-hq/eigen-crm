@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/app"
-	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -281,9 +280,6 @@ func (c *CRM) demoRest(ctx context.Context, at func(int, string) time.Time) erro
 		return nil
 	})
 }
-
-// demoWeb stands in for the web where there is none.
-func demoWeb(context.Context, string, int) ([]cell.Hit, error) { return nil, nil }
 
 // demoDay is a day from today on, for the example.
 func demoDay(n int) string { return time.Now().AddDate(0, 0, n).Format(time.DateOnly) }

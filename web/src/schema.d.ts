@@ -1411,7 +1411,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description the question, such as: which coffee machine do they have? */
+                    /** @description the question, such as: what do they use for it today? */
                     text: string;
                 };
             };
@@ -4948,7 +4948,7 @@ export interface operations {
                     companyId?: number;
                     /** @description when it is about one person there */
                     personId?: null | number;
-                    /** @description what it is about, in one or two words: decision, budget, coffee machine */
+                    /** @description what it is about, in one or two words: decision, budget, today */
                     key?: string;
                     /** @description empty: the fact is wrong and goes */
                     value?: string;
@@ -4988,7 +4988,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description whom to look for, in the person's words: offices with 20 to 100 people in Hamburg that care about good coffee */
+                    /** @description whom to look for, in the person's words: tax offices with 10 to 50 people in and around Hamburg */
                     text: string;
                 };
             };
