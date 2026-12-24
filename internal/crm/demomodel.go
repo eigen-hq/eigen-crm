@@ -57,7 +57,6 @@ func (s *scripted) RoundTrip(r *http.Request) (*http.Response, error) {
 				} `json:"parameters"`
 			} `json:"function"`
 		} `json:"tools"`
-		Must any `json:"tool_choice"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
 		return nil, err
@@ -81,7 +80,7 @@ func (s *scripted) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	has := map[string]bool{}
 	var out ai.Msg
-	if in.Must != nil && len(in.Tools) == 1 {
+	if len(in.Tools) == 1 && in.Tools[0].Function.Name == ai.Answer {
 		for k := range in.Tools[0].Function.Parameters.Properties {
 			has[k] = true
 		}
@@ -145,7 +144,7 @@ func dueIn(s string) string {
 	}
 	for name, d := range days {
 		if strings.Contains(s, name) {
-			n := (int(d) - int(time.Now().Weekday()) + 7) % 7
+			n := (int(d) - int(demoNow().Weekday()) + 7) % 7
 			if n == 0 {
 				n = 7
 			}

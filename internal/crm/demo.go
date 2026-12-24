@@ -282,4 +282,12 @@ func (c *CRM) demoRest(ctx context.Context, at func(int, string) time.Time) erro
 }
 
 // demoDay is a day from today on, for the example.
-func demoDay(n int) string { return time.Now().AddDate(0, 0, n).Format(time.DateOnly) }
+func demoDay(n int) string { return demoNow().AddDate(0, 0, n).Format(time.DateOnly) }
+
+// demoNow is the time where the example's company is.
+func demoNow() time.Time {
+	if z, err := time.LoadLocation("Europe/Berlin"); err == nil {
+		return time.Now().In(z)
+	}
+	return time.Now()
+}
