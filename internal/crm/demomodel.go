@@ -556,7 +556,7 @@ func demoFetch(ctx context.Context, address string) (page, error) {
 	for _, s := range demoSites {
 		if s.domain == d {
 			w := s.weighed
-			return page{URL: "https://" + d + "/", Title: s.title, Text: w.About + "\n" + w.Quote + "\nImpressum: " + w.Name + ", " + w.Person + ", " + w.Street + ", " + w.Zip + " " + w.City}, nil
+			return page{URL: "https://" + d + "/", Title: s.title, Text: w.About + "\n" + w.Quote + "\nImpressum: " + w.Name + ", " + w.Person + ", " + w.Street + ", " + w.Zip + " " + w.City + ", " + w.Phone + ", " + w.Mail}, nil
 		}
 	}
 	if strings.HasSuffix(d, ".example") {

@@ -38,5 +38,6 @@ without it. Never a form to keep up, never a menu of choices without a recommend
 
 ## Before you hand over
 
-`make check`, and `make e2e` when a page changed. Then walk it in `make demo` as the person would.
+`make check`, and `make e2e` when a page changed. After a change to a prompt, `make evals` with a real
+model, if there is a key and someone agreed to what it costs. Then walk it in `make demo` as the person would.
 Commits: Conventional Commits, small. Code, docs and commits are in English.

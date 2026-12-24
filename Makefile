@@ -1,5 +1,5 @@
 # The only entry point. `make help` lists the targets.
-.PHONY: help setup dev demo gen check e2e image kit
+.PHONY: help setup dev demo gen check evals e2e image kit
 version := $(shell node -p 'require("./package.json").version' 2>/dev/null)
 
 help: ## This list
@@ -24,6 +24,9 @@ check: gen ## Format, vet, tests of program and kit, types, build
 	go test ./... && (cd kit && go test ./...)
 	npm run -s check
 	@grep -q "version: '$(version)'" cell.yaml || { echo "cell.yaml names another version than package.json ($(version))"; exit 1; }
+
+evals: ## Mails, talks and a search with a real model, costs tokens (MODEL_URL, MODEL_KEY, MODEL_DEFAULT, MODEL_FAST)
+	go test ./internal/crm -run TestModel -count=1 -v -timeout 40m
 
 e2e: ## The pages in a browser (CHROMIUM=<path> uses one that is there)
 	npm run -s build && npm run -s e2e

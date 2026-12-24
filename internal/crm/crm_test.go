@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -484,5 +485,79 @@ func TestEverythingCanBeRead(t *testing.T) {
 	}
 	if len(do[Today](b, "getToday", nil).Cards) < 5 {
 		t.Error("the example's desk is empty")
+	}
+}
+
+// What a model wrote from memory does not become a phone number or an address.
+func TestOnlyWhatStandsThere(t *testing.T) {
+	const text = "Tel. 040 / 55 50-123, Am Sandtorkai 12, 20457 Hamburg, USt-IdNr. DE 123 456 789"
+	for v, stays := range map[string]bool{
+		"+49 40 5550123": true, "+49 40 5550124": false, "Am Sandtorkai 12": true, "Am Sandtorkai 14": false,
+		"DE123456789": true, "DE123456780": false, "20457": true, "": false,
+	} {
+		if (there(v, text) != "") != stays {
+			t.Errorf("%q: %q", v, there(v, text))
+		}
+	}
+}
+
+// The address and the phone stand below a mail. They are read once, however
+// often the same lines come, and go with the person.
+func TestWhatStandsBelowAMail(t *testing.T) {
+	b := start(t, false)
+	ctx := t.Context()
+	do[Settings](b, "saveSettings", map[string]any{"company": "Morgenrot", "aboutUs": "Kaffee für Büros."})
+	box, err := b.connect(ida(ctx, who.Page), Mailbox{Kind: "other", Address: "ida@morgenrot.example", Name: "Ida Brandt", Sub: "ida"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	asked := ""
+	b.form = func(f map[string]bool, _, text string) any {
+		switch {
+		case f["all"]:
+			return map[string]any{"all": []verdict{{N: 1, Is: "relation", Name: "Kunde GmbH"}}}
+		case f["keptIds"]:
+			asked = text
+			var l learned
+			l.Company.Street, l.Company.Zip, l.Company.City, l.Company.Phone = "Hafenweg 3", "20457", "Hamburg", "+49 40 9999999"
+			return l
+		case f["without"]:
+			return step{Do: "nothing"}
+		}
+		return nil
+	}
+	ours, _ := b.ours(ctx)
+	for i, text := range []string{"wir brauchen Kaffee.", "am besten bald."} {
+		m := letter(fmt.Sprint(i, "@k"), "Ben Roth <ben@kunde.example>", "Ida Brandt <ida@morgenrot.example>", "Kaffee", text, time.Duration(5-i)*time.Hour)
+		m.Signature = "Ben Roth\nKunde GmbH, Hafenweg 3, 20457 Hamburg"
+		if err := b.take(ctx, box.ID, ours, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b.settle()
+	if strings.Count(asked, "Hafenweg 3") != 1 {
+		t.Fatalf("the signature was read %d times", strings.Count(asked, "Hafenweg 3"))
+	}
+	x := b.named("Kunde GmbH")
+	if x.Street != "Hafenweg 3" || x.City != "Hamburg" || x.Phone != "" {
+		t.Fatalf("the address is missing, or a number nobody wrote came in: %+v", x)
+	}
+}
+
+// Who is named in what a person tells was there, without anyone picking them.
+func TestNamedPeopleWereThere(t *testing.T) {
+	b := start(t, true)
+	x := b.named("Stadtbäckerei Harms")
+	for said, want := range map[string][]string{
+		"Mit Rolf telefoniert, er zögert noch.":      {"Rolf Harms"},
+		"Timo Harms rief an.":                        {"Timo Harms"},
+		"Bei Harms angerufen, niemand ging ran.":     {"Rolf Harms", "Timo Harms"},
+		"Jemand aus der Filiale rief wegen Milch an": nil,
+	} {
+		m := do[Moment](b, "addMoment", map[string]any{"companyId": x.ID, "kind": "call", "text": said})
+		got, err := store.All[string](t.Context(), b.DB, `SELECT p.name FROM moment_person mp JOIN person p ON p.id=mp.person_id WHERE mp.moment_id=? ORDER BY p.name`, m.ID)
+		if err != nil || strings.Join(got, ",") != strings.Join(want, ",") {
+			t.Errorf("%s: %v %v", said, got, err)
+		}
 	}
 }
