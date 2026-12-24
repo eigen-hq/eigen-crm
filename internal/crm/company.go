@@ -378,12 +378,12 @@ func (c *CRM) companies() {
 			return c.company(ctx, x.ID)
 		})
 	type merge struct {
-		ID   int64 `json:"id" jsonschema:"the company that stays"`
-		Into int64 `json:"other" jsonschema:"the company that goes into it"`
+		ID    int64 `json:"id" jsonschema:"the company that stays"`
+		Other int64 `json:"other" jsonschema:"the company that goes into it"`
 	}
 	op.Add(c.R, op.Op{Name: "mergeCompanies", Kind: op.Write, Title: words.T{De: "Firmen zusammengeführt", En: "Merged companies"},
 		About: "Two entries for one company become one: people, deals and everything said move over, gaps are filled."},
-		func(ctx context.Context, in merge) (Company, error) { return c.merge(ctx, in.ID, in.Into) })
+		func(ctx context.Context, in merge) (Company, error) { return c.merge(ctx, in.ID, in.Other) })
 	type out struct {
 		CompanyID int64 `json:"companyId,omitempty" jsonschema:"the company that does not belong here, with everything about it"`
 		MomentID  int64 `json:"momentId,omitempty" jsonschema:"or only this one mail or note"`

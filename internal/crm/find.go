@@ -164,12 +164,13 @@ func (c *CRM) decide(ctx context.Context, id int64, yes bool, reason string) (Pr
 		Search                            int64 `db:"search_id"`
 		Street, Zip, Country, Phone, Mail string
 		Sole                              bool
+		Title                             string // the search that found them
 	}
 	p, err := store.One[Prospect](ctx, c.DB, prospectAll+`WHERE id=?`, id)
 	if err != nil {
 		return p, fault.Missing("Dieser Fund", "This find")
 	}
-	m, err := store.One[more](ctx, c.DB, `SELECT search_id, street AS "Street", zip AS "Zip", country AS "Country", phone AS "Phone", mail AS "Mail", sole AS "Sole" FROM prospect WHERE id=?`, id)
+	m, err := store.One[more](ctx, c.DB, `SELECT search_id, street, zip, country, phone, mail, sole, (SELECT title FROM search WHERE id=search_id) AS title FROM prospect WHERE id=?`, id)
 	if err != nil {
 		return p, err
 	}
@@ -194,7 +195,7 @@ func (c *CRM) decide(ctx context.Context, id int64, yes bool, reason string) (Pr
 					return err
 				}
 			}
-			if _, err := c.DB.Insert(ctx, "deal", store.Set{"company_id": company, "title": p.Name, "stage": string(Found), "stage_at": store.Now(), "at": store.Now()}); err != nil {
+			if _, err := c.DB.Insert(ctx, "deal", store.Set{"company_id": company, "title": or(m.Title, p.Name), "stage": string(Found), "stage_at": store.Now(), "at": store.Now()}); err != nil {
 				return err
 			}
 		}

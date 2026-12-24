@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -55,7 +57,12 @@ func (c *CRM) forgetting() {
 				return Done{}, err
 			}
 			rows["fact"], rows["address"], rows["person"] = append(rows["fact"], facts...), mails, []int64{p.ID}
-			return done, c.DB.Forget(ctx, rows, ref("person", p.ID))
+			return done, c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+				if err := c.unname(ctx, p, rows); err != nil {
+					return err
+				}
+				return c.DB.Forget(ctx, rows, ref("person", p.ID))
+			})
 		}, op.Card(func(ctx context.Context, in one) (string, string) {
 			p, err := c.person(ctx, in.ID)
 			if err != nil {
@@ -108,6 +115,76 @@ func (c *CRM) forgetting() {
 			}
 			return said(ctx, x.Name+" endgültig löschen", "Delete "+x.Name+" for good"), ref("company", x.ID)
 		}))
+}
+
+// unname takes a person out of what stays: mails with others too, prepared
+// steps, and what is written about their company.
+func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) error {
+	last := p.Name[strings.LastIndexByte(p.Name, ' ')+1:]
+	names := func(text string) bool {
+		for _, m := range p.Mails {
+			if strings.Contains(strings.ToLower(text), m) {
+				return true
+			}
+		}
+		return len(last) > 2 && strings.Contains(text, last)
+	}
+	quiet := map[string][]int64{}
+	shared, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT moment_id FROM moment_person WHERE person_id=?)`, p.ID)
+	if err != nil {
+		return err
+	}
+	for _, m := range shared {
+		if slices.Contains(rows["moment"], m.ID) {
+			continue
+		}
+		is := func(w mail.Who) bool { return contains(p.Mails, strings.ToLower(w.Address)) }
+		h := m.Heads
+		if is(h.From) {
+			h.From = mail.Who{}
+		}
+		h.To, h.Cc = slices.DeleteFunc(slices.Clone(h.To), is), slices.DeleteFunc(slices.Clone(h.Cc), is)
+		if err := c.DB.Update(ctx, "moment", m.ID, store.Set{"heads": js(h)}); err != nil {
+			return err
+		}
+		quiet["moment"] = append(quiet["moment"], m.ID)
+	}
+	type step struct {
+		ID   int64  `json:"id"`
+		Text string `json:"text"`
+	}
+	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?)`, ref("company", p.CompanyID), ref("person", p.ID))
+	if err != nil {
+		return err
+	}
+	for _, s := range steps {
+		if names(s.Text) {
+			rows["proposal"] = append(rows["proposal"], s.ID)
+		}
+	}
+	x, err := c.company(ctx, p.CompanyID)
+	if err != nil {
+		return err
+	}
+	if names(x.Standing + " " + x.MoodWhy) {
+		if err := c.DB.Update(ctx, "company", x.ID, store.Set{"standing": "", "mood_why": ""}); err != nil {
+			return err
+		}
+		quiet["company"] = []int64{x.ID}
+	}
+	ds, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why AS text FROM deal WHERE company_id=?`, x.ID)
+	if err != nil {
+		return err
+	}
+	for _, d := range ds {
+		if names(d.Text) {
+			if err := c.DB.Update(ctx, "deal", d.ID, store.Set{"why": ""}); err != nil {
+				return err
+			}
+			quiet["deal"] = append(quiet["deal"], d.ID)
+		}
+	}
+	return c.DB.Silence(ctx, quiet)
 }
 
 // gone is what goes when these moments go for good; their files go now.
