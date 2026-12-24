@@ -10,6 +10,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -85,19 +86,23 @@ func (c *CRM) settings() {
 			c.DB.Tell("kit_setting")
 			return c.current(ctx), nil
 		})
-	type site struct {
+	type website struct {
 		Website string `json:"website"`
 	}
 	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Lasting: "settings are set anew",
 		About: "Reads our own website and writes down what we do, for whom and what it costs. The person can change it with saveSettings."},
-		func(ctx context.Context, in site) (Settings, error) {
+		func(ctx context.Context, in website) (Settings, error) {
 			d := host(in.Website)
 			if d == "" {
 				return Settings{}, fault.Bad("Das ist keine Adresse einer Webseite. | | Sie sieht zum Beispiel so aus: example.com", "This is no website address. | | One looks like this: example.com")
 			}
 			ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 			defer cancel()
-			ps, err := c.site(ctx, in.Website)
+			read := c.fetch
+			if !c.Demo {
+				read = site.Ours(c.Config.URL, in.Website).Read // it may run in this cell
+			}
+			ps, err := about(ctx, read, in.Website)
 			if err != nil {
 				return Settings{}, fault.New(502, "site-away", "Ich komme nicht auf eure Webseite. | "+d+" antwortet mir nicht. | Prüf die Adresse, oder erzähl mir in zwei Sätzen, was ihr macht.", "I cannot get to your website. | "+d+" does not answer me. | Check the address, or tell me in two sentences what you do.").With(err)
 			}

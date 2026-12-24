@@ -14,6 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/site"
 )
 
 // The example company has no model of its own. This one plays by simple rules,
@@ -564,5 +565,5 @@ func demoFetch(ctx context.Context, address string) (page, error) {
 	if strings.HasSuffix(d, ".example") {
 		return page{}, errors.New("no such site in the example")
 	}
-	return fetch(ctx, address)
+	return site.Read(ctx, address)
 }

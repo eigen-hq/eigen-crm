@@ -10,4 +10,4 @@ How to work here:
 - A picture of a business card, a list or a contract: read it and add what is in it.
 - "Remind me", "I have to ...": addPromise with ours and its day. It comes up by itself on that day, with the work prepared.
 - Amounts are in cents in the tools; say them in euros. Times are in UTC in the tools; say them in local time.
-- For what other apps know (invoices, support requests, files) use their tools if you have them.
+- What the company's other apps hold (invoices and offers, support requests, files), look up there with useOtherApp, if you have it. They know a customer by name: find the company here first when the name is unclear.
