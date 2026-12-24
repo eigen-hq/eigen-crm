@@ -285,7 +285,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	sys := ai.Msg{Role: "system", Text: c.fill(ctx, seekPrompt)}
 	q, err := ai.Ask[plan](ctx, c.AI, ai.Req{What: "find", Effort: "low", Msgs: []ai.Msg{sys, {Role: "user", Text: b.String() + "\nThink up what to ask the web."}}})
 	if err != nil {
-		return later(err)
+		return err
 	}
 	if q.Title != "" && (s.Title == "" || s.Title == cut(s.Text, 60)) {
 		s.Title = q.Title
@@ -336,7 +336,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	}
 	chosen, err := ai.Ask[pick](ctx, c.AI, ai.Req{What: "find", Model: c.AI.Fast, Effort: "low", Msgs: []ai.Msg{sys, {Role: "user", Text: b.String() + "\nThis came up. Whose page is worth reading?\n" + l.String()}}})
 	if err != nil {
-		return later(err)
+		return err
 	}
 	var wg sync.WaitGroup
 	gate := make(chan struct{}, 4)

@@ -545,7 +545,7 @@ func (c *CRM) judge(ctx context.Context, _ struct{}) error {
 			All []verdict `json:"all" jsonschema:"one for each number"`
 		}](ctx, c.AI, ai.Req{What: "sort-mail", Model: c.AI.Fast, Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, judging)}, {Role: "user", Text: list.String()}}})
 		if err != nil {
-			return later(err)
+			return err
 		}
 		got := map[int]verdict{}
 		for _, v := range out.All {

@@ -3,7 +3,6 @@ package crm
 import (
 	"context"
 	_ "embed"
-	"errors"
 	"math"
 	"regexp"
 	"slices"
@@ -13,7 +12,6 @@ import (
 	"unicode"
 
 	"github.com/eigen-hq/eigen-kit/ai"
-	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/jobs"
 	"github.com/eigen-hq/eigen-kit/store"
 )
@@ -41,20 +39,6 @@ func (c *CRM) lineUp(ctx context.Context, company int64, wait time.Duration) {
 	if err := c.Jobs.Add(ctx, "read", ref("company", company), one{company}, time.Now().Add(wait)); err != nil {
 		c.Log.Error("reading", "company", company, "error", err)
 	}
-}
-
-// later turns "no model" and "used up" into waiting: nothing is lost by it.
-func later(err error) error {
-	var f *fault.Fault
-	if errors.As(err, &f) {
-		switch f.Code {
-		case "no-model", "model-limit":
-			return jobs.Again{At: time.Now().Add(20 * time.Minute)}
-		case "model-away":
-			return jobs.Again{At: time.Now().Add(3 * time.Minute)}
-		}
-	}
-	return err
 }
 
 func (c *CRM) fill(ctx context.Context, s string) string {
@@ -159,7 +143,7 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	}
 	l, err := ai.Ask[learned](ctx, c.AI, ai.Req{What: "read", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, readPrompt)}, {Role: "user", Text: t.String()}}})
 	if err != nil {
-		return later(err)
+		return err
 	}
 	ctx = act(auto(ctx), "read", "Gelesen und verstanden", "Read and understood")
 	for i := range l.Facts {

@@ -203,7 +203,7 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	}
 	s, err := ai.Ask[step](ctx, c.AI, ai.Req{What: "next", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, nextPrompt), "{{learned}}", c.taught(ctx))}, {Role: "user", Text: t.String()}}})
 	if err != nil {
-		return later(err)
+		return err
 	}
 	return c.lay(ctx, x, w, texts, s, rank, in.Asked)
 }
@@ -396,7 +396,7 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 	at := store.Parse(m.At).In(c.Config.Zone)
 	b, err := ai.Ask[briefing](ctx, c.AI, ai.Req{What: "brief", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, briefPrompt)}, {Role: "user", Text: "The meeting: " + m.Title + ", " + at.Format("Monday, 2006-01-02 15:04") + ", " + m.Place + "\n\n" + know}}})
 	if err != nil {
-		return later(err)
+		return err
 	}
 	ctx = act(auto(ctx), "prepare", "Termin vorbereitet", "Prepared a meeting")
 	store.Note(ctx, ref("company", x.ID), x.Name)
