@@ -1,10 +1,8 @@
 // An agent's prose, read as a small set of marks: paragraphs, headings, "- "
-// lists, tables, quotes, **bold** and `code`. The address of one of the person's apps, or of this
-// page, becomes a link; any other address stays text, since the text may
-// quote someone else's. Where the agent points at its evidence, [step N],
-// nothing shows: that is for those who run the cell. Parsed to tokens and
-// drawn as nodes, never as HTML. Its patterns do not overlap: no
-// backtracking on long text. From the console of eigen-platform.
+// lists, tables, quotes, **bold**, `code` and [names](#thing/12) that lead to
+// the thing. An address on the web is a link only where the agent made it one.
+// Parsed to tokens and drawn as nodes, never as HTML. Its patterns do not
+// overlap: no backtracking on long text. From the console of eigen-platform.
 
 export type Inline = { t: "text"; v: string } | { t: "bold"; parts: Inline[] } | { t: "code"; v: string } | { t: "link"; v: string; href: string };
 
@@ -13,19 +11,27 @@ export type Block = { t: "p"; parts: Inline[] } | { t: "ul" | "ol"; items: Inlin
 /** Whether an address is one the person knows: an app of theirs, or this page. */
 export type Leads = (address: string) => boolean;
 
+/** Where the things an answer names are in this app: "company/12" to a path. Set once by the app. */
+let where: (ref: string) => string | undefined = () => undefined;
+export const things = (f: (ref: string) => string | undefined) => (where = f);
+export const pathOf = (ref: string) => where(ref);
+
 /** The inline marks of one line. */
 export function inline(text: string, leads: Leads = () => false): Inline[] {
   const out: Inline[] = [];
-  // code, bold, an address. A bold part the text ends in, cut short or still being written, is bold too; a lone backtick stays text.
-  const re = /`([^`]+)`|\*\*((?:`[^`]*`|[^`*]|\*(?!\*))+?)\*\*|(?<address>https?:\/\/[^\s<>"'`)\]*]*[^\s<>"'`)\]*.,;:!?])|(?<![\w*])\*\*(?<cut>[^\s*/][^*]*)$/g;
+  // code, bold, a named thing or page, an address. A bold part the text ends in, cut short or still being written, is bold too; a lone backtick stays text.
+  const re = /`([^`]+)`|\[(?<name>[^\[\]]+)\]\((?<to>[^()\s]+)\)|\*\*(?<bold>(?:`[^`]*`|[^`*]|\*(?!\*))+?)\*\*|(?<address>https?:\/\/[^\s<>"'`)\]*]*[^\s<>"'`)\]*.,;:!?])|(?<![\w*])\*\*(?<cut>[^\s*/][^*]*)$/g;
   let at = 0;
   const say = (v: string) => v && out.push({ t: "text", v });
   const link = (a: string) => out.push({ t: "link", v: a.replace(/^https?:\/\//, "").replace(/\/$/, ""), href: a });
   for (const m of text.matchAll(re)) {
     say(text.slice(at, m.index));
     at = m.index + m[0].length;
-    if (m[1] !== undefined) leads(m[1]) ? link(m[1]) : out.push({ t: "code", v: m[1] });
-    else if (m[2] !== undefined) out.push({ t: "bold", parts: inline(m[2], leads) });
+    if (m.groups?.name !== undefined) {
+      const to = m.groups.to!, href = to.startsWith("#") ? where(to.slice(1)) : /^https:\/\//.test(to) ? to : undefined;
+      href ? out.push({ t: "link", v: m.groups.name, href }) : say(m.groups.name);
+    } else if (m[1] !== undefined) leads(m[1]) ? link(m[1]) : out.push({ t: "code", v: m[1] });
+    else if (m.groups?.bold !== undefined) out.push({ t: "bold", parts: inline(m.groups.bold, leads) });
     else if (m.groups?.cut !== undefined) out.push({ t: "bold", parts: inline(m.groups.cut, leads) });
     else leads(m[0]) ? link(m[0]) : say(m[0]);
   }
@@ -52,7 +58,7 @@ export function prose(text: string, leads?: Leads): Block[] {
   // A code span over several lines is one piece: its lines are no paragraphs or list items.
   const spans: string[] = [];
   // Spans pair up in order, so a closing backtick never opens the next.
-  const kept = text.trim().replace(/\s*\[step \d+\]/g, "").replace(/`[^`]*`/g, (m) => (m.includes("\n") ? `\u0000${spans.push(m) - 1}\u0000` : m));
+  const kept = text.trim().replace(/`[^`]*`/g, (m) => (m.includes("\n") ? `\u0000${spans.push(m) - 1}\u0000` : m));
   const back = (t: string) => t.replace(/\u0000(\d+)\u0000/g, (_, i: string) => spans[Number(i)]!);
   for (const para of kept.split(/\n\s*\n/)) {
     const one = whole(para.split("\n").filter((l) => l.trim()).map(back), leads);

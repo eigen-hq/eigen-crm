@@ -6,3 +6,5 @@ dist/*
 *.db
 *.db-*
 .DS_Store
+/web/api.json
+/test-results/

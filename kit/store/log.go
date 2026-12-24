@@ -3,9 +3,12 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
+
+	"modernc.org/sqlite"
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -176,6 +179,9 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 	}
 	a.undoOf = act
 	Note(ctx, e.Ref, e.Note)
+	inUse := fault.New(409, "in-use",
+		"Das lässt sich nicht mehr einzeln zurücknehmen. | Seitdem ist Neues dazugekommen, das daran hängt. | Nimm zuerst die neueren Änderungen zurück oder lösche es.",
+		"This can no longer be taken back on its own. | Newer things have been added to it since. | Undo the newer changes first, or delete it.")
 	err = d.Do(ctx, func(ctx context.Context, tx *Tx) error {
 		if _, err := tx.ExecContext(ctx, `PRAGMA defer_foreign_keys=ON`); err != nil {
 			return err
@@ -204,12 +210,15 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 			return err
 		}
 		if len(left) > 0 {
-			return fault.New(409, "in-use",
-				"Das lässt sich nicht mehr einzeln zurücknehmen. | Seitdem ist Neues dazugekommen, das daran hängt. | Nimm zuerst die neueren Änderungen zurück oder lösche es.",
-				"This can no longer be taken back on its own. | Newer things have been added to it since. | Undo the newer changes first, or delete it.")
+			return inUse
 		}
 		return nil
 	})
+	// A rule of the app's own tables that holds what counts, such as an invoice that is out.
+	var se *sqlite.Error
+	if errors.As(err, &se) && se.Code()&0xff == 19 {
+		err = inUse.With(err)
+	}
 	u.Act = a.id
 	return u, err
 }

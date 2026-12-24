@@ -7,7 +7,7 @@
 
 {#snippet line(parts: Inline[])}
   <!-- one line on purpose: whitespace between the tags would show in the text -->
-  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else}<a class="lk" href={x.href}>{x.v}</a>{/if}{/each}
+  {#each parts as x, i (i)}{#if x.t === "text"}{x.v}{:else if x.t === "bold"}<strong>{@render line(x.parts)}</strong>{:else if x.t === "code"}<code>{x.v}</code>{:else}<a class="lk" href={x.href} target={x.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{x.v}</a>{/if}{/each}
 {/snippet}
 
 {#snippet draw(blocks: Block[])}

@@ -94,6 +94,13 @@ func New(r *op.Registry) *Desk {
 				in.State, in.State, in.Ref, in.Ref, me.Sub, me.Sub)
 			return list{l}, err
 		})
+	op.Add(r, op.Op{Name: "getProposal", Kind: op.Read, Title: words.T{De: "Vorschlag ansehen", En: "See a prepared step"},
+		About: "One prepared step as it is: what it would do with which input, why, and whether it is decided. They look at proposal/12: read number 12 here."},
+		func(ctx context.Context, in struct {
+			ID int64 `json:"id" jsonschema:"the proposal's number"`
+		}) (Proposal, error) {
+			return d.Get(ctx, in.ID)
+		})
 	op.Add(r, op.Op{Name: "acceptProposal", Kind: op.Write, Title: words.T{De: "Ja gesagt", En: "Said yes"},
 		About: "Says yes to a prepared step and carries it out. Only after the person themself said yes to exactly this step, having seen it."},
 		d.accept)
@@ -226,7 +233,7 @@ func (d *Desk) Propose(ctx context.Context, p Proposal) (Proposal, error) {
 	p.By, p.At = who.From(ctx).Sub, store.Now()
 	err := d.r.DB.Do(ctx, func(ctx context.Context, tx *store.Tx) error {
 		if p.Ref != "" {
-			if _, err := tx.ExecContext(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','failed') AND ref=? AND kind=? AND op=?`, p.At, p.Ref, p.Kind, p.Op); err != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','failed') AND ref=? AND op=? AND (op<>'' OR kind=?)`, p.At, p.Ref, p.Op, p.Kind); err != nil {
 				return err
 			}
 		}
