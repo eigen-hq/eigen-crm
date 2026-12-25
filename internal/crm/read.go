@@ -121,7 +121,7 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	if err != nil {
 		return nil // gone meanwhile
 	}
-	fresh, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.text<>'' AND m.state IN ('here','sent') AND m.at<=? AND m.id NOT IN (SELECT moment_id FROM x_read) ORDER BY m.at LIMIT ?`, x.ID, store.Now(), perRound)
+	fresh, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND (m.text<>'' OR m.files LIKE '%"id":%') AND m.state IN ('here','sent') AND m.at<=? AND m.id NOT IN (SELECT moment_id FROM x_read) ORDER BY m.at LIMIT ?`, x.ID, store.Now(), perRound)
 	if err != nil {
 		return err
 	}
@@ -132,6 +132,9 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	stranger, full := fresh[0].Kind == Asked, len(fresh) == perRound
 	if n := slices.IndexFunc(fresh, func(m Moment) bool { return (m.Kind == Asked) != stranger }); n > 0 {
 		fresh, full = fresh[:n], true
+	}
+	if err := c.withFiles(ctx, fresh); err != nil {
+		return err
 	}
 	know, err := c.situation(ctx, x, len(fresh))
 	if err != nil {
@@ -148,11 +151,15 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	}
 	t.WriteString(c.usedReasons(ctx) + "\n\nNew texts, oldest first:\n")
 	seen := map[string]bool{} // the same signature says nothing new
+	left := allAsked
 	for i, m := range fresh {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 9000) + "\n")
 		if m.Foot != "" && !seen[m.Foot] {
 			seen[m.Foot] = true
 			t.WriteString("[below it] " + m.Foot + "\n")
+		}
+		for _, w := range m.Words {
+			t.WriteString(w.told(m.Dir, wordsAsked, &left))
 		}
 	}
 	l, err := ai.Ask[learned](ctx, c.AI, ai.Req{What: "read", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, readPrompt)}, {Role: "user", Text: t.String()}}})
@@ -329,6 +336,11 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 			continue
 		}
 		said.WriteString(m.Text + "\n" + m.Foot + "\n")
+		for _, w := range m.Words {
+			if m.Dir == "them" {
+				said.WriteString(w.Text + "\n")
+			}
+		}
 	}
 	k := &l.Company
 	k.Name = there(k.Name, said.String())
@@ -393,10 +405,14 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		}
 		for _, f := range l.Facts {
 			m := at(f.N)
-			if m == nil || f.Key == "" || f.Value == "" || !proven(f.Quote, m.Title+"\n"+m.Text+"\n"+m.Foot) {
+			if m == nil || f.Key == "" || f.Value == "" {
 				continue
 			}
-			if err := c.keepFact(ctx, x.ID, named(f.Person), f.Asked, f.Key, f.Value, f.Quote, m.ID, ""); err != nil {
+			file, ok := m.proves(f.Quote)
+			if !ok {
+				continue
+			}
+			if err := c.keepFactIn(ctx, x.ID, named(f.Person), f.Asked, f.Key, f.Value, f.Quote, m.ID, file, ""); err != nil {
 				return err
 			}
 		}
@@ -407,7 +423,11 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		}
 		for _, p := range l.Promises {
 			m := at(p.N)
-			if m == nil || p.Text == "" || !proven(p.Quote, m.Text) {
+			if m == nil || p.Text == "" {
+				continue
+			}
+			file, ok := m.proves(p.Quote)
+			if !ok {
 				continue
 			}
 			if store.Parse(p.Due).IsZero() {
@@ -417,17 +437,18 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 			if p.Ours {
 				owner = m.By
 			}
-			if _, err := c.DB.Insert(ctx, "promise", store.Set{"company_id": x.ID, "person_id": named(p.Person), "moment_id": m.ID, "ours": p.Ours, "text": p.Text, "due": p.Due, "quote": p.Quote, "owner": owner, "at": m.At}); err != nil {
+			if _, err := c.DB.Insert(ctx, "promise", store.Set{"company_id": x.ID, "person_id": named(p.Person), "moment_id": m.ID, "ours": p.Ours, "text": p.Text, "due": p.Due, "quote": p.Quote, "file_id": null(file), "owner": owner, "at": m.At}); err != nil {
 				return err
 			}
 		}
 		for _, o := range l.Objections {
-			if m := at(o.N); m != nil && m.Dir == "them" && proven(o.Quote, m.Title+"\n"+m.Text) {
+			if m := at(o.N); m != nil && m.Dir == "them" && proven(o.Quote, m.says()) {
 				if err := c.objects(ctx, x, *m, o.Quote); err != nil {
 					return err
 				}
 			}
 		}
+		sure(fresh, &l)
 		if err := c.dealFrom(ctx, x, l); err != nil {
 			return err
 		}
@@ -497,8 +518,20 @@ func (c *CRM) objects(ctx context.Context, x Company, m Moment, quote string) er
 	return c.object(ctx, p, m.At, words.T{De: "Schrieb selbst: „" + cut(quote, 200) + "“", En: "Wrote: \"" + cut(quote, 200) + "\""}.In(c.Lang()))
 }
 
-// keepFact adds what was learned. What a person said stays, and what they called wrong does not come back.
 func (c *CRM) keepFact(ctx context.Context, company int64, person any, question int64, key, value, quote string, moment int64, url string) error {
+	return c.keepFactIn(ctx, company, person, question, key, value, quote, moment, 0, url)
+}
+
+// null is a number for a column that may be empty.
+func null(id int64) any {
+	if id == 0 {
+		return nil
+	}
+	return id
+}
+
+// keepFactIn adds what was learned; file is the one its sentence stands in. What a person said stays, and what they called wrong does not come back.
+func (c *CRM) keepFactIn(ctx context.Context, company int64, person any, question int64, key, value, quote string, moment, file int64, url string) error {
 	if question != 0 {
 		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM question WHERE id=?`, question); n == 0 {
 			question = 0
@@ -530,7 +563,7 @@ func (c *CRM) keepFact(ctx context.Context, company int64, person any, question 
 	}
 	s := store.Set{"company_id": company, "person_id": person, "key": key, "value": value, "quote": quote, "url": url, "at": store.Now()}
 	if moment != 0 {
-		s["moment_id"] = moment
+		s["moment_id"], s["file_id"] = moment, null(file)
 	}
 	if question != 0 {
 		s["question_id"] = question

@@ -128,8 +128,11 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	if err != nil {
 		return nil
 	}
-	texts, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.text<>'' AND m.state<>'off' ORDER BY m.at DESC LIMIT 25`, x.ID)
+	texts, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND (m.text<>'' OR m.files LIKE '%"id":%') AND m.state<>'off' ORDER BY m.at DESC LIMIT 25`, x.ID)
 	if err != nil {
+		return err
+	}
+	if err := c.knownFiles(ctx, texts); err != nil {
 		return err
 	}
 	var had []string
@@ -138,8 +141,12 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	}
 	var t strings.Builder
 	t.WriteString("The question: " + q.Text + "\nThe company: " + x.Name + ". " + x.About + "\nAnswers of other companies, to use the same words for the same thing: " + strings.Join(had, "; ") + "\n")
+	left := allAsked
 	for i, m := range texts {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 2500) + "\n")
+		for _, w := range m.Words {
+			t.WriteString(w.told(m.Dir, 2500, &left))
+		}
 	}
 	type found struct {
 		Value string `json:"value" jsonschema:"the answer in at most five words; empty when the texts do not say"`
@@ -150,11 +157,16 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	if err != nil {
 		return err
 	}
-	if a.Value == "" || a.N < 1 || a.N > len(texts) || !proven(a.Quote, texts[a.N-1].Title+"\n"+texts[a.N-1].Text) {
+	if a.Value == "" || a.N < 1 || a.N > len(texts) {
+		c.DB.Tell("fact")
+		return nil
+	}
+	file, ok := texts[a.N-1].proves(a.Quote)
+	if !ok {
 		c.DB.Tell("fact")
 		return nil
 	}
 	ctx = act(auto(ctx), "answer", "Frage beantwortet", "Answered a question")
 	store.Note(ctx, ref("company", x.ID), x.Name)
-	return c.keepFact(ctx, x.ID, nil, q.ID, q.Short, a.Value, a.Quote, texts[a.N-1].ID, "")
+	return c.keepFactIn(ctx, x.ID, nil, q.ID, q.Short, a.Value, a.Quote, texts[a.N-1].ID, file, "")
 }

@@ -29,12 +29,14 @@ type Fact struct {
 	Value      string `json:"value"`
 	Quote      string `json:"quote,omitempty" jsonschema:"the sentence that proves it"`
 	MomentID   *int64 `json:"momentId,omitempty" db:"moment_id" jsonschema:"where that sentence stands"`
+	FileID     *int64 `json:"fileId,omitempty" db:"file_id" jsonschema:"when it stands in a file that came along: which"`
+	File       string `json:"file,omitempty" jsonschema:"that file's name"`
 	URL        string `json:"url,omitempty"`
 	By         string `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague who said it; empty: read by the AI"`
 	At         string `json:"at"`
 }
 
-const factCols = `SELECT f.id, f.company_id, f.person_id, coalesce(p.name,'') AS person, f.question_id, f.key, f.value, f.quote, f.moment_id, f.url, f.by_sub, f.at FROM fact f LEFT JOIN person p ON p.id=f.person_id `
+const factCols = `SELECT f.id, f.company_id, f.person_id, coalesce(p.name,'') AS person, f.question_id, f.key, f.value, f.quote, f.moment_id, k.id AS file_id, coalesce(k.name,'') AS file, f.url, f.by_sub, f.at FROM fact f LEFT JOIN person p ON p.id=f.person_id LEFT JOIN kit_file k ON k.id=f.file_id `
 
 // State of a promise.
 type State string
@@ -55,6 +57,8 @@ type Promise struct {
 	Due       string `json:"due,omitempty" jsonschema:"the day it is due"`
 	Quote     string `json:"quote,omitempty"`
 	MomentID  *int64 `json:"momentId,omitempty" db:"moment_id"`
+	FileID    *int64 `json:"fileId,omitempty" db:"file_id" jsonschema:"when it stands in a file that came along: which"`
+	File      string `json:"file,omitempty" jsonschema:"that file's name"`
 	Person    string `json:"person,omitempty" jsonschema:"who on their side"`
 	Owner     string `json:"owner,omitempty" jsonschema:"the colleague who takes care of it"`
 	State     State  `json:"state"`
@@ -62,8 +66,8 @@ type Promise struct {
 	At        string `json:"at"`
 }
 
-const promiseCols = `SELECT p.id, p.company_id, c.name AS company, p.ours, p.text, p.due, p.quote, p.moment_id, coalesce(x.name,'') AS person, p.owner, p.state, p.done_at, p.at
-  FROM promise p JOIN company c ON c.id=p.company_id LEFT JOIN person x ON x.id=p.person_id `
+const promiseCols = `SELECT p.id, p.company_id, c.name AS company, p.ours, p.text, p.due, p.quote, p.moment_id, k.id AS file_id, coalesce(k.name,'') AS file, coalesce(x.name,'') AS person, p.owner, p.state, p.done_at, p.at
+  FROM promise p JOIN company c ON c.id=p.company_id LEFT JOIN person x ON x.id=p.person_id LEFT JOIN kit_file k ON k.id=p.file_id `
 
 // Promises is a list of them.
 type Promises struct {

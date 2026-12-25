@@ -12,6 +12,11 @@ The name is a working title. In the code it is only `crm`.
 
 - **Reads along.** Mail, meeting invitations, notes, calls you tell it about. Newsletters, private
   mail and suppliers stay out. Every fact shows the sentence it comes from.
+- **Reads what they send.** The PDF, Word, Excel or photo that comes with a mail is read with it: a
+  requirement, an order, a signed offer. What stands in it is found like what stands in a mail.
+- **Has your papers at hand.** The price list, the certificate, the terms: what goes to customers again
+  and again it keeps by itself. When somebody asks for one, the answer has it attached. Give it a new
+  version, and it knows who still has the old one.
 - **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, an export of
   another CRM, the photo of a business card. It works out what each column holds, shows what will come of
   it and whom it knows already, and one undo takes all of it back. Out again as Excel or CSV.

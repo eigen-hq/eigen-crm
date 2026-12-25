@@ -102,6 +102,12 @@ func (c *CRM) tidy(ctx context.Context) error {
 	if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_booked WHERE moment_id NOT IN (SELECT id FROM moment)`); err != nil {
 		return err
 	}
+	if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_words WHERE moment_id NOT IN (SELECT id FROM moment)`); err != nil {
+		return err
+	}
+	if err := c.letGoHeld(ctx); err != nil {
+		return err
+	}
 	// Somebody who works here for some days and has a website: worth one hint, once.
 	if c.setting(ctx, "door.told") != "" || c.setting(ctx, "website") == "" {
 		return nil

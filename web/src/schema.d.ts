@@ -304,6 +304,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dropPaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took a paper away
+         * @description Takes one of our papers away: it is not attached to answers any more, and does not come back by itself. Mails that went out with it stay as they are.
+         */
+        post: operations["dropPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dropQuestion": {
         parameters: {
             query?: never;
@@ -475,7 +495,7 @@ export interface paths {
         put?: never;
         /**
          * Find companies
-         * @description Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called). Each comes with its stage, its last contact and where things stand.
+         * @description Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called), and by words that were said or stand in a file they sent (said). Each comes with its stage, its last contact and where things stand.
          */
         post: operations["findCompanies"];
         delete?: never;
@@ -735,7 +755,7 @@ export interface paths {
         put?: never;
         /**
          * See an entry
-         * @description One mail, call, meeting or note in full.
+         * @description One mail, call, meeting or note in full, with what stands in the files that came with it.
          */
         post: operations["getMoment"];
         delete?: never;
@@ -964,6 +984,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/keepPaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put with our papers
+         * @description Keeps a file as one of our own papers, for every answer that needs it ("this is our new price list"). It takes the place of the paper with the same name; the earlier version is remembered with everyone who got it. Never something about one customer, such as an offer or an invoice.
+         */
+        post: operations["keepPaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learnAboutUs": {
         parameters: {
             query?: never;
@@ -1095,9 +1135,29 @@ export interface paths {
         put?: never;
         /**
          * Look through what was said
-         * @description Mails, calls, meetings and notes, newest first: of one company, or those in which words appear. For questions like who asked about delivery times. With q the text around the words comes along.
+         * @description Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in.
          */
         post: operations["listMoments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listPapers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See our papers
+         * @description Our own papers at hand, such as the price list, terms, certificates, a product sheet: what each is, its file to attach (fileId), and how many customers still have an earlier version.
+         */
+        post: operations["listPapers"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1555,7 +1615,7 @@ export interface paths {
         put?: never;
         /**
          * Sent a mail
-         * @description Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files, or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said.
+         * @description Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said.
          */
         post: operations["sendMail"];
         delete?: never;
@@ -1744,6 +1804,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/updatePaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Described a paper
+         * @description Changes what one of our papers is called, or the sentence that says what it is for. What is set here stays, with later versions too.
+         */
+        post: operations["updatePaper"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/updatePerson": {
         parameters: {
             query?: never;
@@ -1818,6 +1898,26 @@ export interface paths {
          * @description Changes whom a search looks for, has it find more, or pauses it.
          */
         post: operations["updateSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/whoHasPaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who has which version
+         * @description The companies that got one of our papers from us, and the people there: above all those who still have an earlier version, such as last year's price list. With their numbers, to write to them or to go on with another tool. Those a deal was lost with are left out.
+         */
+        post: operations["whoHasPaper"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2022,6 +2122,10 @@ export interface operations {
                             id?: number;
                             name: string;
                             mime: string;
+                            /** @description what stands in it */
+                            words?: string;
+                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                            unread?: string;
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
@@ -2094,6 +2198,10 @@ export interface operations {
                         due?: string;
                         quote?: string;
                         momentId?: null | number;
+                        /** @description when it stands in a file that came along: which */
+                        fileId?: null | number;
+                        /** @description that file's name */
+                        file?: string;
                         /** @description who on their side */
                         person?: string;
                         /** @description the colleague who takes care of it */
@@ -2359,6 +2467,10 @@ export interface operations {
                             id?: number;
                             name: string;
                             mime: string;
+                            /** @description what stands in it */
+                            words?: string;
+                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                            unread?: string;
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
@@ -2924,6 +3036,43 @@ export interface operations {
             };
         };
     };
+    dropPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     dropQuestion: {
         parameters: {
             query?: never;
@@ -3379,6 +3528,10 @@ export interface operations {
                                     id?: number;
                                     name: string;
                                     mime: string;
+                                    /** @description what stands in it */
+                                    words?: string;
+                                    /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                    unread?: string;
                                 }[];
                                 /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                                 state: string;
@@ -3410,6 +3563,10 @@ export interface operations {
                                 due?: string;
                                 quote?: string;
                                 momentId?: null | number;
+                                /** @description when it stands in a file that came along: which */
+                                fileId?: null | number;
+                                /** @description that file's name */
+                                file?: string;
                                 /** @description who on their side */
                                 person?: string;
                                 /** @description the colleague who takes care of it */
@@ -3432,13 +3589,17 @@ export interface operations {
                                 quote?: string;
                                 /** @description where that sentence stands */
                                 momentId?: null | number;
+                                /** @description when it stands in a file that came along: which */
+                                fileId?: null | number;
+                                /** @description that file's name */
+                                file?: string;
                                 url?: string;
                                 /** @description the colleague who said it; empty: read by the AI */
                                 by?: string;
                                 at: string;
                             }[];
                         };
-                        /** @description every mail, call and meeting with them, in full */
+                        /** @description every mail, call and meeting with them, in full, with what stands in the files */
                         moments: {
                             id: number;
                             companyId: number;
@@ -3475,6 +3636,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -3671,6 +3836,15 @@ export interface operations {
                         total: number;
                         /** @description you looked for a phone number and nobody has it, but it is an extension of these offices */
                         near?: boolean;
+                        /** @description other companies, where the words were said or stand in a file they sent */
+                        said?: {
+                            companyId: number;
+                            company: string;
+                            momentId: number;
+                            at: string;
+                            /** @description the words around them; a file's name stands before them when it is one */
+                            text: string;
+                        }[];
                     };
                 };
             };
@@ -4306,6 +4480,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -4362,6 +4540,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -4397,6 +4579,10 @@ export interface operations {
                             quote?: string;
                             /** @description where that sentence stands */
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             url?: string;
                             /** @description the colleague who said it; empty: read by the AI */
                             by?: string;
@@ -4414,6 +4600,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -4672,6 +4862,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -4740,6 +4934,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -4771,6 +4969,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -4792,6 +4994,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -4951,6 +5157,10 @@ export interface operations {
                             id?: number;
                             name: string;
                             mime: string;
+                            /** @description what stands in it */
+                            words?: string;
+                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                            unread?: string;
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
@@ -5418,6 +5628,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -5449,6 +5663,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -5471,6 +5689,10 @@ export interface operations {
                             quote?: string;
                             /** @description where that sentence stands */
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             url?: string;
                             /** @description the colleague who said it; empty: read by the AI */
                             by?: string;
@@ -5898,6 +6120,10 @@ export interface operations {
                                     id?: number;
                                     name: string;
                                     mime: string;
+                                    /** @description what stands in it */
+                                    words?: string;
+                                    /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                    unread?: string;
                                 }[];
                                 /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                                 state: string;
@@ -5959,6 +6185,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -5990,6 +6220,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -6011,6 +6245,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -6343,6 +6581,71 @@ export interface operations {
                         state: string;
                         reason?: string;
                         companyId?: null | number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    keepPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fileId: number;
+                    /** @description what they call it, such as: price list. A paper of that name gets a new version */
+                    name?: string;
+                    /** @description the paper this is the new version of, when the name does not say so */
+                    paperId?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        paper: {
+                            id: number;
+                            /** @description what one calls it, such as: price list */
+                            name: string;
+                            /** @description what it is and what for, in one sentence */
+                            about?: string;
+                            /** @description the version that counts: to attach it, give this number in fileIds */
+                            fileId: number;
+                            /** @description that file's name */
+                            file: string;
+                            mime: string;
+                            /** @description when this version came */
+                            since: string;
+                            /** @description it came here by itself, because it went to one customer after the other */
+                            self: boolean;
+                            versions: number;
+                            /** @description companies that have this version from us */
+                            got: number;
+                            /** @description companies that still have an earlier one; whoHasPaper names them */
+                            old: number;
+                            /** @description an older paper of the same name: this may be its next version */
+                            twin?: number;
+                        };
+                        /** @description it is the next version of a paper that was here; paper.old says how many customers still have the earlier one */
+                        replaced: boolean;
                     };
                 };
             };
@@ -6770,6 +7073,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -6788,6 +7095,63 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listPapers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        papers: {
+                            id: number;
+                            /** @description what one calls it, such as: price list */
+                            name: string;
+                            /** @description what it is and what for, in one sentence */
+                            about?: string;
+                            /** @description the version that counts: to attach it, give this number in fileIds */
+                            fileId: number;
+                            /** @description that file's name */
+                            file: string;
+                            mime: string;
+                            /** @description when this version came */
+                            since: string;
+                            /** @description it came here by itself, because it went to one customer after the other */
+                            self: boolean;
+                            versions: number;
+                            /** @description companies that have this version from us */
+                            got: number;
+                            /** @description companies that still have an earlier one; whoHasPaper names them */
+                            old: number;
+                            /** @description an older paper of the same name: this may be its next version */
+                            twin?: number;
                         }[];
                     };
                 };
@@ -6874,6 +7238,10 @@ export interface operations {
                             due?: string;
                             quote?: string;
                             momentId?: null | number;
+                            /** @description when it stands in a file that came along: which */
+                            fileId?: null | number;
+                            /** @description that file's name */
+                            file?: string;
                             /** @description who on their side */
                             person?: string;
                             /** @description the colleague who takes care of it */
@@ -7335,6 +7703,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -8526,6 +8898,10 @@ export interface operations {
                     replyTo?: number;
                     /** @description files to attach */
                     fileIds?: number[];
+                    /** @description papers they asked for that are neither among ours (listPapers) nor attached, each in one to three words: the card asks the person for them, and the mail does not leave before */
+                    missing?: string[];
+                    /** @description with missing: the whole mail once more as it reads when they cannot go along now, honest about it, such as: I send it as soon as I have it */
+                    later?: string;
                     /** @description an invitation that goes along; it lands in their calendar */
                     meeting?: {
                         title: string;
@@ -8590,6 +8966,10 @@ export interface operations {
                                 id?: number;
                                 name: string;
                                 mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
                             }[];
                             /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                             state: string;
@@ -9234,6 +9614,10 @@ export interface operations {
                             id?: number;
                             name: string;
                             mime: string;
+                            /** @description what stands in it */
+                            words?: string;
+                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                            unread?: string;
                         }[];
                         /** @description here. leaving: goes out in a few seconds. sent. off: called off */
                         state: string;
@@ -9252,6 +9636,66 @@ export interface operations {
                         enquiryId?: number;
                         /** @description the customer picked this time through a link: only changeAppointment moves it */
                         booked?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    updatePaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                    name?: null | string;
+                    /** @description what it is and what for, in one sentence */
+                    about?: null | string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        /** @description what one calls it, such as: price list */
+                        name: string;
+                        /** @description what it is and what for, in one sentence */
+                        about?: string;
+                        /** @description the version that counts: to attach it, give this number in fileIds */
+                        fileId: number;
+                        /** @description that file's name */
+                        file: string;
+                        mime: string;
+                        /** @description when this version came */
+                        since: string;
+                        /** @description it came here by itself, because it went to one customer after the other */
+                        self: boolean;
+                        versions: number;
+                        /** @description companies that have this version from us */
+                        got: number;
+                        /** @description companies that still have an earlier one; whoHasPaper names them */
+                        old: number;
+                        /** @description an older paper of the same name: this may be its next version */
+                        twin?: number;
                     };
                 };
             };
@@ -9371,6 +9815,10 @@ export interface operations {
                         due?: string;
                         quote?: string;
                         momentId?: null | number;
+                        /** @description when it stands in a file that came along: which */
+                        fileId?: null | number;
+                        /** @description that file's name */
+                        file?: string;
                         /** @description who on their side */
                         person?: string;
                         /** @description the colleague who takes care of it */
@@ -9527,6 +9975,99 @@ export interface operations {
                             reason?: string;
                             companyId?: null | number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    whoHasPaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the paper, from listPapers */
+                    id: number;
+                    /**
+                     * @description old: only those who have an earlier version and not the one that counts now, such as the price list of last year. That is meant when left out. current: those who have the one that counts. any: both
+                     * @enum {string}
+                     */
+                    which?: "old" | "current" | "any";
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        paper: {
+                            id: number;
+                            /** @description what one calls it, such as: price list */
+                            name: string;
+                            /** @description what it is and what for, in one sentence */
+                            about?: string;
+                            /** @description the version that counts: to attach it, give this number in fileIds */
+                            fileId: number;
+                            /** @description that file's name */
+                            file: string;
+                            mime: string;
+                            /** @description when this version came */
+                            since: string;
+                            /** @description it came here by itself, because it went to one customer after the other */
+                            self: boolean;
+                            versions: number;
+                            /** @description companies that have this version from us */
+                            got: number;
+                            /** @description companies that still have an earlier one; whoHasPaper names them */
+                            old: number;
+                            /** @description an older paper of the same name: this may be its next version */
+                            twin?: number;
+                        };
+                        /** @description whoever got it last stands first */
+                        companies: {
+                            companyId: number;
+                            company: string;
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description when they got it */
+                            at: string;
+                            /** @description the version they got */
+                            file: string;
+                            /** @description it is not the one that counts now */
+                            old: boolean;
+                            /** @description the mail it went with */
+                            momentId: number;
+                            /** @description a mail that brings them the one that counts is prepared already, or on its way */
+                            waits?: boolean;
+                            /** @description who there got it */
+                            people: {
+                                id: number;
+                                name: string;
+                                mail?: string;
+                                /** @description they do not want to be approached with offers */
+                                objected?: boolean;
+                            }[];
+                        }[];
+                        companyIds: number[];
+                        /** @description the people there who got it, without those who objected */
+                        personIds: number[];
                     };
                 };
             };

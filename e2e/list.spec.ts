@@ -55,7 +55,7 @@ test("a list comes in as a whole, is found by its numbers, and is taken back as 
 
 test("a business card in the one line becomes a person at a company", async ({ page }) => {
   await page.goto("/");
-  await page.locator("input[type=file]").setInputFiles("web/src/sample/visitenkarte.jpg");
+  await page.locator("form.line input[type=file]").setInputFiles("web/src/sample/visitenkarte.jpg");
   await page.getByText("Visitenkarte eintragen").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Jette Albers von Hafenkontor Nord GmbH.");
   await page.getByRole("textbox", { name: /Worüber habt ihr gesprochen/ }).fill("Auf dem Hoffest getroffen");

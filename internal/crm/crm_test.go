@@ -91,7 +91,7 @@ func refused(b *bench, name string, in any) string {
 func (b *bench) settle() {
 	b.t.Helper()
 	for range 4 { // one job starts the next
-		if _, _, err := b.DB.Exec(b.t.Context(), `UPDATE kit_job SET run_at=? WHERE state='waiting' AND kind IN ('read','judge','next','brief','send','ask','find','look','quiet','visit')`, store.Now()); err != nil {
+		if _, _, err := b.DB.Exec(b.t.Context(), `UPDATE kit_job SET run_at=? WHERE state='waiting' AND kind IN ('read','judge','next','brief','send','ask','find','look','quiet','visit','shelve','paper')`, store.Now()); err != nil {
 			b.t.Fatal(err)
 		}
 		if err := b.Jobs.Idle(b.t.Context()); err != nil {
@@ -500,7 +500,7 @@ func TestSearching(t *testing.T) {
 // Whatever the page, an assistant or the agent reads works with the example, in both languages.
 func TestEverythingCanBeRead(t *testing.T) {
 	b := start(t, true)
-	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
+	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
 	for _, o := range b.R.All() {
 		if o.Kind != op.Read || slices.Contains([]string{"getTalk", "say", "stopTalk"}, o.Name) {
 			continue

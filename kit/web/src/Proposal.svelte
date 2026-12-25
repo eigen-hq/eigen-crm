@@ -19,6 +19,8 @@
   let patch = $state.raw<Record<string, any>>({});
   const input = $derived({ ...p.input, ...patch });
   const over = $derived(p.state !== "open" && p.state !== "failed");
+  // What is not complete yet can be agreed to neither now nor for later.
+  const ready = $derived(look.ready?.(input) !== false);
   // What a standing order found: there to read and to ask on about, nothing is carried out.
   const report = $derived(p.kind === "report");
   const doing = new Doing();
@@ -160,9 +162,9 @@
     {:else}
       <div class="veil" aria-hidden="true"><i></i></div>
       <div class="acts bar">
-        <span class="yes" class:two={look.later}>
-          <button class="b p l" disabled={doing.now || look.ready?.(input) === false} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
-          {#if look.later}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
+        <span class="yes" class:two={look.later && ready}>
+          <button class="b p l" disabled={doing.now || !ready} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
+          {#if look.later && ready}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
         </span>
         {#if !look.fixed}<button class="b l" onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
         <Menu
@@ -264,7 +266,7 @@
   .bar {
     position: sticky;
     z-index: 2;
-    bottom: calc(92px + var(--away, 0px)); /* Away.svelte */
+    bottom: calc(var(--dock, 92px) + var(--away, 0px)); /* Talk.svelte, Away.svelte */
     margin-top: 6px;
   }
   /* What runs on below fades out before it, down to the lower edge of the window. */
@@ -281,9 +283,9 @@
     position: sticky;
     bottom: 0;
     flex: 1;
-    height: calc(156px + var(--away, 0px));
-    margin-bottom: calc(-92px - var(--away, 0px));
-    background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--bg-page);
+    height: calc(64px + var(--dock, 92px) + var(--away, 0px));
+    margin-bottom: calc(-1 * var(--dock, 92px) - var(--away, 0px));
+    background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--under, var(--bg-page));
     mask: linear-gradient(transparent, #000 20px);
   }
   dl {

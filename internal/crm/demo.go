@@ -114,6 +114,9 @@ func demo(ctx context.Context, k *app.Kit) error {
 	if err := c.demoFilled(ctx); err != nil {
 		return err
 	}
+	if err := c.demoPapers(ctx, box, at); err != nil {
+		return err
+	}
 	if err := c.demoOutside(ctx, box); err != nil {
 		return err
 	}

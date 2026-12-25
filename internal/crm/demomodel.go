@@ -178,7 +178,9 @@ func demoForm(f map[string]bool, _, text string) any {
 	case f["occasion"]:
 		return demoQuiet(text)
 	case f["without"]:
-		return demoStep(text)
+		return demoAlong(text, demoStep(text))
+	case f["called"]:
+		return demoPaper(text)
 	case f["points"]:
 		return map[string]any{"points": []string{"Bring die Sorte mit, die beim letzten Mal am besten ankam.", "Frag, wer am Ende entscheidet und bis wann."}, "aim": "Mit einem festen Termin für die erste Lieferung nach Hause gehen."}
 	case f["queries"]:
@@ -443,6 +445,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return m
 	}
 	if m, ok := demoDays(ask, result); ok {
+		return m
+	}
+	if m, ok := demoShelf(ask, msgs[i].Content, result); ok {
 		return m
 	}
 	if m, ok := demoLists(ask, msgs[i].Content, result); ok {

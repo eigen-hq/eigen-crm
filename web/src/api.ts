@@ -28,6 +28,7 @@ export type Shown = Preview["examples"][number];
 export type Given = NonNullable<Preview["entries"]>[number];
 export type Circle = Out<"getCircle">;
 export type Around = Out<"getAround">;
+export type Paper = Out<"listPapers">["papers"][number];
 
 /** The way a deal goes. Everything open stands on the first four. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [

@@ -21,7 +21,7 @@ import (
 // Export is everything kept about one person, as the law lets them ask for (Art. 15 GDPR).
 type Export struct {
 	Known   Known    `json:"known"`
-	Moments []Moment `json:"moments" jsonschema:"every mail, call and meeting with them, in full"`
+	Moments []Moment `json:"moments" jsonschema:"every mail, call and meeting with them, in full, with what stands in the files"`
 	Sorted  []Sorted `json:"sorted" jsonschema:"what their address was taken for when mail came in"`
 	Waiting []Unseen `json:"waiting" jsonschema:"mails of theirs that nobody has sorted yet"`
 	Found   []Found1 `json:"found" jsonschema:"where they stand as the contact of a company that was looked at as a possible customer"`
@@ -84,6 +84,9 @@ func (c *CRM) forgetting() {
 			}
 			out := Export{Known: k}
 			if out.Moments, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT moment_id FROM moment_person WHERE person_id=?) ORDER BY m.at`, in.ID); err != nil {
+				return out, err
+			}
+			if err = c.filled(ctx, out.Moments, wordsKept); err != nil {
 				return out, err
 			}
 			if out.Sorted, err = rowsOf[Sorted](ctx, c, k.Person, `SELECT key AS address, is_a AS "is", why, at FROM x_who WHERE key=?1 UNION ALL SELECT key, is_a, '', at FROM judged WHERE key=?1`); err != nil {
@@ -238,6 +241,9 @@ func (c *CRM) traces(ctx context.Context, p Person) error {
 			}
 		}
 	}
+	if err := c.letGoHeld(ctx); err != nil {
+		return err
+	}
 	// What the log says about rows that are long gone, such as an address they had before.
 	type row struct {
 		Tbl string `db:"tbl"`
@@ -373,10 +379,13 @@ func (c *CRM) gone(ctx context.Context, moments []int64) (map[string][]int64, er
 		}
 		for _, f := range m.Files {
 			if f.ID != 0 {
-				if err := c.Files.Forget(ctx, f.ID); err != nil {
+				if err := c.dropFile(ctx, f.ID, moments); err != nil {
 					return nil, err
 				}
 			}
+		}
+		if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_words WHERE moment_id=?`, id); err != nil {
+			return nil, err
 		}
 		for _, t := range []string{"moment_person", "fact", "promise"} {
 			ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM `+t+` WHERE moment_id=?`, id)

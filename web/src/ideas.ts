@@ -8,6 +8,6 @@ export function ideas(path: string): string[] {
   if (path === "/promises") return [t("Was ist diese Woche fällig?", "What is due this week?"), t("Das Angebot ist schon raus", "The offer is out already"), t("Ich habe Nadine versprochen, …", "I promised Nadine to …")];
   if (path === "/questions") return [t("Wer nutzt heute schon etwas Ähnliches?", "Who uses something like it today?"), t("Wer hat nach einem Rabatt gefragt?", "Who asked for a discount?")];
   if (path === "/find") return [t("Such mir Hotels in Kiel mit eigenem Café", "Find me hotels in Kiel with their own café"), t("Wer ist unseren besten Kunden ähnlich?", "Who is like our best customers?")];
-  if (path.startsWith("/settings")) return [t("Schreib kürzer und ohne Floskeln", "Write shorter and without phrases"), t("Wer schaut hier alles hinein?", "Who can look in here?")];
+  if (path.startsWith("/settings")) return [t("Wer hat noch die alte Preisliste?", "Who still has the old price list?"), t("Schreib kürzer und ohne Floskeln", "Write shorter and without phrases"), t("Wer schaut hier alles hinein?", "Who can look in here?")];
   return [t("Wer wartet gerade auf uns?", "Who is waiting for us right now?"), t("Ich habe gerade mit Jan telefoniert, er will …", "I just spoke with Jan, he wants …"), t("Was muss ich vor dem nächsten Termin wissen?", "What do I need to know before the next meeting?"), t("Schreib Nadine, dass wir Montag kommen", "Write Nadine that we come on Monday")];
 }
