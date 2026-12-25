@@ -4371,6 +4371,7 @@ export interface operations {
                             groups: string[];
                             admin: boolean;
                             lang: string;
+                            home?: string;
                         };
                         app: string;
                         /** @description the app's name for people */

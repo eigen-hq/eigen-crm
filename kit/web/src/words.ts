@@ -1,14 +1,14 @@
-// German and English side by side, in the browser's language or the one the
-// person chose. Dates, amounts and distances in time read the same everywhere.
+// German and English side by side: in the language the person chose here, else in
+// the one the platform knows for them, else in the browser's. Dates, amounts and distances in time read the same everywhere.
 export type T = { de: string; en: string };
 export type Lang = "de" | "en";
 
-const KEY = "app.lang";
+const KEY = "app.lang", HOME = "app.home";
 function pick(): Lang {
   const said = new URLSearchParams(location.search).get("lang"); // a link from the English half of a website
   if (said === "de" || said === "en") return said;
   try {
-    const own = localStorage.getItem(KEY);
+    const own = localStorage.getItem(KEY) ?? localStorage.getItem(HOME);
     if (own === "de" || own === "en") return own;
   } catch {
     // Nothing stored: the browser's language.
@@ -30,6 +30,17 @@ export function speak(l: Lang) {
   }
   if (to.href === location.href) location.reload();
   else location.replace(to);
+}
+/** At the start: the language the platform knows for whoever signed in. A choice made here wins over it. */
+export function follow(l?: string) {
+  if (l !== "de" && l !== "en") return;
+  try {
+    if (localStorage.getItem(HOME) === l) return;
+    localStorage.setItem(HOME, l);
+    if (l !== lang && pick() === l) location.reload();
+  } catch {
+    // A browser that keeps nothing stays with its own language.
+  }
 }
 /** Whether the page was just drawn anew for another language. Says so once. */
 export function spoke(): boolean {

@@ -4,10 +4,10 @@ import { asFault, call } from "./api.ts";
 import { data } from "./data.svelte.ts";
 import { wake } from "./later.svelte.ts";
 import { iam } from "./live.ts";
-import { inZone } from "./words.ts";
+import { follow, inZone } from "./words.ts";
 
 export type Me = {
-  person: { sub: string; name: string; email: string; username: string; admin: boolean; groups: string[] };
+  person: { sub: string; name: string; email: string; username: string; admin: boolean; groups: string[]; /** The language the platform knows for them. */ home?: string };
   app: string;
   title: string;
   version: string;
@@ -52,6 +52,7 @@ export const whoAmI = () => {
   const me = data(() => {
     const asked = call<Me>("getMe").then((m) => {
       iam(m.person.sub);
+      if (!here.me) follow(m.person.home);
       try {
         localStorage.setItem(KEY, JSON.stringify(m));
       } catch {

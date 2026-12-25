@@ -38,7 +38,9 @@ type Person struct {
 	Groups   []string `json:"groups"`
 	Admin    bool     `json:"admin"`
 	Lang     string   `json:"lang"`
-	Via      Via      `json:"-"`
+	// Home is the language the platform knows for them: the page starts in it until they choose one here.
+	Home string `json:"home,omitempty"`
+	Via  Via    `json:"-"`
 }
 
 func (p Person) In(group string) bool { return slices.Contains(p.Groups, group) }

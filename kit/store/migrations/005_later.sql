@@ -7,3 +7,6 @@ CREATE TABLE x_later (
   PRIMARY KEY (sub, key)
 );
 CREATE INDEX x_later_at ON x_later(at);
+
+-- The language the platform knows for somebody, as it says it. lang is the one they read here.
+ALTER TABLE kit_person ADD COLUMN home TEXT NOT NULL DEFAULT '';
