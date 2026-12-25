@@ -247,6 +247,9 @@ test("whoever left a company gets no more mail, and their company stays", async 
 });
 
 test("a sender who was left out is taken in", async ({ page }) => {
+  // What was understood of a call before this may still lie above the line for a moment.
+  const heard = page.getByRole("region", { name: "Was ich verstanden habe" });
+  await page.addLocatorHandler(heard, () => heard.getByRole("button", { name: "Schließen" }).click());
   await page.goto("/companies");
   await page.getByRole("button", { name: "Nachsehen" }).click();
   const sheet = page.getByRole("dialog", { name: "Nicht aufgenommen" });
