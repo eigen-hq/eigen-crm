@@ -6,7 +6,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { Getter, ManyWhole } from "../api";
   let { v, i, pick, more }: { v: ManyWhole; i: number; pick: (i: number) => void; /** Opens all their names. */ more: () => void } = $props();
-  const most = 30;
+  const most = matchMedia("(max-width: 480px)").matches ? 13 : 30; // two rows
   const out = $derived(v.state !== "draft");
   const how = (g: Getter) =>
     g.dead ? t("kam nicht an", "did not arrive") : g.answer ? t("hat geantwortet", "answered") : g.off ? t("möchte keine Werbung mehr", "wants no more advertising") : g.state === "unsure" ? t("ungewiss", "not sure") : g.state === "sent" ? t("hat sie", "has it") : out ? t("noch nicht", "not yet") : "";

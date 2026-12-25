@@ -17,13 +17,15 @@ import (
 // One message to many in the example: what plays the model for it, and one that went out two weeks ago.
 
 var (
-	tellAll   = regexp.MustCompile(`(?i)\b(schreib|sag|teil|informier|mail|write|tell)\w*\b.*\b(all(en?)?|unseren|meinen|our|my)\b.*\b(kunde|customer)|\brundmail\b`)
-	shut      = regexp.MustCompile(`(?i)vom (\d+\.(?: ?\p{Lu}\p{L}+)?) bis (?:zum )?(\d+\. ?(?:\p{Lu}\p{L}+)?)`)
-	orderBy   = regexp.MustCompile(`(?i)bestell[^.]*?bis (?:zum |spätestens )?(\d+\. ?(?:\p{Lu}\p{L}+)?)`)
-	shutEn    = regexp.MustCompile(`(?i)closed from (?:the )?(\d+(?: \p{Lu}\p{L}+)?) to (?:the )?(\d+ \p{Lu}\p{L}+)`)
-	orderEn   = regexp.MustCompile(`(?i)order[^.]*? by (?:the )?(\d+(?: \p{Lu}\p{L}+)?)`)
-	thatWe    = regexp.MustCompile(`(?is)\b(?:dass|dazu|that)\b,? *(?:dass )?(.+)$`)
-	eachOwn   = regexp.MustCompile(`(?i)(jedem|jeweils|bei jedem|to each)[^.]*?(bestell|bedarf|menge|order)[^.]*`)
+	tellAll = regexp.MustCompile(`(?i)\b(schreib|sag|teil|informier|mail|write|tell)\w*\b.*\b(all(en?)?|unseren|meinen|our|my)\b.*\b(kunde|customer)|\brundmail\b`)
+	shut    = regexp.MustCompile(`(?i)vom (\d+\.(?: ?\p{Lu}\p{L}+)?) bis (?:zum )?(\d+\. ?(?:\p{Lu}\p{L}+)?)`)
+	orderBy = regexp.MustCompile(`(?i)bestell[^.]*?bis (?:zum |spätestens )?(\d+\. ?(?:\p{Lu}\p{L}+)?)`)
+	shutEn  = regexp.MustCompile(`(?i)closed from (?:the )?(\d+(?: \p{Lu}\p{L}+)?) to (?:the )?(\d+ \p{Lu}\p{L}+)`)
+	orderEn = regexp.MustCompile(`(?i)order[^.]*? by (?:the )?(\d+(?: \p{Lu}\p{L}+)?)`)
+	thatWe  = regexp.MustCompile(`(?is)\b(?:dass|dazu|that)\b,? *(?:dass )?(.+)$`)
+	eachOwn = regexp.MustCompile(`(?i)(jedem|jeweils|bei jedem|to each)[^.]*?(bestell|bedarf|menge|order)[^.]*`)
+	// verbLast is what follows a "dass": on its own, the verb comes second.
+	verbLast  = regexp.MustCompile(`\bdass (wir|es|(?:der|die|das) \p{Lu}\p{L}+) (.+) (\p{Ll}+)$`)
 	monthName = regexp.MustCompile(`\p{Lu}\p{L}+$`)
 	cheaper   = regexp.MustCompile(`\d+ ?% (Rabatt|off)[^.,]*`)
 	// startsSmall is a first word that is only big because it is the first.
@@ -158,6 +160,9 @@ func reworded(text, change, way string) string {
 		return strings.Split(text, "\n\n")[0]
 	case warmer.MatchString(change):
 		return text + "\n\n" + map[string]string{wayDu: "Danke, dass ihr euren Kaffee bei uns holt. Darüber freuen wir uns jeden Tag.", waySie: "Danke, dass Sie Ihren Kaffee bei uns holen. Darüber freuen wir uns jeden Tag.", wayEn: "Thank you for getting your coffee from us. It makes our day, every day."}[way]
+	}
+	if m := verbLast.FindStringSubmatch(strings.TrimRight(strings.TrimSpace(change), ". ")); m != nil && way != wayEn {
+		return text + "\n\n" + strings.ToUpper(m[1][:1]) + m[1][1:] + " " + m[3] + " " + m[2] + "."
 	}
 	return text + "\n\n" + map[bool]string{true: "One more thing: ", false: "Noch etwas: "}[way == wayEn] + strings.TrimRight(tellIt.ReplaceAllString(strings.TrimSpace(change), ""), ". ") + "."
 }

@@ -247,11 +247,14 @@ func TestAMessageToManyStandsStill(t *testing.T) {
 	if m = b.many(p.ID); m.State != "held" || m.Count.Sent != 1 || m.Count.Left != 1 || m.Stuck.Code != "taken-for-spam" {
 		t.Fatalf("%s %+v %+v", m.State, m.Count, m.Stuck)
 	}
-	if ps := b.waiting("sendToMany", ""); len(ps) != 1 || ps[0].Rank != 100 {
+	if ps := b.waiting(heldMany, ""); len(ps) != 1 || ps[0].Rank != 100 {
 		t.Fatalf("it is said %d times", len(ps))
 	}
 	// The program ends in the middle of the last one: that counts as gone.
 	do[any](b, "sendToMany", map[string]any{"id": p.ID, "seen": m.Version})
+	if ps := b.waiting(heldMany, ""); len(ps) != 0 {
+		t.Fatal("it goes on, and the question is still there")
+	}
 	if _, _, err := b.DB.Exec(t.Context(), `UPDATE many_to SET state='sending', at=? WHERE state='' AND no=''`, store.Now()); err != nil {
 		t.Fatal(err)
 	}

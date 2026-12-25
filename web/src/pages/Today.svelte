@@ -76,7 +76,7 @@
     const p = c.proposal;
     if (p.kind === "report") return { name: p.title, sub: t("Dein fester Auftrag", "Your standing order"), icon: "clock" };
     if (p.kind === "double") return { name: p.title, sub: t("Zusammenlegen?", "Put together?"), icon: "files" };
-    if (p.kind === "sendToMany" || p.kind === "manyDone") return { name: p.title.replace(/^[^:]*: /, ""), sub: p.kind === "manyDone" ? t("Was daraus wurde", "What came of it") : p.title.split(":")[0]!, icon: "mail" };
+    if (["sendToMany", "manyHeld", "manyDone"].includes(p.kind)) return { name: p.title.replace(/^[^:]*: /, ""), sub: p.kind === "manyDone" ? t("Was daraus wurde", "What came of it") : p.title.split(":")[0]!, icon: "mail" };
     if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
     if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
     return { name: c.company?.name ?? p.title, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };

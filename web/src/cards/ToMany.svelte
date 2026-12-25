@@ -13,11 +13,20 @@
   const many = data(() => api.getMany({ id: input.id }), ["many", "many_to", "person", "address", "mailbox", "kit_setting"]);
   const v = $derived(many.value);
   const sentences = $derived(v?.to.filter((g) => g.more).length ?? 0);
+  // What stands still is about those who have not got it yet.
+  const n = $derived(v?.state === "held" ? v.count.left : (v?.to.length ?? 0));
   let i = $state(0), names = $state<"" | "to" | "not">(""), writes = $state(false);
   $effect(() => {
     if (!v || done) return;
     const hold = writes || !!v.writing || !v.from || !v.count.left || undefined;
     if (input.seen !== v.version || input.hold !== hold) change({ seen: v.version, hold });
+  });
+  // Of one that stands still, the next in line is the one to see.
+  let seen = false;
+  $effect(() => {
+    if (!v || seen) return;
+    seen = true;
+    if (v.state === "held") i = Math.max(0, v.to.findIndex((g) => !g.state));
   });
   // The sentences that are only for one of them come in one by one.
   $effect(() => {
@@ -35,7 +44,7 @@
   {#if !done && v.state === "draft"}<p class="t2 law">{v.law}{#if v.about !== "news" && v.why}{" "}{v.why}{/if}</p>{/if}
   <div class="who">
     <p class="n">
-      <button aria-expanded={names === "to"} onclick={() => (names = names === "to" ? "" : "to")}><b>{num(v.to.length)}</b><span>{v.to.length === 1 ? t("Firma bekommt sie", "company gets it") : t("Firmen bekommen sie", "companies get it")}<Icon name="caret" size={10} /></span></button>
+      <button aria-expanded={names === "to"} onclick={() => (names = names === "to" ? "" : "to")}><b>{num(n)}</b><span>{v.state === "held" ? t(n === 1 ? "fehlt noch" : "fehlen noch", "still to come") : n === 1 ? t("Firma bekommt sie", "company gets it") : t("Firmen bekommen sie", "companies get it")}<Icon name="caret" size={10} /></span></button>
       {#if v.not.length}<button class="no" aria-expanded={names === "not"} onclick={() => (names = names === "not" ? "" : "not")}><b>{num(v.not.length)}</b><span>{t("nicht", "do not")}<Icon name="caret" size={10} /></span></button>{/if}
     </p>
     {#if names}<ManyWho {v} not={names === "not"} {pick} again={many.again} />{:else}<ManyFaces {v} {i} {pick} more={() => (names = "to")} />{/if}
@@ -44,7 +53,7 @@
   <ManyMail {v} bind:i again={many.again} onwrite={(o) => (writes = o)} />
   {#if !done}
     {#if v.writing}<p class="agentv">{t(`Ich schreibe noch ${some(v.writing, "Satz, der", "Sätze, die")} nur für einzelne ${v.writing === 1 ? "ist" : "sind"}.`, `I am still writing ${some(v.writing, "sentence that is", "sentences that are")} only for some of them.`)}</p>
-    {:else if v.varies}<p class="t2">{sentences ? t(`Bei ${num(sentences)} von ${num(v.to.length)} steht ein Satz, der nur für sie ist. Bei den anderen habe ich nichts gefunden, was sich belegen lässt.`, `${num(sentences)} of ${num(v.to.length)} have a sentence only for them. For the others I found nothing I can prove.`) : t("Einen eigenen Satz für einzelne gibt es nicht: Ich habe nichts gefunden, was sich belegen lässt.", "Nobody has a sentence of their own: I found nothing I can prove.")}</p>{/if}
+    {:else if v.varies}<p class="t2">{sentences === v.to.length ? t("Bei jeder steht ein Satz, der nur für sie ist.", "Each has a sentence only for them.") : sentences ? t(`Bei ${num(sentences)} von ${num(v.to.length)} steht ein Satz, der nur für sie ist. Bei den anderen habe ich nichts gefunden, was sich belegen lässt.`, `${num(sentences)} of ${num(v.to.length)} have a sentence only for them. For the others I found nothing I can prove.`) : t("Einen eigenen Satz für einzelne gibt es nicht: Ich habe nichts gefunden, was sich belegen lässt.", "Nobody has a sentence of their own: I found nothing I can prove.")}</p>{/if}
     {#if !v.from}<Fault small fault={{ message: t("Mir fehlt noch dein Postfach.", "I still need your mailbox."), code: "no-mailbox", detail: t("Die Mails gehen von deiner eigenen Adresse aus, damit Antworten bei dir landen.", "The mails go out from your own address, so that answers come to you."), next: "", raw: "" }}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Fault>
     {:else}
       <p class="mute small">

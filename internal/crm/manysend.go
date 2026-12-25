@@ -116,7 +116,7 @@ func (c *CRM) sendToMany(ctx context.Context, in goIn) (OnItsWay, error) {
 		if err := c.DB.Update(ctx, "many", m.ID, s); err != nil {
 			return err
 		}
-		if err := c.Desk.Drop(ctx, ref("many", m.ID), "sendToMany"); err != nil { // its question is answered
+		if err := c.Desk.Drop(ctx, ref("many", m.ID), ""); err != nil { // its question is answered
 			return err
 		}
 		return c.Jobs.Add(ctx, "many", ref("many", m.ID), one{m.ID}, leaves)
@@ -146,7 +146,7 @@ func (c *CRM) stopMany(ctx context.Context, in manyID) (Many, error) {
 		if _, err := c.Jobs.Drop(ctx, "many", ref("many", m.ID)); err != nil {
 			return err
 		}
-		if err := c.Desk.Drop(ctx, ref("many", m.ID), "sendToMany"); err != nil {
+		if err := c.Desk.Drop(ctx, ref("many", m.ID), ""); err != nil {
 			return err
 		}
 		return c.tellLater(ctx, m.ID)
@@ -371,7 +371,7 @@ func (c *CRM) stuck(ctx context.Context, m Many, g Getter, err error) error {
 		if err := put(""); err != nil {
 			return err
 		}
-		return c.hold(ctx, m, fault.New(502, "taken-for-spam", "Dein Mailanbieter hält das für unerwünschte Post. | Er nimmt gerade nichts mehr davon an. Was schon hinaus ist, bleibt hinaus. | Warte bis morgen, oder frag dort nach.", "Your mail provider takes this for unwanted mail. | It accepts no more of it right now. What is out stays out. | Wait until tomorrow, or ask them.").With(err))
+		return c.hold(ctx, m, fault.New(502, "taken-for-spam", "Dein Mailanbieter hält das für unerwünschte Post. | Er nimmt gerade nichts mehr davon an. Was schon hinaus ist, bleibt hinaus. | Warte am besten bis morgen. Sieht er es dann noch so, frag dort nach.", "Your mail provider takes this for unwanted mail. | It accepts no more of it right now. What is out stays out. | Best wait until tomorrow. If it still sees it that way, ask them.").With(err))
 	case answered && tooMany.MatchString(said) && (smtpErr.Code/100 == 5 || m.Waits >= 4): // an hour's limit is over sooner
 		if err := put(""); err != nil {
 			return err
@@ -432,8 +432,8 @@ func (c *CRM) hold(ctx context.Context, m Many, f *fault.Fault) error {
 			return err
 		}
 		in, _ := json.Marshal(goIn{ID: m.ID, Seen: m.Version})
-		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendToMany", Kind: "sendToMany", Input: in, Ref: ref("many", m.ID), For: m.By, Rank: 100,
-			Title: words.T{De: "Steht still: " + m.Title, En: "Stands still: " + m.Title}.In(c.Lang()), Why: strings.TrimSpace(s.Error + " " + s.Detail),
+		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendToMany", Kind: heldMany, Input: in, Ref: ref("many", m.ID), For: m.By, Rank: 100,
+			Title: words.T{De: "Steht still: " + m.Title, En: "Stands still: " + m.Title}.In(c.Lang()), Why: strings.Join(strings.Fields(s.Error+" "+s.Detail+" "+s.Next), " "),
 			Without: words.T{De: itoa(n.Left) + " bekommen die Mail dann nicht.", En: itoa(n.Left) + " will not get the mail then."}.In(c.Lang())})
 		return err
 	})
@@ -449,7 +449,10 @@ func (c *CRM) allOut(ctx context.Context, m Many) error {
 	})
 }
 
-const stepMany = "manyDone" // what came of a message to many
+const (
+	stepMany = "manyDone" // what came of a message to many
+	heldMany = "manyHeld" // one that stands still, and whether it goes on
+)
 
 func (c *CRM) tellLater(ctx context.Context, id int64) error {
 	return c.Jobs.Add(ctx, "manysum", ref("many", id), one{id}, c.midnight(3).Add(8*time.Hour))

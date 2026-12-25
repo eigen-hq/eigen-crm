@@ -1,10 +1,12 @@
 package crm
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -423,7 +425,7 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 		return Prepared{}, err
 	}
 	if !slices.ContainsFunc(rows, func(g Getter) bool { return g.No == "" }) {
-		return Prepared{}, nobodyMay(m, rows)
+		return Prepared{}, nobodyMay(rows)
 	}
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		if m.ID, err = c.DB.Insert(ctx, "many", store.Set{"title": m.Title, "said": m.Said, "whom": m.Whom, "about": string(m.About), "why": m.Why, "varies": m.Varies, "texts": js(m.Texts), "by_sub": m.By, "at": m.At}); err != nil {
@@ -446,10 +448,27 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 	return c.asPrepared(ctx, m.ID)
 }
 
-func nobodyMay(m Many, rows []Getter) error {
-	why := whyNot[rows[0].No]
-	v := m.About.verdict()
-	return fault.New(409, "nobody-may", "Das darf gerade niemand von ihnen bekommen. | "+v.De+" "+why.De+". | Sag es ohne Werbung, oder ruf die wichtigsten an.", "None of them may get this right now. | "+v.En+" "+why.En+". | Say it without advertising, or call those who matter most.")
+// nobodyMay says why, by what holds for most of them, and what would work instead.
+func nobodyMay(rows []Getter) error {
+	n := map[string]int{}
+	for _, g := range rows {
+		n[g.No]++
+	}
+	no := slices.MaxFunc(slices.Sorted(maps.Keys(n)), func(a, b string) int { return cmp.Compare(n[a], n[b]) })
+	said := words.T{De: "Das darf gerade niemand von ihnen bekommen.", En: "None of them may get this right now."}
+	then := words.T{De: "Sag es ohne Werbung, oder erzähl es ihnen beim nächsten Gespräch.", En: "Say it without advertising, or tell them when you next talk."}
+	switch no {
+	case "asleep", "nothing":
+		then = words.T{De: "Nimm einen anderen Kreis, zum Beispiel alle Kunden.", En: "Take another circle, such as all customers."}
+	case "address", "dead":
+		said = words.T{De: "Davon erreiche ich gerade niemanden mit einer Mail.", En: "I reach none of them by mail right now."}
+		then = words.T{De: "Trag bei der Firma eine andere Adresse ein, dann geht es.", En: "Enter another address with the company, then it works."}
+	}
+	why := whyNot[no]
+	if len(n) > 1 {
+		why = words.T{De: "Bei den meisten: " + why.De, En: "For most of them: " + why.En}
+	}
+	return fault.New(409, "nobody-may", said.De+" | "+why.De+". | "+then.De, said.En+" | "+why.En+". | "+then.En)
 }
 
 func (g Getter) set(many int64) store.Set {
