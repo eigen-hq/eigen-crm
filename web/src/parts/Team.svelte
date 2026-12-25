@@ -98,7 +98,6 @@
   small {
     font-size: var(--t-sm);
     font-variant-numeric: tabular-nums;
-    opacity: 0.72;
   }
   .faces .lk {
     margin-left: 8px;

@@ -11,6 +11,8 @@
   let W = $state(0);
   /** How large the browser's letters are: names need the room they take. */
   const em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  /** Half the room a name takes. */
+  const half = (name: string) => Math.min(176, name.length * 6.6) * em * 0.5;
   const small = $derived(W < 620);
   const H = $derived(small ? Math.round(W * 0.66) : Math.min(300, Math.round(W * 0.42)));
   const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : Infinity);
@@ -56,7 +58,7 @@
     const first = [...out].sort((a, b) => Number(quiet(b.c)) - Number(quiet(a.c)) || yearly(b.c) - yearly(a.c)), still = out.filter((s) => quiet(s.c)).length;
     first.forEach((s, n) => {
       if (small && n >= Math.min(still, 5) + 3) return;
-      const w = Math.min((small ? 96 : 150) * em, s.c.name.length * 6.4 * em) / 2, h = 18 * em;
+      const w = half(s.c.name), h = 18 * em;
       const mid = Math.min(Math.max(s.left, w), W - w);
       for (const named of ["below", "above"] as const) {
         const top = named === "below" ? s.top + s.size / 2 + 5 : s.top - s.size / 2 - 5 - h, box = { l: mid - w, r: mid + w, t: top, b: top + h };
@@ -96,7 +98,7 @@
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
   {#each placed as { c, size, left, top, i, k, named } (c.id)}
     <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} class:quiet={marks && quiet(c)} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
-      <span data-i={[...c.name][0]}></span><small class:named={!!named} class:above={named === "above"} style:--by="{Math.min(Math.max(left, Math.min(75 * em, c.name.length * 3.2 * em)), W - Math.min(75 * em, c.name.length * 3.2 * em)) - left}px">{c.name}</small>
+      <span data-i={[...c.name][0]}></span><small class:named={!!named} class:above={named === "above"} style:--by="{Math.min(Math.max(left, half(c.name)), W - half(c.name)) - left}px">{c.name}</small>
     </a>
   {/each}
 </div>
@@ -155,11 +157,6 @@
     box-shadow: inset 0 0 0 2px var(--warn);
   }
   /* Large letters on a phone: the names of the rings stand below each other, each ending at its ring. */
-  @media (max-width: 720px) {
-    small {
-      max-width: 6rem;
-    }
-  }
   @media (max-width: 20rem) {
     .near {
       margin-bottom: 3em;
@@ -209,7 +206,7 @@
     top: calc(100% + 6px);
     left: calc(50% + var(--by));
     width: max-content;
-    max-width: 9.4rem;
+    max-width: 11rem;
     translate: -50% 0;
     overflow: hidden;
     color: var(--t2);

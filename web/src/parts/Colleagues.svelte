@@ -45,7 +45,7 @@
   button:not(:disabled):hover {
     background: var(--tint2);
   }
-  button.on:not(.many) {
+  button.on {
     box-shadow: inset 0 0 0 2px var(--ink);
   }
   button.many:not(.on) > :not(.tick) {

@@ -43,8 +43,9 @@
   /** Nobody looks after anybody yet: then there is no question whose they are. */
   const faces = $derived((team.value?.people.length ?? 0) > 1 && !!team.value?.people.some((m) => m.customers || m.away));
   const whose = $derived(now.owner === "me" ? here.me?.person.sub ?? "" : now.owner ?? "");
+  const face = $derived(faces && (whose === "nobody" ? !!team.value?.nobodys : !!team.value?.people.some((m) => m.sub === whose && (m.customers || m.away))));
   // What another part of the page shows already is not said twice.
-  const chips = $derived((all.value?.conditions ?? []).filter((x) => !(x.field === "q" && !all.value?.which) && !(x.field === "owner" && faces) && !(x.field === "only" && now.only !== "never")));
+  const chips = $derived((all.value?.conditions ?? []).filter((x) => !(x.field === "q" && !all.value?.which) && !(x.field === "owner" && face) && !(x.field === "only" && now.only !== "never")));
 
   // Somebody by their name or number: who it was matters as much as where they work.
   const called = $derived(/^[+\d(][\d\s()/.–-]{4,}$/.test(word));
