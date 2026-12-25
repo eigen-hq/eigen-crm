@@ -103,7 +103,7 @@ func (c *CRM) teaming() {
 	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
 		About: "Who best takes over the customers of a colleague who leaves for good, or those nobody looks after: each goes to whoever was in touch with them most in the last year, the rest to whoever has the fewest. Only a look: handOver does it."},
 		func(ctx context.Context, in splitIn) (Split, error) {
-			return c.split(ctx, whom(in.From), subs(in.Among))
+			return c.split(ctx, ofWhom(in.From), subs(in.Among))
 		})
 	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"},
 		About: "A colleague is back, or a handover is not needed: ends it now, and everything that went along goes back. Its number is in getTeam."},
@@ -165,8 +165,8 @@ func listed(names []string, and string) string {
 	return strings.Join(names, "")
 }
 
-// whom is the owner somebody means: nobody's have none.
-func whom(w op.Whose) string {
+// ofWhom is the owner somebody means: nobody's have none.
+func ofWhom(w op.Whose) string {
 	if w == op.Nobody {
 		return ""
 	}
@@ -308,7 +308,7 @@ func (c *CRM) mates(ctx context.Context) (Team, error) {
 }
 
 func (c *CRM) handOver(ctx context.Context, in handIn) (Handover, error) {
-	h := Handover{From: whom(in.From), To: string(in.To), Among: subs(in.Among), CompanyID: in.CompanyID, Start: string(in.Start), Until: string(in.Until), Away: in.Away || in.Until != ""}
+	h := Handover{From: ofWhom(in.From), To: string(in.To), Among: subs(in.Among), CompanyID: in.CompanyID, Start: string(in.Start), Until: string(in.Until), Away: in.Away || in.Until != ""}
 	if h.CompanyID != 0 {
 		x, err := c.company(ctx, h.CompanyID)
 		if err != nil {
