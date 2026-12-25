@@ -233,6 +233,7 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 		}}
 	k.Agent.Register(k.Desk)
 	k.operations()
+	k.logos()
 	if a.Setup != nil {
 		if err := a.Setup(k); err != nil {
 			return nil, err

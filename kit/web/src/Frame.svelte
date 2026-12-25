@@ -18,6 +18,7 @@
   import { strip } from "./more.ts";
   import { at, links } from "./router.svelte.ts";
   import Toasts from "./Toasts.svelte";
+  import View from "./View.svelte";
   import { initials, t } from "./words.ts";
 
   let {
@@ -86,6 +87,7 @@
   </div>
   <Line {ideas} {find} speech={me.speech} model={me.model} />
 </div>
+<View />
 <Toasts />
 
 <style>

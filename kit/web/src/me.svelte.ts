@@ -1,6 +1,7 @@
 // Who is here and what works, asked once at the start.
 import { call } from "./api.ts";
 import { data } from "./data.svelte.ts";
+import { iam } from "./live.ts";
 import { inZone } from "./words.ts";
 
 export type Me = {
@@ -22,5 +23,6 @@ export const whoAmI = () =>
   data(async () => {
     const me = await call<Me>("getMe");
     inZone(me.zone);
+    iam(me.person.sub);
     return me;
   }, ["kit_setting"]);
