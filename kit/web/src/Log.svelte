@@ -1,6 +1,7 @@
 <script lang="ts">
   // What was done here, by whom, and the way back: the people's own steps
   // and the agent's. ref narrows it to one thing.
+  import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { call } from "./api.ts";
   import Avatar from "./Avatar.svelte";
@@ -16,7 +17,7 @@
   let older = $state.raw<Page>({ acts: [] });
   // svelte-ignore state_referenced_locally
   const log = data(() => call<Page>("listLog", { ref: ref || undefined, via: via || undefined, limit }), ["proposal", ...tables]);
-  const all = $derived([...(log.value?.acts ?? []), ...older.acts]);
+  const all = $derived([...(log.value?.acts ?? []), ...older.acts].sort((a, b) => b.at.localeCompare(a.at) || b.id - a.id));
   const rest = $derived(older.acts.length ? older.more : log.value?.more);
   const days = $derived(Map.groupBy(all, (e) => daysTo(e.at)));
   /** The same thing done again and again by the same one, with nobody else in between, is one line. */
@@ -30,7 +31,7 @@
       if (run) run.push(e);
       else stretch.set(what, out[out.push([e]) - 1]!);
     }
-    return out.flatMap((r) => (r.length > 2 ? [r] : r.map((e) => [e]))).sort((a, b) => b[0]!.id - a[0]!.id);
+    return out.flatMap((r) => (r.length > 2 ? [r] : r.map((e) => [e]))).sort((a, b) => b[0]!.at.localeCompare(a[0]!.at) || b[0]!.id - a[0]!.id);
   }
   function names(run: Entry[]): string {
     const all = [...new Set(run.map((e) => e.note).filter(Boolean))], rest = all.length - 2;
@@ -43,12 +44,12 @@
   const doing = new Doing();
   const more = () =>
     doing.do(async () => {
-      const p = await call<Page>("listLog", { ref: ref || undefined, via: via || undefined, limit, before: all.at(-1)!.id });
+      const p = await call<Page>("listLog", { ref: ref || undefined, via: via || undefined, limit, before: Math.min(...all.map((e) => e.id)) });
       older = { acts: [...older.acts, ...p.acts], more: p.more };
     });
 </script>
 
-{#snippet face(e: Entry)}{#if own(e)}<Mascot mood="neutral" size={28} />{:else}<Avatar name={e.byName ?? "?"} size={28} />{/if}{/snippet}
+{#snippet face(e: Entry)}{#if own(e)}<Mascot mood="neutral" size={28} />{:else if e.via === "visitor"}<span class="out"><Icon name="globe" size={16} /></span>{:else}<Avatar name={e.byName ?? "?"} size={28} />{/if}{/snippet}
 {#snippet one(e: Entry)}
   <li class:gone={e.undone}>
     {@render face(e)}
@@ -93,6 +94,15 @@
     display: grid;
     justify-items: start;
     gap: 4px;
+  }
+  .out {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--field);
+    color: var(--t2);
   }
   h2 {
     margin-top: 14px;

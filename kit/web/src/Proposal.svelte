@@ -11,7 +11,7 @@
   import Menu from "./Menu.svelte";
   import Prose from "./Prose.svelte";
   import { Doing, tell } from "./say.svelte.ts";
-  import { shown } from "./shown.ts";
+  import { begin, shown } from "./shown.ts";
   import { talk } from "./talk.svelte.ts";
   import { ahead, day, first, onDay, say, t, time, utc, when } from "./words.ts";
 
@@ -140,21 +140,22 @@
       {/if}
     </div>
   {:else if !over}
+    <!-- Whatever is asked stands where the buttons were, also while the card is longer than the window. -->
+    <div class="veil" aria-hidden="true" style:--bar="{tall}px"><i></i></div>
     {#if more === "no"}
-      <form class="no" onsubmit={(e) => (e.preventDefault(), decline())}>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input class="in" bind:value={reason} autofocus placeholder={t("Warum nicht? Hilft mir beim nächsten Mal.", "Why not? It helps me next time.")} aria-label={t("Warum nicht?", "Why not?")} onkeydown={(e) => e.key === "Escape" && ((more = ""), e.stopPropagation())} />
+      <form class="no bar" bind:offsetHeight={tall} onsubmit={(e) => (e.preventDefault(), decline())}>
+        <input class="in" bind:value={reason} use:begin placeholder={t("Warum nicht?", "Why not?")} aria-label={t("Warum nicht?", "Why not?")} onkeydown={(e) => e.key === "Escape" && ((more = ""), e.stopPropagation())} />
         <button class="b" disabled={doing.now}>{t("Weg damit", "Drop it")}</button>
+        <button type="button" class="b q round" aria-label={t("Zurück", "Back")} onclick={() => (more = "")}><Icon name="x" size={14} /></button>
       </form>
     {:else if more === "time"}
-      <form class="no" onsubmit={(e) => (e.preventDefault(), void yes(utc(new FormData(e.currentTarget).get("at") as string)))}>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input class="in" type="datetime-local" name="at" required autofocus aria-label={t("Wann?", "When?")} onkeydown={(e) => e.key === "Escape" && ((more = ""), e.stopPropagation())} />
-        <button class="b p" disabled={doing.now}>{t("Dann", "Then")}</button>
+      <form class="no at bar" bind:offsetHeight={tall} onsubmit={(e) => (e.preventDefault(), void yes(utc(new FormData(e.currentTarget).get("at") as string)))}>
+        <input class="in" type="datetime-local" name="at" required use:begin aria-label={t("Wann?", "When?")} onkeydown={(e) => e.key === "Escape" && ((more = ""), e.stopPropagation())} />
+        <button class="b p" disabled={doing.now}>{t("Zu dieser Zeit", "At this time")}</button>
         <button type="button" class="b q" onclick={() => (more = "")}>{t("Zurück", "Back")}</button>
       </form>
     {:else if more === "hand"}
-      <div class="hand" role="group" aria-label={t("Weitergeben an", "Hand on to")}>
+      <div class="hand bar" bind:offsetHeight={tall} use:begin role="group" aria-label={t("Weitergeben an", "Hand on to")}>
         {#each colleagues as c (c.sub)}
           <button class="b" disabled={doing.now} onclick={() => hand(c.sub, first(c.name))}><Avatar name={c.name} size={20} />{c.name}</button>
         {/each}
@@ -162,7 +163,6 @@
         <button class="b q" onclick={() => (more = "")}>{t("Zurück", "Back")}</button>
       </div>
     {:else}
-      <div class="veil" aria-hidden="true" style:--bar="{tall}px"><i></i></div>
       <div class="acts bar" class:tight={(look.yes ? say(look.yes) : "").length > 12} bind:offsetHeight={tall}>
         <span class="yes" class:two={look.later && ready}>
           <button class="b p l" disabled={doing.now || !ready} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
@@ -240,9 +240,15 @@
   }
   .no {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
+  .no .in {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
   .no .b {
+    flex: none;
     height: 40px;
   }
   .hand {
@@ -314,6 +320,9 @@
     display: none;
   }
   @media (max-width: 480px) {
+    .no.at .in {
+      flex-basis: 100%;
+    }
     .long {
       display: none;
     }
