@@ -238,6 +238,7 @@ type Whole struct {
 	Rhythm   Rhythm    `json:"rhythm" jsonschema:"how often you usually talk, and whether it has gone quiet"`
 	Reading  bool      `json:"reading" jsonschema:"new things are being read right now"`
 	Contact  Contact   `json:"contact" jsonschema:"how one may approach them"`
+	Site     *Site     `json:"site,omitempty" jsonschema:"what their website gave; left out: nobody looked yet"`
 }
 
 func (c *CRM) resolve(ctx context.Context, in companyID) (int64, error) {
@@ -298,6 +299,7 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 	read(func() error { w.Weeks, err = c.weeks(ctx, id); return err })
 	read(func() error { w.Rhythm, err = c.rhythm(ctx, id); return err })
 	read(func() error { w.Contact, err = c.contact(ctx, w.Company, w.People); return err })
+	read(func() error { c.opened(ctx, w.Company); w.Site, err = c.siteOf(ctx, w.Company); return err })
 	if err != nil {
 		return w, err
 	}
@@ -349,9 +351,10 @@ func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, domain or a mail address there."}, c.whole)
 	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Firma angelegt", En: "Added a company"},
-		About: "Adds a company, or a single customer (sole). Look with findCompanies first. Mail with them comes in by itself once the website or domain is known."},
+		About: "Adds a company, or a single customer (sole). Look with findCompanies first. The name is enough, or the web address in its place: what their website says about them is filled in by itself a moment later. Mail with them comes in by itself once the website or domain is known."},
 		func(ctx context.Context, in companyIn) (Company, error) {
 			s := in.set()
+			byAddress(s)
 			if n, _ := s["name"].(string); n == "" {
 				return Company{}, fault.Bad("Wie heißt die Firma? | Ohne Namen finde ich sie später nicht. | Gib ihr einen Namen.", "What is the company called? | Without a name I cannot find it later. | Give it a name.")
 			}
@@ -378,7 +381,11 @@ func (c *CRM) companies() {
 			if err := c.change(ctx, "company", x.ID, s); err != nil {
 				return x, err
 			}
-			return c.company(ctx, x.ID)
+			y, err := c.company(ctx, x.ID)
+			if err == nil {
+				err = c.moved(ctx, x, y)
+			}
+			return y, err
 		}, op.Asks("Changing where their invoices go", func(ctx context.Context, in companyUpdate) bool {
 			if in.BillingMail == nil {
 				return false
@@ -500,6 +507,7 @@ func (c *CRM) newCompany(ctx context.Context, s store.Set) (id int64, err error)
 		}
 		n, _ := s["name"].(string)
 		store.Note(ctx, ref("company", id), n)
+		c.lookUp(ctx, id)
 		return nil
 	})
 	return id, err

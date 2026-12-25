@@ -221,6 +221,7 @@ func TestForgettingLeavesNothing(t *testing.T) {
 	for t2, s := range map[string]store.Set{
 		"prospect":  {"search_id": search, "name": "Quast & Co", "domain": "quast.example", "person": "Petra Quast", "mail": "petra.quast@gmx.de", "at": store.Now()},
 		"x_enquiry": {"name": "Petra Quast", "mail": "petra.quast@gmx.de", "text": "Ruft mich an", "words": "w", "same": "s", "at": store.Now()},
+		"x_site":    {"company_id": x.ID, "state": readDone, "found": `{"about":"https://petra.quast.example/"}`, "at": store.Now()},
 	} {
 		if _, err := b.DB.Insert(ctx, t2, s); err != nil {
 			t.Fatal(err)

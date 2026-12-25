@@ -61,7 +61,7 @@ func (c *CRM) search(ctx context.Context, id int64) (Search, error) {
 
 func (c *CRM) finding() {
 	if c.web == nil {
-		c.web, c.fetch = c.Cell.Search, site.Read
+		c.web, c.fetch = c.Cell.Search, site.Polite
 		if c.Demo {
 			c.web, c.fetch = demoWeb, demoFetch
 		}

@@ -104,12 +104,15 @@ func demo(ctx context.Context, k *app.Kit) error {
 	if err != nil {
 		return err
 	}
-	all := demoCompanies()
+	all := append(demoCompanies(), demoAsksOffer())
 	for i, d := range all {
 		// What the AI did, spread over the last days as it would have been.
 		if err := c.demoAdd(ctx, d, box, at, now.Add(-time.Duration((len(all)-i)*147)*time.Minute)); err != nil {
 			return err
 		}
+	}
+	if err := c.demoFilled(ctx); err != nil {
+		return err
 	}
 	if err := c.demoOutside(ctx, box); err != nil {
 		return err

@@ -29,7 +29,7 @@ const (
 )
 
 type step struct {
-	Do      string   `json:"do" jsonschema:"mail, call, meeting, letter, task or nothing"`
+	Do      string   `json:"do" jsonschema:"mail, call, meeting, letter, offer, task or nothing"`
 	Title   string   `json:"title"`
 	Why     string   `json:"why"`
 	Without string   `json:"without"`
@@ -44,6 +44,7 @@ type step struct {
 	Minutes int      `json:"minutes"`
 	Place   string   `json:"place"`
 	Again   string   `json:"again" jsonschema:"for nothing: the day to look again, 2026-01-31, or empty"`
+	Lines   []ware   `json:"lines" jsonschema:"only for offer: what they get, one line for each thing"`
 }
 
 // Doable is the input of a step that is the person's own, for its card.
@@ -131,7 +132,9 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 	if open && d.RestUntil > today {
 		return nil, 0 // it rests, until they write themselves
 	}
-	if last != nil && last.Dir == "them" && since(last) < 45 {
+	if at := c.drafted(ctx, d); at != "" && (last == nil || last.Dir == "us" || last.At < at) {
+		add(4, "An offer for them was written on "+day(at)+" and still waits as a draft in the app for offers. It has to be checked and sent there, a task.")
+	} else if last != nil && last.Dir == "them" && since(last) < 45 {
 		add(5, "They wrote last and have no answer yet, "+itoa(since(last))+" days now.")
 	}
 	for _, p := range w.Promises {
@@ -234,6 +237,11 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	t.WriteString("\nHow one may approach them:\n")
 	for _, k := range w.Contact.Ways {
 		t.WriteString("- " + string(k.Kind) + ": " + k.May + ". " + k.Why + "\n")
+	}
+	if app, ok := c.writes(ctx, x, in.By); ok {
+		if d, _ := c.openDeal(ctx, x.ID); c.drafted(ctx, d) == "" {
+			t.WriteString("\nAn offer can be written in " + app + " with one yes.\n")
+		}
 	}
 	if l, ok := c.picksWith(ctx, x); ok {
 		t.WriteString("\nWhere they pick a time to talk with " + l.Name + " themselves: " + l.URL + "\n")
@@ -344,7 +352,18 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 			return nil
 		}
 		p.Kind = stepLetter
-	case "task":
+	case "offer", "task":
+		if o, ok := c.offerFrom(ctx, x, s, texts); ok && s.Do == "offer" {
+			if _, ok := c.writes(ctx, x, in.By); ok {
+				p.Op, p.Kind, input = stepOffer, stepOffer, o
+				break
+			}
+		}
+		if s.Do == "offer" && len(mine.Points) == 0 {
+			for _, l := range s.Lines {
+				mine.Points = append(mine.Points, strings.TrimSpace(l.Title))
+			}
+		}
 		p.Kind = stepTask
 		for _, q := range w.Promises {
 			if q.State == Open && q.Ours && q.Due != "" && q.Due <= c.day(1) && !asked {
@@ -360,13 +379,14 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 		return nil
 	}
 	p.Input, _ = json.Marshal(input)
+	cross := p.Op == "sendMail" && c.alone(ctx, c.R.Get("sendMail")) && c.cross(ctx, x, p.For)
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		// One step per company. What a person asked for in a talk is theirs and stays.
 		if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state='open' AND ref=? AND by_sub='' AND kind<>?`, store.Now(), p.Ref, stepBrief); err != nil {
 			return err
 		}
 		store.Note(ctx, p.Ref, x.Name)
-		if p.Op == "sendMail" && !asked && !asks && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 {
+		if p.Op == "sendMail" && !asked && !asks && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 && !cross {
 			_, err := c.R.Run(op.Granted(ctx), "sendMail", p.Input)
 			return err
 		}
