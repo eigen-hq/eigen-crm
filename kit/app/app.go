@@ -46,8 +46,10 @@ type App struct {
 	Prompt func(ctx context.Context, k *Kit) string
 	// Features adds what the page has to know at its start to getMe.
 	Features func(ctx context.Context, k *Kit) map[string]any
-	// Public adds addresses that need no sign-in. Wrap them in k.Limit.
+	// Public adds addresses that need no sign-in: Visit, k.Front. Anything else goes in k.Limit.
 	Public func(k *Kit, mux *http.ServeMux)
+	// House is what visitors see of the company beside its name.
+	House func(ctx context.Context, k *Kit) House
 	// MayRead answers which of these ids of Knowledge a person may read; nil: all.
 	MayRead func(ctx context.Context, p who.Person, ids []string) []string
 	// MayFile says whether the person in ctx may open a file; nil: whoever may open the app.
