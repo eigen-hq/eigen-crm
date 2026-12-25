@@ -63,7 +63,7 @@ test("a found company that fits becomes a call, not a mail", async ({ page }) =>
 });
 
 test("a deal moves by hand and by its menu, and back by undo", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 3600 }); // so that nothing scrolls under the pointer
+  await page.setViewportSize({ width: 1440, height: 4200 }); // so that nothing scrolls under the pointer
   await page.goto("/deals");
   const lane = (name: string) => page.getByRole("group", { name, exact: true });
   const deal = page.getByRole("article").filter({ hasText: "Werft 9" });
