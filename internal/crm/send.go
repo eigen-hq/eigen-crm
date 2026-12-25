@@ -23,10 +23,10 @@ import (
 
 // Meet is a meeting to invite to.
 type Meet struct {
-	Title   string `json:"title"`
-	Start   string `json:"start" jsonschema:"in UTC (RFC 3339)"`
-	Minutes int    `json:"minutes" jsonschema:"30 when left out"`
-	Place   string `json:"place,omitempty" jsonschema:"an address, a phone number or a link"`
+	Title   string  `json:"title"`
+	Start   op.Time `json:"start" jsonschema:"when, 2027-01-05 10:00, local"`
+	Minutes int     `json:"minutes" jsonschema:"30 when left out"`
+	Place   string  `json:"place,omitempty" jsonschema:"an address, a phone number or a link"`
 }
 
 type mailIn struct {
@@ -326,7 +326,7 @@ func (c *CRM) sender(ctx context.Context, address string, answers *Moment) (box,
 
 // invite keeps the meeting a mail invites to.
 func (c *CRM) invite(ctx context.Context, x Company, mailID string, m Meet, people []int64) (int64, error) {
-	start := store.Parse(m.Start)
+	start := store.Parse(string(m.Start))
 	if start.IsZero() || start.Before(time.Now()) {
 		return 0, fault.Bad("Wann ist der Termin? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When is the meeting? | The time is missing or already past. | Name a day and a time.")
 	}
@@ -444,7 +444,7 @@ func quoted(m Moment, zone *time.Location) string {
 }
 
 func calendar(id string, m Meet, h Heads, n change) []byte {
-	start := store.Parse(m.Start)
+	start := store.Parse(string(m.Start))
 	if m.Minutes <= 0 {
 		m.Minutes = 30
 	}

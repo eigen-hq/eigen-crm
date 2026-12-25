@@ -94,9 +94,9 @@ type dealIn struct {
 	Stage     *Stage  `json:"stage,omitempty" jsonschema:"found, contacted (they heard from us), talking (they answered), offer (they have one), won or lost"`
 	Amount    *int64  `json:"amount,omitempty" jsonschema:"in cents"`
 	Per       *Per    `json:"per,omitempty" jsonschema:"what the amount is per"`
-	CloseOn   *string `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, such as 2026-03-31; empty clears it"`
+	CloseOn   *op.Day `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, 2026-03-31; empty clears it"`
 	Why       *string `json:"why,omitempty" jsonschema:"why it stands where it stands, for lost: what decided it"`
-	RestUntil *string `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
+	RestUntil *op.Day `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
 	Reason    *string `json:"reason,omitempty" jsonschema:"for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits"`
 }
 

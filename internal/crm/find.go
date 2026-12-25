@@ -169,7 +169,7 @@ func (c *CRM) decide(ctx context.Context, id int64, yes bool, reason string) (Pr
 	}
 	p, err := store.One[Prospect](ctx, c.DB, prospectAll+`WHERE id=?`, id)
 	if err != nil {
-		return p, fault.Missing("Dieser Fund", "This find")
+		return p, fault.Missing("Diesen Fund", "This find")
 	}
 	m, err := store.One[more](ctx, c.DB, `SELECT search_id, street, zip, country, phone, mail, sole, (SELECT title FROM search WHERE id=search_id) AS title FROM prospect WHERE id=?`, id)
 	if err != nil {

@@ -155,12 +155,12 @@ func (c *CRM) bookings() {
 	jobs.Handle(c.Jobs, "guest", 1, 3, c.meetGuest)
 	jobs.Handle(c.Jobs, "notice", 1, 8, c.notify)
 	type whose struct {
-		Sub string `json:"sub,omitempty" jsonschema:"a colleague's (from listPeople); left out: this person's own"`
+		Sub op.Mate `json:"sub,omitempty" jsonschema:"a colleague's, by name; left out: this person's own"`
 	}
 	op.Add(c.R, op.Op{Name: "getMeetingLink", Kind: op.Read, Title: words.T{De: "Terminlink ansehen", En: "See the link for picking a time"},
 		About: "The link of this person where a customer picks a free time themselves, for a call or a meeting, with the hours it offers and the next free times. Put it into a mail that proposes to talk without an agreed time, instead of asking when it suits. Also for: when am I free, my booking page."},
 		func(ctx context.Context, in whose) (MeetingLink, error) {
-			p, err := c.Auth.Active(ctx, or(in.Sub, me(ctx)))
+			p, err := c.Auth.Active(ctx, or(string(in.Sub), me(ctx)))
 			if err != nil {
 				return MeetingLink{}, err
 			}
@@ -202,7 +202,7 @@ func (c *CRM) bookings() {
 			}
 			if in.Away != nil {
 				for _, o := range *in.Away {
-					if store.Parse(o.From).IsZero() || store.Parse(o.To).IsZero() || o.To < o.From {
+					if o.From == "" || o.To < o.From {
 						return MeetingLink{}, fault.Bad("Von wann bis wann bist du weg? | | Nenn den ersten und den letzten Tag.", "From when until when are you away? | | Name the first and the last day.")
 					}
 				}
@@ -236,9 +236,9 @@ func (c *CRM) bookings() {
 			return c.meetingLink(ctx, p)
 		})
 	type moved struct {
-		ID    int64  `json:"id" jsonschema:"the meeting's number (moment)"`
-		Start string `json:"start,omitempty" jsonschema:"the new time in UTC (RFC 3339)"`
-		Off   bool   `json:"off,omitempty" jsonschema:"true: it does not take place"`
+		ID    int64   `json:"id" jsonschema:"the meeting's number (moment)"`
+		Start op.Time `json:"start,omitempty" jsonschema:"the new time, 2027-01-05 10:00, local"`
+		Off   bool    `json:"off,omitempty" jsonschema:"true: it does not take place"`
 	}
 	op.Add(c.R, op.Op{Name: "changeAppointment", Kind: op.Reach, Lasting: "the customer was told", Title: words.T{De: "Gebuchten Termin geändert", En: "Changed a booked appointment"},
 		About: "Moves or calls off a meeting a customer picked through someone's link, and tells them by mail, so that their calendar changes too. For any other meeting use updateMoment."},
@@ -254,7 +254,7 @@ func (c *CRM) bookings() {
 			if err != nil {
 				return m, err
 			}
-			start := store.Parse(in.Start)
+			start := store.Parse(string(in.Start))
 			if !in.Off && !start.After(time.Now()) {
 				return m, fault.Bad("Wann soll es stattdessen sein? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When should it be instead? | The time is missing or already past. | Name a day and a time.")
 			}
@@ -630,7 +630,7 @@ func (c *CRM) meetOf(ctx context.Context, b booked, m Moment, host who.Person) M
 	h, _ := c.hoursOf(ctx, `sub=?`, b.Sub)
 	lang := or(b.Lang, "de")
 	with := strings.TrimSuffix(host.Name+", "+c.Company(ctx), ", ")
-	out := Meet{Title: words.T{De: "Telefonat mit ", En: "Call with "}.In(lang) + with, Start: m.At, Minutes: int(store.Parse(m.EndAt).Sub(store.Parse(m.At)).Minutes()), Place: words.T{De: "Telefon", En: "Phone"}.In(lang)}
+	out := Meet{Title: words.T{De: "Telefonat mit ", En: "Call with "}.In(lang) + with, Start: op.Time(m.At), Minutes: int(store.Parse(m.EndAt).Sub(store.Parse(m.At)).Minutes()), Place: words.T{De: "Telefon", En: "Phone"}.In(lang)}
 	if h.Place != "" {
 		out.Title, out.Place = words.T{De: "Termin mit ", En: "Meeting with "}.In(lang)+with, h.Place
 	}

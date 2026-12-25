@@ -355,7 +355,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 			return nil
 		}
 		if s.Do == "meeting" && !store.Parse(s.Start).IsZero() && store.Parse(s.Start).After(time.Now()) {
-			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: s.Start, Minutes: s.Minutes, Place: s.Place}
+			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: op.Time(s.Start), Minutes: s.Minutes, Place: s.Place}
 		}
 		m.FileIDs, m.Missing = along(papers, s)
 		if whole = len(m.Missing) == 0; !whole {
