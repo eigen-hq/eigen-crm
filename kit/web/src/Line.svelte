@@ -364,6 +364,10 @@
     gap: 10px;
     font-weight: 500;
   }
+  .hits .mid > span {
+    flex: none;
+    max-width: 60%;
+  }
   .hits small {
     color: var(--mute);
     font-size: var(--t-sm);
