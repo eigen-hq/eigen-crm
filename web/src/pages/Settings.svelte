@@ -2,6 +2,7 @@
   // What the AI goes by, whose mail it reads, and what it may do alone.
   import { at, data, Doing, signOut, t, tell, titled, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
+  import Install from "@cell/app/Install.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -58,6 +59,7 @@
         </form>
       </section>
       <section class="card"><h2 class="ct"><Icon name="palette" />{t("Aussehen", "Look")}</h2><Look /></section>
+      <Install />
       <a class="card go" href="/settings/log"><Icon name="log" size={18} /><span class="mid"><b>{t("Verlauf", "History")}</b><small>{t("Wer was getan hat, und der Weg zurück", "Who did what, and the way back")}</small></span><Icon name="arrow" size={16} /></a>
       <p class="mute small">CRM {me.version}</p>
     {/if}
