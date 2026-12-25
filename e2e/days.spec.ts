@@ -97,9 +97,13 @@ test("a goal is set in one line, and a customer who stops says why", async ({ pa
   await as(page, "ida");
   await page.goto("/deals");
   const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
-  await line.fill("In diesem Quartal wollen wir 200.000 € neu gewinnen");
+  await line.fill("In diesem Quartal wollen wir 125.500 € neu gewinnen");
   await line.press("Enter");
-  await expect(page.getByRole("region", { name: "Das Ziel" }).getByRole("button", { name: /200\.000/ })).toBeVisible();
+  const goal = page.getByRole("region", { name: "Das Ziel" });
+  await expect(goal.getByRole("button", { name: /125\.500/ })).toBeVisible();
+  // Whoever adds up what is won, likely and missing gets the goal.
+  const parts = await goal.getByText(/^[\d.]+\s€\s*(gewonnen|wahrscheinlich|fehlen)$/).allInnerTexts();
+  expect(parts.map((x) => Number(x.replace(/\D/g, ""))).reduce((a, b) => a + b)).toBe(125_500);
   await page.goto("/deals/past");
   await page.getByRole("button", { name: "Mehr zu Weinhandlung Rebenreich" }).click();
   await page.getByRole("menuitem", { name: "Sie hören auf" }).click();

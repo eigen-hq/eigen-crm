@@ -1,13 +1,13 @@
 <script lang="ts">
   // What was won and what was not, month by month and beside what was expected, what decided it, where customers come from
   // and who has left again.
-  import { data, day, here, t } from "@cell/app";
+  import { data, day, here, money, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, monthName, round, span, type Outlook } from "../api";
+  import { api, monthName, span, type Outlook } from "../api";
   import { Moving } from "../moving.svelte";
   import Amount from "../parts/Amount.svelte";
   import Behind, { type Sum } from "../parts/Behind.svelte";
@@ -32,8 +32,8 @@
   const headline = $derived.by(() => {
     if (!m) return "";
     const name = monthName(m.month), habt = who ? t(`hat ${who}`, `${who} has`) : whose.sub ? t("hast du", "you have") : t("habt ihr", "you have");
-    if (m.won) return t(`Im ${name} ${habt} ${round(m.won)} im Jahr gewonnen.`, `In ${name} ${habt} won ${round(m.won)} a year.`);
-    if (m.once) return t(`Im ${name} ${habt} einmalig ${round(m.once)} gewonnen.`, `In ${name} ${habt} won ${round(m.once)} one time.`);
+    if (m.won) return t(`Im ${name} ${habt} ${money(m.won)} im Jahr gewonnen.`, `In ${name} ${habt} won ${money(m.won)} a year.`);
+    if (m.once) return t(`Im ${name} ${habt} einmalig ${money(m.once)} gewonnen.`, `In ${name} ${habt} won ${money(m.once)} one time.`);
     return t(`Im ${name} ist noch nichts gewonnen.`, `Nothing is won in ${name} yet.`);
   });
   // The deals that run, all or those that came one way.
@@ -55,7 +55,7 @@
       <h1 class="headline">{some ? headline : t("Hier steht bald, was ihr gewinnt.", "What you win will soon stand here.")}</h1>
       {#if some}
         <p class="lead">
-          {#if said}{t(`Erwartet waren ${span(said)}.`, `Expected were ${span(said)}.`)}{" "}{/if}{#if o.pays.year}{who ? t(`Die Kunden von ${who} zahlen heute`, `${who}’s customers pay`) : whose.sub ? t("Deine Kunden zahlen heute", "Your customers pay") : t("Eure Kunden zahlen heute", "Your customers pay")}{" "}<button class="lk" onclick={() => running(t("Das zahlen Kunden heute", "What customers pay today"))}><Money year={o.pays.year} once={0} /></button>{t(".", " now.")}{/if}
+          {#if said}{t(`Erwartet waren ${span(said)}.`, `Expected were ${span(said)}.`)}{" "}{/if}{#if o.pays.year}{who ? t(`Die Kunden von ${who} zahlen heute`, `${who}’s customers pay`) : whose.sub ? t("Deine Kunden zahlen heute", "Your customers pay") : t("Eure Kunden zahlen heute", "Your customers pay")}{" "}<button class="lk" onclick={() => running(t("Das zahlen Kunden heute", "What customers pay today"))}><Money year={o.pays.year} once={0} exact /></button>{t(".", " now.")}{/if}
         </p>
       {/if}
     </header>
@@ -90,7 +90,7 @@
                     <span class="nm">{way(s)}</span>
                     <i aria-hidden="true"><u style:width="{(s.won / most) * 100}%"></u><u class="still" style:width="{(s.still / most) * 100}%"></u></i>
                     <small>{s.still === s.won ? t(`${s.won} gewonnen, alle noch da`, `${s.won} won, all still here`) : t(`${s.won} gewonnen, ${s.still} noch da`, `${s.won} won, ${s.still} still here`)}</small>
-                    <b><Money {...s.pays} /></b>
+                    <b><Money {...s.pays} exact /></b>
                   </button>
                 {/each}
               </div>

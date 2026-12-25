@@ -1,13 +1,13 @@
 <script lang="ts">
   // How do we stand, and what do I do about it? The answer first, then all that is open as a stream, and below it the deals
   // that need somebody, those that are stuck first. A stage pressed in the stream shows its own.
-  import { data, daysTo, here, list, num, say, t, tableURL } from "@cell/app";
+  import { data, daysTo, here, list, money, num, say, t, tableURL } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import { first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, lastMonth, monthName, Num, open, round, span, stage, total, yearly, type Deal, type Goal } from "../api";
+  import { api, lastMonth, monthName, Num, open, round, span, stage, total, toward, yearly, type Deal, type Goal } from "../api";
   import { Moving } from "../moving.svelte";
   import Aside from "../parts/Aside.svelte";
   import Behind, { type Sum } from "../parts/Behind.svelte";
@@ -63,8 +63,9 @@
       const end = monthName(lastMonth(g.quarter)), aim = who ? t(`das Ziel von ${who}`, `${who}’s goal`) : whose.sub ? t("dein Ziel", "your goal") : t("das Ziel", "the goal");
       const to = who ? `zum Ziel von ${who}` : whose.sub ? "zu deinem Ziel" : "zum Ziel";
       if (g.won >= g.amount) return t(`${aim[0]!.toUpperCase()}${aim.slice(1)} bis Ende ${end} ist erreicht.`, `${aim[0]!.toUpperCase()}${aim.slice(1)} for the end of ${end} is reached.`);
-      if (!g.missing) return t(`Bis Ende ${end} ist ${aim} gut zu schaffen.`, `${aim[0]!.toUpperCase()}${aim.slice(1)} for the end of ${end} is well within reach.`);
-      return t(`Bis Ende ${end} fehlen wahrscheinlich ${round(g.missing)} ${to}.`, `By the end of ${end}, ${who || "you"} will likely be ${round(g.missing)} short of ${whose.sub && !who ? "your" : "the"} goal.`);
+      const { missing } = toward(g);
+      if (!missing) return t(`Bis Ende ${end} ist ${aim} gut zu schaffen.`, `${aim[0]!.toUpperCase()}${aim.slice(1)} for the end of ${end} is well within reach.`);
+      return t(`Bis Ende ${end} fehlen wahrscheinlich ${money(missing)} ${to}.`, `By the end of ${end}, ${who || "you"} will likely be ${money(missing)} short of ${whose.sub && !who ? "your" : "the"} goal.`);
     }
     if (o?.high) return o.low ? t(`${span(o)} im Jahr kommen wahrscheinlich dazu.`, `${span(o)} a year are likely to come on top.`) : t(`Bis zu ${round(o.high)} im Jahr können dazukommen.`, `Up to ${round(o.high)} a year may come on top.`);
     if (o?.once.high) return t(`Einmalig können bis zu ${round(o.once.high)} dazukommen.`, `Up to ${round(o.once.high)} may come in one time.`);

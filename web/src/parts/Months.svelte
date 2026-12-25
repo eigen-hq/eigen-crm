@@ -1,7 +1,7 @@
 <script lang="ts">
   // This month beside the ones before and beside what was expected of each when it began, and who it was in the month one
   // picks.
-  import { list, t } from "@cell/app";
+  import { list, money, t } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { monthName, round, span, type Outlook } from "../api";
   import Bars from "./Bars.svelte";
@@ -27,7 +27,7 @@
     bars={o.months.slice(Math.min(first, 3)).map((x) => ({
       key: x.month,
       label: monthName(x.month, false),
-      says: `${monthName(x.month)}: ${of(x) ? round(of(x)) : t("nichts gewonnen", "nothing won")}${x.wins ? t(`, ${x.wins} gewonnen`, `, ${x.wins} won`) : ""}${x.lost ? t(`, ${x.lost} nicht`, `, ${x.lost} not`) : ""}${was(x)?.high ? t(`. Erwartet waren ${span(was(x)!)}`, `. Expected were ${span(was(x)!)}`) : ""}`,
+      says: `${monthName(x.month)}: ${of(x) ? money(of(x)) : t("nichts gewonnen", "nothing won")}${x.wins ? t(`, ${x.wins} gewonnen`, `, ${x.wins} won`) : ""}${x.lost ? t(`, ${x.lost} nicht`, `, ${x.lost} not`) : ""}${was(x)?.high ? t(`. Erwartet waren ${span(was(x)!)}`, `. Expected were ${span(was(x)!)}`) : ""}`,
       parts: [{ value: of(x), look: x === now ? "now" : "then" }],
       frame: was(x),
     }))}
@@ -38,7 +38,7 @@
   {#if o.months.some((x) => was(x)?.high)}<p class="k small"><i></i>{t("was am Monatsanfang zu erwarten war", "what was to be expected when the month began")}</p>{/if}
   <p class="says">
     <b>{m === now ? t("Diesen Monat", "This month") : monthName(m.month)}:</b>
-    {#if won.length}<Money year={m.won} once={m.once ?? 0} />{" "}{t("mit", "with")}{" "}{#each won as d, i (i)}{i ? (i === won.length - 1 && m.wins === won.length ? t(" und ", " and ") : ", ") : ""}<a class="lk" href="/companies/{d.companyId}">{d.company}</a>{/each}{m.wins > won.length ? t(" und weiteren", " and others") : ""}.{:else}{t("noch nichts gewonnen.", "nothing won.")}{/if}
+    {#if won.length}<Money year={m.won} once={m.once ?? 0} exact />{" "}{t("mit", "with")}{" "}{#each won as d, i (i)}{i ? (i === won.length - 1 && m.wins === won.length ? t(" und ", " and ") : ", ") : ""}<a class="lk" href="/companies/{d.companyId}">{d.company}</a>{/each}{m.wins > won.length ? t(" und weiteren", " and others") : ""}.{:else}{t("noch nichts gewonnen.", "nothing won.")}{/if}
     {#if was(m)?.high}<span class="t2">{t(`Erwartet waren ${span(was(m)!)}.`, `Expected were ${span(was(m)!)}.`)}</span>{/if}
     {#if lost.length}<span class="t2">{t(`Nicht geworden: ${list(lost.map((d) => d.company))}.`, `Not this time: ${list(lost.map((d) => d.company))}.`)}</span>{/if}
   </p>

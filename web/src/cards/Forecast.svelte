@@ -1,7 +1,7 @@
 <script lang="ts">
   // What was expected of a month and what came, on one scale, and what is expected of the one that begins.
-  import { t, type CardProps } from "@cell/app";
-  import { monthName, round, span } from "../api";
+  import { money, t, type CardProps } from "@cell/app";
+  import { monthName, span } from "../api";
   let { input }: CardProps = $props();
   type Range = { low: number; likely: number; high: number };
   const next = $derived(new Date(Date.UTC(Number(input.month.slice(0, 4)), Number(input.month.slice(5)), 15)).toISOString().slice(0, 7));
@@ -17,7 +17,7 @@
   <dl class="paper">
     {#if kinds.length > 1}<p class="mute small">{x.unit}</p>{/if}
     <div><dt>{t(`Erwartet im ${monthName(input.month)}`, `Expected in ${monthName(input.month)}`)}</dt><dd>{span(x.said)}</dd><i aria-hidden="true"><u class="maybe" style:left="{(x.said.low / top) * 100}%" style:width="{((x.said.high - x.said.low) / top) * 100}%"></u></i></div>
-    <div><dt>{t("Gekommen", "Came")}</dt><dd><b>{round(x.came)}</b></dd><i aria-hidden="true"><u class="came" style:width="{(x.came / top) * 100}%"></u></i></div>
+    <div><dt>{t("Gekommen", "Came")}</dt><dd><b>{money(x.came)}</b></dd><i aria-hidden="true"><u class="came" style:width="{(x.came / top) * 100}%"></u></i></div>
     <div><dt>{t(`Erwartet im ${monthName(next)}`, `Expected in ${monthName(next)}`)}</dt><dd>{span(x.next)}</dd><i aria-hidden="true"><u class="maybe" style:left="{(x.next.low / top) * 100}%" style:width="{((x.next.high - x.next.low) / top) * 100}%"></u></i></div>
   </dl>
 {/each}

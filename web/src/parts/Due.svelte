@@ -1,7 +1,7 @@
 <script lang="ts">
   // One open deal as a row: who, what it is worth, how it stands, and the prepared step to go straight on from. What is
   // stuck says since when, and what that does to its chance.
-  import { ago, day, daysTo, here, onDay, say, t } from "@cell/app";
+  import { ago, day, daysTo, onDay, say, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { stage, type Deal, type Outlook } from "../api";
@@ -35,7 +35,7 @@
     <span class="am"><Amount amount={d.amount} per={d.per} /></span>
   </a>
   {#if d.next}<a class="b" href={d.nextId ? `/proposals/${d.nextId}` : `/companies/${d.companyId}`}><Icon name="ai" size={14} /><span class="cut">{d.next}</span></a>{/if}
-  {#if owner && d.owner !== here.me?.person.sub}<span class="own" title={owner}><Avatar name={owner} size={24} /><span class="vh">{owner}</span></span>{/if}
+  {#if owner}<span class="own" title={owner}><Avatar name={owner} size={24} /><span class="vh">{owner}</span></span>{/if}
   <Dots {d} {moving} />
   {#if why}
     <p>{#if d.stuck && usual && !late}<span class="bar" aria-hidden="true"><i style:width="{Math.min(1, d.stuck / most) * 100}%"></i><u style:left="{(usual.days / most) * 100}%"></u></span>{/if}<small>{why}</small></p>
@@ -151,7 +151,7 @@
       padding-right: 2px;
     }
     .ln {
-      grid-column: 1 / 3;
+      grid-area: 1 / 1 / 2 / 3;
     }
     .ln b {
       padding-right: 32px;

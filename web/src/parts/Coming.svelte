@@ -2,7 +2,7 @@
   // What is likely to come in, month by month: what customers pay already,
   // and on top the range the open deals bring. The month one presses shows both,
   // deal by deal.
-  import { say, shortDay, t } from "@cell/app";
+  import { money, say, shortDay, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, monthName, Num, round, span, stage, type Deal, type Outlook } from "../api";
@@ -36,7 +36,7 @@
     bars={o.coming.map((c) => ({
       key: c.month,
       label: monthName(c.month, false),
-      says: `${monthName(c.month)}: ${[c.sure ? t(`${round(c.sure)} von Kunden`, `${round(c.sure)} from customers`) : "", c.high ? t(`dazu ${span(c)}`, `on top ${span(c)}`) : "", c.once.high ? t(`einmal ${span(c.once)}`, `once ${span(c.once)}`) : ""].filter(Boolean).join(", ") || t("noch nichts", "nothing yet")}`,
+      says: `${monthName(c.month)}: ${[c.sure ? t(`${money(c.sure)} von Kunden`, `${money(c.sure)} from customers`) : "", c.high ? t(`dazu ${span(c)}`, `on top ${span(c)}`) : "", c.once.high ? t(`einmal ${span(c.once)}`, `once ${span(c.once)}`) : ""].filter(Boolean).join(", ") || t("noch nichts", "nothing yet")}`,
       parts: [{ value: c.sure, look: "base" }, { value: c.low, look: "sure" }, { value: c.high - c.low, look: "maybe" }],
     }))}
     {picked}
@@ -49,9 +49,9 @@
   </p>
   {#if month}
     <h3>{monthName(month.month)}</h3>
-    {#if month.sure}<button class="row" onclick={() => pays(month.month)}><span class="mid">{t("Zahlen Kunden schon", "Customers pay already")}</span><b>{round(month.sure)}</b><Icon name="arrow" size={14} /></button>{/if}
+    {#if month.sure}<button class="row" onclick={() => pays(month.month)}><span class="mid">{t("Zahlen Kunden schon", "Customers pay already")}</span><b>{money(month.sure)}</b><Icon name="arrow" size={14} /></button>{/if}
     {#if month.high}<p class="row"><span class="mid">{t("Dazu wahrscheinlich", "Likely on top")}</span><b>{span(month)}</b></p>{/if}
-    {#if month.once.high || month.sureOnce}<p class="row"><span class="mid">{t("Und einmal", "And one time")}</span><b>{month.once.high ? span({ low: month.once.low + (month.sureOnce ?? 0), high: month.once.high + (month.sureOnce ?? 0) }) : round(month.sureOnce!)}</b></p>{/if}
+    {#if month.once.high || month.sureOnce}<p class="row"><span class="mid">{t("Und einmal", "And one time")}</span><b>{month.once.high ? span({ low: month.once.low + (month.sureOnce ?? 0), high: month.once.high + (month.sureOnce ?? 0) }) : money(month.sureOnce!)}</b></p>{/if}
     <h4>{due.length ? t("Entscheidet sich in diesem Monat", "Decided in this month") : t("In diesem Monat steht noch keine Entscheidung an.", "No decision is due in this month yet.")}</h4>
     <div class="rows">
       {#each all ? due : due.slice(0, 6) as d (d.id)}

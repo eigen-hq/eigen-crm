@@ -77,7 +77,7 @@ export const moods: Record<string, T> = {
 };
 
 const words = { de: ["Kein", "Ein", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn", "Elf", "Zwölf"], en: ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"] };
-/** About so much: 84,852 is easier to hold as 85,000. */
+/** About so much: 84,852 is easier to hold as 85,000. For what is expected; what is agreed or has come stands as it is. */
 export const round = (cents: number) => {
   const step = 10 ** Math.max(2, Math.floor(Math.log10(Math.max(1, cents))) - 1);
   return money(Math.round(cents / step) * step);
@@ -98,6 +98,12 @@ export type ManyWhole = Out<"getMany">;
 export type Getter = ManyWhole["to"][number];
 
 export type Goal = NonNullable<Outlook["goal"]>;
+/** A goal's parts, all rounded to the same step: won, likely and missing add up to it for whoever checks. */
+export const toward = (g: Goal) => {
+  const step = g.amount < 1_000_000 ? 100 : 10_000, near = (c: number) => Math.round(c / step) * step;
+  const won = near(g.won), likely = near(g.coming.likely);
+  return { won, likely, missing: g.missing ? Math.max(0, g.amount - won - likely) : 0 };
+};
 /** The last month of a quarter: 2027-Q1 ends with 2027-03. */
 export const lastMonth = (quarter: string) => `${quarter.slice(0, 4)}-${String(Number(quarter.slice(6)) * 3).padStart(2, "0")}`;
 /** The quarter that runs, or one after it. */

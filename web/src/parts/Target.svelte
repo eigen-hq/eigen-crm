@@ -1,16 +1,16 @@
 <script lang="ts">
   // The quarter's goal as one bar: won, likely on top, missing. Each number opens the deals behind it, and below stands
   // what would close the gap.
-  import { here, shortDay, t } from "@cell/app";
+  import { here, money, shortDay, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import { first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
-  import { lastMonth, monthName, quarterOf, round, worth, yearly, type Deal, type Goal } from "../api";
+  import { lastMonth, monthName, round, toward, worth, yearly, type Deal, type Goal } from "../api";
   import { whose } from "../whose.svelte";
   import Amount from "./Amount.svelte";
   import type { Sum } from "./Behind.svelte";
   let { g, deals, open, edit }: { g: Goal; deals: Deal[]; open: (s: Sum) => void; edit: () => void } = $props();
-  const likely = $derived(g.coming.likely), full = $derived(Math.max(1, g.amount, g.won + likely));
+  const { won: got, likely, missing } = $derived(toward(g)), full = $derived(Math.max(1, g.amount, got + likely));
   const w = (n: number) => `${(n / full) * 100}%`;
   const until = $derived(lastMonth(g.quarter)), end = $derived(monthName(until));
   const starts = $derived(`${g.quarter.slice(0, 4)}-${String(Number(g.quarter.slice(6)) * 3 - 2).padStart(2, "0")}`);
@@ -27,12 +27,12 @@
 </script>
 
 <section class="goal" aria-label={t("Das Ziel", "The goal")}>
-  <div class="bar" aria-hidden="true"><i class="won" style:width={w(g.won)}></i><i class="maybe" style:width={w(likely)}></i>{#if g.won + likely > g.amount}<u style:left={w(g.amount)}></u>{/if}</div>
+  <div class="bar" aria-hidden="true"><i class="won" style:width={w(got)}></i><i class="maybe" style:width={w(likely)}></i>{#if got + likely > g.amount}<u style:left={w(g.amount)}></u>{/if}</div>
   <div class="k">
-    <button onclick={won}><i class="won"></i><b>{round(g.won)}</b>{t("gewonnen", "won")}</button>
-    {#if likely}<button onclick={chance}><i class="maybe"></i><b>{round(likely)}</b>{t("wahrscheinlich", "likely")}</button>{/if}
-    {#if g.missing}<span><i class="gap"></i><b>{round(g.missing)}</b>{t("fehlen", "missing")}</span>{/if}
-    <button class="end" onclick={edit}>{t("Ziel", "Goal")}<b>{round(g.amount)}</b>{g.per === "once" ? t("einmalig", "one time") : t("im Jahr", "a year")}<Icon name="write" size={14} /><span class="vh">{t("ändern", "change")}</span></button>
+    <button onclick={won}><i class="won"></i><b>{money(got)}</b>{t("gewonnen", "won")}</button>
+    {#if likely}<button onclick={chance}><i class="maybe"></i><b>{money(likely)}</b>{t("wahrscheinlich", "likely")}</button>{/if}
+    {#if missing}<span><i class="gap"></i><b>{money(missing)}</b>{t("fehlen", "missing")}</span>{/if}
+    <button class="end" onclick={edit}>{t("Ziel", "Goal")}<b>{money(g.amount)}</b>{g.per === "once" ? t("einmalig", "one time") : t("im Jahr", "a year")}<Icon name="write" size={14} /><span class="vh">{t("ändern", "change")}</span></button>
   </div>
   {#if g.close.length}
     <p class="close">
@@ -46,7 +46,7 @@
       {#each g.people as p (p.owner)}
         <button onclick={() => (whose.sub = p.owner)}>
           <Avatar name={who(p.owner)} size={24} />
-          <span class="one"><small>{p.owner === here.me?.person.sub ? t("Du", "You") : first(who(p.owner))}: {t(`${round(p.won)} von ${round(p.amount)}`, `${round(p.won)} of ${round(p.amount)}`)}</small>
+          <span class="one"><small>{p.owner === here.me?.person.sub ? t("Du", "You") : first(who(p.owner))}: {t(`${money(p.won)} von ${money(p.amount)}`, `${money(p.won)} of ${money(p.amount)}`)}</small>
             <span class="bar" aria-hidden="true"><i class="won" style:width="{Math.min(100, (p.won / p.amount) * 100)}%"></i><i class="maybe" style:width="{Math.max(0, Math.min(100 - (p.won / p.amount) * 100, (p.likely / p.amount) * 100))}%"></i></span></span>
         </button>
       {/each}

@@ -406,9 +406,10 @@ func (c *CRM) report(ctx context.Context, month string, deals []Deal, last []for
 func (k Expected) says(lang string) string {
 	t := func(de, en string) string { return words.T{De: de, En: en}.In(lang) }
 	from := func(r Range) string {
-		if r.Low == r.High {
+		if r.Low == r.High { // agreed, not expected
 			return money0(r.High, lang)
 		}
+		r.Low, r.High = rough(r.Low), rough(r.High)
 		if r.Low == 0 {
 			return t("bis zu ", "up to ") + money0(r.High, lang)
 		}
@@ -433,6 +434,15 @@ func thousands(n int64) string {
 		s = s[:i] + "." + s[i:]
 	}
 	return s
+}
+
+// rough is what is expected, by its first two digits, as the page shows it.
+func rough(cents int64) int64 {
+	step := int64(100)
+	for step*100 <= cents {
+		step *= 10
+	}
+	return (cents + step/2) / step * step
 }
 
 // money0 is an amount without cents.
