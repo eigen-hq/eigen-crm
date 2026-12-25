@@ -31,6 +31,8 @@ type Meets struct {
 	At        string `json:"at,omitempty"`
 	Said      string `json:"said,omitempty"` // in the person's words
 	Off       bool   `json:"off,omitempty"`  // it did not take place
+	// Recordings are words nobody could write down yet, by file number (visit.go).
+	Recordings []int64 `json:"recordings,omitempty"`
 }
 
 // Guest is someone who comes, and what to know of them.
@@ -61,6 +63,7 @@ func (c *CRM) meetingsDay() {
 	c.Jobs.Every("meetings", 5*time.Minute, c.meetings)
 	c.Jobs.Daily("evening", 18, -1, c.evening)
 	c.tomorrows()
+	c.afterwards()
 	op.Add(c.R, op.Op{Name: "getMeeting", Kind: op.Read, Title: words.T{De: "Termin ansehen", En: "See a meeting"},
 		About: "What to know before a meeting: who comes, what was said last, what we owe them and they owe us, where to go. For \"what do I need to know for my next meeting\"; its number is in getToday under ahead."},
 		c.ready)
@@ -286,7 +289,12 @@ func (c *CRM) heard(ctx context.Context, p desk.Proposal) error {
 	if p.Kind == stepAfter {
 		in.All = []Meets{in.Meets}
 	}
-	for _, a := range in.All {
+	return c.keepTold(ctx, in.All)
+}
+
+// keepTold is heard, for the meetings it is about.
+func (c *CRM) keepTold(ctx context.Context, all []Meets) error {
+	for _, a := range all {
 		m, err := c.moment(ctx, a.MomentID)
 		if err != nil {
 			continue // taken out meanwhile
@@ -301,6 +309,9 @@ func (c *CRM) heard(ctx context.Context, p desk.Proposal) error {
 				return err
 			}
 			continue
+		}
+		if err := c.writeDown(ctx, m.ID, a.Recordings); err != nil {
+			return err
 		}
 		if a.Said == "" {
 			continue

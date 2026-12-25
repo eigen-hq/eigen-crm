@@ -114,7 +114,7 @@ func Of(err error) *Fault {
 // Missing: the thing is not there, or not for this person.
 func Missing(de, en string) *Fault {
 	return New(404, "gone",
-		fmt.Sprintf("%s gibt es hier nicht mehr. | Vielleicht wurde es gelöscht oder zusammengelegt. | Such danach oder nimm die letzte Änderung zurück.", de),
+		fmt.Sprintf("%s gibt es hier nicht mehr. | Vielleicht wurde der Eintrag gelöscht oder zusammengelegt. | Such danach oder nimm die letzte Änderung zurück.", de),
 		fmt.Sprintf("%s is no longer here. | It may have been deleted or merged. | Search for it, or undo the last change.", en))
 }
 

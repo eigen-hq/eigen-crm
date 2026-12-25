@@ -34,7 +34,7 @@
   .ask {
     position: fixed;
     z-index: 46;
-    bottom: 92px;
+    bottom: var(--dock, 92px);
     left: calc(var(--nav-w) + (100vw - var(--nav-w)) / 2);
     translate: -50% 0;
     display: grid;
@@ -76,7 +76,6 @@
   @media (max-width: 720px) {
     .ask {
       left: 50%;
-      bottom: calc(84px + env(safe-area-inset-bottom));
     }
   }
 </style>

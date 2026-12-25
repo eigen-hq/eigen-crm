@@ -8,6 +8,7 @@
   import type { Moving } from "../moving.svelte";
   import Dots from "./Dots.svelte";
   import MomentSheet from "./MomentSheet.svelte";
+  import Source from "./Source.svelte";
   let { deals, won, o, moving }: { deals: Deal[]; won: boolean; o: Outlook; moving: Moving } = $props();
   const why = $derived(o.why.filter((w) => w.won === won));
   const most = $derived(Math.max(1, ...why.map((w) => w.count)));
@@ -34,7 +35,7 @@
         {#if !won && !d.reason}<button class="b" onclick={() => (moving.ask = d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
         <Dots {d} {moving} />
       </div>
-      {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<button class="lk" onclick={() => (moment = d.momentId!)}>{t("Ganz lesen", "Read it all")}</button>{/if}</blockquote>{/if}
+      {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<Source of={d.company} press={() => (moment = d.momentId!)} />{/if}</blockquote>{/if}
     {/each}
   </div>
   {#if shown.length > 4 && !all && !picked}<button class="b" onclick={() => (all = true)}>{t(`Alle ${shown.length} zeigen`, `Show all ${shown.length}`)}</button>{/if}
@@ -101,11 +102,6 @@
     margin: 0 12px 10px 56px;
     color: var(--t2);
     line-height: 1.5;
-  }
-  .lk {
-    padding: 0;
-    border: 0;
-    background: none;
   }
   section > .b {
     margin-top: 8px;

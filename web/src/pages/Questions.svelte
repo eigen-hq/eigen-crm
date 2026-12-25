@@ -8,6 +8,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { api } from "../api";
   import MomentSheet from "../parts/MomentSheet.svelte";
+  import Source from "../parts/Source.svelte";
   import type { Part } from "../parts/WriteMany.svelte";
   import WriteManySheet from "../parts/WriteManySheet.svelte";
   const all = data(() => api.listQuestions(), ["question", "fact"]);
@@ -41,7 +42,7 @@
         {#each groups(q) as [value, who], i (value)}
           <li style:--i={i}>
             <span class="v"><b>{value}</b><span class="bar" style:--w="{(who.length / q.answers.length) * 100}%"><i></i></span></span>
-            <span class="who">{#each who as a (a.companyId)}<span class="tag"><a href="/companies/{a.companyId}"><Avatar name={a.company} company size={16} />{a.company}</a>{#if a.momentId}<button aria-label={t(`Wo ${a.company} das sagt`, `Where ${a.company} says so`)} title={a.quote} onclick={() => (moment = a.momentId!)}><Icon name="chat" size={12} /></button>{/if}</span>{/each}{#if who.length > 1}<button class="lk" aria-label={t(`Diesen ${who.length} schreiben: ${value}`, `Write to these ${who.length}: ${value}`)} onclick={() => (write = { title: t(`An ${who.length} Firmen schreiben`, `Write to ${who.length} companies`), part: { companyIds: who.map((a) => a.companyId) } })}>{t(`Diesen ${who.length} schreiben`, `Write to these ${who.length}`)}</button>{/if}</span>
+            <span class="who">{#each who as a (a.companyId)}<span class="tag"><a href="/companies/{a.companyId}"><Avatar name={a.company} company size={16} />{a.company}</a>{#if a.momentId}<Source of={a.company} quote={a.quote} press={() => (moment = a.momentId!)} />{/if}</span>{/each}{#if who.length > 1}<button class="lk" aria-label={t(`Diesen ${who.length} schreiben: ${value}`, `Write to these ${who.length}: ${value}`)} onclick={() => (write = { title: t(`An ${who.length} Firmen schreiben`, `Write to ${who.length} companies`), part: { companyIds: who.map((a) => a.companyId) } })}>{t(`Diesen ${who.length} schreiben`, `Write to these ${who.length}`)}</button>{/if}</span>
           </li>
         {:else}<li class="mute">{q.left ? t("Ich lese gerade nach.", "I am looking it up.") : t("Dazu hat bisher niemand etwas gesagt.", "Nobody has said anything about it so far.")}</li>{/each}
       </ul>
@@ -117,17 +118,6 @@
     gap: 6px;
   }
   .who a:hover {
-    color: var(--ink);
-  }
-  .who .tag button {
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--mute);
-  }
-  .who .tag button:hover {
     color: var(--ink);
   }
   @media (max-width: 720px) {

@@ -24,7 +24,9 @@
   import PersonSheet from "../parts/PersonSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
+  import Source from "../parts/Source.svelte";
   import Weeks from "../parts/Weeks.svelte";
+  import { way } from "../way";
 
   let { id }: { id: number } = $props();
   const all = data(() => api.getCompany({ id }), ["company", "person", "address", "deal", "moment", "fact", "promise", "x_read", "proposal", "x_looked"]);
@@ -44,7 +46,6 @@
     tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it. I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website of theirs I can trust.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look. What was missing and stands there is here now."));
   });
   titled(() => c?.name);
-  const main = $derived(v?.deals.find(isOpen) ?? v?.deals[0]);
   let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
   const doing = new Doing();
   // Who looks after them; where one person runs it all, nothing of it shows.
@@ -81,7 +82,8 @@
   let q = $state("");
   const others = data(() => (merge ? api.findCompanies({ q: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
   const join = (other: Company) => doing.do(async () => (await api.mergeCompanies({ id, other: other.id }), (merge = false), tell(t(`${other.name} gehört jetzt hierher.`, `${other.name} is part of this now.`), { undo: true })));
-  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`), c.street, c.street ? [c.zip, c.city].filter(Boolean).join(" ") : c.city].filter(Boolean).join(", ") : "");
+  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`)].filter(Boolean).join(", ") : "");
+  const address = $derived(c?.street ? [c.street, [c.zip, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : (c?.city ?? ""));
 </script>
 
 {#snippet track(d: Deal)}
@@ -97,15 +99,15 @@
 {/snippet}
 
 <div class="page">
-  {#if all.fault && !v}<Fault fault={all.fault} again={all.again}><a class="b" href="/companies">{t("Zu allen Firmen", "To all companies")}</a></Fault>
+  {#if all.fault && !v}<Fault fault={all.fault} again={all.again}><a class="b" class:p={all.fault.code === "gone"} href="/companies">{t("Zu allen Firmen", "To all companies")}</a></Fault>
   {:else if !v || !c}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="420px"></div>
   {:else}
     <header class="head">
       <div class="id">
         <Avatar name={c.name} company size={56} web={c.domain || c.website} />
         <div>
-          <h1 class="t-num">{c.name}</h1>
-          <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
+          <h1 class="headline long">{c.name}</h1>
+          <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
         </div>
         <span class="do">
           <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
@@ -121,36 +123,37 @@
       {#if c.mood && c.mood !== "fine"}<p class="mood small"><span class="tag">{say(moods[c.mood]!)}</span>{#if c.moodWhy}<span class="mute">{c.moodWhy}</span>{/if}</p>{/if}
     </header>
 
+    <!-- Side by side on a desk. On a phone it is one row in the order of the way there: classes n1 to n9. -->
     <div class="cols">
       <div class="stack">
         {#each v.steps as p (p.id)}<section class="card ready"><Proposal {p} again={all.again} /></section>
         {:else}
-          <NoStep {v} says={!!around.value?.says.length} fill={() => (v.people.length === 1 ? (person = v.people[0]!.id) : (change = true))} moment={open} />
+          <div class="n3"><NoStep {v} says={!!around.value?.says.length} fill={() => (v.people.length === 1 ? (person = v.people[0]!.id) : (change = true))} moment={open} /></div>
         {/each}
-        <section class="card">
+        <section class="card n7">
           <h2 class="ct"><Icon name="chat" />{t("Kontakt im letzten halben Jahr", "Contact in the last half year")}</h2>
           <Weeks weeks={v.weeks} />
           {#if v.rhythm.every}<p class="beat small" class:mute={!v.rhythm.quiet}>{t(`Meist sprecht ihr alle ${span(v.rhythm.every)}`, `You usually talk every ${span(v.rhythm.every)}`)}{v.rhythm.quiet ? t(`, jetzt sind es ${span(v.rhythm.since)}.`, `, now it has been ${span(v.rhythm.since)}.`) : "."}</p>{/if}
         </section>
-        <section class="card">
+        <section class="card n8">
           <h2 class="ct"><Icon name="past" />{t("Was war", "What happened")}</h2>
           {#if v.moments.length}<Moments moments={v.moments} more={v.more} company={id} {open} />
           {:else}<p class="mute">{t("Noch hattet ihr keinen Kontakt.", "You have not been in contact yet.")}</p>{/if}
         </section>
       </div>
       <div class="stack">
-        <Around v={around.value} />
+        <div class="n2 more"><Around v={around.value} />{#if here.me?.tools && around.fault?.code === "away"}<p class="mute small">{t("Was eure anderen Apps über sie wissen, sehe ich erst wieder mit Netz.", "What your other apps know about them I can only see with a connection.")}</p>{/if}</div>
         {#if v.ahead.length}
-          <section class="card">
+          <section class="card {daysTo(v.ahead[0]!.at) <= 0 ? "n0" : "n1"}">
             <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
             <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
           </section>
         {/if}
         {#if v.deals.length}
-          <section class="card"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
+          <section class="card n5"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
         {/if}
         {#if promises.length || kept}
-          <section class="card">
+          <section class="card n4">
             <h2 class="ct"><Icon name="check" />{t("Versprochen", "Promised")}{#if kept}<span class="end mute">{t(`${kept} gehalten`, `${kept} kept`)}</span>{/if}</h2>
             {#each [[true, t("Von uns", "By us")], [false, t("Von ihnen", "By them")]] as const as [ours, l] (l)}
               {@const list = promises.filter((p) => p.ours === ours)}
@@ -159,7 +162,7 @@
             {#if !promises.length}<p class="mute">{t("Nichts mehr offen.", "Nothing open any more.")}</p>{/if}
           </section>
         {/if}
-        <section class="card">
+        <section class="card n1">
           <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}<button class="b round sm end" aria-label={t("Menschen eintragen", "Add a person")} onclick={() => (addPerson = true)}><Icon name="plus" size={14} /></button></h2>
           <div class="rows">
             {#each v.people as p (p.id)}<div class="man"><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.call}<Phone class="b round" phone={p.call} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
@@ -167,7 +170,7 @@
           </div>
         </section>
         {#if v.facts.length}
-          <section class="card">
+          <section class="card n6">
             <h2 class="ct"><Icon name="know" />{t("Was wir wissen", "What we know")}</h2>
             <ul class="facts">
               {#each v.facts as f (f.id)}
@@ -178,7 +181,7 @@
             </ul>
           </section>
         {/if}
-        <section class="card">
+        <section class="card n9">
           <h2 class="ct"><Icon name="shield" />{t("So dürft ihr sie ansprechen", "How you may approach them")}</h2>
           {#if v.contact.ways.every((w) => w.may === "yes" && w.why === v.contact.ways[0]!.why)}<p class="t2">{t("Mail, Anruf und Brief sind in Ordnung.", "Mail, calls and letters are fine.")} {v.contact.ways[0]?.why}</p>
           {:else}<ul class="ways">
@@ -199,7 +202,7 @@
   <Sheet title={fact.key} onclose={() => (fact = undefined)}>
     <form id="fact" onsubmit={(e) => (e.preventDefault(), setFact(fact!, factText))}>
       <label class="field"><span>{t("Was stimmt?", "What is right?")}</span><textarea bind:value={factText}></textarea></label>
-      {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.fileId}<button type="button" class="lk" onclick={() => view({ id: fact!.fileId!, name: fact!.file ?? "" })}>{t(`Steht in ${fact.file}`, `Stands in ${fact.file}`)}</button>{:else if fact.momentId}<button type="button" class="lk" onclick={() => ((moment = fact!.momentId!), (fact = undefined))}>{t("Ganz lesen", "Read it all")}</button>{:else if fact.url}<a class="lk" href={fact.url} target="_blank" rel="noreferrer">{t("Zur Seite", "To the page")}</a>{/if}</blockquote>
+      {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.fileId}<Source of={fact.file} quote={fact.file} press={() => view({ id: fact!.fileId!, name: fact!.file ?? "" })} />{:else if fact.momentId}<Source press={() => ((moment = fact!.momentId!), (fact = undefined))} />{:else if fact.url}<Source href={fact.url} of={t("ihre Webseite", "their website")} />{/if}</blockquote>
       {:else}<p class="mute small">{t("Das hat jemand von euch eingetragen.", "One of you added this.")}</p>{/if}
     </form>
     {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, drop it")}</button>{/snippet}
@@ -227,7 +230,7 @@
   .id {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 16px;
   }
   .id > div {
@@ -235,7 +238,16 @@
     min-width: 0;
   }
   h1 {
-    overflow-wrap: anywhere;
+    margin-bottom: 4px;
+  }
+  .way {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--hl3);
+    text-underline-offset: 3px;
+  }
+  .more {
+    display: contents;
   }
   .by {
     display: flex;
@@ -405,18 +417,57 @@
     background: var(--field);
     line-height: 1.5;
   }
-  blockquote button {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
   .m {
     display: grid;
     gap: 12px;
   }
   @container sheet (max-width: 900px) {
     .cols {
-      grid-template-columns: minmax(0, 1fr);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      reading-flow: flex-visual;
+    }
+    .stack {
+      display: contents;
+    }
+    .more {
+      display: grid;
+      gap: var(--s3);
+    }
+    .more:empty {
+      display: none;
+    }
+    /* What is to do stays first, unless they meet today. */
+    .n0 {
+      order: -1;
+    }
+    .n1 {
+      order: 1;
+    }
+    .n2 {
+      order: 2;
+    }
+    .n3 {
+      order: 3;
+    }
+    .n4 {
+      order: 4;
+    }
+    .n5 {
+      order: 5;
+    }
+    .n6 {
+      order: 6;
+    }
+    .n7 {
+      order: 7;
+    }
+    .n8 {
+      order: 8;
+    }
+    .n9 {
+      order: 9;
     }
   }
   @media (max-width: 720px) {

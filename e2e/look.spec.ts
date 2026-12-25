@@ -28,5 +28,5 @@ for (const phone of [false, true])
 
 test("what opens over a page holds together", async ({ page }) => {
   const open = (name: string) => ({ scope: "[role=dialog]", lang: "de" as const, open: (p: typeof page) => p.getByRole("button", { name }).first().click() });
-  expect(await audit(page, { name: "New deal", path: "/companies/1" }, open("Miriam Sommer"))).toEqual([]);
+  expect(await audit(page, { name: "Their mail", path: "/companies/1" }, open("Nachlesen"))).toEqual([]);
 });

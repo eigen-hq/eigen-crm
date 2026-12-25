@@ -1,7 +1,8 @@
 // Speaking into the line: the browser records, the cell's own speech model
 // writes it down. The recording is not kept. Without a network it goes along
-// as a file, and is written down when it arrives (kit/app/later.go).
-import { asFault, Fault, hear } from "./api.ts";
+// as a file, and is written down when it arrives (kit/app/later.go): with the
+// line, or with the field it was spoken into.
+import { asFault, Fault, hear, upload } from "./api.ts";
 import { talk } from "./talk.svelte.ts";
 import { t } from "./words.ts";
 
@@ -16,7 +17,11 @@ const why = (name: string) =>
       ? t("Ich finde kein Mikrofon. | | Schließ eines an oder schreib es mir.", "I find no microphone. | | Connect one, or write to me.")
       : t("Das Mikrofon ging nicht an. | | Schließ andere Programme, die es nutzen, oder schreib es mir.", "The microphone did not start. | | Close other programs that use it, or write to me.");
 
-export type Listening = { level(): number; stop(): Promise<string>; cancel(): void };
+/** A recording that waits to be written down, by its file's number. */
+export type Tape = { id: number; seconds: number };
+export type Listening = { level(): number; /** keep takes the recording where nobody can write it down now; left out, it goes to the line. */ stop(keep?: (x: Tape) => void): Promise<string>; cancel(): void };
+/** Whether the keyboard may come up by itself: not on a phone, where it would cover what was just said. */
+export const typed = () => matchMedia("(pointer: fine)").matches;
 
 /** Listens until stop, which answers what was said. */
 export async function listen(): Promise<Listening> {
@@ -36,20 +41,23 @@ export async function listen(): Promise<Listening> {
     stream.getTracks().forEach((x) => x.stop());
     void audio.close();
   };
-  const limit = setTimeout(end, 5 * 60_000);
+  const limit = setTimeout(end, 5 * 60_000), began = Date.now();
   return {
     level() {
       see.getByteTimeDomainData(buf);
       return Math.min(1, Math.sqrt(buf.reduce((a, x) => a + ((x - 128) / 128) ** 2, 0) / buf.length) * 5);
     },
-    async stop() {
+    async stop(keep) {
       clearTimeout(limit);
       end();
+      const seconds = Math.round((Date.now() - began) / 1000);
       await over;
       const sound = new Blob(parts, { type: rec.mimeType || "audio/webm" });
       return hear(sound).catch(async (e: unknown) => {
         if (asFault(e).code !== "away") throw e;
-        await talk.take([new File([sound], `${t("Aufnahme", "Recording")}.${sound.type.includes("mp4") ? "m4a" : "webm"}`, { type: sound.type })]);
+        const file = new File([sound], `${t("Aufnahme", "Recording")}.${sound.type.includes("mp4") ? "m4a" : "webm"}`, { type: sound.type });
+        if (keep) keep({ id: (await upload(file)).id, seconds });
+        else await talk.take([file]);
         return "";
       });
     },

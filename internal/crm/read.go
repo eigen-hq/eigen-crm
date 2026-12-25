@@ -584,7 +584,8 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned, t
 			if m.ID == 0 {
 				continue
 			}
-			if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_read (moment_id) VALUES (?)`, m.ID); err != nil {
+			// Words added while it was read are read in the next round.
+			if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_read (moment_id) SELECT id FROM moment WHERE id=? AND text=?`, m.ID, m.Text); err != nil {
 				return err
 			}
 			if err := c.took(ctx, &m, "read", 0); err != nil {

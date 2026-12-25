@@ -1484,6 +1484,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/logMeetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Told about a meeting
+         * @description Keeps how meetings that are over went, one entry for each, and settles the question about them. For "it went well at Harms, they take 20 kg".
+         */
+        post: operations["logMeetings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mergeCompanies": {
         parameters: {
             query?: never;
@@ -9758,6 +9778,8 @@ export interface operations {
                     reached: boolean;
                     /** @description what was said, whole, as they told it: facts, promises and the next step are read from it */
                     said?: string;
+                    /** @description recordings of it, by file number: they are written down after this */
+                    recordings?: number[];
                 };
             };
         };
@@ -9864,6 +9886,152 @@ export interface operations {
                         again?: string;
                         /** @description calling is over: something to write is being prepared instead */
                         mail?: boolean;
+                    };
+                };
+            };
+            /** @description This key was here before, so nothing was done again. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    logMeetings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Your own name for this call: sent again within 14 days, it counts once. */
+                "Idempotency-Key"?: string;
+                /** @description When the person did it, if that was earlier; at most 14 days ago. */
+                "X-At"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    meetings: {
+                        /** @description the meeting's number */
+                        momentId: number;
+                        /** @description how it went, whole, as they told it: facts, promises and the next step are read from it */
+                        said?: string;
+                        /** @description it did not take place: a new date is prepared */
+                        off?: boolean;
+                        /** @description recordings of it, by file number: they are written down after this */
+                        recordings?: number[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        moments: {
+                            id: number;
+                            companyId: number;
+                            company: string;
+                            /** @enum {string} */
+                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
+                            dir: string;
+                            at: string;
+                            endAt?: string;
+                            title?: string;
+                            /** @description what it comes down to */
+                            gist?: string;
+                            text?: string;
+                            /** @description what stands below their mail */
+                            foot?: string;
+                            place?: string;
+                            heads: {
+                                from: {
+                                    name?: string;
+                                    address: string;
+                                };
+                                to: {
+                                    name?: string;
+                                    address: string;
+                                }[];
+                                cc?: {
+                                    name?: string;
+                                    address: string;
+                                }[];
+                            };
+                            files: {
+                                /** @description to open it; 0: only its name is kept */
+                                id?: number;
+                                name: string;
+                                mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
+                            }[];
+                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
+                            state: string;
+                            /** @description a mail of ours that did not arrive: nobody there has read it */
+                            back?: {
+                                /** @description the addresses it did not reach */
+                                to: string[];
+                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+                                why: string;
+                            };
+                            /** @description the AI has read it */
+                            read: boolean;
+                            /** @description the colleague it was with */
+                            by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link */
+                            booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
+                        }[];
                     };
                 };
             };

@@ -4,7 +4,11 @@ import { api, type Boxes } from "./api";
 
 class Mine {
   boxes = $state.raw<Boxes["mailboxes"]>([]);
+  /** Only then does an empty list say that there is none. */
+  known = $state(false);
   signature = $state("");
+  /** Somebody wants to send and has no mailbox: what to do once there is one (parts/Connect.svelte). */
+  wants = $state.raw<() => void>();
 }
 export const mine = new Mine();
 
@@ -16,6 +20,7 @@ export function keepMine() {
   $effect(() => {
     const me = here.me?.person.sub, own = (b: Boxes["mailboxes"][number]) => b.kind !== "shared" && b.sub === me;
     mine.boxes = (boxes.value?.mailboxes ?? []).filter((b) => b.kind === "shared" || b.sub === me).sort((a, b) => Number(own(b)) - Number(own(a)));
+    mine.known = !!boxes.value;
   });
   $effect(() => void (mine.signature = settings.value?.signature ?? ""));
 }

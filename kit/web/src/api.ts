@@ -4,6 +4,7 @@
 //   export const api = ops<paths>();
 //   await api.findCompanies({ q: "Müller" });
 import { untrack } from "svelte";
+import { orCopy } from "./copy.ts";
 import { hold, keepFile, keptFile, keptURL, laters, whole } from "./later.svelte.ts";
 import { lost, reached } from "./net.svelte.ts";
 import { doubt } from "./release.svelte.ts";
@@ -74,7 +75,7 @@ export const lastAct = () => act;
 
 /** One that may wait for a network (op.Later) answers undefined when it does. */
 export async function call<O = unknown>(name: string, input: object = {}): Promise<O> {
-  return untrack(() => name in laters()) ? ((await hold(name, input)) as O) : post<O>(name, await whole(input));
+  return untrack(() => name in laters()) ? ((await hold(name, input)) as O) : orCopy(post<O>(name, await whole(input)), name, input);
 }
 /** Asks the server itself. ms is how long to wait for its answer. */
 export async function post<O = unknown>(name: string, input: object, headers: Record<string, string> = {}, ms = 0): Promise<O> {

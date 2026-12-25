@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { at, cards, lazy, pages, t, tableURL, things, type Uploaded } from "@cell/app";
+  import { at, cards, lazy, pages, t, tableURL, tell, things, type Uploaded } from "@cell/app";
   import Frame from "@cell/app/Frame.svelte";
   import type { Hit } from "@cell/app";
   import Pages from "@cell/app/Pages.svelte";
@@ -25,8 +25,11 @@
   import Step from "./cards/Step.svelte";
   import ToMany from "./cards/ToMany.svelte";
   import Tomorrow from "./cards/Tomorrow.svelte";
+  import { calls, small, tel } from "./calls.svelte";
   import { ideas } from "./ideas";
+  import { mine } from "./mine.svelte";
   import CallAsk from "./parts/CallAsk.svelte";
+  import Connect from "./parts/Connect.svelte";
   import Heard from "./parts/Heard.svelte";
   import Shell from "./Shell.svelte";
   import Today from "./pages/Today.svelte";
@@ -51,13 +54,31 @@
   });
 
   const heard = { de: "Notiert. Den Rest lese ich heraus.", en: "Noted. I read the rest from it." };
+  // Told in a hall or a car park: these may wait for a network, with what was spoken.
+  type Told = { momentId: number; said?: string; off?: boolean; tapes?: { id: number }[] };
+  const says = (m: Told) => !!m.said?.trim() || !!m.off || !!m.tapes?.length;
+  const spoken = (m: Pick<Told, "tapes">) => (m.tapes?.length ? m.tapes.map((x) => x.id) : undefined);
+  const told = (all: Told[]) => api.logMeetings({ meetings: all.map((m) => ({ momentId: m.momentId, said: m.said?.trim(), off: m.off, recordings: spoken(m) })) });
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => tell(t("Kopiert.", "Copied.")),
+      () => tell(t("Dein Browser lässt mich nicht kopieren. Markier den Text und kopier ihn selbst.", "Your browser does not let me copy. Mark the text and copy it yourself.")),
+    );
+  const firm = (x: { companyId?: number }, p: { ref?: string }) => Number(x.companyId || p.ref?.split("/")[1]);
   cards({
-    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length },
+    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length,
+      first: (x) =>
+        mine.known && !mine.boxes.length
+          ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes), or: { label: t("Text kopieren", "Copy the text"), icon: "copy", press: () => void copy([x.text, mine.signature].filter(Boolean).join("\n\n")) } }
+          : undefined },
     keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your papers." }, icon: "files" },
     sendToMany: { card: ToMany, yes: { de: "Senden", en: "Send" }, did: { de: "Es geht los. Die erste geht in zehn Sekunden raus.", en: "Here it goes. The first one leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.hold },
     manyHeld: { card: ToMany, yes: { de: "Weiter senden", en: "Go on sending" }, did: { de: "Es geht weiter.", en: "It goes on." }, icon: "mail", fixed: true, later: true },
     manyDone: { card: ManyDone, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "mail", fixed: true },
-    call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone" },
+    call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone",
+      by: (x, p) => api.logCall({ companyId: firm(x, p), who: x.who || undefined, reached: true, said: x.said?.trim() || undefined, recordings: spoken(x) }),
+      // On a phone one calls right from here, and is asked afterwards what came of it.
+      first: (x, p) => (small.current && x.phone && !says(x as Told) ? { label: t("Anrufen", "Call"), icon: "phone", href: tel(x.phone), press: () => calls.dial({ companyId: firm(x, p), company: x.who || "", who: x.who || "", phone: x.phone, card: p.id }) } : undefined) },
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
     enquiry: { card: Asked, yes: { de: "Ist beantwortet", en: "It is answered" }, did: { de: "Notiert.", en: "Noted." }, icon: "globe" },
@@ -67,8 +88,8 @@
     brief: { card: Brief, icon: "calendar", acts: "none" },
     tomorrow: { card: Tomorrow, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut. Morgen liegt zu jedem Termin alles bereit.", en: "Good. Tomorrow everything is ready for each meeting." }, icon: "calendar", fixed: true, acts: "yes" },
     leaveOut: { card: Left, yes: { de: "Ja, herausnehmen", en: "Yes, take them out" }, did: { de: "Herausgenommen. Was ihr besprochen habt, bleibt.", en: "Taken out. What you talked about stays." }, icon: "team", fixed: true },
-    after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => !!x.said?.trim() || !!x.off },
-    evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
+    after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => says(x as Told), by: (x) => told([x as Told]) },
+    evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some(says), by: (x) => told(x.meets) },
     writeOffer: { card: Offer, yes: { de: "Angebot schreiben", en: "Write the offer" }, did: { de: "Der Entwurf ist geschrieben.", en: "The draft is written." }, icon: "files", lasting: true, ready: (x) => !!x.lines?.length && x.lines.every((l: { title: string; qty: number }) => l.title.trim() && l.qty > 0), then: (r?: { url?: string }) => void (r?.url && (window.open(r.url, "_blank", "noreferrer"))) },
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
     double: { card: Double, yes: { de: "Zusammenlegen", en: "Put together" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
@@ -123,7 +144,7 @@
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
             { href: "/deals", label: "Pipeline", icon: "card" },
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
-            { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
+            { href: "/find", label: t("Neue Kunden", "New customers"), short: t("Neue Kunden", "New ones"), icon: "search", count: news },
           ]}
           on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === "/deals" ? at.path.startsWith("/deals") : a.href === at.path)}
           tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : at.path.startsWith("/deals") ? [{ href: "/deals", label: t("Offen", "Open") }, { href: "/deals/past", label: t("Rückblick", "Looking back") }] : []}
@@ -132,6 +153,7 @@
         </Frame>
         <CallAsk />
         <Heard />
+        <Connect />
       {/snippet}
     </Shell>
   {/snippet}

@@ -16,6 +16,8 @@ function pick(): Lang {
   return (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l === "de" || l === "en") === "de" ? "de" : "en";
 }
 export const lang: Lang = pick();
+// Long names part where this language parts them, and a screen reader speaks it.
+document.documentElement.lang = lang;
 
 /** Another language is another page: everything is drawn anew. */
 export function speak(l: Lang) {
@@ -53,8 +55,8 @@ export function spoke(): boolean {
   }
 }
 
-/** The text in the person's language. */
-export const t = (de: string, en: string): string => (lang === "de" ? de : en);
+/** The text in the person's language. A name that ends in a full stop, such as "Sportverein e.V.", ends the sentence with it. */
+export const t = (de: string, en: string): string => (lang === "de" ? de : en).replace(/(?<!\.)\.\.(?!\.)/g, ".");
 export const say = (x: T): string => x[lang];
 
 const locale = lang === "de" ? "de-DE" : "en-GB";

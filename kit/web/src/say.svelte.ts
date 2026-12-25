@@ -3,7 +3,8 @@
 import { asFault, call, lastAct, type Fault } from "./api.ts";
 import { t } from "./words.ts";
 
-export type Line = { id: number; text: string; act?: number; fault?: Fault; button?: { label: string; press: () => void } };
+/** about: what it is about, by its name, where several things went by. */
+export type Line = { id: number; text: string; about?: string; act?: number; fault?: Fault; button?: { label: string; press: () => void } };
 let n = 0;
 export const news = $state<{ lines: Line[] }>({ lines: [] });
 
@@ -25,7 +26,10 @@ export function hold(id: number, ms = 0) {
 /** What was good news goes sooner: something opens over the page. */
 export const soon = () => news.lines.forEach((l) => l.fault || l.button || hold(l.id, 2500));
 /** Says it, with undo when the change just made can be taken back. */
-export const tell = (text: string, o: { undo?: boolean; act?: number; button?: Line["button"] } = {}) => put({ text, act: o.act ?? (o.undo ? lastAct() || undefined : undefined), button: o.button }, 8000);
+export const tell = (text: string, o: { undo?: boolean; act?: number; about?: string; button?: Line["button"] } = {}) => {
+  const act = o.act ?? (o.undo ? lastAct() || undefined : undefined);
+  return put({ text, act, about: o.about, button: o.button }, act ? 10_000 : 8000); // a mail waits ten seconds for its undo
+};
 export const wrong = (e: unknown) => {
   const fault = asFault(e);
   put({ text: fault.message, fault }, 14000);

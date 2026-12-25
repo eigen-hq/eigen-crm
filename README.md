@@ -50,8 +50,10 @@ The name is a working title. In the code it is only `crm`.
 - **Has a door for people from outside.** A page for enquiries to link, print as a code or put into your
   website, and a link for each person where a customer picks a free time. Seconds later it lies on
   Today, with who that is and an answer ready to send. Advertising stays out, without a puzzle to solve.
-- **Comes along.** On the phone's home screen it also opens without a network. What you tell it there
-  waits on the phone and reaches it later, with the time you said it.
+- **Comes along.** On the phone's home screen it also opens without a network, with your day, your
+  meetings of today and tomorrow and everything about whom you meet. What you tell it there, how a
+  meeting went included, waits on the phone and reaches it later, with the time you said it. What you
+  began to type is still there when you come back.
 - **Answers.** Ask anything in the line at the bottom, or one question to all customers at once.
 - **Takes standing orders.** "Every Monday at 8, tell me who has gone quiet": say it once, and what it
   finds lies on Today.
