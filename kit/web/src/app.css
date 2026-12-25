@@ -248,6 +248,20 @@ button.row:hover,
 .b.l.round {
   width: var(--h-l);
 }
+/* Large letters on a phone: what a button says goes on in a second line. */
+@media (max-width: 20rem) {
+  .b:not(.round) {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--h-m);
+    padding-block: 6px;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  .b.l:not(.round) {
+    min-height: var(--h-l);
+  }
+}
 :root[data-lv] .b:not(.p, .q) {
   background: transparent;
 }
@@ -257,19 +271,6 @@ button.row:hover,
   align-items: center;
   gap: 8px;
 }
-/* Large letters on a phone: what a button says goes on in a second line. */
-@media (max-width: 20rem) {
-  .acts .b {
-    max-width: 100%;
-    height: auto;
-    min-height: var(--h-m);
-    padding-block: 6px;
-    line-height: 1.25;
-    text-align: left;
-    white-space: normal;
-  }
-}
-
 /* One of a few. */
 .seg {
   display: inline-flex;
