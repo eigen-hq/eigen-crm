@@ -29,7 +29,7 @@
     brief: { card: Step, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar" },
     enquiry: { card: Asked, yes: { de: "Ist beantwortet", en: "It is answered" }, did: { de: "Notiert.", en: "Noted." }, icon: "globe" },
     booked: { card: Booked, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "calendar" },
-    changeAppointment: { card: Booked, yes: { de: "Ja, und Bescheid geben", en: "Yes, and tell them" }, did: { de: "Die Mail dazu ist unterwegs.", en: "The mail about it is on its way." }, icon: "calendar" },
+    changeAppointment: { card: Booked, yes: { de: "Ja, ändern", en: "Yes, change it" }, did: { de: "Die Mail dazu ist unterwegs.", en: "The mail about it is on its way." }, icon: "calendar" },
     door: { card: Door, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Du findest die Seite in den Einstellungen.", en: "You find the page in the settings." }, icon: "globe" },
   });
   // Where the things live that an answer names.

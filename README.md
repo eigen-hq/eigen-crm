@@ -20,6 +20,9 @@ The name is a working title. In the code it is only `crm`.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each
   one fits. It approaches them only in a way the law of their country allows: a call or a letter where
   a first mail needs consent (`internal/crm/rule.go`).
+- **Has a door for people from outside.** A page for enquiries to link, print as a code or put into your
+  website, and a link for each person where a customer picks a free time. Seconds later it lies on
+  Today, with who that is and an answer ready to send. Advertising stays out, without a puzzle to solve.
 - **Comes along.** On the phone's home screen it also opens without a network. What you tell it there
   waits on the phone and reaches it later, with the time you said it.
 - **Answers.** Ask anything in the line at the bottom, or one question to all customers at once.

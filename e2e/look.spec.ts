@@ -18,6 +18,14 @@ for (const phone of [false, true])
       });
   });
 
+// People without an account see these; their own policy refuses even the style the audit adds.
+for (const phone of [false, true])
+  test.describe(phone ? "visitor, phone" : "visitor, desk", () => {
+    test.use({ bypassCSP: true, ...(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {}) });
+    for (const path of ["/ask", "/ask?sent=mail", "/meet/ida"])
+      test(`${path} holds together`, async ({ page }) => expect(await audit(page, { name: path, path }, { phone, lang: "de" })).toEqual([]));
+  });
+
 test("what opens over a page holds together", async ({ page }) => {
   const open = (name: string) => ({ scope: "[role=dialog]", lang: "de" as const, open: (p: typeof page) => p.getByRole("button", { name }).first().click() });
   expect(await audit(page, { name: "New deal", path: "/companies/1" }, open("Miriam Sommer"))).toEqual([]);

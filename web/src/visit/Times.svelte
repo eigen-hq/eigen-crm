@@ -50,9 +50,10 @@
     {#each cells.slice(0, wide) as d (d.getDay())}<span class="wd" aria-hidden="true">{weekday(d)}</span>{/each}
     {#each cells as d, i (key(d))}
       {@const n = days.get(key(d))?.length ?? 0}
-      <button class="d" disabled={!n} aria-pressed={key(d) === open} aria-label="{long(d)}, {n ? (n === 1 ? t('eine freie Zeit', 'one free time') : t(`${n} freie Zeiten`, `${n} free times`)) : t('nichts frei', 'nothing free')}" onclick={() => show(key(d))}>
-        <span>{d.getDate()}</span>
-        {#if i === 0 || d.getDate() === 1 || cells[i - 1]!.getMonth() !== d.getMonth()}<small>{brief(d)}</small>{:else}<i style:--w={n / most}></i>{/if}
+      <button class="d" disabled={!n} aria-pressed={key(d) === open} onclick={() => show(key(d))}>
+        <span class="off">{long(d)}, {n ? (n === 1 ? t("eine freie Zeit", "one free time") : t(`${n} freie Zeiten`, `${n} free times`)) : t("nichts frei", "nothing free")}</span>
+        <span aria-hidden="true">{d.getDate()}</span>
+        {#if i === 0 || d.getDate() === 1 || cells[i - 1]!.getMonth() !== d.getMonth()}<small aria-hidden="true">{brief(d)}</small>{:else}<i style:--w={n / most}></i>{/if}
       </button>
     {/each}
   </div>
@@ -88,7 +89,12 @@
     font-size: var(--t-cap);
     text-align: center;
   }
+  .off {
+    position: absolute;
+    clip-path: inset(50%);
+  }
   .d {
+    position: relative;
     display: grid;
     place-content: center;
     justify-items: center;

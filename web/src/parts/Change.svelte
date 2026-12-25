@@ -22,7 +22,7 @@
 <div class="change" bind:this={box}>
   {#if how === "move"}
     <form class="acts" onsubmit={(e) => (e.preventDefault(), void change({ start: utc(new FormData(e.currentTarget).get("at") as string) }))}>
-      <input class="in" type="datetime-local" name="at" required aria-label={t("Neue Zeit", "New time")} />
+      <input class="in" style:width="230px" type="datetime-local" name="at" required aria-label={t("Neue Zeit", "New time")} />
       <button class="b p" disabled={doing.now}>{t("Verschieben", "Move it")}</button>
       <button type="button" class="b q" onclick={() => ask("")}>{t("Doch nicht", "Rather not")}</button>
     </form>
@@ -47,8 +47,5 @@
   .change {
     display: grid;
     gap: 8px;
-  }
-  .in {
-    width: auto;
   }
 </style>

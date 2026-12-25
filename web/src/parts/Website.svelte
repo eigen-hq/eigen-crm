@@ -32,7 +32,7 @@
     {#if v.on}<Peek src="/ask" title={t("So sieht eure Anfrageseite aus", "What your page for enquiries looks like")} />{/if}
     <div class="side">
       {#if v.on}
-        <p>{t("Wer dort etwas schreibt, steht Sekunden später auf Heute: wer das ist, was gewünscht wird, und eine Antwort zum Abschicken.", "Whoever writes there is on Today seconds later: who it is, what they want, and an answer ready to send.")}</p>
+        {#if !brief}<p>{t("Wer dort etwas schreibt, steht Sekunden später auf Heute: wer das ist, was gewünscht wird, und eine Antwort zum Abschicken.", "Whoever writes there is on Today seconds later: who it is, what they want, and an answer ready to send.")}</p>{/if}
         <div class="acts">
           <Copy main text={letter ?? ""} label={t("Nachricht für eure Webseite kopieren", "Copy the message for your website")} />
         </div>
