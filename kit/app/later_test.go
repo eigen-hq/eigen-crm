@@ -34,6 +34,7 @@ func clock() App {
 			"assets/index-1.js":     {Data: []byte("js")},
 			"assets/index-1.js.map": {Data: []byte("{}")},
 		},
+		Shortcuts:  []Shortcut{{Name: words.T{De: "Kommen", En: "Come"}, URL: "/?come"}},
 		DemoPeople: []who.Person{{Sub: "ann", Name: "Ann", Username: "ann"}, {Sub: "ben", Name: "Ben", Username: "ben"}},
 		DemoModel:  func(*Kit) http.RoundTripper { return heard{make(chan string, 9)} },
 		Setup: func(k *Kit) error {

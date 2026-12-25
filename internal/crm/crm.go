@@ -54,6 +54,10 @@ func App(ui fs.FS, version string) app.App {
 		},
 		Short: short, Waiting: waiting,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
+		Shortcuts: []app.Shortcut{
+			{Name: words.T{De: "Erzählen, was war", En: "Tell what happened"}, URL: "/?say"},
+			{Name: words.T{De: "Kunden", En: "Customers"}, URL: "/companies"},
+		},
 	}
 }
 
