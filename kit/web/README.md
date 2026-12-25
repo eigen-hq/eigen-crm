@@ -16,10 +16,24 @@ finds `svelte` and `@cell/ui` there:
 <Start>
   {#snippet children(me)}
     <Frame title="Notes" {areas} {me} ideas={["…"]} {find}>
-      {#if at.path === "/"}<Home />{/if}
+      <Pages {me} />
     </Frame>
   {/snippet}
 </Start>
+```
+
+Which page stands where the app says once. The first one comes with the frame,
+the others when somebody goes there: the file is on its way as soon as the
+pointer or the finger is on the link. A page gets what `Pages` is given, and a
+number in its address as `id`:
+
+```ts
+pages({
+  "/": Home,
+  "/notes": lazy(() => import("./pages/Notes.svelte")),
+  "/notes/:id": lazy(() => import("./pages/Note.svelte")),
+  "/settings*": lazy(() => import("./pages/Settings.svelte")),
+});
 ```
 
 ```ts
@@ -37,6 +51,7 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" }, later: tr
 | Part | What it is |
 |---|---|
 | `Start`, `Frame` | waits for who is here; sidebar, light, tabs, the one line |
+| `Pages`, `pages`, `lazy` | the page of the address; no network, a newer release and an address there is none for are taken care of |
 | `Line`, `Talk` | ask, tell, find, speak, drop a file (`offer`: what the app does with one by itself); the talk above it (`talk.begin`, `talk.ref`) |
 | `Proposal` | a prepared step with its yes, change and not now. A look's `then` gets what the operation answered, to go on from there; `lasting` offers no undo |
 | `Routines` | what the agent does for the person again and again, for the settings page: `<section class="card" id="routines"><h2>…</h2><Routines ideas={["…"]} /></section>`. The report of a run is a card of kind `report`, `Proposal` knows it (read it, ask on) |

@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -130,6 +131,7 @@ func number(key string, def int) int {
 func Main(a App) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	slog.SetDefault(log)
+	tame()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 	cmd := "serve"
@@ -329,6 +331,19 @@ func serve(ctx context.Context, a App, log *slog.Logger, demo bool, dir, port st
 	defer cancel()
 	_ = s.Shutdown(end)
 	return err
+}
+
+// tame keeps the program small: garbage goes at half the usual size, which costs nothing one can measure,
+// and well before the container is full. The reader of PDFs beside it needs room too (scan).
+// GOGC and GOMEMLIMIT win.
+func tame() {
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(50)
+	}
+	raw, _ := os.ReadFile("/sys/fs/cgroup/memory.max")
+	if n, err := strconv.ParseInt(strings.TrimSpace(string(raw)), 10, 64); err == nil && os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(n / 3 * 2)
+	}
 }
 
 // answers is where an answer to a mail from the app's own address goes.

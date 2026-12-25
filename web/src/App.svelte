@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { at, cards, t, tableURL, things, type Uploaded } from "@cell/app";
-  import Empty from "@cell/app/Empty.svelte";
+  import { at, cards, lazy, pages, t, tableURL, things, type Uploaded } from "@cell/app";
   import Frame from "@cell/app/Frame.svelte";
   import type { Hit } from "@cell/app";
+  import Pages from "@cell/app/Pages.svelte";
   import Start from "@cell/app/Start.svelte";
   import { api } from "./api";
   import Asked from "./cards/Asked.svelte";
@@ -24,19 +24,25 @@
   import { ideas } from "./ideas";
   import CallAsk from "./parts/CallAsk.svelte";
   import Shell from "./Shell.svelte";
-  import Companies from "./pages/Companies.svelte";
-  import Company from "./pages/Company.svelte";
-  import Deals from "./pages/Deals.svelte";
-  import Elsewhere from "./pages/Elsewhere.svelte";
-  import Find from "./pages/Find.svelte";
-  import Lead from "./pages/Lead.svelte";
-  import Many from "./pages/Many.svelte";
-  import ManyOne from "./pages/ManyOne.svelte";
-  import Promises from "./pages/Promises.svelte";
-  import Questions from "./pages/Questions.svelte";
-  import Settings from "./pages/Settings.svelte";
-  import Take from "./pages/Take.svelte";
   import Today from "./pages/Today.svelte";
+
+  const Lead = lazy(() => import("./pages/Lead.svelte"));
+  pages({
+    "/": Today,
+    "/deals": lazy(() => import("./pages/Deals.svelte")),
+    "/companies": lazy(() => import("./pages/Companies.svelte")),
+    "/companies/:id": lazy(() => import("./pages/Company.svelte")),
+    "/promises": lazy(() => import("./pages/Promises.svelte")),
+    "/questions": lazy(() => import("./pages/Questions.svelte")),
+    "/many": lazy(() => import("./pages/Many.svelte")),
+    "/many/:id": lazy(() => import("./pages/ManyOne.svelte")),
+    "/list": lazy(() => import("./pages/Take.svelte")),
+    "/find": lazy(() => import("./pages/Find.svelte")),
+    "/settings*": lazy(() => import("./pages/Settings.svelte")),
+    "/example/*": lazy(() => import("./pages/Elsewhere.svelte")),
+    "/moments/:id": Lead,
+    "/people/:id": Lead,
+  });
 
   const heard = { de: "Notiert. Den Rest lese ich heraus.", en: "Noted. I read the rest from it." };
   cards({
@@ -89,8 +95,6 @@
         : /\.(pdf|docx|pptx)$/i.test(f.name)
           ? { href: `/settings?file=${f.id}#papers`, title: t("Zu euren Unterlagen legen", "Put it with your papers"), sub: t("Wer danach fragt, bekommt es mit der Antwort", "Whoever asks for it gets it with the answer"), icon: "files" }
           : undefined;
-  const id = $derived(Number(/^\/companies\/(\d+)$/.exec(at.path)?.[1] ?? 0));
-  const many = $derived(Number(/^\/many\/(\d+)$/.exec(at.path)?.[1] ?? 0));
   const customers = $derived(["/companies", "/promises", "/questions", "/many"].includes(at.path));
 </script>
 
@@ -113,20 +117,7 @@
           on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === at.path)}
           tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : []}
         >
-          {#if at.path === "/"}<Today {me} />
-          {:else if at.path === "/deals"}<Deals />
-          {:else if at.path === "/companies"}<Companies />
-          {:else if id}{#key id}<Company {id} />{/key}
-          {:else if at.path === "/promises"}<Promises />
-          {:else if at.path === "/questions"}<Questions />
-          {:else if at.path === "/many"}<Many />
-          {:else if many}{#key many}<ManyOne id={many} />{/key}
-          {:else if at.path === "/list"}<Take {me} />
-          {:else if at.path === "/find"}<Find />
-          {:else if at.path.startsWith("/settings")}<Settings {me} />
-          {:else if me.demo && at.path.startsWith("/example/")}<Elsewhere />
-          {:else if /^\/(moments|people)\/\d+$/.test(at.path)}<Lead />
-          {:else}<div class="page"><Empty mood="think" title={t("Diese Seite gibt es nicht.", "There is no such page.")}><a class="b p" href="/">{t("Zu Heute", "To Today")}</a></Empty></div>{/if}
+          <Pages {me} />
         </Frame>
         <CallAsk />
       {/snippet}
