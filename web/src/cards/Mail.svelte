@@ -1,6 +1,6 @@
 <script lang="ts">
-  // A mail that is ready: what they said above, our answer below, on paper
-  // one can write on.
+  // A mail that is ready, on paper one can write on. What leaves is seen
+  // before the button that sends it, so what it answers stands below it.
   import { data, when, t, type CardProps } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Files from "@cell/app/Files.svelte";
@@ -10,8 +10,10 @@
   import { mine } from "../mine.svelte";
   import Mind from "../parts/Mind.svelte";
   import Attach from "../parts/Attach.svelte";
+  import Copy from "../parts/Copy.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import NoAsk from "../parts/NoAsk.svelte";
+  import Source from "../parts/Source.svelte";
 
   let { p, input, change, done }: CardProps = $props();
   let whole = $state(false), heads = $state(false);
@@ -29,18 +31,7 @@
   const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
 </script>
 
-{#if input.companyId && !done}<Mind company={input.companyId} />{/if}
-{#if said}
-  <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
-    <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
-    <span>
-      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}{said.enquiryId ? t(", über eure Webseite", ", through your website") : ""}</small>
-      <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
-    </span>
-  </button>
-  {#if theirs && said.files.some((f) => f.id)}<div class="with"><Files ids={said.files.flatMap((f) => f.id || [])} /></div>{/if}
-  {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} /></div>{/if}
-{/if}
+{#if input.companyId && !done}<Mind company={input.companyId} brief />{/if}
 <div class="paper">
   {#if heads && !done}
     <div class="heads">
@@ -49,15 +40,15 @@
       <label class="field wide"><span>{t("Betreff", "Subject")}</span><input value={input.subject ?? ""} oninput={(e) => change({ subject: e.currentTarget.value })} /></label>
     </div>
   {:else}
-    <div class="top">
+    <div class="top" class:two={boxes.length > 1 && !done}>
       <button class="to" disabled={done} onclick={() => (heads = true)} title={t("Empfänger und Betreff ändern", "Change recipient and subject")}>
         <b class="cut">{input.subject}</b>
         <small class="cut" title={(input.to ?? []).join(", ")}>{t("an", "to")} {names(input.to)}</small>
         {#if input.cc?.length}<small class="cut" title={input.cc.join(", ")}>{t("Kopie an", "copy to")} {names(input.cc)}</small>{/if}
       </button>
       {#if boxes.length > 1 && !done}
-        <Menu class="from" label={`${t("von", "from")} ${from}, ${t("anderen Absender wählen", "choose another sender")}`} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}>{t("von", "from")} {from}<Icon name="caret" size={10} /></Menu>
-      {/if}
+        <Menu class="from" label={`${t("von", "from")} ${from}, ${t("anderen Absender wählen", "choose another sender")}`} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}><span class="cut">{t("von", "from")} {from}</span><Icon name="caret" size={10} /></Menu>
+      {:else if mine.known && !mine.boxes.length && !done}<Copy text={[input.text, mine.signature].filter(Boolean).join("\n\n")} label={t("Text kopieren", "Copy the text")} />{/if}
     </div>
   {/if}
   {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
@@ -69,6 +60,18 @@
   {/if}
 </div>
 {#if input.basis === "no-ad" && !answers && !done && firm.value && !firm.value.contact.basis}<p class="mute small">{t("Sie haben euch noch nie geschrieben. So eine erste Mail darf nichts anbieten und nichts verkaufen.", "They never wrote to you. A first mail like this may offer nothing and sell nothing.")}</p>{/if}
+{#if said}
+  <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
+    <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
+    <span>
+      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}{said.enquiryId ? t(", über eure Webseite", ", through your website") : ""}</small>
+      <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
+      <Source />
+    </span>
+  </button>
+  {#if theirs && said.files.some((f) => f.id)}<div class="with"><Files ids={said.files.flatMap((f) => f.id || [])} /></div>{/if}
+  {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} /></div>{/if}
+{/if}
 {#if whole && said}<MomentSheet id={said.id} onclose={() => (whole = false)} />{/if}
 
 <style>
@@ -83,6 +86,7 @@
   }
   .said > span:last-child {
     display: grid;
+    justify-items: start;
     gap: 4px;
     padding: 12px 16px;
     border-radius: 4px 18px 18px 18px;
@@ -105,8 +109,8 @@
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 6;
-    line-clamp: 6;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     line-height: 1.5;
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -219,9 +223,24 @@
     .with {
       margin-left: 36px;
     }
+    /* To whom and from where share a line. */
     .top {
       display: grid;
-      gap: 6px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .top > :global(*) {
+      grid-area: 1 / 1;
+    }
+    .top > :global(.m) {
+      align-self: end;
+      justify-self: end;
+      max-width: 56%;
+    }
+    .two .to small {
+      max-width: 42%;
+    }
+    .paper :global(.from) {
+      max-width: 100%;
     }
     .paper {
       padding: 16px;
