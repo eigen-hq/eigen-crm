@@ -475,8 +475,10 @@ func (c *CRM) morning(ctx context.Context) error {
 	if err := c.belongs(ctx); err != nil {
 		return err
 	}
-	if err := c.quietOnes(ctx); err != nil {
-		return err
+	for _, look := range []func(context.Context) error{c.foresee, c.contracts, c.silent, c.quietOnes} {
+		if err := look(ctx); err != nil {
+			return err
+		}
 	}
 	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)
 		OR id IN (SELECT p.company_id FROM promise p JOIN moment m ON m.id=p.moment_id WHERE p.state='open' AND p.ours AND p.due='' AND m.source LIKE 'list:%')`, c.day(1))

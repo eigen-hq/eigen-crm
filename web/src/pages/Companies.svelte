@@ -94,7 +94,7 @@
             <a class="row" href="/companies/{x.id}">
               <Avatar name={x.name} company size={36} web={x.domain || x.website} />
               <span class="mid"><b class="cut">{x.name}</b><small class="cut">{x.standing || x.about || [x.industry, x.city].filter(Boolean).join(", ")}</small></span>
-              <span class="r">{#if x.stage}<span class="tag">{say(stage(x.stage)!.short)}</span>{/if}</span>
+              <span class="r">{#if x.stage}<span class="tag">{x.left ? t("War Kunde", "Was a customer") : say(stage(x.stage)!.short)}{#if x.beside}{" + "}{say(stage(x.beside)!.short)}{/if}</span>{/if}</span>
               <span class="r am"><Amount amount={x.amount} per={x.per} /></span>
               <small class="r ago">{x.lastAt ? ago(x.lastAt) : ""}</small>
             </a>

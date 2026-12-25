@@ -31,7 +31,7 @@ func (o Only) where() string {
 	case onlyCustomers:
 		return `AND d.stage='won' `
 	case onlyOpen:
-		return `AND d.stage NOT IN ('won','lost') `
+		return `AND EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage NOT IN ('won','lost')) `
 	case onlyQuiet:
 		return `AND coalesce(d.stage,'')<>'lost' AND l.at<'` + store.Time(time.Now().AddDate(0, 0, -quietAfter)) + `' `
 	case onlyNever:
@@ -72,12 +72,8 @@ func (c *CRM) circles() {
 			for i := range xs {
 				x := &xs[i]
 				out.Total++
-				switch x.Stage {
-				case Won:
-					out.Customers++
-				case Found, Contacted, Talking, Offer:
-					out.Open++
-				}
+				out.Customers += b2i(x.Stage == Won)
+				out.Open += b2i(x.Beside != "" || x.Stage != "" && x.Stage != Won && x.Stage != Lost)
 				at := store.Parse(x.LastAt)
 				if at.IsZero() {
 					out.Never++

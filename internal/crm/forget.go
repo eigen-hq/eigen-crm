@@ -200,8 +200,8 @@ func (c *CRM) forgetAll(ctx context.Context, x Company) error {
 	if rows["address"], err = store.All[int64](ctx, c.DB, `SELECT a.id FROM address a JOIN person p ON p.id=a.person_id WHERE p.company_id=?`, x.ID); err != nil {
 		return err
 	}
-	if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?1 OR kind=?2 AND (instr(why, '(#'||?1||')')>0 OR instr(title||' '||why, ?3)>0)
-		OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?4) OR kind=?5 AND instr(input, ?6)>0`, ref("company", x.ID), app.Report, x.Name, x.ID, stepEvening, `"companyId":`+fmt.Sprint(x.ID)+`,`); err != nil {
+	if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?1 OR kind IN (?2,?7) AND (instr(why, '(#'||?1||')')>0 OR instr(title||' '||why, ?3)>0)
+		OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?4) OR ref IN (SELECT 'deal/'||id FROM deal WHERE company_id=?4) OR kind=?5 AND instr(input, ?6)>0`, ref("company", x.ID), app.Report, x.Name, x.ID, stepEvening, `"companyId":`+fmt.Sprint(x.ID)+`,`, stepForecast); err != nil {
 		return err
 	}
 	if rows["alias"], err = store.All[int64](ctx, c.DB, `SELECT id FROM alias WHERE company_id=?`, x.ID); err != nil {
@@ -336,7 +336,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 		Text string `json:"text"`
 	}
 	// What a standing order found can name anyone.
-	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?) OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?) OR kind IN (?,?)`, ref("company", p.CompanyID), ref("person", p.ID), p.CompanyID, app.Report, stepEvening)
+	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?) OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?) OR ref IN (SELECT 'deal/'||id FROM deal WHERE company_id=?) OR kind IN (?,?,?)`, ref("company", p.CompanyID), ref("person", p.ID), p.CompanyID, p.CompanyID, app.Report, stepEvening, stepForecast)
 	if err != nil {
 		return err
 	}
@@ -345,7 +345,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 			rows["proposal"] = append(rows["proposal"], s.ID)
 		}
 	}
-	for table, words := range map[string][]string{"company": {"standing", "mood_why", "about"}, "deal": {"title", "why", "reason", "reason_quote"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
+	for table, words := range map[string][]string{"company": {"standing", "mood_why", "about", "came", "came_quote"}, "deal": {"title", "why", "reason", "reason_quote", "terms_quote", "left_why"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
 		at := "company_id"
 		if table == "company" {
 			at = "id"
@@ -404,13 +404,18 @@ func (c *CRM) gone(ctx context.Context, moments []int64) (map[string][]int64, er
 			}
 			rows[t] = append(rows[t], ids...)
 		}
-		if ds, err := store.All[int64](ctx, c.DB, `SELECT id FROM deal WHERE reason_moment=?`, id); err != nil {
-			return nil, err
-		} else if len(ds) > 0 { // the sentence that says why goes with it
-			if _, _, err := c.DB.Exec(ctx, `UPDATE deal SET reason_quote='', reason_moment=NULL WHERE reason_moment=?`, id); err != nil {
+		for _, x := range [][2]string{{"deal", "reason"}, {"deal", "terms"}, {"company", "came"}} { // a sentence goes with what it stood in
+			ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM `+x[0]+` WHERE `+x[1]+`_moment=?`, id)
+			if err != nil {
 				return nil, err
 			}
-			if err := c.DB.Silence(ctx, map[string][]int64{"deal": ds}); err != nil {
+			if len(ids) == 0 {
+				continue
+			}
+			if _, _, err := c.DB.Exec(ctx, `UPDATE `+x[0]+` SET `+x[1]+`_quote='', `+x[1]+`_moment=NULL WHERE `+x[1]+`_moment=?`, id); err != nil {
+				return nil, err
+			}
+			if err := c.DB.Silence(ctx, map[string][]int64{x[0]: ids}); err != nil {
 				return nil, err
 			}
 		}

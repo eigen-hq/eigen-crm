@@ -165,7 +165,7 @@ func (c *CRM) people() {
 			if k.Company, err = c.company(ctx, k.Person.CompanyID); err != nil {
 				return k, err
 			}
-			if k.Deals, err = store.All[Deal](ctx, c.DB, dealCols+`WHERE d.company_id=? AND d.stage<>'lost' ORDER BY d.id DESC`, k.Company.ID); err != nil {
+			if k.Deals, err = c.dealsWhere(ctx, `WHERE d.company_id=? AND d.stage<>'lost' ORDER BY d.id DESC`, k.Company.ID); err != nil {
 				return k, err
 			}
 			if k.Moments, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT moment_id FROM moment_person WHERE person_id=?) AND m.state<>'off' ORDER BY m.at DESC LIMIT 10`, in.ID); err != nil {

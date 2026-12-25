@@ -383,7 +383,7 @@ func gist(r request) string {
 // owes says what they still have to pay, and how the last offers stand.
 func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company, acc account) {
 	a.URL = linkTo(app, "partner", acc.Partner.ID)
-	deals, err := store.All[Deal](ctx, c.DB, dealCols+`WHERE d.company_id=? AND d.doc<>''`, x.ID)
+	deals, err := c.dealsWhere(ctx, `WHERE d.company_id=? AND d.doc<>''`, x.ID)
 	if err != nil {
 		c.Log.Warn("offers of a company", "error", err)
 	}

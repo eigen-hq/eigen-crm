@@ -3,7 +3,6 @@ package crm
 import (
 	"encoding/json"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/eigen-hq/eigen-kit/ai"
@@ -99,14 +98,18 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		return subs, first
 	}
 	switch {
-	case says("wie stehen wir", "wie steht es um", "was kommt rein", "wie läuft das geschäft", "how do we stand", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
 		r, ok := result("getOutlook")
 		if !ok {
-			return call("getOutlook", struct{}{}), true
+			var ask whom
+			if subs, _ := people(); len(subs) == 1 {
+				ask.Owner = subs[0]
+			}
+			return call("getOutlook", ask), true
 		}
 		var o Outlook
 		_ = json.Unmarshal([]byte(r), &o)
-		euro := func(c int64) string { return demoThousand((c+5_000)/10_000*100) + " Euro" }
+		euro := func(c int64) string { return thousands((c+5_000)/10_000*100) + " Euro" }
 		firm := func(d Deal) string { return "[" + d.Company + "](#" + ref("company", d.CompanyID) + ")" }
 		if says("verloren", "did we lose") {
 			var b strings.Builder
@@ -118,6 +121,16 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 				b.WriteString("\n- **" + w.Reason + "**, " + itoa(w.Count) + "-mal, zuletzt bei " + firm(w.Deals[0]))
 				if q := w.Deals[0].Quote; q != "" {
 					b.WriteString(": „" + q + "“")
+				}
+			}
+			return say(b.String()), true
+		}
+		if says("woher kommen", "where do our") {
+			var b strings.Builder
+			b.WriteString("So sind sie zu euch gekommen:\n")
+			for _, x := range o.Sources {
+				if x.Came != "" {
+					b.WriteString("\n- **" + x.Came + "**: " + itoa(x.Won) + " gewonnen, " + itoa(x.Still) + " davon noch da, sie zahlen " + euro(x.Pays.Year) + " im Jahr")
 				}
 			}
 			return say(b.String()), true
@@ -140,8 +153,11 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 			return say("Diese stehen länger als üblich:\n" + stuck.String()), true
 		}
 		s := "Aus den offenen Geschäften kommen wahrscheinlich zwischen " + euro(o.Low) + " und " + euro(o.High) + " im Jahr dazu."
+		if g := o.Goal; g != nil {
+			s = "Für das Ziel von " + euro(g.Amount) + " sind " + euro(g.Won) + " gewonnen, und " + euro(g.Coming.Likely) + " kommen wahrscheinlich noch dazu. Es fehlen " + euro(g.Missing) + ".\n\n" + s
+		}
 		if n := len(o.Months); n > 0 {
-			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before) + "."
+			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before.Year) + "."
 		}
 		if stuck.Len() > 0 {
 			s += "\n\nFest hängt gerade:\n" + stuck.String()
@@ -236,12 +252,4 @@ func demoWritten(day string) string {
 		return day
 	}
 	return strings.TrimLeft(p[2], "0") + "." + strings.TrimLeft(p[1], "0") + "."
-}
-
-func demoThousand(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "." + s[i:]
-	}
-	return s
 }

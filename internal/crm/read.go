@@ -103,6 +103,20 @@ type learned struct {
 		Quote   string  `json:"quote" jsonschema:"the sentence that says so"`
 		N       int     `json:"n" jsonschema:"the text it stands in"`
 	} `json:"deal"`
+	Terms struct {
+		Until  string `json:"until" jsonschema:"the last day of what they buy or bought from us, 2027-03-31; empty when nobody said it"`
+		Notice string `json:"notice" jsonschema:"how long before that day notice has to be given: 3 months, 6 weeks, 14 days; or empty"`
+		Renews int    `json:"renews" jsonschema:"by how many months it goes on by itself when nobody gives notice; 0: it ends, or nobody said"`
+		Leaves bool   `json:"leaves" jsonschema:"true only when they say that they stop buying from us or give notice"`
+		Why    string `json:"why" jsonschema:"only when they leave: what decided it, in one to three words that would fit others too"`
+		Quote  string `json:"quote" jsonschema:"the sentence that says so"`
+		N      int    `json:"n" jsonschema:"the text it stands in"`
+	} `json:"terms" jsonschema:"how long what they buy from us runs, or that they stop; mostly empty"`
+	Came struct {
+		How   string `json:"how" jsonschema:"in one or two words other customers share: recommended, fair, web search"`
+		Quote string `json:"quote"`
+		N     int    `json:"n" jsonschema:"the text it stands in"`
+	} `json:"came" jsonschema:"how they came to us, when somebody says it; mostly empty"`
 	Objections []struct {
 		N     int    `json:"n" jsonschema:"the text it stands in"`
 		Quote string `json:"quote"`
@@ -449,7 +463,20 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 				}
 			}
 		}
+		if m := at(l.Came.N); m != nil && x.Came == "" && strings.TrimSpace(l.Came.How) != "" {
+			if _, ok := m.proves(l.Came.Quote); ok {
+				if err := c.change(ctx, "company", x.ID, store.Set{"came": cut(l.Came.How, 40), "came_quote": strings.TrimSpace(l.Came.Quote), "came_moment": m.ID}); err != nil {
+					return err
+				}
+			}
+		}
 		sure(fresh, &l)
+		if err := c.termsFrom(ctx, x, at(l.Terms.N), l); err != nil {
+			return err
+		}
+		if x, err = c.company(ctx, x.ID); err != nil { // what had ended may go on now
+			return err
+		}
 		if err := c.dealFrom(ctx, x, l); err != nil {
 			return err
 		}

@@ -184,6 +184,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/closeDeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put silent deals aside
+         * @description Ends several open deals at once as not won, those that have been silent for long: they no longer count in what is likely to come in. The companies stay, and when somebody writes again a new deal begins. One undo brings all back.
+         */
+        post: operations["closeDeals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectCellMailbox": {
         parameters: {
             query?: never;
@@ -835,7 +855,7 @@ export interface paths {
         put?: never;
         /**
          * See how business stands
-         * @description How do we stand: what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, and this month beside the ones before. All counted from the deals: use these numbers as they are, always say the range, never add up your own.
+         * @description How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum.
          */
         post: operations["getOutlook"];
         delete?: never;
@@ -1115,7 +1135,7 @@ export interface paths {
         put?: never;
         /**
          * See the pipeline
-         * @description All deals under way, plus what was won or lost in the last 90 days: company, stage, amount, last contact and the next step. For questions about how business is going, what is likely to come in or what is stuck use getOutlook: it has counted that.
+         * @description All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in this quarter and the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that.
          */
         post: operations["listDeals"];
         delete?: never;
@@ -1764,6 +1784,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/setGoal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a goal
+         * @description Keeps how much new business they want to win in a quarter, all together or a single colleague: "in the first quarter we want 60,000 of new business, Ben 20,000" is one call. From then on getOutlook answers it: won, likely, missing, and which deals would close the gap.
+         */
+        post: operations["setGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sortEnquiry": {
         parameters: {
             query?: never;
@@ -1935,7 +1975,7 @@ export interface paths {
         put?: never;
         /**
          * Changed a deal
-         * @description Changes a deal: its stage (also won and lost), amount, expected day, or lets it rest until a day. Only the fields given change.
+         * @description Changes a deal: its stage (also won and lost), amount, expected day, or lets it rest until a day. For a won one: until when it runs, the notice period, whether it goes on by itself, and that they stop (left, leftWhy). Never set a won deal to lost because a customer leaves: it was won. Only the fields given change.
          */
         post: operations["updateDeal"];
         delete?: never;
@@ -2819,6 +2859,47 @@ export interface operations {
             };
         };
     };
+    closeDeals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the deals */
+                    ids: number[];
+                    /** @description what decided it, in one to three words; no answer when left out */
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description how many deals */
+                        ended: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     connectCellMailbox: {
         parameters: {
             query?: never;
@@ -2969,8 +3050,8 @@ export interface operations {
                     sole?: null | boolean;
                     /** @description which colleague looks after them (sub from listPeople) */
                     owner?: null | string;
-                    /** @description how they came here, such as: met at the fair */
-                    source?: null | string;
+                    /** @description how they came to us, in one or two words other customers share, such as: fair, recommended, website */
+                    came?: null | string;
                 };
             };
         };
@@ -3012,18 +3093,29 @@ export interface operations {
                         /** @description how they feel about us: good, fine, unsure or upset */
                         mood?: string;
                         moodWhy?: string;
-                        /** @description how they came here */
+                        /** @description how they came to us, such as: recommended, fair, website */
+                        came?: string;
+                        /** @description the sentence that says so */
+                        cameQuote?: string;
+                        /** @description how the entry got in here: mail, search, website or a list by its name */
                         source?: string;
                         at: string;
                         /**
-                         * @description of their most important deal; empty: none
+                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                          * @enum {string}
                          */
                         stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description of that deal, in cents */
+                        /** @description for a customer what they pay in all, else of that deal; in cents */
                         amount?: null | number;
                         /** @enum {string} */
                         per?: "once" | "month" | "year";
+                        /**
+                         * @description a customer's further deal under way: its stage
+                         * @enum {string}
+                         */
+                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                        /** @description they were a customer until this day */
+                        left?: string;
                         /** @description the last contact */
                         lastAt?: string;
                         /** @description who spoke last: them, us or both */
@@ -3062,7 +3154,7 @@ export interface operations {
                      * @enum {null|string}
                      */
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost" | null;
-                    /** @description in cents */
+                    /** @description in cents; 0: not known */
                     amount?: null | number;
                     /**
                      * @description what the amount is per
@@ -3077,6 +3169,16 @@ export interface operations {
                     restUntil?: null | string;
                     /** @description for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits */
                     reason?: null | string;
+                    /** @description for won: the last day of the contract, such as 2027-03-31; a later day is a renewal; empty: it has no end */
+                    runsUntil?: null | string;
+                    /** @description for won: how long before that day notice has to be given, such as 3 months, 6 weeks or 14 days; empty: none */
+                    notice?: null | string;
+                    /** @description for won: by how many months it goes on by itself when nobody gives notice; 0: it ends */
+                    renews?: null | number;
+                    /** @description a customer stops: the last day they have it. The deal stays won, and no longer counts after that day */
+                    left?: null | string;
+                    /** @description with left: what decided it, in one to three words */
+                    leftWhy?: null | string;
                 };
             };
         };
@@ -3107,9 +3209,13 @@ export interface operations {
                         why?: string;
                         /** @description nothing to do before this day */
                         restUntil?: string;
-                        /** @description since when it is at this stage */
+                        /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                         stageAt: string;
+                        /** @description since when it is in here */
+                        at: string;
                         owner?: string;
+                        /** @description how the company came to us */
+                        came?: string;
                         /** @description won or lost: what decided it, in a word or two other deals share */
                         reason?: string;
                         /** @description the sentence that says so */
@@ -3121,8 +3227,37 @@ export interface operations {
                         warmth?: string;
                         lastAt?: string;
                         lastDir?: string;
+                        /** @description the next meeting with them */
+                        ahead?: string;
                         /** @description the step that is prepared or planned */
                         next?: string;
+                        /** @description its card: proposal/12 */
+                        nextId?: number;
+                        /** @description open: how likely it becomes a customer */
+                        percent?: number;
+                        /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                        on?: string;
+                        /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                        less?: string[];
+                        /** @description open, and at its stage for clearly longer than usual: for so many days */
+                        stuck?: number;
+                        /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                        silent?: boolean;
+                        /** @description won: they have it now. false: it has ended, and it was won all the same */
+                        runs?: boolean;
+                        /** @description its last day; empty: without an end */
+                        runsUntil?: string;
+                        /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                        notice?: string;
+                        /** @description so this is the last day for it */
+                        noticeBy?: string;
+                        /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                        renews?: number;
+                        /** @description the sentence that says how long it runs */
+                        termsQuote?: string;
+                        termsMoment?: null | number;
+                        /** @description they stop, or have stopped: what decided it */
+                        leftWhy?: string;
                     };
                 };
             };
@@ -3755,18 +3890,29 @@ export interface operations {
                                 /** @description how they feel about us: good, fine, unsure or upset */
                                 mood?: string;
                                 moodWhy?: string;
-                                /** @description how they came here */
+                                /** @description how they came to us, such as: recommended, fair, website */
+                                came?: string;
+                                /** @description the sentence that says so */
+                                cameQuote?: string;
+                                /** @description how the entry got in here: mail, search, website or a list by its name */
                                 source?: string;
                                 at: string;
                                 /**
-                                 * @description of their most important deal; empty: none
+                                 * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                                  * @enum {string}
                                  */
                                 stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description of that deal, in cents */
+                                /** @description for a customer what they pay in all, else of that deal; in cents */
                                 amount?: null | number;
                                 /** @enum {string} */
                                 per?: "once" | "month" | "year";
+                                /**
+                                 * @description a customer's further deal under way: its stage
+                                 * @enum {string}
+                                 */
+                                beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description they were a customer until this day */
+                                left?: string;
                                 /** @description the last contact */
                                 lastAt?: string;
                                 /** @description who spoke last: them, us or both */
@@ -3794,9 +3940,13 @@ export interface operations {
                                 why?: string;
                                 /** @description nothing to do before this day */
                                 restUntil?: string;
-                                /** @description since when it is at this stage */
+                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                                 stageAt: string;
+                                /** @description since when it is in here */
+                                at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -3808,8 +3958,37 @@ export interface operations {
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
+                                /** @description the next meeting with them */
+                                ahead?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description its card: proposal/12 */
+                                nextId?: number;
+                                /** @description open: how likely it becomes a customer */
+                                percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
+                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                                less?: string[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
+                                /** @description won: they have it now. false: it has ended, and it was won all the same */
+                                runs?: boolean;
+                                /** @description its last day; empty: without an end */
+                                runsUntil?: string;
+                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                                notice?: string;
+                                /** @description so this is the last day for it */
+                                noticeBy?: string;
+                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                                renews?: number;
+                                /** @description the sentence that says how long it runs */
+                                termsQuote?: string;
+                                termsMoment?: null | number;
+                                /** @description they stop, or have stopped: what decided it */
+                                leftWhy?: string;
                             }[];
                             /** @description the last ten */
                             moments: {
@@ -4151,18 +4330,29 @@ export interface operations {
                             /** @description how they feel about us: good, fine, unsure or upset */
                             mood?: string;
                             moodWhy?: string;
-                            /** @description how they came here */
+                            /** @description how they came to us, such as: recommended, fair, website */
+                            came?: string;
+                            /** @description the sentence that says so */
+                            cameQuote?: string;
+                            /** @description how the entry got in here: mail, search, website or a list by its name */
                             source?: string;
                             at: string;
                             /**
-                             * @description of their most important deal; empty: none
+                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                              * @enum {string}
                              */
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description of that deal, in cents */
+                            /** @description for a customer what they pay in all, else of that deal; in cents */
                             amount?: null | number;
                             /** @enum {string} */
                             per?: "once" | "month" | "year";
+                            /**
+                             * @description a customer's further deal under way: its stage
+                             * @enum {string}
+                             */
+                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description they were a customer until this day */
+                            left?: string;
                             /** @description the last contact */
                             lastAt?: string;
                             /** @description who spoke last: them, us or both */
@@ -4560,18 +4750,29 @@ export interface operations {
                             /** @description how they feel about us: good, fine, unsure or upset */
                             mood?: string;
                             moodWhy?: string;
-                            /** @description how they came here */
+                            /** @description how they came to us, such as: recommended, fair, website */
+                            came?: string;
+                            /** @description the sentence that says so */
+                            cameQuote?: string;
+                            /** @description how the entry got in here: mail, search, website or a list by its name */
                             source?: string;
                             at: string;
                             /**
-                             * @description of their most important deal; empty: none
+                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                              * @enum {string}
                              */
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description of that deal, in cents */
+                            /** @description for a customer what they pay in all, else of that deal; in cents */
                             amount?: null | number;
                             /** @enum {string} */
                             per?: "once" | "month" | "year";
+                            /**
+                             * @description a customer's further deal under way: its stage
+                             * @enum {string}
+                             */
+                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description they were a customer until this day */
+                            left?: string;
                             /** @description the last contact */
                             lastAt?: string;
                             /** @description who spoke last: them, us or both */
@@ -4616,18 +4817,29 @@ export interface operations {
                                 /** @description how they feel about us: good, fine, unsure or upset */
                                 mood?: string;
                                 moodWhy?: string;
-                                /** @description how they came here */
+                                /** @description how they came to us, such as: recommended, fair, website */
+                                came?: string;
+                                /** @description the sentence that says so */
+                                cameQuote?: string;
+                                /** @description how the entry got in here: mail, search, website or a list by its name */
                                 source?: string;
                                 at: string;
                                 /**
-                                 * @description of their most important deal; empty: none
+                                 * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                                  * @enum {string}
                                  */
                                 stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description of that deal, in cents */
+                                /** @description for a customer what they pay in all, else of that deal; in cents */
                                 amount?: null | number;
                                 /** @enum {string} */
                                 per?: "once" | "month" | "year";
+                                /**
+                                 * @description a customer's further deal under way: its stage
+                                 * @enum {string}
+                                 */
+                                beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description they were a customer until this day */
+                                left?: string;
                                 /** @description the last contact */
                                 lastAt?: string;
                                 /** @description who spoke last: them, us or both */
@@ -4706,18 +4918,29 @@ export interface operations {
                             /** @description how they feel about us: good, fine, unsure or upset */
                             mood?: string;
                             moodWhy?: string;
-                            /** @description how they came here */
+                            /** @description how they came to us, such as: recommended, fair, website */
+                            came?: string;
+                            /** @description the sentence that says so */
+                            cameQuote?: string;
+                            /** @description how the entry got in here: mail, search, website or a list by its name */
                             source?: string;
                             at: string;
                             /**
-                             * @description of their most important deal; empty: none
+                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                              * @enum {string}
                              */
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description of that deal, in cents */
+                            /** @description for a customer what they pay in all, else of that deal; in cents */
                             amount?: null | number;
                             /** @enum {string} */
                             per?: "once" | "month" | "year";
+                            /**
+                             * @description a customer's further deal under way: its stage
+                             * @enum {string}
+                             */
+                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description they were a customer until this day */
+                            left?: string;
                             /** @description the last contact */
                             lastAt?: string;
                             /** @description who spoke last: them, us or both */
@@ -4766,9 +4989,13 @@ export interface operations {
                             why?: string;
                             /** @description nothing to do before this day */
                             restUntil?: string;
-                            /** @description since when it is at this stage */
+                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                             stageAt: string;
+                            /** @description since when it is in here */
+                            at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -4780,8 +5007,37 @@ export interface operations {
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
+                            /** @description the next meeting with them */
+                            ahead?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description its card: proposal/12 */
+                            nextId?: number;
+                            /** @description open: how likely it becomes a customer */
+                            percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
+                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                            less?: string[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
+                            /** @description won: they have it now. false: it has ended, and it was won all the same */
+                            runs?: boolean;
+                            /** @description its last day; empty: without an end */
+                            runsUntil?: string;
+                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                            notice?: string;
+                            /** @description so this is the last day for it */
+                            noticeBy?: string;
+                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                            renews?: number;
+                            /** @description the sentence that says how long it runs */
+                            termsQuote?: string;
+                            termsMoment?: null | number;
+                            /** @description they stop, or have stopped: what decided it */
+                            leftWhy?: string;
                         }[];
                         /** @description meetings to come */
                         ahead: {
@@ -5791,7 +6047,10 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": Record<string, never>;
+                "application/json": {
+                    /** @description only the deals of companies this colleague looks after (sub from listPeople, or me); nobody: those without anyone; empty: all */
+                    owner?: string;
+                };
             };
         };
         responses: {
@@ -5802,16 +6061,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description what the open deals bring in a year, the careful number, in cents */
+                        /** @description what they want to win in this quarter, or the next, and how it stands; absent: no goal was set */
+                        goal?: {
+                            /** @description 2027-Q1 */
+                            quarter: string;
+                            /** @description whose; absent: of all of them */
+                            owner?: string;
+                            /** @description in cents */
+                            amount: number;
+                            /**
+                             * @description year: new business that comes every year. once: what comes one time
+                             * @enum {string}
+                             */
+                            per: "once" | "month" | "year";
+                            /** @description won in the quarter so far */
+                            won: number;
+                            /** @description on top of that, what is likely to be won until its end */
+                            coming: {
+                                /** @description the careful number */
+                                low: number;
+                                /** @description on average */
+                                likely: number;
+                                /** @description if it goes well */
+                                high: number;
+                            };
+                            /** @description what is missing beyond what was won and what is likely */
+                            missing: number;
+                            /** @description the deals that would close the gap if they came, at most three */
+                            close: {
+                                id: number;
+                                companyId: number;
+                                company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
+                                owner?: string;
+                                /** @description in cents */
+                                amount: number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
+                                percent: number;
+                                /** @description why its chance is less than usual at its stage */
+                                less?: ("quiet" | "late")[];
+                                /** @description when it is likely decided */
+                                on: string;
+                                /** @description they named that day; false: reckoned from how long deals usually take */
+                                said: boolean;
+                            }[];
+                            /** @description what would be missing even then: it takes new customers */
+                            short?: number;
+                            /** @description the goals of single colleagues in the same quarter */
+                            people?: {
+                                owner: string;
+                                amount: number;
+                                won: number;
+                                /** @description on top, on average */
+                                likely: number;
+                            }[];
+                        };
+                        /** @description what the open deals bring every year, the careful number, in cents */
                         low: number;
                         /** @description the same, on average */
                         likely: number;
                         /** @description the same, if it goes well */
                         high: number;
+                        /** @description what the open deals bring one time: a number of its own, never add it to the yearly one */
+                        once: {
+                            /** @description the careful number */
+                            low: number;
+                            /** @description on average */
+                            likely: number;
+                            /** @description if it goes well */
+                            high: number;
+                        };
+                        /** @description what customers pay now, every year; once: what came one time in the last twelve months */
+                        pays: {
+                            /** @description what comes every year, in cents; a monthly amount counted for a year */
+                            year: number;
+                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                            once: number;
+                        };
                         /** @description open deals without an amount: they are missing in the numbers */
                         without: number;
-                        /** @description what was won in a month on average before this one, for a year */
-                        before: number;
+                        /** @description what was won in a month on average before this one */
+                        before: {
+                            /** @description what comes every year, in cents; a monthly amount counted for a year */
+                            year: number;
+                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                            once: number;
+                        };
                         chances: {
                             /** @enum {string} */
                             stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
@@ -5827,14 +6164,25 @@ export interface operations {
                         coming: {
                             /** @description 2026-12 */
                             month: string;
-                            /** @description from customers they have, in cents */
+                            /** @description what customers they have pay in this month, in cents */
                             sure: number;
+                            /** @description what was won in this month and comes one time */
+                            sureOnce?: number;
                             /** @description on top from open deals, the careful number, in cents */
                             low: number;
                             /** @description on top, on average */
                             likely: number;
                             /** @description on top, if it goes well */
                             high: number;
+                            /** @description on top, what would come one time in this month */
+                            once: {
+                                /** @description the careful number */
+                                low: number;
+                                /** @description on average */
+                                likely: number;
+                                /** @description if it goes well */
+                                high: number;
+                            };
                             /** @description the open deals that would be decided in this month, the weightiest first, at most twelve */
                             deals: {
                                 id: number;
@@ -5842,11 +6190,14 @@ export interface operations {
                                 company: string;
                                 /** @description their website, for the logo */
                                 web?: string;
+                                owner?: string;
                                 /** @description in cents */
                                 amount: number;
                                 /** @enum {string} */
                                 per: "once" | "month" | "year";
                                 percent: number;
+                                /** @description why its chance is less than usual at its stage */
+                                less?: ("quiet" | "late")[];
                                 /** @description when it is likely decided */
                                 on: string;
                                 /** @description they named that day; false: reckoned from how long deals usually take */
@@ -5877,9 +6228,13 @@ export interface operations {
                                 why?: string;
                                 /** @description nothing to do before this day */
                                 restUntil?: string;
-                                /** @description since when it is at this stage */
+                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                                 stageAt: string;
+                                /** @description since when it is in here */
+                                at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -5891,14 +6246,45 @@ export interface operations {
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
+                                /** @description the next meeting with them */
+                                ahead?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description its card: proposal/12 */
+                                nextId?: number;
+                                /** @description open: how likely it becomes a customer */
+                                percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
+                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                                less?: ("quiet" | "late")[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
+                                /** @description won: they have it now. false: it has ended, and it was won all the same */
+                                runs?: boolean;
+                                /** @description its last day; empty: without an end */
+                                runsUntil?: string;
+                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                                notice?: string;
+                                /** @description so this is the last day for it */
+                                noticeBy?: string;
+                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                                renews?: number;
+                                /** @description the sentence that says how long it runs */
+                                termsQuote?: string;
+                                termsMoment?: null | number;
+                                /** @description they stop, or have stopped: what decided it */
+                                leftWhy?: string;
                             };
                             /** @description at this stage */
                             days: number;
                             usual: number;
                         }[];
-                        /** @description what moved in the last seven days, newest first, at most twelve */
+                        /** @description further ones that are stuck, beyond those */
+                        stands?: number;
+                        /** @description what moved in the last seven days: won, lost, went on, a later day, another amount, then new; at most forty */
                         moved: {
                             deal: {
                                 id: number;
@@ -5920,9 +6306,13 @@ export interface operations {
                                 why?: string;
                                 /** @description nothing to do before this day */
                                 restUntil?: string;
-                                /** @description since when it is at this stage */
+                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                                 stageAt: string;
+                                /** @description since when it is in here */
+                                at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -5934,21 +6324,60 @@ export interface operations {
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
+                                /** @description the next meeting with them */
+                                ahead?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description its card: proposal/12 */
+                                nextId?: number;
+                                /** @description open: how likely it becomes a customer */
+                                percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
+                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                                less?: ("quiet" | "late")[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
+                                /** @description won: they have it now. false: it has ended, and it was won all the same */
+                                runs?: boolean;
+                                /** @description its last day; empty: without an end */
+                                runsUntil?: string;
+                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                                notice?: string;
+                                /** @description so this is the last day for it */
+                                noticeBy?: string;
+                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                                renews?: number;
+                                /** @description the sentence that says how long it runs */
+                                termsQuote?: string;
+                                termsMoment?: null | number;
+                                /** @description they stop, or have stopped: what decided it */
+                                leftWhy?: string;
                             };
+                            /** @enum {string} */
+                            what: "won" | "lost" | "on" | "slipped" | "amount" | "new";
                             /**
-                             * @description absent: new
+                             * @description where it stood a week ago; absent: new
                              * @enum {string}
                              */
                             from?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description slipped: the day it was to be decided before */
+                            wasOn?: string;
+                            /** @description amount: what it was before, in cents */
+                            wasAmount?: null | number;
                             at: string;
                         }[];
+                        /** @description further new ones beyond those */
+                        fresh?: number;
                         /** @description this month and the six before, oldest first */
                         months: {
                             month: string;
-                            /** @description in cents, counted for a year */
+                            /** @description what comes every year since, in cents */
                             won: number;
+                            /** @description what came one time, in cents */
+                            once?: number;
                             wins: number;
                             lost: number;
                             /** @description those it was, the biggest first, at most twelve */
@@ -5958,9 +6387,32 @@ export interface operations {
                                 /** @description their website, for the logo */
                                 web?: string;
                                 won: boolean;
-                                /** @description in cents, counted for a year */
+                                /** @description in cents, as agreed */
                                 amount: number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
                             }[];
+                            /** @description what was expected to be won in it, kept when it began */
+                            before?: {
+                                /** @description what would come every year */
+                                year: {
+                                    /** @description the careful number */
+                                    low: number;
+                                    /** @description on average */
+                                    likely: number;
+                                    /** @description if it goes well */
+                                    high: number;
+                                };
+                                /** @description what would come one time */
+                                once: {
+                                    /** @description the careful number */
+                                    low: number;
+                                    /** @description on average */
+                                    likely: number;
+                                    /** @description if it goes well */
+                                    high: number;
+                                };
+                            };
                         }[];
                         /** @description reasons to pick from for a lost deal: those used here first */
                         usual: string[];
@@ -5991,9 +6443,13 @@ export interface operations {
                                 why?: string;
                                 /** @description nothing to do before this day */
                                 restUntil?: string;
-                                /** @description since when it is at this stage */
+                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                                 stageAt: string;
+                                /** @description since when it is in here */
+                                at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -6005,8 +6461,37 @@ export interface operations {
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
+                                /** @description the next meeting with them */
+                                ahead?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description its card: proposal/12 */
+                                nextId?: number;
+                                /** @description open: how likely it becomes a customer */
+                                percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
+                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                                less?: ("quiet" | "late")[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
+                                /** @description won: they have it now. false: it has ended, and it was won all the same */
+                                runs?: boolean;
+                                /** @description its last day; empty: without an end */
+                                runsUntil?: string;
+                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                                notice?: string;
+                                /** @description so this is the last day for it */
+                                noticeBy?: string;
+                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                                renews?: number;
+                                /** @description the sentence that says how long it runs */
+                                termsQuote?: string;
+                                termsMoment?: null | number;
+                                /** @description they stop, or have stopped: what decided it */
+                                leftWhy?: string;
                             }[];
                         }[];
                         /** @description lost lately and nobody has said why */
@@ -6030,9 +6515,13 @@ export interface operations {
                             why?: string;
                             /** @description nothing to do before this day */
                             restUntil?: string;
-                            /** @description since when it is at this stage */
+                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                             stageAt: string;
+                            /** @description since when it is in here */
+                            at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -6044,8 +6533,124 @@ export interface operations {
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
+                            /** @description the next meeting with them */
+                            ahead?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description its card: proposal/12 */
+                            nextId?: number;
+                            /** @description open: how likely it becomes a customer */
+                            percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
+                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                            less?: ("quiet" | "late")[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
+                            /** @description won: they have it now. false: it has ended, and it was won all the same */
+                            runs?: boolean;
+                            /** @description its last day; empty: without an end */
+                            runsUntil?: string;
+                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                            notice?: string;
+                            /** @description so this is the last day for it */
+                            noticeBy?: string;
+                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                            renews?: number;
+                            /** @description the sentence that says how long it runs */
+                            termsQuote?: string;
+                            termsMoment?: null | number;
+                            /** @description they stop, or have stopped: what decided it */
+                            leftWhy?: string;
+                        }[];
+                        /** @description how those who bought came to us, and how many are still there: what they pay first */
+                        sources: {
+                            /** @description recommended, website, fair; empty: nobody has said */
+                            came: string;
+                            /** @description how many came this way and bought, ever */
+                            won: number;
+                            /** @description how many of them are customers now */
+                            still: number;
+                            /** @description what those pay */
+                            pays: {
+                                /** @description what comes every year, in cents; a monthly amount counted for a year */
+                                year: number;
+                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                                once: number;
+                            };
+                        }[];
+                        /** @description customers of the last twelve months who stopped, the latest first */
+                        gone: {
+                            id: number;
+                            companyId: number;
+                            company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
+                            /** @description what it is about */
+                            title: string;
+                            /** @enum {string} */
+                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description in cents; absent: not known yet */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per: "once" | "month" | "year";
+                            /** @description the day a decision is expected */
+                            closeOn?: string;
+                            /** @description why it stands where it stands */
+                            why?: string;
+                            /** @description nothing to do before this day */
+                            restUntil?: string;
+                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
+                            stageAt: string;
+                            /** @description since when it is in here */
+                            at: string;
+                            owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
+                            /** @description won or lost: what decided it, in a word or two other deals share */
+                            reason?: string;
+                            /** @description the sentence that says so */
+                            quote?: string;
+                            /** @description where it stands */
+                            momentId?: null | number;
+                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                            doc?: string;
+                            warmth?: string;
+                            lastAt?: string;
+                            lastDir?: string;
+                            /** @description the next meeting with them */
+                            ahead?: string;
+                            /** @description the step that is prepared or planned */
+                            next?: string;
+                            /** @description its card: proposal/12 */
+                            nextId?: number;
+                            /** @description open: how likely it becomes a customer */
+                            percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
+                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                            less?: ("quiet" | "late")[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
+                            /** @description won: they have it now. false: it has ended, and it was won all the same */
+                            runs?: boolean;
+                            /** @description its last day; empty: without an end */
+                            runsUntil?: string;
+                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                            notice?: string;
+                            /** @description so this is the last day for it */
+                            noticeBy?: string;
+                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                            renews?: number;
+                            /** @description the sentence that says how long it runs */
+                            termsQuote?: string;
+                            termsMoment?: null | number;
+                            /** @description they stop, or have stopped: what decided it */
+                            leftWhy?: string;
                         }[];
                     };
                 };
@@ -6138,18 +6743,29 @@ export interface operations {
                             /** @description how they feel about us: good, fine, unsure or upset */
                             mood?: string;
                             moodWhy?: string;
-                            /** @description how they came here */
+                            /** @description how they came to us, such as: recommended, fair, website */
+                            came?: string;
+                            /** @description the sentence that says so */
+                            cameQuote?: string;
+                            /** @description how the entry got in here: mail, search, website or a list by its name */
                             source?: string;
                             at: string;
                             /**
-                             * @description of their most important deal; empty: none
+                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                              * @enum {string}
                              */
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description of that deal, in cents */
+                            /** @description for a customer what they pay in all, else of that deal; in cents */
                             amount?: null | number;
                             /** @enum {string} */
                             per?: "once" | "month" | "year";
+                            /**
+                             * @description a customer's further deal under way: its stage
+                             * @enum {string}
+                             */
+                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description they were a customer until this day */
+                            left?: string;
                             /** @description the last contact */
                             lastAt?: string;
                             /** @description who spoke last: them, us or both */
@@ -6177,9 +6793,13 @@ export interface operations {
                             why?: string;
                             /** @description nothing to do before this day */
                             restUntil?: string;
-                            /** @description since when it is at this stage */
+                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                             stageAt: string;
+                            /** @description since when it is in here */
+                            at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -6191,8 +6811,37 @@ export interface operations {
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
+                            /** @description the next meeting with them */
+                            ahead?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description its card: proposal/12 */
+                            nextId?: number;
+                            /** @description open: how likely it becomes a customer */
+                            percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
+                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                            less?: string[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
+                            /** @description won: they have it now. false: it has ended, and it was won all the same */
+                            runs?: boolean;
+                            /** @description its last day; empty: without an end */
+                            runsUntil?: string;
+                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                            notice?: string;
+                            /** @description so this is the last day for it */
+                            noticeBy?: string;
+                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                            renews?: number;
+                            /** @description the sentence that says how long it runs */
+                            termsQuote?: string;
+                            termsMoment?: null | number;
+                            /** @description they stop, or have stopped: what decided it */
+                            leftWhy?: string;
                         }[];
                         /** @description the last ten */
                         moments: {
@@ -6669,18 +7318,29 @@ export interface operations {
                                 /** @description how they feel about us: good, fine, unsure or upset */
                                 mood?: string;
                                 moodWhy?: string;
-                                /** @description how they came here */
+                                /** @description how they came to us, such as: recommended, fair, website */
+                                came?: string;
+                                /** @description the sentence that says so */
+                                cameQuote?: string;
+                                /** @description how the entry got in here: mail, search, website or a list by its name */
                                 source?: string;
                                 at: string;
                                 /**
-                                 * @description of their most important deal; empty: none
+                                 * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                                  * @enum {string}
                                  */
                                 stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description of that deal, in cents */
+                                /** @description for a customer what they pay in all, else of that deal; in cents */
                                 amount?: null | number;
                                 /** @enum {string} */
                                 per?: "once" | "month" | "year";
+                                /**
+                                 * @description a customer's further deal under way: its stage
+                                 * @enum {string}
+                                 */
+                                beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description they were a customer until this day */
+                                left?: string;
                                 /** @description the last contact */
                                 lastAt?: string;
                                 /** @description who spoke last: them, us or both */
@@ -6899,9 +7559,13 @@ export interface operations {
                                 why?: string;
                                 /** @description nothing to do before this day */
                                 restUntil?: string;
-                                /** @description since when it is at this stage */
+                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                                 stageAt: string;
+                                /** @description since when it is in here */
+                                at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -6913,8 +7577,37 @@ export interface operations {
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
+                                /** @description the next meeting with them */
+                                ahead?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description its card: proposal/12 */
+                                nextId?: number;
+                                /** @description open: how likely it becomes a customer */
+                                percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
+                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                                less?: string[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
+                                /** @description won: they have it now. false: it has ended, and it was won all the same */
+                                runs?: boolean;
+                                /** @description its last day; empty: without an end */
+                                runsUntil?: string;
+                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                                notice?: string;
+                                /** @description so this is the last day for it */
+                                noticeBy?: string;
+                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                                renews?: number;
+                                /** @description the sentence that says how long it runs */
+                                termsQuote?: string;
+                                termsMoment?: null | number;
+                                /** @description they stop, or have stopped: what decided it */
+                                leftWhy?: string;
                             }[];
                         };
                         reading: {
@@ -7369,7 +8062,12 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": Record<string, never>;
+                "application/json": {
+                    /** @description only the deals of companies this colleague looks after (sub from listPeople, or me); nobody: those without anyone; empty: all */
+                    owner?: string;
+                    /** @description instead: the won deals that run now, which is what customers pay */
+                    running?: boolean;
+                };
             };
         };
         responses: {
@@ -7400,9 +8098,13 @@ export interface operations {
                             why?: string;
                             /** @description nothing to do before this day */
                             restUntil?: string;
-                            /** @description since when it is at this stage */
+                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                             stageAt: string;
+                            /** @description since when it is in here */
+                            at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -7414,11 +8116,59 @@ export interface operations {
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
+                            /** @description the next meeting with them */
+                            ahead?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description its card: proposal/12 */
+                            nextId?: number;
+                            /** @description open: how likely it becomes a customer */
+                            percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
+                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                            less?: string[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
+                            /** @description won: they have it now. false: it has ended, and it was won all the same */
+                            runs?: boolean;
+                            /** @description its last day; empty: without an end */
+                            runsUntil?: string;
+                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                            notice?: string;
+                            /** @description so this is the last day for it */
+                            noticeBy?: string;
+                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                            renews?: number;
+                            /** @description the sentence that says how long it runs */
+                            termsQuote?: string;
+                            termsMoment?: null | number;
+                            /** @description they stop, or have stopped: what decided it */
+                            leftWhy?: string;
                         }[];
-                        /** @description what was won in the last 90 days, in cents, a monthly or yearly amount counted for a year */
-                        won90: number;
+                        /** @description what the open ones among them would bring if all of them came */
+                        open: {
+                            /** @description what comes every year, in cents; a monthly amount counted for a year */
+                            year: number;
+                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                            once: number;
+                        };
+                        /** @description what the ones that run bring */
+                        pays: {
+                            /** @description what comes every year, in cents; a monthly amount counted for a year */
+                            year: number;
+                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                            once: number;
+                        };
+                        /** @description what was won in the last 90 days */
+                        won90: {
+                            /** @description what comes every year, in cents; a monthly amount counted for a year */
+                            year: number;
+                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                            once: number;
+                        };
                         /** @description how many deals were lost in the last 90 days */
                         lost90: number;
                     };
@@ -8532,18 +9282,29 @@ export interface operations {
                         /** @description how they feel about us: good, fine, unsure or upset */
                         mood?: string;
                         moodWhy?: string;
-                        /** @description how they came here */
+                        /** @description how they came to us, such as: recommended, fair, website */
+                        came?: string;
+                        /** @description the sentence that says so */
+                        cameQuote?: string;
+                        /** @description how the entry got in here: mail, search, website or a list by its name */
                         source?: string;
                         at: string;
                         /**
-                         * @description of their most important deal; empty: none
+                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                          * @enum {string}
                          */
                         stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description of that deal, in cents */
+                        /** @description for a customer what they pay in all, else of that deal; in cents */
                         amount?: null | number;
                         /** @enum {string} */
                         per?: "once" | "month" | "year";
+                        /**
+                         * @description a customer's further deal under way: its stage
+                         * @enum {string}
+                         */
+                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                        /** @description they were a customer until this day */
+                        left?: string;
                         /** @description the last contact */
                         lastAt?: string;
                         /** @description who spoke last: them, us or both */
@@ -10075,6 +10836,62 @@ export interface operations {
             };
         };
     };
+    setGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 2027-Q1; the running one when left out */
+                    quarter?: string;
+                    /**
+                     * @description year: new business counted for a year. once: what comes one time. Left out: what most of their deals are
+                     * @enum {string}
+                     */
+                    per?: "once" | "month" | "year";
+                    /** @description one for everybody together and, if they said so, one for single colleagues */
+                    goals: {
+                        /** @description whose goal (sub from listPeople, or me); empty: of all of them together */
+                        owner?: string;
+                        /** @description in cents; 0 takes the goal away */
+                        amount: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        goals: {
+                            quarter: string;
+                            owner: string;
+                            amount: number;
+                            /** @enum {string} */
+                            per: "once" | "month" | "year";
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     sortEnquiry: {
         parameters: {
             query?: never;
@@ -10643,8 +11460,8 @@ export interface operations {
                     sole?: null | boolean;
                     /** @description which colleague looks after them (sub from listPeople) */
                     owner?: null | string;
-                    /** @description how they came here, such as: met at the fair */
-                    source?: null | string;
+                    /** @description how they came to us, in one or two words other customers share, such as: fair, recommended, website */
+                    came?: null | string;
                 };
             };
         };
@@ -10686,18 +11503,29 @@ export interface operations {
                         /** @description how they feel about us: good, fine, unsure or upset */
                         mood?: string;
                         moodWhy?: string;
-                        /** @description how they came here */
+                        /** @description how they came to us, such as: recommended, fair, website */
+                        came?: string;
+                        /** @description the sentence that says so */
+                        cameQuote?: string;
+                        /** @description how the entry got in here: mail, search, website or a list by its name */
                         source?: string;
                         at: string;
                         /**
-                         * @description of their most important deal; empty: none
+                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
                          * @enum {string}
                          */
                         stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description of that deal, in cents */
+                        /** @description for a customer what they pay in all, else of that deal; in cents */
                         amount?: null | number;
                         /** @enum {string} */
                         per?: "once" | "month" | "year";
+                        /**
+                         * @description a customer's further deal under way: its stage
+                         * @enum {string}
+                         */
+                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                        /** @description they were a customer until this day */
+                        left?: string;
                         /** @description the last contact */
                         lastAt?: string;
                         /** @description who spoke last: them, us or both */
@@ -10737,7 +11565,7 @@ export interface operations {
                      * @enum {null|string}
                      */
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost" | null;
-                    /** @description in cents */
+                    /** @description in cents; 0: not known */
                     amount?: null | number;
                     /**
                      * @description what the amount is per
@@ -10752,6 +11580,16 @@ export interface operations {
                     restUntil?: null | string;
                     /** @description for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits */
                     reason?: null | string;
+                    /** @description for won: the last day of the contract, such as 2027-03-31; a later day is a renewal; empty: it has no end */
+                    runsUntil?: null | string;
+                    /** @description for won: how long before that day notice has to be given, such as 3 months, 6 weeks or 14 days; empty: none */
+                    notice?: null | string;
+                    /** @description for won: by how many months it goes on by itself when nobody gives notice; 0: it ends */
+                    renews?: null | number;
+                    /** @description a customer stops: the last day they have it. The deal stays won, and no longer counts after that day */
+                    left?: null | string;
+                    /** @description with left: what decided it, in one to three words */
+                    leftWhy?: null | string;
                 };
             };
         };
@@ -10782,9 +11620,13 @@ export interface operations {
                         why?: string;
                         /** @description nothing to do before this day */
                         restUntil?: string;
-                        /** @description since when it is at this stage */
+                        /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
                         stageAt: string;
+                        /** @description since when it is in here */
+                        at: string;
                         owner?: string;
+                        /** @description how the company came to us */
+                        came?: string;
                         /** @description won or lost: what decided it, in a word or two other deals share */
                         reason?: string;
                         /** @description the sentence that says so */
@@ -10796,8 +11638,37 @@ export interface operations {
                         warmth?: string;
                         lastAt?: string;
                         lastDir?: string;
+                        /** @description the next meeting with them */
+                        ahead?: string;
                         /** @description the step that is prepared or planned */
                         next?: string;
+                        /** @description its card: proposal/12 */
+                        nextId?: number;
+                        /** @description open: how likely it becomes a customer */
+                        percent?: number;
+                        /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                        on?: string;
+                        /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+                        less?: string[];
+                        /** @description open, and at its stage for clearly longer than usual: for so many days */
+                        stuck?: number;
+                        /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                        silent?: boolean;
+                        /** @description won: they have it now. false: it has ended, and it was won all the same */
+                        runs?: boolean;
+                        /** @description its last day; empty: without an end */
+                        runsUntil?: string;
+                        /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+                        notice?: string;
+                        /** @description so this is the last day for it */
+                        noticeBy?: string;
+                        /** @description by how many months it goes on by itself without a notice; 0: it ends */
+                        renews?: number;
+                        /** @description the sentence that says how long it runs */
+                        termsQuote?: string;
+                        termsMoment?: null | number;
+                        /** @description they stop, or have stopped: what decided it */
+                        leftWhy?: string;
                     };
                 };
             };

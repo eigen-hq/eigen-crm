@@ -65,17 +65,21 @@ test("a found company that fits becomes a call, not a mail", async ({ page }) =>
 test("a deal moves by hand and by its menu, and back by undo", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 4200 }); // so that nothing scrolls under the pointer
   await page.goto("/deals");
-  const lane = (name: string) => page.getByRole("group", { name, exact: true });
-  const deal = page.getByRole("article").filter({ hasText: "Werft 9" });
-  await deal.dragTo(lane("Angebot liegt vor"));
-  await expect(lane("Angebot liegt vor").getByRole("article").filter({ hasText: "Werft 9" })).toBeVisible();
+  const stage = (name: string) => page.getByRole("group", { name: "Der Weg zum Ja" }).getByRole("button", { name });
+  const deal = (name: string) => page.locator(".due").filter({ hasText: name });
+  await deal("Werft 9").dragTo(stage("Angebot liegt vor"), { targetPosition: { x: 20, y: 10 } });
+  await expect(page.getByText("Werft 9 Coworking steht jetzt bei „Angebot liegt vor“.")).toBeVisible();
+  await stage("Angebot liegt vor").click({ position: { x: 20, y: 10 } });
+  await expect(deal("Werft 9")).toBeVisible();
   await undo(page).click();
-  await expect(lane("Angebot liegt vor").getByRole("article").filter({ hasText: "Werft 9" })).toBeHidden();
+  await expect(deal("Werft 9")).toBeHidden();
+  await page.getByRole("button", { name: "Alle zeigen", exact: true }).click();
+  await page.getByRole("searchbox", { name: "In den offenen Geschäften suchen" }).fill("brandis");
   await page.getByRole("button", { name: "Mehr zu Kanzlei Brandis & Partner" }).click();
   await page.getByRole("menuitem", { name: "Gewonnen" }).click();
-  await expect(page.getByRole("article").filter({ hasText: "Kanzlei Brandis" })).toBeHidden();
+  await expect(deal("Kanzlei Brandis")).toBeHidden();
   await undo(page).click();
-  await expect(page.getByRole("article").filter({ hasText: "Kanzlei Brandis" })).toBeVisible();
+  await expect(deal("Kanzlei Brandis")).toBeVisible();
 });
 
 test("two entries of one company become one, a person is forgotten for good", async ({ page }) => {

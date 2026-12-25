@@ -95,7 +95,7 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
 	case stepAfter, stepEvening: // told here, in a field
 		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
-	case stepBrief, stepBooked, stepDoor, stepMany:
+	case stepBrief, stepBooked, stepDoor, stepMany, stepForecast:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s
@@ -122,6 +122,7 @@ func (c *CRM) setup() error {
 	c.companies()
 	c.people()
 	c.deals()
+	c.resting()
 	c.moments()
 	c.promises()
 	c.sending()

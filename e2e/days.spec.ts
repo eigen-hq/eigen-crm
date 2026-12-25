@@ -63,16 +63,51 @@ test("a colleague's customers go to another for a while, and back by undo", asyn
   await expect(page.getByRole("button", { name: "Vertretung für Mara Wendt" })).toBeVisible();
 });
 
-test("how do we stand: a range, the deals behind it, and why one was lost", async ({ page }) => {
+test("how do we stand: the goal, the deals behind a number, one colleague's, and why one was lost", async ({ page }) => {
   await as(page, "ida");
   await page.goto("/deals");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^[\d.]+\s€ bis [\d.]+\s€ im Jahr kommen wahrscheinlich dazu\.$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Bis Ende \S+ (fehlen wahrscheinlich [\d.]+\s€ zum Ziel|ist das Ziel gut zu schaffen)\.$/);
+  // A number opens the deals it is the sum of, with that sum below.
+  const goal = page.getByRole("region", { name: "Das Ziel" });
+  await goal.getByRole("button", { name: /gewonnen$/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Gewonnen in diesem Quartal" });
+  await expect(sheet.getByRole("link", { name: /Nordlicht Filmproduktion/ })).toBeVisible();
+  await expect(sheet.getByText("Zusammen")).toBeVisible();
+  await sheet.getByRole("button", { name: "Schließen" }).click();
+  // One tap, and all of it is one colleague's.
+  const open = page.locator(".due");
+  await page.getByRole("radio", { name: "Ben Arslan" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/zum Ziel von Ben\.$/);
+  await expect(open.filter({ hasText: "Druckerei Wellenkamp" })).toBeVisible();
+  await expect(open.filter({ hasText: "Kanzlei Brandis" })).toBeHidden();
+  await page.getByRole("radio", { name: "Alle im Team" }).click();
+
   await page.getByRole("button", { name: /^Mehr zu Kanzlei Brandis/ }).click();
   await page.getByRole("menuitem", { name: "Nicht geworden" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Preis", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: "Rückblick" }).click();
   const lost = page.locator("section").filter({ has: page.getByRole("heading", { name: "Diesmal nicht, und warum" }) });
   await lost.getByRole("button", { name: /^Preis/ }).click();
   await expect(lost.getByRole("link", { name: /Kanzlei Brandis/ })).toBeVisible();
   await expect(page.getByText("der Preis je Kilo ist uns zu hoch")).toBeVisible();
+});
+
+test("a goal is set in one line, and a customer who stops says why", async ({ page }) => {
+  await as(page, "ida");
+  await page.goto("/deals");
+  const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
+  await line.fill("In diesem Quartal wollen wir 125.500 € neu gewinnen");
+  await line.press("Enter");
+  const goal = page.getByRole("region", { name: "Das Ziel" });
+  await expect(goal.getByRole("button", { name: /125\.500/ })).toBeVisible();
+  // Whoever adds up what is won, likely and missing gets the goal.
+  const parts = await goal.getByText(/^[\d.]+\s€\s*(gewonnen|wahrscheinlich|fehlen)$/).allInnerTexts();
+  expect(parts.map((x) => Number(x.replace(/\D/g, ""))).reduce((a, b) => a + b)).toBe(125_500);
+  await page.goto("/deals/past");
+  await page.getByRole("button", { name: "Mehr zu Weinhandlung Rebenreich" }).click();
+  await page.getByRole("menuitem", { name: "Sie hören auf" }).click();
+  await page.getByRole("dialog", { name: "Weinhandlung Rebenreich hört auf" }).getByRole("button", { name: "Preis", exact: true }).click();
+  await expect(page.getByText(/^Weinhandlung Rebenreich ist noch bis heute Kunde/)).toBeVisible();
+  await undo(page).click();
 });

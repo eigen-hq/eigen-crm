@@ -205,6 +205,9 @@ func (c *CRM) today() {
 			for _, p := range ps {
 				k := Card{Proposal: p}
 				id := number(p.Ref, "company/")
+				if d := number(p.Ref, "deal/"); d != 0 {
+					id, _ = store.One[int64](ctx, c.DB, `SELECT company_id FROM deal WHERE id=?`, d)
+				}
 				if m := number(p.Ref, "moment/"); m != 0 {
 					if at, err := c.moment(ctx, m); err == nil {
 						at.Text, at.Foot = "", ""
@@ -262,7 +265,7 @@ func (c *CRM) today() {
 				if l.Companies, err = store.All[string](ctx, c.DB, `SELECT name FROM company WHERE at>=? AND source IN ('mail','website') ORDER BY id DESC LIMIT 30`, since); err != nil {
 					return err
 				}
-				l.Moved, err = store.All[Deal](ctx, c.DB, dealCols+`WHERE d.stage_at>=? AND d.at<d.stage_at ORDER BY d.stage_at DESC LIMIT 10`, since)
+				l.Moved, err = c.dealsWhere(ctx, `WHERE d.stage_at>=? AND d.at<d.stage_at ORDER BY d.stage_at DESC LIMIT 10`, since)
 				return err
 			})
 			get(func() error { t.Reading, err = c.reading(ctx); return err })
