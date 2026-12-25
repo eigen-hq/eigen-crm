@@ -128,7 +128,7 @@ test("two entries of one company become one, a person is forgotten for good", as
   await expect(page.getByRole("link", { name: /Tagungshaus Moorhof/ }).first()).toBeVisible();
 
   await page.goto("/companies/1");
-  await page.getByRole("button", { name: /Volker Krüger/ }).first().click();
+  await page.getByRole("button", { name: "Volker Krüger Direktor" }).click();
   await sheet.getByRole("button", { name: "Mehr", exact: true }).click();
   await page.getByRole("menuitem", { name: "Für immer löschen" }).click();
   await expect(sheet.getByText("Notierte Angaben", { exact: true })).toBeVisible();

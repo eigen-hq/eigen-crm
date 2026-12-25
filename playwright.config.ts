@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: "e2e",
   workers: 2,
   reporter: "list",
-  timeout: 20_000,
+  timeout: process.env.KEYS ? 60_000 : 20_000, // by keyboard alone every way takes longer
   // CHROMIUM names a browser that is there already, instead of Playwright's own.
   use: { launchOptions: { executablePath: process.env.CHROMIUM || undefined }, baseURL: `http://localhost:${port}`, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: "reduce" } },
   projects: [

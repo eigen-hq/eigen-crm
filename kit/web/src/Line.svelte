@@ -108,11 +108,10 @@
   const small = new MediaQuery("max-width: 720px");
   let writes = $state(false), asks = $state(false), ends: ReturnType<typeof setTimeout> | undefined;
   const wrote = (e: FocusEvent) => {
-    clearTimeout(ends);
     const to = small.current && e.type === "focusin" ? (e.target as Element) : undefined;
     const page = !!to?.matches("main :is(textarea, input:not([type=checkbox], [type=radio], [type=file])), .ask textarea"), here = to === field;
-    if (page || here) (writes = page), (asks = here);
-    else ends = setTimeout(() => (writes = asks = false), 300);
+    if (page || here) clearTimeout(ends), (ends = undefined), (writes = page), (asks = here);
+    else ends ??= setTimeout(() => ((writes = asks = false), (ends = undefined)), 300); // also while the keyboard goes on quickly from stop to stop
   };
   const low = $derived(rests && small.current); // the areas are there
   $effect(() => void (types = small.current && (writes || asks || talk.open)));

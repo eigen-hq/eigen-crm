@@ -65,7 +65,7 @@ const given = (files: Record<string, string>) => Object.entries(files).map(([nam
 test("the files of an old CRM come in at once, with sums to compare and what needs somebody", async ({ page }) => {
   await page.goto("/");
   await page.locator("form.line input[type=file]").setInputFiles(given(old()));
-  await page.getByText("Alle zusammen als Kundenliste ansehen").click();
+  await page.getByRole("option", { name: "Alle zusammen als Kundenliste ansehen" }).click();
   await expect(page.getByText("Aus Pipedrive fehlen noch: Personen und Notizen.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 Firmen kommen dazu.");
   await page.getByRole("combobox", { name: /Sabine Rothe/ }).selectOption({ label: "Ida Brandt" });
@@ -89,7 +89,7 @@ test("a business card in the one line becomes a person at a company", async ({ p
   await page.getByRole("textbox", { name: /Worüber habt ihr gesprochen/ }).fill("Auf dem Hoffest getroffen");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hafenkontor Nord GmbH");
-  await expect(page.getByText("Auf dem Hoffest getroffen")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Auf dem Hoffest getroffen/ })).toBeVisible();
 });
 
 test("two entries for one bakery become one, and one again two", async ({ page }) => {
