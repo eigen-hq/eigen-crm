@@ -19,7 +19,7 @@ func parsed(t *testing.T, raw string) mail.Mail {
 	return m
 }
 
-// What websites really send, each in its own way.
+// Mails as the usual forms write them, made up for this test.
 var formMails = map[string]string{
 	"with Contact Form 7": `
 From: Morgenrot <wordpress@morgenrot.example>
