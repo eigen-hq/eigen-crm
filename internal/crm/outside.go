@@ -173,24 +173,19 @@ func (c *CRM) comeIn(ctx context.Context, g guest) (company, person int64, err e
 	return company, person, c.setMails(ctx, person, []string{g.mail})
 }
 
-// byPhone finds who has a number; however it was written, its last digits are the same.
+// byPhone finds who has this very number, however it was written: a person before the company.
 func (c *CRM) byPhone(ctx context.Context, phone string) (company, person int64, err error) {
-	type at struct {
-		Company int64  `json:"company"`
-		Person  int64  `json:"person"`
-		Phone   string `json:"phone"`
+	n, ok := numberOf(phone)
+	if !ok || n[0] != '+' {
+		return 0, 0, nil
 	}
-	all, err := store.All[at](ctx, c.DB, `SELECT company_id AS company, id AS person, phone FROM person WHERE phone<>'' AND company_id IS NOT NULL UNION ALL SELECT id, 0, phone FROM company WHERE phone<>''`)
-	end := func(s string) string {
-		d := digits.ReplaceAllString(s, "")
-		return d[max(0, len(d)-8):]
-	}
+	all, err := c.numbers(ctx)
 	for _, x := range all {
-		if len(end(phone)) >= 7 && end(x.Phone) == end(phone) {
-			return x.Company, x.Person, err
+		if dial(x.Phone, x.Country) == n && person == 0 {
+			company, person = x.Company, x.Person
 		}
 	}
-	return 0, 0, err
+	return company, person, err
 }
 
 var marks = regexp.MustCompile("(?i)https?://|[\\[\\]<>*`|#]")

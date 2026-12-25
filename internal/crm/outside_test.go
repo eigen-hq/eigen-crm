@@ -223,7 +223,7 @@ func TestAFormOfTheirOwn(t *testing.T) {
 	} {
 		in, _ := url.ParseQuery(c.form)
 		c.want.form = true
-		if got, _ := formed(in); got != c.want {
+		if got, _ := fromForm(in); got != c.want {
 			t.Errorf("%s: %+v", c.form, got)
 		}
 	}

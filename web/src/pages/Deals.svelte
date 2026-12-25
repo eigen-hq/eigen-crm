@@ -1,7 +1,7 @@
 <script lang="ts">
   // How do we stand? First the answer, then the pictures: what comes in, what
   // moved, what is open, what was won and lost. Then each open deal by its stage.
-  import { ago, data, day, daysTo, Doing, money, say, t, tell } from "@cell/app";
+  import { ago, data, day, daysTo, Doing, money, say, t, tableURL, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -113,12 +113,16 @@
     {:else}
       <section class="card"><Empty mood="think" title={t("Wen möchtest du gewinnen?", "Whom do you want to win?")} text={t("Sag mir, wer gut zu euch passt. Ich suche passende Firmen und bereite die erste Ansprache vor.", "Tell me who fits you well. I look for companies and prepare the first approach.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>
     {/if}
+    {#if deals.length}<p class="along"><a class="lk" href={tableURL("exportDeals", {})}>{t("Alle Geschäfte als Excel mitnehmen", "Take all deals along as Excel")}</a></p>{/if}
   {/if}
 </div>
 {#if edit}<DealSheet deal={edit} company={edit.companyId} onclose={() => (edit = undefined)} />{/if}
 {#if ask}<Reason deal={ask} onclose={() => (ask = undefined)} />{/if}
 
 <style>
+  .along {
+    padding: 24px 8px 0;
+  }
   .stand {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);

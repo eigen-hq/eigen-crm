@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { at, cards, t, things } from "@cell/app";
+  import { at, cards, t, tableURL, things, type Uploaded } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Frame from "@cell/app/Frame.svelte";
   import type { Hit } from "@cell/app";
@@ -11,6 +11,7 @@
   import After from "./cards/After.svelte";
   import Brief from "./cards/Brief.svelte";
   import HandOver from "./cards/HandOver.svelte";
+  import Double from "./cards/Double.svelte";
   import Mail from "./cards/Mail.svelte";
   import Step from "./cards/Step.svelte";
   import { ideas } from "./ideas";
@@ -24,6 +25,7 @@
   import Promises from "./pages/Promises.svelte";
   import Questions from "./pages/Questions.svelte";
   import Settings from "./pages/Settings.svelte";
+  import Take from "./pages/Take.svelte";
   import Today from "./pages/Today.svelte";
 
   const heard = { de: "Notiert. Den Rest lese ich heraus.", en: "Noted. I read the rest from it." };
@@ -40,17 +42,31 @@
     after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => !!x.said?.trim() || !!x.off },
     evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
+    double: { card: Double, yes: { de: "Zusammenlegen", en: "Put together" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
   });
   // Where the things live that an answer names.
   things((ref) => {
     const [what, id] = ref.split("/");
     if (!id) return;
-    return { company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail" }[what!];
+    if (what === "table") {
+      const [op, q] = id.split("?");
+      return tableURL(op!, Object.fromEntries(new URLSearchParams(q)));
+    }
+    return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail" }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
-    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: x.city || x.industry, company: true })), ...p.people.slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
+    // A number nobody has, but it is one of theirs: the office is all one can say.
+    const near = t("eine andere Durchwahl dort", "another extension there");
+    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
   };
+  // What a file given to the line is good for here, before anyone has to say so.
+  const offer = (f: Uploaded): Hit | undefined =>
+    /\.(xlsx|xls|ods|csv|tsv|vcf)$/i.test(f.name)
+      ? { href: `/list?file=${f.id}`, title: t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I show you what will come of it"), icon: "team" }
+      : f.mime.startsWith("image/")
+        ? { href: `/list?file=${f.id}`, title: t("Visitenkarte eintragen", "Add the business card"), sub: t("Ich lese, wer darauf steht", "I read who is on it"), icon: "team" }
+        : undefined;
   const id = $derived(Number(/^\/companies\/(\d+)$/.exec(at.path)?.[1] ?? 0));
   const customers = $derived(["/companies", "/promises", "/questions"].includes(at.path));
 </script>
@@ -64,13 +80,14 @@
           {me}
           {find}
           ideas={ideas(at.path)}
+          {offer}
           areas={[
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
             { href: "/deals", label: "Pipeline", icon: "card" },
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
             { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
           ]}
-          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions)/.test(at.path) : a.href === at.path)}
+          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|list)/.test(at.path) : a.href === at.path)}
           tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }] : []}
         >
           {#if at.path === "/"}<Today {me} />
@@ -79,6 +96,7 @@
           {:else if id}{#key id}<Company {id} />{/key}
           {:else if at.path === "/promises"}<Promises />
           {:else if at.path === "/questions"}<Questions />
+          {:else if at.path === "/list"}<Take {me} />
           {:else if at.path === "/find"}<Find />
           {:else if at.path.startsWith("/settings")}<Settings {me} />
           {:else if /^\/(moments|people)\/\d+$/.test(at.path)}<Lead />

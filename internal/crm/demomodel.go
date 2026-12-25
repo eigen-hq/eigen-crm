@@ -162,6 +162,9 @@ func after(s, mark string) string {
 }
 
 func demoForm(f map[string]bool, _, text string) any {
+	if v := demoList(f, text); v != nil {
+		return v
+	}
 	switch {
 	case f["topic"]:
 		return demoAsked(text)
@@ -422,6 +425,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return m
 	}
 	if m, ok := demoDays(ask, result); ok {
+		return m
+	}
+	if m, ok := demoLists(ask, msgs[i].Content, result); ok {
 		return m
 	}
 	switch {

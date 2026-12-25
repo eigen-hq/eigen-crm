@@ -217,6 +217,9 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if len(why) == 0 {
 		return nil
 	}
+	if !in.Asked && rank < 5 && x.Source != "search" && c.enough(ctx, x) {
+		return nil // it is looked at again tomorrow; whom they just picked they want to hear of
+	}
 	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
 	know, err := c.situation(ctx, x, 0)
 	if err != nil {
@@ -244,6 +247,13 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 		return err
 	}
 	return c.lay(ctx, x, w, texts, s, rank, in)
+}
+
+// enough says whether so much lies on somebody's desk already that more would only weigh on it, such
+// as after a list with hundreds of open deals came in.
+func (c *CRM) enough(ctx context.Context, x Company) bool {
+	n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE state='open' AND by_sub='' AND for_sub=? AND ref LIKE 'company/%'`, c.keeper(ctx, x))
+	return n >= 12
 }
 
 // lay turns the model's step into a card, and checks it on the way: only
@@ -293,7 +303,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 	if len(s.To) > 0 {
 		for _, q := range people {
 			if strings.EqualFold(q.Name, s.To[0]) || contains(q.Mails, strings.ToLower(s.To[0])) {
-				mine.Who, mine.Phone = q.Name, or(q.Phone, x.Phone)
+				mine.Who, mine.Phone = q.Name, or(or(q.Phone, q.Mobile), x.Phone)
 			}
 		}
 	}
@@ -460,6 +470,9 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 // decided does what follows from a yes: a call someone made, a letter they
 // posted and a promise they kept are part of the story too.
 func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
+	if p.Kind == stepDouble {
+		return c.soonDouble(ctx) // the next one, if there is one
+	}
 	if p.State != "done" || p.Op != "" {
 		return nil
 	}

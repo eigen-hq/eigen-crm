@@ -68,7 +68,7 @@
   let q = $state("");
   const others = data(() => (merge ? api.findCompanies({ q: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
   const join = (other: Company) => doing.do(async () => (await api.mergeCompanies({ id, other: other.id }), (merge = false), tell(t(`${other.name} gehört jetzt hierher.`, `${other.name} is part of this now.`), { undo: true })));
-  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`), c.city].filter(Boolean).join(", ") : "");
+  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`), c.street, c.street ? [c.zip, c.city].filter(Boolean).join(" ") : c.city].filter(Boolean).join(", ") : "");
 </script>
 
 {#snippet track(d: Deal)}
@@ -76,7 +76,7 @@
   <button class="deal" onclick={() => (deal = d)}>
     <span class="dt"><b>{d.title}</b><Amount amount={d.amount} per={d.per} /></span>
     <span class="tr" class:lost={d.stage === "lost"} aria-hidden="true">{#each stages.slice(0, 5) as s, k (s.id)}<i class:on={d.stage !== "lost" && k <= i} style:--at="{k * 25}%"></i>{/each}</span>
-    <span class="dt"><small>{say(stage(d.stage)!.name)} {t("seit", "since")} {day(d.stageAt)}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{/if}</span>
+    <span class="dt"><small>{say(stage(d.stage)!.name)}{#if d.stageAt}{" "}{t("seit", "since")} {day(d.stageAt)}{/if}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{/if}</span>
     {#if d.why}<span class="t2 small">{d.why}</span>{/if}
   </button>
 {/snippet}

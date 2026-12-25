@@ -73,6 +73,7 @@
   const row = (c: Card): { name: string; sub: string; icon?: IconName } => {
     const p = c.proposal;
     if (p.kind === "report") return { name: p.title, sub: t("Dein fester Auftrag", "Your standing order"), icon: "clock" };
+    if (p.kind === "double") return { name: p.title, sub: t("Zusammenlegen?", "Put together?"), icon: "files" };
     if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
     if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
     return { name: c.company?.name ?? p.title, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
@@ -150,7 +151,8 @@
         {/key}
       </div>
     {:else}
-      <section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>
+      {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Eure Kunden sind da. Jetzt fehlt mir noch ein Postfach.", "Your customers are here. Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I see who waits for you and what you promised, and put the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>
+      {:else}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
     {/if}
 
     <div class="grid2">

@@ -183,7 +183,7 @@ func (c *CRM) enquiries() {
 			if in.Ad {
 				err = c.throwOut(ctx, e)
 			} else if e.MomentID == 0 {
-				err = c.takeIn(ctx, e, asked{})
+				err = c.letEnquiry(ctx, e, asked{})
 			}
 			if err != nil {
 				return e, err
@@ -229,7 +229,7 @@ func (c *CRM) enquiryDoors(mux *http.ServeMux) {
 		return c.thank(ctx, thanks{}), nil
 	})
 	app.Form(c.Kit, app.Door{At: "POST /ask/form", PerMinute: 5, Title: log, Most: 32 << 10}, front, func(ctx context.Context, v app.Visitor, in url.Values) (string, error) {
-		a, next := formed(in)
+		a, next := fromForm(in)
 		t, err := c.enquire(ctx, v.Lang, a)
 		if err != nil {
 			return "", err
@@ -241,9 +241,9 @@ func (c *CRM) enquiryDoors(mux *http.ServeMux) {
 	})
 }
 
-// formed reads a form as other websites have it, whatever its fields are called: an address looks like
+// fromForm reads a form as other websites have it, whatever its fields are called: an address looks like
 // one, and what is left over still goes with the message.
-func formed(in url.Values) (a ask, next string) {
+func fromForm(in url.Values) (a ask, next string) {
 	a.form = true
 	var names, rest []string
 	for _, k := range slices.Sorted(func(yield func(string) bool) {
@@ -434,7 +434,7 @@ func (c *CRM) sortOut(ctx context.Context, in one) error {
 			return err
 		})
 	}
-	return c.takeIn(ctx, e, a)
+	return c.letEnquiry(ctx, e, a)
 }
 
 // inquired is the input of the card that is there until the answer is written.
@@ -449,8 +449,8 @@ type inquired struct {
 // what their address is there for (Art. 6 (1) b GDPR), and it is no consent to advertising (rule.go).
 var noConsent = words.T{De: "Über die Webseite gefragt. Das ist keine Einwilligung in Werbung.", En: "Asked through the website. That is no consent to advertising."}
 
-// takeIn makes a moment of an enquiry, with the company and the person it is from.
-func (c *CRM) takeIn(ctx context.Context, e Enquiry, a asked) error {
+// letEnquiry makes a moment of an enquiry, with the company and the person it is from.
+func (c *CRM) letEnquiry(ctx context.Context, e Enquiry, a asked) error {
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		company, person, err := c.comeIn(ctx, guest{name: e.Name, mail: e.Mail, phone: e.Phone, company: a.Company, about: a.About, sole: a.Sole})
 		if err != nil {

@@ -384,6 +384,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exportCustomers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Customers as a table
+         * @description Companies or people as a table with address, contacts, stage and last contact, for a mailing, a fair or the tax adviser. Whoever does not want advertising is marked in a column of its own: say so when the table is for a mailing. People get the same as an Excel file on the customers page.
+         */
+        post: operations["exportCustomers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exportDeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deals as a table
+         * @description All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the pipeline page.
+         */
+        post: operations["exportDeals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exportPerson": {
         parameters: {
             query?: never;
@@ -415,7 +455,7 @@ export interface paths {
         put?: never;
         /**
          * Find companies
-         * @description Finds companies we know (customers, prospects, partners), by name, domain, city or someone working there. Each comes with its stage, its last contact and where things stand.
+         * @description Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called). Each comes with its stage, its last contact and where things stand.
          */
         post: operations["findCompanies"];
         delete?: never;
@@ -435,7 +475,7 @@ export interface paths {
         put?: never;
         /**
          * Find people
-         * @description Finds people at the companies we know, by name, mail address or company. Our own colleagues are in listPeople.
+         * @description Finds people at the companies we know, by name, mail address, company, or by the phone number of someone who called. The number of a front desk leads to a company: findCompanies. Our own colleagues are in listPeople.
          */
         post: operations["findPeople"];
         delete?: never;
@@ -518,6 +558,26 @@ export interface paths {
          * @description Whether the person sees their dates from here in their own calendar (phone, Google, Outlook), and the page where they add it. Use it for: how do I get this into my calendar. The page adds it with one button; you never get to see the address.
          */
         post: operations["getCalendarAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getCircle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How close everyone is
+         * @description How many companies there are, how many buy, how many have gone quiet, and who is close: the companies by how long ago the last contact was. For the names behind a number use findCompanies with only.
+         */
+        post: operations["getCircle"];
         delete?: never;
         options?: never;
         head?: never;
@@ -778,6 +838,26 @@ export interface paths {
          * @description What matters today: prepared steps to decide, meetings, promises that are due, and what the AI took care of since yesterday. For "what is up", "what do I have to do". With team: of all colleagues, with whose it is.
          */
         post: operations["getToday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getVCard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contact for the phone
+         * @description Someone's contact as a vCard, the file every phone and mail program takes: name, company, role, numbers, addresses. What we know about them otherwise is not in it.
+         */
+        post: operations["getVCard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1184,6 +1264,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mergePeople": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merged two entries
+         * @description Two entries for one person become one: addresses, numbers, mails and what we know move over, gaps are filled. If one of them objected to advertising, that stays.
+         */
+        post: operations["mergePeople"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/noteConsent": {
         parameters: {
             query?: never;
@@ -1238,6 +1338,26 @@ export interface paths {
          * @description Has the next step with a company worked out in the background and laid on the desk. For many companies at once or when the person does not wait for it; in a conversation write the mail yourself with sendMail instead.
          */
         post: operations["prepareNext"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/readContacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looked at a list
+         * @description Reads a list of customers or contacts somebody gives (Excel, CSV, contacts of a phone, an export of Outlook, Google, HubSpot, Pipedrive, Lexware, copied rows), a business card or a signature, and says what would come of it: who is new, whom we know and what they gain, what stays out and why. It works out the columns by itself and changes nothing. Then takeInContacts takes it in with the same input.
+         */
+        post: operations["readContacts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1478,6 +1598,26 @@ export interface paths {
          * @description Stops the answer that is on its way. Not for an AI: it is the conversation itself.
          */
         post: operations["stopTalk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/takeInContacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Took in contacts
+         * @description Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers) with a link to [the list](#list/NUMBER OF THE FILE), and call this after their yes. One undo takes all of it back.
+         */
+        post: operations["takeInContacts"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2521,6 +2661,7 @@ export interface operations {
                     /** @description all their addresses, the usual one first */
                     mails?: string[];
                     phone?: null | string;
+                    mobile?: null | string;
                     /** @description what is good to know about them, for work */
                     about?: null | string;
                     lang?: null | string;
@@ -2542,6 +2683,7 @@ export interface operations {
                         role?: string;
                         mails: string[];
                         phone?: string;
+                        mobile?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;
@@ -2917,6 +3059,98 @@ export interface operations {
             };
         };
     };
+    exportCustomers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description only those a search with findCompanies finds */
+                    q?: string;
+                    /** @description only these; empty: all */
+                    only?: string;
+                    /** @description only those this colleague looks after (sub from listPeople, or me); nobody: those without anyone */
+                    owner?: string;
+                    /**
+                     * @description company: one row for each company. person: one row for each person, with the address of their company, for cards, name badges and invitations. company when left out
+                     * @enum {string}
+                     */
+                    by?: "company" | "person";
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description what the table holds */
+                        name: string;
+                        /** @description the names of the columns */
+                        head: string[];
+                        /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
+                        rows: unknown[][];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    exportDeals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description what the table holds */
+                        name: string;
+                        /** @description the names of the columns */
+                        head: string[];
+                        /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
+                        rows: unknown[][];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     exportPerson: {
         parameters: {
             query?: never;
@@ -2948,6 +3182,7 @@ export interface operations {
                                 role?: string;
                                 mails: string[];
                                 phone?: string;
+                                mobile?: string;
                                 about?: string;
                                 /** @description the language they write in, two letters */
                                 lang?: string;
@@ -3219,14 +3454,16 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description part of a name, domain, city, or of a person's name or address there; empty: all, the latest contact first */
+                    /** @description part of a name, domain, city, or of a person's name or address there, or a phone number in any writing; empty: all, the latest contact first */
                     q?: string;
                     /**
                      * @description only those whose deal is at this stage
                      * @enum {string}
                      */
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                    /** @description only those this colleague looks after (sub from listPeople, or me) */
+                    /** @description only these; empty: all */
+                    only?: string;
+                    /** @description only those this colleague looks after (sub from listPeople, or me); nobody: those without anyone */
                     owner?: string;
                     /** @description at most this many, 50 when left out */
                     limit?: number;
@@ -3293,6 +3530,8 @@ export interface operations {
                         }[];
                         /** @description how many there are, also beyond this list */
                         total: number;
+                        /** @description you looked for a phone number and nobody has it, but it is an extension of these offices */
+                        near?: boolean;
                     };
                 };
             };
@@ -3317,7 +3556,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description part of a name, an address or a company's name; empty: the latest contacts */
+                    /** @description part of a name, an address or a company's name, or a phone number in any writing; empty: the latest contacts */
                     q?: string;
                 };
             };
@@ -3338,6 +3577,7 @@ export interface operations {
                             role?: string;
                             mails: string[];
                             phone?: string;
+                            mobile?: string;
                             about?: string;
                             /** @description the language they write in, two letters */
                             lang?: string;
@@ -3350,6 +3590,8 @@ export interface operations {
                             /** @description the last contact */
                             lastAt?: string;
                         }[];
+                        /** @description you looked for a phone number and nobody has it, but it is an extension of the office where these work */
+                        near?: boolean;
                     };
                 };
             };
@@ -3532,6 +3774,156 @@ export interface operations {
             };
         };
     };
+    getCircle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        total: number;
+                        customers: number;
+                        /** @description with a deal under way */
+                        open: number;
+                        /** @description no contact for more than a month */
+                        quiet: number;
+                        /** @description nobody here knows of any contact, such as after a list came in */
+                        never: number;
+                        /** @description when it is only one: who */
+                        quietest?: {
+                            id: number;
+                            name: string;
+                            /** @description what follows the @ in their addresses */
+                            domain?: string;
+                            website?: string;
+                            /** @description what they do, in one sentence */
+                            about?: string;
+                            industry?: string;
+                            /** @description how many people work there, as said */
+                            size?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            /** @description two letters, such as DE */
+                            country?: string;
+                            phone?: string;
+                            /** @description VAT id */
+                            vat?: string;
+                            /** @description where invoices go */
+                            billingMail?: string;
+                            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
+                            sole?: boolean;
+                            /** @description which colleague looks after them (sub from listPeople) */
+                            owner?: string;
+                            /** @description where things stand, in two or three sentences */
+                            standing?: string;
+                            standingAt?: string;
+                            /** @description how they feel about us: good, fine, unsure or upset */
+                            mood?: string;
+                            moodWhy?: string;
+                            /** @description how they came here */
+                            source?: string;
+                            at: string;
+                            /**
+                             * @description of their most important deal; empty: none
+                             * @enum {string}
+                             */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description of that deal, in cents */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per?: "once" | "month" | "year";
+                            /** @description the last contact */
+                            lastAt?: string;
+                            /** @description who spoke last: them, us or both */
+                            lastDir?: string;
+                            /** @description warm, fine, cooling or cold, by the last contact */
+                            warmth?: string;
+                        };
+                        rings: {
+                            /** @description the last contact is less than this many days ago; 0: longer */
+                            days: number;
+                            /** @description how many they are */
+                            n: number;
+                            /** @description those that matter most of them */
+                            companies: {
+                                id: number;
+                                name: string;
+                                /** @description what follows the @ in their addresses */
+                                domain?: string;
+                                website?: string;
+                                /** @description what they do, in one sentence */
+                                about?: string;
+                                industry?: string;
+                                /** @description how many people work there, as said */
+                                size?: string;
+                                street?: string;
+                                zip?: string;
+                                city?: string;
+                                /** @description two letters, such as DE */
+                                country?: string;
+                                phone?: string;
+                                /** @description VAT id */
+                                vat?: string;
+                                /** @description where invoices go */
+                                billingMail?: string;
+                                /** @description one person, not a company: a freelancer, a sole trader, a private customer */
+                                sole?: boolean;
+                                /** @description which colleague looks after them (sub from listPeople) */
+                                owner?: string;
+                                /** @description where things stand, in two or three sentences */
+                                standing?: string;
+                                standingAt?: string;
+                                /** @description how they feel about us: good, fine, unsure or upset */
+                                mood?: string;
+                                moodWhy?: string;
+                                /** @description how they came here */
+                                source?: string;
+                                at: string;
+                                /**
+                                 * @description of their most important deal; empty: none
+                                 * @enum {string}
+                                 */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description of that deal, in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @description the last contact */
+                                lastAt?: string;
+                                /** @description who spoke last: them, us or both */
+                                lastDir?: string;
+                                /** @description warm, fine, cooling or cold, by the last contact */
+                                warmth?: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getCompany: {
         parameters: {
             query?: never;
@@ -3615,6 +4007,7 @@ export interface operations {
                             role?: string;
                             mails: string[];
                             phone?: string;
+                            mobile?: string;
                             about?: string;
                             /** @description the language they write in, two letters */
                             lang?: string;
@@ -4654,6 +5047,7 @@ export interface operations {
                             role?: string;
                             mails: string[];
                             phone?: string;
+                            mobile?: string;
                             about?: string;
                             /** @description the language they write in, two letters */
                             lang?: string;
@@ -5471,6 +5865,48 @@ export interface operations {
                         team: boolean;
                         /** @description steps that wait for colleagues */
                         others: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getVCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description a good name for the file */
+                        file: string;
+                        /** @description what is in it */
+                        text: string;
+                        /** @description the most important of it, short enough for a QR code (MECARD) */
+                        code: string;
                     };
                 };
             };
@@ -6790,6 +7226,64 @@ export interface operations {
             };
         };
     };
+    mergePeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the one that stays */
+                    id: number;
+                    /** @description the one that goes into it */
+                    other: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        companyId: number;
+                        company: string;
+                        name: string;
+                        role?: string;
+                        mails: string[];
+                        phone?: string;
+                        mobile?: string;
+                        about?: string;
+                        /** @description the language they write in, two letters */
+                        lang?: string;
+                        /** @description since when they agree to being sent offers */
+                        consentAt?: string;
+                        /** @description how they gave it */
+                        consentHow?: string;
+                        /** @description since when they do not want to be approached */
+                        objectedAt?: string;
+                        /** @description the last contact */
+                        lastAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     noteConsent: {
         parameters: {
             query?: never;
@@ -6824,6 +7318,7 @@ export interface operations {
                         role?: string;
                         mails: string[];
                         phone?: string;
+                        mobile?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;
@@ -6948,6 +7443,349 @@ export interface operations {
                 content: {
                     "application/json": {
                         ok: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    readContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the file with the list or the card, by its number */
+                    fileId?: number;
+                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature */
+                    text?: string;
+                    /** @description or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there */
+                    entries?: {
+                        /** @description the company's name; empty for someone who stands for themselves */
+                        company?: string;
+                        /** @description their name, with a title such as Dr. */
+                        person?: string;
+                        role?: string;
+                        mails?: string[];
+                        phone?: string;
+                        mobile?: string;
+                        website?: string;
+                        street?: string;
+                        zip?: string;
+                        city?: string;
+                        /** @description two letters, such as DE */
+                        country?: string;
+                        /** @description VAT id */
+                        vat?: string;
+                        /** @description what else is worth keeping, such as where one met */
+                        note?: string;
+                    }[];
+                    /** @description which sheet of a workbook, when it is not the one that was picked */
+                    sheet?: string;
+                    /** @description only to put right what a column was taken for */
+                    columns?: {
+                        /** @description the column's number, from 1 */
+                        n: number;
+                        /**
+                         * @description what it holds; keep: kept as something we know, under its own name; nothing: left out
+                         * @enum {string}
+                         */
+                        is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "deal" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
+                    }[];
+                    /** @description true: they have bought from us already. false: they have not. Left out: as the list says */
+                    customers?: null | boolean;
+                    /** @description whether people without a company come in too, each as a customer of their own. Left out: not from an address book, there they are mostly private */
+                    alone?: null | boolean;
+                    /** @description where it was not sure whether they are here already: which company a row is about */
+                    same?: {
+                        line: number;
+                        /** @description 0: a company of its own */
+                        companyId: number;
+                    }[];
+                    /** @description rows to leave out, by their line */
+                    skip?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        fileId?: number;
+                        /** @description it is a picture of a card */
+                        picture?: boolean;
+                        /** @description somebody single, not a list */
+                        card?: boolean;
+                        /** @description for a card: what was read, to put right and give back */
+                        entries?: {
+                            /** @description the company's name; empty for someone who stands for themselves */
+                            company?: string;
+                            /** @description their name, with a title such as Dr. */
+                            person?: string;
+                            role?: string;
+                            mails?: string[];
+                            phone?: string;
+                            mobile?: string;
+                            website?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            /** @description two letters, such as DE */
+                            country?: string;
+                            /** @description VAT id */
+                            vat?: string;
+                            /** @description what else is worth keeping, such as where one met */
+                            note?: string;
+                        }[];
+                        rows: number;
+                        /** @description new ones */
+                        companies: number;
+                        /** @description how many of the new ones are people who stand for themselves */
+                        alone: number;
+                        /** @description new ones */
+                        people: number;
+                        /** @description companies of the list that are here already */
+                        known: number;
+                        /** @description how many of those get something that was missing */
+                        filled: number;
+                        deals: number;
+                        notes: number;
+                        /** @description people who do not want advertising */
+                        objections: number;
+                        /** @description people who agreed, with a proof */
+                        consents: number;
+                        /** @description a yes to advertising without when and how: it is kept as a remark and allows nothing */
+                        unproven: number;
+                        /** @description new ones as they will look, the fullest first */
+                        examples: {
+                            /** @description where it stands in the list */
+                            line: number;
+                            /** @description the company here that this is; 0: a new one */
+                            companyId?: number;
+                            name: string;
+                            /** @description what it is called here */
+                            known?: string;
+                            sole?: boolean;
+                            website?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            country?: string;
+                            phone?: string;
+                            industry?: string;
+                            /** @description the colleague who looks after them */
+                            owner?: string;
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the last contact */
+                            lastDay?: string;
+                            people: {
+                                name: string;
+                                role?: string;
+                                mails: string[];
+                                phone?: string;
+                                mobile?: string;
+                                new: boolean;
+                                /** @description they do not want advertising */
+                                objected?: boolean;
+                                /** @description they agreed to it, with a proof */
+                                agreed?: boolean;
+                            }[];
+                            deals: {
+                                title: string;
+                                /** @enum {string} */
+                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
+                                closeOn?: string;
+                            }[];
+                            notes: {
+                                day?: string;
+                                text: string;
+                            }[];
+                            facts: {
+                                key: string;
+                                value: string;
+                            }[];
+                            /** @description for one we know: what it gets that was missing, in words */
+                            fills: string[];
+                            /** @description where it is not sure: what speaks for it */
+                            why?: string;
+                        }[];
+                        /** @description those that are here already, first the ones that get something */
+                        old: {
+                            /** @description where it stands in the list */
+                            line: number;
+                            /** @description the company here that this is; 0: a new one */
+                            companyId?: number;
+                            name: string;
+                            /** @description what it is called here */
+                            known?: string;
+                            sole?: boolean;
+                            website?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            country?: string;
+                            phone?: string;
+                            industry?: string;
+                            /** @description the colleague who looks after them */
+                            owner?: string;
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the last contact */
+                            lastDay?: string;
+                            people: {
+                                name: string;
+                                role?: string;
+                                mails: string[];
+                                phone?: string;
+                                mobile?: string;
+                                new: boolean;
+                                /** @description they do not want advertising */
+                                objected?: boolean;
+                                /** @description they agreed to it, with a proof */
+                                agreed?: boolean;
+                            }[];
+                            deals: {
+                                title: string;
+                                /** @enum {string} */
+                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
+                                closeOn?: string;
+                            }[];
+                            notes: {
+                                day?: string;
+                                text: string;
+                            }[];
+                            facts: {
+                                key: string;
+                                value: string;
+                            }[];
+                            /** @description for one we know: what it gets that was missing, in words */
+                            fills: string[];
+                            /** @description where it is not sure: what speaks for it */
+                            why?: string;
+                        }[];
+                        /** @description those that may be here already. Without a word they come in as companies of their own */
+                        unsure: {
+                            /** @description where it stands in the list */
+                            line: number;
+                            /** @description the company here that this is; 0: a new one */
+                            companyId?: number;
+                            name: string;
+                            /** @description what it is called here */
+                            known?: string;
+                            sole?: boolean;
+                            website?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            country?: string;
+                            phone?: string;
+                            industry?: string;
+                            /** @description the colleague who looks after them */
+                            owner?: string;
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the last contact */
+                            lastDay?: string;
+                            people: {
+                                name: string;
+                                role?: string;
+                                mails: string[];
+                                phone?: string;
+                                mobile?: string;
+                                new: boolean;
+                                /** @description they do not want advertising */
+                                objected?: boolean;
+                                /** @description they agreed to it, with a proof */
+                                agreed?: boolean;
+                            }[];
+                            deals: {
+                                title: string;
+                                /** @enum {string} */
+                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
+                                closeOn?: string;
+                            }[];
+                            notes: {
+                                day?: string;
+                                text: string;
+                            }[];
+                            facts: {
+                                key: string;
+                                value: string;
+                            }[];
+                            /** @description for one we know: what it gets that was missing, in words */
+                            fills: string[];
+                            /** @description where it is not sure: what speaks for it */
+                            why?: string;
+                        }[];
+                        /** @description what stays out and why */
+                        out: {
+                            /** @description in words */
+                            why: string;
+                            /** @description alone: people without a company, which can come in with alone */
+                            code: string;
+                            n: number;
+                            /** @description where they stand, the first of them */
+                            lines: number[];
+                            /** @description who they are, the first of them */
+                            names: string[];
+                        }[];
+                        /** @description values nobody could read, the first of them */
+                        unread: {
+                            line: number;
+                            column: string;
+                            said: string;
+                        }[];
+                        unreadN: number;
+                        /** @description what one should know about how it was read */
+                        hints: string[];
+                        /** @description they come in as customers */
+                        customers: boolean;
+                        /** @description why they are taken for customers or not */
+                        said?: string;
+                        askAlone?: boolean;
+                        withAlone?: boolean;
+                        askCustomers?: boolean;
+                        columns: {
+                            n: number;
+                            name: string;
+                            /** @enum {string} */
+                            is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "deal" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
+                            /** @description name: by its name. look: by its values. model: a model thinks so. said: a person said so. Empty: nobody knows, it is kept under its name */
+                            how?: string;
+                            examples: string[];
+                        }[];
+                        sheet?: string;
+                        sheets?: string[];
                     };
                 };
             };
@@ -7741,6 +8579,111 @@ export interface operations {
             };
         };
     };
+    takeInContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the file with the list or the card, by its number */
+                    fileId?: number;
+                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature */
+                    text?: string;
+                    /** @description or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there */
+                    entries?: {
+                        /** @description the company's name; empty for someone who stands for themselves */
+                        company?: string;
+                        /** @description their name, with a title such as Dr. */
+                        person?: string;
+                        role?: string;
+                        mails?: string[];
+                        phone?: string;
+                        mobile?: string;
+                        website?: string;
+                        street?: string;
+                        zip?: string;
+                        city?: string;
+                        /** @description two letters, such as DE */
+                        country?: string;
+                        /** @description VAT id */
+                        vat?: string;
+                        /** @description what else is worth keeping, such as where one met */
+                        note?: string;
+                    }[];
+                    /** @description which sheet of a workbook, when it is not the one that was picked */
+                    sheet?: string;
+                    /** @description only to put right what a column was taken for */
+                    columns?: {
+                        /** @description the column's number, from 1 */
+                        n: number;
+                        /**
+                         * @description what it holds; keep: kept as something we know, under its own name; nothing: left out
+                         * @enum {string}
+                         */
+                        is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "deal" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
+                    }[];
+                    /** @description true: they have bought from us already. false: they have not. Left out: as the list says */
+                    customers?: null | boolean;
+                    /** @description whether people without a company come in too, each as a customer of their own. Left out: not from an address book, there they are mostly private */
+                    alone?: null | boolean;
+                    /** @description where it was not sure whether they are here already: which company a row is about */
+                    same?: {
+                        line: number;
+                        /** @description 0: a company of its own */
+                        companyId: number;
+                    }[];
+                    /** @description rows to leave out, by their line */
+                    skip?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description added */
+                        companies: number;
+                        /** @description added */
+                        people: number;
+                        /** @description added */
+                        deals: number;
+                        /** @description added */
+                        notes: number;
+                        /** @description companies that were here and got what was missing */
+                        filled: number;
+                        /** @description companies that were here already */
+                        known: number;
+                        /** @description people who do not want advertising */
+                        objections: number;
+                        /** @description when it was one: which */
+                        companyId?: number;
+                        personId?: number;
+                        /** @description when it was one: its name */
+                        name?: string;
+                        /** @description a mailbox is connected: the mail of the last three months is looked through for them now. false: connecting one helps most now */
+                        mail: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     undo: {
         parameters: {
             query?: never;
@@ -8096,6 +9039,7 @@ export interface operations {
                     /** @description all their addresses, the usual one first */
                     mails?: string[];
                     phone?: null | string;
+                    mobile?: null | string;
                     /** @description what is good to know about them, for work */
                     about?: null | string;
                     lang?: null | string;
@@ -8117,6 +9061,7 @@ export interface operations {
                         role?: string;
                         mails: string[];
                         phone?: string;
+                        mobile?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;
