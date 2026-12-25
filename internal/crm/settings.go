@@ -157,12 +157,16 @@ type Today struct {
 	Boxes    int       `json:"boxes" jsonschema:"connected mailboxes"`
 	Troubles []Mailbox `json:"troubles" jsonschema:"mailboxes that do not work"`
 	Settled  bool      `json:"settled" jsonschema:"the CRM knows what we do"`
+	Team     bool      `json:"team" jsonschema:"more than one person works here"`
+	Others   int       `json:"others" jsonschema:"steps that wait for colleagues"`
 }
 
 // Card is a prepared step with the company it is about.
 type Card struct {
 	Proposal desk.Proposal `json:"proposal"`
 	Company  *Company      `json:"company,omitempty"`
+	Meeting  *Moment       `json:"meeting,omitempty" jsonschema:"the meeting it is about"`
+	Whose    string        `json:"whose,omitempty" jsonschema:"the colleague it waits for, by name"`
 }
 
 // Lately is what the AI did since yesterday morning.
@@ -177,19 +181,38 @@ type Lately struct {
 
 func (c *CRM) today() {
 	op.Add(c.R, op.Op{Name: "getToday", Kind: op.Read, Title: words.T{De: "Heute ansehen", En: "See today"},
-		About: "What matters today: prepared steps to decide, meetings, promises that are due, and what the AI took care of since yesterday. For \"what is up\", \"what do I have to do\"."},
-		func(ctx context.Context, _ none) (Today, error) {
+		About: "What matters today: prepared steps to decide, meetings, promises that are due, and what the AI took care of since yesterday. For \"what is up\", \"what do I have to do\". With team: of all colleagues, with whose it is."},
+		func(ctx context.Context, in struct {
+			Team bool `json:"team,omitempty" jsonschema:"what is on everybody's desk, not only on this person's"`
+		}) (Today, error) {
 			var t Today
 			sub := me(ctx)
-			ps, err := c.Desk.Open(ctx, sub)
+			all, err := c.everyones(ctx)
 			if err != nil {
 				return t, err
+			}
+			t.Team = c.manyOfUs(ctx)
+			var ps []desk.Proposal
+			for _, p := range all {
+				theirs := p.For != "" && p.For != sub
+				if theirs {
+					t.Others++
+				}
+				if !theirs || in.Team {
+					ps = append(ps, p)
+				}
 			}
 			for _, p := range ps {
 				k := Card{Proposal: p}
 				id := number(p.Ref, "company/")
 				if m := number(p.Ref, "moment/"); m != 0 {
-					id, _ = store.One[int64](ctx, c.DB, `SELECT company_id FROM moment WHERE id=?`, m)
+					if at, err := c.moment(ctx, m); err == nil {
+						at.Text, at.Foot = "", ""
+						id, k.Meeting = at.CompanyID, &at
+					}
+				}
+				if p.For != "" && p.For != sub {
+					k.Whose = c.somebody(ctx, p.For)
 				}
 				if id != 0 {
 					if x, err := c.company(ctx, id); err == nil {
@@ -198,6 +221,7 @@ func (c *CRM) today() {
 				}
 				t.Cards = append(t.Cards, k)
 			}
+			inOrder(t.Cards)
 			now, week := store.Now(), time.Now().AddDate(0, 0, 7)
 			since := store.Time(time.Now().Add(-26 * time.Hour))
 			get := func(f func() error) {
@@ -210,15 +234,15 @@ func (c *CRM) today() {
 				return err
 			})
 			get(func() error {
-				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND coalesce(nullif(m.end_at,''),m.at)>? AND m.at<? ORDER BY m.at LIMIT 20`, now, store.Time(week))
+				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND coalesce(nullif(m.end_at,''),m.at)>? AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, store.Time(week), in.Team, sub)
 				return err
 			})
 			get(func() error {
-				t.Ours, err = store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.state='open' AND p.ours=1 AND p.due<>'' AND p.due<=? AND (p.owner='' OR p.owner=?) ORDER BY p.due LIMIT 20`, c.day(7), sub)
+				t.Ours, err = store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.state='open' AND p.ours=1 AND p.due<>'' AND p.due<=? AND (? OR p.owner IN ('',?)) ORDER BY p.due LIMIT 20`, c.day(7), in.Team, sub)
 				return err
 			})
 			get(func() error {
-				t.Theirs, err = store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.state='open' AND p.ours=0 AND p.due<>'' AND p.due<? ORDER BY p.due LIMIT 20`, c.day(0))
+				t.Theirs, err = store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.state='open' AND p.ours=0 AND p.due<>'' AND p.due<? AND (? OR c.owner IN ('',?)) ORDER BY p.due LIMIT 20`, c.day(0), in.Team, sub)
 				return err
 			})
 			get(func() error {

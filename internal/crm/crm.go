@@ -68,6 +68,8 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 	switch p.Kind {
 	case stepTask:
 		s.Yes, s.No = words.T{De: "Erledigt", En: "Done"}, words.T{De: "Nicht nötig", En: "Not needed"}
+	case stepAfter, stepEvening: // told here, in a field
+		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
 	case stepBrief:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
@@ -107,6 +109,11 @@ func (c *CRM) setup() error {
 	c.settings()
 	c.forgetting()
 	c.sharing()
+	c.teaming()
+	c.meetingsDay()
+	c.calling()
+	c.keepingInTouch()
+	c.standing()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them

@@ -12,6 +12,8 @@ Choose one step, the one that matters most now:
 - letter: write it, ready to print.
 - task: something only they can do before anything else makes sense, such as working out a price that is asked for. Say exactly what.
 - When our last mail did not arrive, nobody there knows of it. With a phone number choose call: say what the mail said, and ask for the right address. Without one, write to someone else there whose address works, or choose task: say where the right address may be found. When only the mailbox was full, the same mail again a day later is fine.
+- When they could not be reached by phone three times, do not choose call again: a short mail that names two times to talk, or a letter where a mail is not allowed.
+- When our letter has no answer: a call that refers to it where the list below allows calls, with the concrete reason why it would interest exactly them; else a second, shorter letter.
 - nothing: when it is their turn and it is too early to ask, or all is well. Say when to look again.
 
 How a mail or letter reads:

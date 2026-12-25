@@ -1,0 +1,148 @@
+package crm
+
+import (
+	"encoding/json"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/eigen-hq/eigen-kit/ai"
+)
+
+// What the example's model of rules says to the days of the people who talk to customers.
+
+// demoSteps answers next.md where a call, a letter or a meeting led nowhere.
+func demoSteps(text, person, to, hello string) (step, bool) {
+	switch {
+	case strings.Contains(text, "times and nobody picked up"):
+		if to == "" {
+			return step{Do: "letter", Title: "Brief an " + person, Why: "Dreimal ging niemand ans Telefon. Ein paar Zeilen liest man, wann es passt.", Without: "Ihr verliert euch aus den Augen.", Rank: 3, To: []string{person},
+				Text: hello + "\n\nich habe Sie ein paar Mal am Telefon verpasst, deshalb schreibe ich.\n\nWann erreiche ich Sie am besten? Ein kurzer Anruf bei uns genügt."}, true
+		}
+		return step{Do: "mail", Title: "Kurze Mail an " + person, Why: "Dreimal ging niemand ans Telefon. Eine kurze Mail lässt sich lesen, wann es passt.", Without: "Ihr verliert euch aus den Augen.", Rank: 4, To: []string{to}, Subject: "Kurz telefonieren?",
+			Text: hello + "\n\nich habe Sie ein paar Mal am Telefon verpasst. Wann passt es Ihnen in dieser Woche für zehn Minuten?\n\nWenn Ihnen Schreiben lieber ist, antworten Sie einfach hier."}, true
+	case strings.Contains(text, "did not take place"):
+		if to == "" {
+			return step{}, false
+		}
+		return step{Do: "mail", Title: "Neuer Termin mit " + person, Why: "Euer Termin fand nicht statt.", Without: "Das Treffen verläuft im Sande.", Rank: 4, To: []string{to}, Subject: "Neuer Termin",
+			Text: hello + "\n\nschade, dass es heute nicht geklappt hat. Passt Ihnen nächste Woche Dienstag oder Mittwoch am Vormittag?"}, true
+	case strings.Contains(text, "Our letter of "):
+		return step{Do: "call", Title: person + " nach dem Brief anrufen", Why: "Euer Brief ist noch ohne Antwort. Einmal nachfragen ist in Ordnung, danach lassen wir es gut sein.", Without: "Der Brief bleibt liegen.", Rank: 2, To: []string{person},
+			Points: []string{"Sag zuerst, dass du wegen des Briefs anrufst.", "Frag, ob er ankam und wer sich um den Kaffee kümmert.", "Wenn sie nicht möchten, bedank dich und frag nicht weiter."}}, true
+	}
+	return step{}, false
+}
+
+// demoQuiet answers rhythm.md: it takes the first reason a rule found.
+func demoQuiet(text string) quietStep {
+	person, role, _ := strings.Cut(after(text, "\nPerson: "), ",")
+	to := ""
+	for _, w := range strings.Fields(role) {
+		if strings.Contains(w, "@") {
+			to = strings.Trim(w, ",")
+		}
+	}
+	if to == "" || !strings.Contains(text, "Reasons that are true:\n1. ") {
+		return quietStep{Do: "nothing"}
+	}
+	s := quietStep{Do: "mail", Reason: 1, To: []string{to}, Title: "Bei " + person + " melden", Without: "Es bleibt still, und irgendwann liefert jemand anderes.", Subject: "Kurz gefragt"}
+	open := "es gibt noch etwas zwischen uns, das offen ist. Ich kümmere mich gern darum: Passt Ihnen ein kurzes Telefonat diese Woche?"
+	s.Why = "Zwischen euch ist noch etwas offen."
+	if strings.Contains(text, "years that they buy from us") {
+		s.Why, s.Subject = "Bald jährt sich der Tag, seit dem sie bei euch kaufen.", "Ein Jahr zusammen"
+		open = "bald jährt sich der Tag, an dem Sie zum ersten Mal bei uns bestellt haben. Dafür vielen Dank.\n\nPasst die Menge noch, oder sollen wir etwas ändern?"
+	}
+	s.Text = "Guten Tag " + person + ",\n\n" + open
+	return s
+}
+
+var sentenceOf = regexp.MustCompile(`(?i)[^.!?\n]*\b(sagen ab|sagt ab|abgesagt|haben sich dagegen entschieden)\b[^.!?\n]*[.!?]?`)
+
+// demoLost hears a no, and what decided it.
+func demoLost(l *learned, body string, n int) {
+	no := sentenceOf.FindString(body)
+	if no == "" {
+		return
+	}
+	l.Deal.Stage, l.Deal.Why, l.Deal.N = "lost", strings.TrimSpace(no), n
+	for reason, marks := range map[string][]string{"Preis": {"teuer", "preis"}, "Anderer Anbieter": {"anderen", "anbieter"}, "Kein Bedarf": {"bedarf", "brauchen keinen"}} {
+		for _, m := range marks {
+			if i := strings.Index(strings.ToLower(body), m); i >= 0 {
+				l.Deal.Reason, l.Deal.Quote = reason, sentence(body, i)
+			}
+		}
+	}
+}
+
+// demoDays holds the talks about the team, calls and how business stands.
+func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool) {
+	low := strings.ToLower(ask)
+	says := func(words ...string) bool {
+		for _, w := range words {
+			if strings.Contains(low, w) {
+				return true
+			}
+		}
+		return false
+	}
+	named := func() (subs, names []string) {
+		for _, p := range demoPeople {
+			f, _, _ := strings.Cut(p.Name, " ")
+			if i := strings.Index(low, strings.ToLower(f)); i >= 0 {
+				subs, names = append(subs, p.Sub), append(names, f)
+			}
+		}
+		if len(subs) > 1 && strings.Index(low, strings.ToLower(names[0])) > strings.Index(low, strings.ToLower(names[1])) {
+			subs[0], subs[1], names[0], names[1] = subs[1], subs[0], names[1], names[0]
+		}
+		return subs, names
+	}
+	switch {
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "wie läuft das geschäft", "how do we stand"):
+		r, ok := result("getOutlook")
+		if !ok {
+			return call("getOutlook", struct{}{}), true
+		}
+		var o Outlook
+		_ = json.Unmarshal([]byte(strings.TrimSuffix(r, "… [cut here: ask for less or for the next part]")), &o)
+		euro := func(c int64) string { return demoThousand(c/100) + " Euro" }
+		s := "Aus den offenen Geschäften kommen wahrscheinlich zwischen " + euro(o.Low) + " und " + euro(o.High) + " im Jahr dazu."
+		if len(o.Stuck) > 0 {
+			s += "\n\nAm längsten steht [" + o.Stuck[0].Deal.Company + "](#" + ref("company", o.Stuck[0].Deal.CompanyID) + "), seit " + itoa(o.Stuck[0].Days) + " Tagen."
+		}
+		return say(s + "\n\nDie Bilder dazu stehen unter [Pipeline](/deals)."), true
+	case says("übernimmt", "vertritt", "takes over") && says("urlaub", "krank", "kunden", "ab ", "bis", "holiday"):
+		subs, names := named()
+		if len(subs) < 2 {
+			return say("Wer übernimmt von wem? Nenn mir beide Namen und, wenn es nicht für immer ist, den letzten Tag."), true
+		}
+		if r, ok := result("handOver"); ok {
+			var h Handover
+			_ = json.Unmarshal([]byte(r), &h)
+			return say(names[1] + " kümmert sich um die " + itoa(h.Customers) + " Kunden von " + names[0] + ", von " + demoWritten(h.Start) + " bis " + demoWritten(h.Until) + ". Danach geht alles von selbst zurück."), true
+		}
+		in := map[string]any{"from": subs[0], "to": subs[1], "until": demoDay(14)}
+		if _, from, ok := strings.Cut(low, "ab "); ok {
+			in["start"] = dueIn(from)
+		}
+		return call("handOver", in), true
+	}
+	return ai.Msg{}, false
+}
+
+func demoWritten(day string) string {
+	p := strings.Split(day, "-")
+	if len(p) != 3 {
+		return day
+	}
+	return strings.TrimLeft(p[2], "0") + "." + strings.TrimLeft(p[1], "0") + "."
+}
+
+func demoThousand(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "." + s[i:]
+	}
+	return s
+}

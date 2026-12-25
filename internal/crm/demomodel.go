@@ -165,6 +165,8 @@ func demoForm(f map[string]bool, _, text string) any {
 	switch {
 	case f["keptIds"]:
 		return demoRead(text)
+	case f["occasion"]:
+		return demoQuiet(text)
 	case f["without"]:
 		return demoStep(text)
 	case f["points"]:
@@ -290,6 +292,7 @@ func demoRead(text string) learned {
 				}{ours, strings.Trim(p[1], ".! "), dueIn(p[1]), "", n, p[1]})
 			}
 		}
+		demoLost(&l, body, n)
 		if l.Standing == "" {
 			l.Standing = or(first, body)
 		}
@@ -321,6 +324,9 @@ func demoStep(text string) step {
 	hello := "Guten Tag,"
 	if len(name) > 0 {
 		hello = "Guten Tag " + person + ","
+	}
+	if s, ok := demoSteps(text, person, to, hello); ok {
+		return s
 	}
 	want := after(text, "What they want: ")
 	need := after(text, "\nFact: Bedarf: ")
@@ -405,6 +411,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
 	}
 	if m, ok := demoRoutine(ask, has, result); ok {
+		return m
+	}
+	if m, ok := demoDays(ask, result); ok {
 		return m
 	}
 	switch {
