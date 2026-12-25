@@ -2,7 +2,7 @@
   // What somebody meets who wants something from the company: what is it about, who are you, where
   // does the answer go. Then what really happens next, and nothing nobody can keep.
   import Fault from "@cell/app/Fault.svelte";
-  import type { Fault as Broken } from "@cell/app/api";
+  import { Fault as Broken } from "@cell/app/api";
   import Public from "@cell/app/Public.svelte";
   import { asFault, house, visit } from "@cell/app/visit";
   import { day, daysTo, t } from "@cell/app/words";
@@ -13,7 +13,7 @@
   // A form of the company's own website that did not get through: nobody types it twice.
   const kept = Object.entries(house.kept ?? {}), of = (names: RegExp) => kept.filter(([k]) => names.test(k)).map(([, v]) => v).join(" ").trim();
   let text = $state(of(/message|nachricht|text|anliegen|comment|kommentar|frage|question|enquiry|inquiry|anfrage/i)), name = $state(of(/name/i)), reach = $state(of(/mail|contact|kontakt|reach|tel|phone|fon|mobil/i)), trap = $state("");
-  let fault = $state.raw<Broken | undefined>(house.fault && asFault(Object.assign(new Error(), house.fault))), busy = $state(false), closed = $state(false);
+  let fault = $state.raw<Broken | undefined>(house.fault && new Broken(house.fault)), busy = $state(false), closed = $state(false);
   let more = $state.raw<Thanks>(), sent = $state.raw<Thanks>();
   let title = $state<HTMLElement>(), form = $state<HTMLFormElement>();
   const wrong = (code: string) => (fault?.code === code ? [fault.message, fault.detail, fault.next].filter(Boolean).join(" ") : "");

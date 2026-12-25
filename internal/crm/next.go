@@ -292,6 +292,10 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 			return nil
 		}
 		p.Kind = stepCall
+		if len(texts) > 0 && texts[0].Kind == Asked { // one reads their words before one calls
+			mine.MomentID = texts[0].ID
+			input = mine
+		}
 	case "letter":
 		if !may(Letter) || strings.TrimSpace(s.Text) == "" {
 			return nil

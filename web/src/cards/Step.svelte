@@ -5,12 +5,15 @@
   import { say, t, tell, when, type CardProps } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
+  import NoAsk from "../parts/NoAsk.svelte";
+  import Said from "../parts/Said.svelte";
 
   let { p, input, change, done }: CardProps = $props();
   let ticked = $state<Record<number, boolean>>({});
-  let meeting = $state.raw<Moment>();
+  let meeting = $state.raw<Moment>(), asked = $state.raw<Moment>();
   $effect(() => {
     if (p.kind === "brief" && input.momentId) void api.getMoment({ id: input.momentId }).then((m) => (meeting = m), () => {});
+    if (p.kind === "call" && input.momentId) void api.getMoment({ id: input.momentId }).then((m) => (asked = m), () => {});
   });
   const points = $derived((input.points ?? []) as string[]);
   const copy = async (text: string) => {
@@ -25,6 +28,10 @@
   }
 </script>
 
+{#if asked}
+  <Said name={asked.heads.from.name ?? ""} at={asked.at} text={asked.text ?? ""} />
+  {#if asked.enquiryId && !done}<div class="acts noad"><NoAsk id={asked.enquiryId} /></div>{/if}
+{/if}
 {#if p.kind === "call" && input.phone}
   <a class="phone" href="tel:{input.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></a>
 {/if}
@@ -64,6 +71,9 @@
 {:else if input.said}<p class="t2">{input.said}</p>{/if}
 
 <style>
+  .noad {
+    margin: -8px 0 0 36px;
+  }
   .phone {
     display: inline-flex;
     align-items: center;

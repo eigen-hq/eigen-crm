@@ -8,6 +8,7 @@
   import { api, type Moment } from "../api";
   import { mine } from "../mine.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
+  import NoAsk from "../parts/NoAsk.svelte";
 
   let { input, change, done }: CardProps = $props();
   let whole = $state(false), heads = $state(false);
@@ -25,10 +26,11 @@
   <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
     <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
     <span>
-      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}</small>
+      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}{said.enquiryId ? t(", über eure Webseite", ", through your website") : ""}</small>
       <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
     </span>
   </button>
+  {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} /></div>{/if}
 {/if}
 <div class="paper">
   {#if heads && !done}
@@ -76,6 +78,9 @@
   }
   .said:hover > span:last-child {
     background: var(--tint2);
+  }
+  .noad {
+    margin: -8px 0 0 36px;
   }
   .ours {
     opacity: 0.72;

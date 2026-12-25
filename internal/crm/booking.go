@@ -745,9 +745,10 @@ func dated(t time.Time, lang string) string {
 type picked struct {
 	CompanyID int64  `json:"companyId"`
 	MomentID  int64  `json:"momentId"`
-	What      string `json:"what"`          // booked, moved or off
-	Was       string `json:"was,omitempty"` // when it was before
-	Told      bool   `json:"told"`          // a mail with the invitation went to them
+	What      string `json:"what"`             // booked, moved or off
+	Was       string `json:"was,omitempty"`    // when it was before
+	Told      bool   `json:"told"`             // a mail with the invitation went to them
+	SaidID    int64  `json:"saidId,omitempty"` // what it is about, in their words
 }
 
 func (c *CRM) tellHost(ctx context.Context, sub string, moment int64, what, was string, told bool) error {
@@ -760,7 +761,8 @@ func (c *CRM) tellHost(ctx context.Context, sub string, moment int64, what, was 
 		name = m.Company
 	}
 	title := map[string]words.T{"booked": {De: " hat einen Termin gebucht", En: " booked a time"}, "moved": {De: " hat den Termin verschoben", En: " moved the appointment"}, "off": {De: " hat den Termin abgesagt", En: " called off the appointment"}}[what]
-	raw, _ := json.Marshal(picked{m.CompanyID, m.ID, what, was, told})
+	said, _ := store.One[int64](ctx, c.DB, `SELECT id FROM moment WHERE source='booked:'||substr(?,5)`, m.Source)
+	raw, _ := json.Marshal(picked{m.CompanyID, m.ID, what, was, told, said})
 	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBooked, Input: raw, Title: tame(name, 80) + title.In(c.Lang()), Ref: ref("moment", m.ID), For: sub, Rank: 4})
 	return err
 }

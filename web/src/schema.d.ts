@@ -1716,6 +1716,10 @@ export interface operations {
                         read: boolean;
                         /** @description the colleague it was with */
                         by?: string;
+                        /** @description the enquiry of the website it came from */
+                        enquiryId?: number;
+                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        booked?: boolean;
                     };
                 };
             };
@@ -2049,6 +2053,10 @@ export interface operations {
                         read: boolean;
                         /** @description the colleague it was with */
                         by?: string;
+                        /** @description the enquiry of the website it came from */
+                        enquiryId?: number;
+                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        booked?: boolean;
                     };
                 };
             };
@@ -2898,6 +2906,10 @@ export interface operations {
                                 read: boolean;
                                 /** @description the colleague it was with */
                                 by?: string;
+                                /** @description the enquiry of the website it came from */
+                                enquiryId?: number;
+                                /** @description the customer picked this time through a link: only changeAppointment moves it */
+                                booked?: boolean;
                             }[];
                             /** @description open ones */
                             promises: {
@@ -2990,6 +3002,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         }[];
                     };
                 };
@@ -3499,6 +3515,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         }[];
                         /** @description what was said, newest first, each in one line; getMoment has the whole text, listMoments the older ones */
                         moments: {
@@ -3551,6 +3571,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         }[];
                         /** @description there are older moments */
                         more: boolean;
@@ -3910,6 +3934,10 @@ export interface operations {
                         read: boolean;
                         /** @description the colleague it was with */
                         by?: string;
+                        /** @description the enquiry of the website it came from */
+                        enquiryId?: number;
+                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        booked?: boolean;
                     };
                 };
             };
@@ -4097,6 +4125,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         }[];
                         /** @description open ones */
                         promises: {
@@ -4506,6 +4538,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         }[];
                         /** @description what we promised, due within a week or overdue */
                         ours: {
@@ -5188,6 +5224,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         }[];
                     };
                 };
@@ -6488,6 +6528,10 @@ export interface operations {
                             read: boolean;
                             /** @description the colleague it was with */
                             by?: string;
+                            /** @description the enquiry of the website it came from */
+                            enquiryId?: number;
+                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            booked?: boolean;
                         };
                         /** @description when it goes out; undo reaches it until then */
                         leaves: string;
@@ -7013,6 +7057,10 @@ export interface operations {
                         read: boolean;
                         /** @description the colleague it was with */
                         by?: string;
+                        /** @description the enquiry of the website it came from */
+                        enquiryId?: number;
+                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        booked?: boolean;
                     };
                 };
             };

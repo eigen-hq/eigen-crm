@@ -21,6 +21,7 @@ export type Search = Out<"listSearches">["searches"][number];
 export type Found = Search["found"][number];
 export type Boxes = Out<"listMailboxes">;
 export type Settings = Out<"getSettings">;
+export type MeetingLink = Out<"getMeetingLink">;
 
 /** The way a deal goes. Everything open stands on the first four. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [

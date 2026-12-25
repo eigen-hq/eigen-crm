@@ -97,16 +97,15 @@ func formOf(at, website string, de bool) string {
 	if !de {
 		about, name, reach, send = "What is it about?", "Your name", "Mail or phone", "Send"
 	}
-	next := ""
-	if d := host(website); d != "" {
-		next = "\n  <input type=\"hidden\" name=\"next\" value=\"https://" + html.EscapeString(d) + "/\">"
-	}
+	// Without it our own page says thank you, and what happens next.
+	next := map[bool]string{true: "Für eine eigene Danke-Seite", false: "For a thank-you page of your own"}[de] + `: <input type="hidden" name="next" value="https://` + html.EscapeString(or(host(website), "example.com")) + `/` + map[bool]string{true: "danke", false: "thanks"}[de] + `">`
 	return `<form action="` + html.EscapeString(at) + `" method="post">
   <label>` + about + ` <textarea name="message" required></textarea></label>
   <label>` + name + ` <input name="name" autocomplete="name" required></label>
   <label>` + reach + ` <input name="contact" required></label>
-  <input name="` + trap + `" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">` + next + `
+  <input name="` + trap + `" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
   <button>` + send + `</button>
+  <!-- ` + next + ` -->
 </form>`
 }
 
@@ -430,8 +429,9 @@ func (c *CRM) sortOut(ctx context.Context, in one) error {
 			}
 			// No customer, so no entry. Their words stay in the enquiry and go with it.
 			raw, _ := json.Marshal(inquired{EnquiryID: e.ID})
+			from := or(tame(e.Name, 60), or(e.Mail, e.Phone))
 			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: "enquiry/" + itoa(int(e.ID)), For: c.whose(ctx, ""), Rank: 3, Why: a.Want,
-				Title: words.T{De: "Nachricht über eure Webseite", En: "A message through your website"}.In(c.Lang())})
+				Title: words.T{De: "Nachricht von " + from, En: "Message from " + from}.In(c.Lang())})
 			return err
 		})
 	}

@@ -17,7 +17,7 @@
       end = r.moments.length < 40;
       many += 20;
     });
-  const who = (m: Moment) => (m.kind === "mail" && m.dir === "them" ? m.heads.from.name || m.heads.from.address : m.dir === "us" ? t("Wir", "Us") : say(kinds[m.kind].name));
+  const who = (m: Moment) => ((m.kind === "mail" || m.kind === "enquiry") && m.dir === "them" ? m.heads.from.name || m.heads.from.address : m.dir === "us" ? t("Wir", "Us") : say(kinds[m.kind].name));
 </script>
 
 <ol>
