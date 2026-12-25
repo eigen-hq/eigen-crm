@@ -7,6 +7,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
   import NoAsk from "../parts/NoAsk.svelte";
+  import Mind from "../parts/Mind.svelte";
   import Phone from "../parts/Phone.svelte";
   import Said from "../parts/Said.svelte";
   import Tell from "../parts/Tell.svelte";
@@ -40,6 +41,7 @@
   }
 </script>
 
+{#if company && !done}<Mind {company} />{/if}
 {#if asked}
   <Said name={asked.heads.from.name ?? ""} at={asked.at} text={asked.text ?? ""} />
   {#if asked.enquiryId && !done}<div class="acts noad"><NoAsk id={asked.enquiryId} /></div>{/if}

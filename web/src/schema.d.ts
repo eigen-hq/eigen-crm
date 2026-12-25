@@ -195,7 +195,7 @@ export interface paths {
         put?: never;
         /**
          * Added a company
-         * @description Adds a company, or a single customer (sole). Look with findCompanies first. Mail with them comes in by itself once the website or domain is known.
+         * @description Adds a company, or a single customer (sole). Look with findCompanies first. The name is enough, or the web address in its place: what their website says about them is filled in by itself a moment later. Mail with them comes in by itself once the website or domain is known.
          */
         post: operations["createCompany"];
         delete?: never;
@@ -444,6 +444,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fillCompany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read their website
+         * @description Reads a company's website again and fills in what is still empty: what they do, industry, size, address, phone, VAT id. It takes a moment in the background. A new company is read once by itself, so this is only for when somebody asks, or its website changed. What a person entered stays.
+         */
+        post: operations["fillCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/findCompanies": {
         parameters: {
             query?: never;
@@ -538,6 +558,26 @@ export interface paths {
          * @description What one act changed, row by row, before and after.
          */
         post: operations["getAct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getAround": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See invoices and requests
+         * @description What the company's other apps know of a customer right now: overdue and open invoices, the last offers, open requests and complaints, each with a link. Look here before somebody calls, meets or writes to them, or asks whether they owe something. Empty also when the person may not open those apps.
+         */
+        post: operations["getAround"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1784,6 +1824,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/writeOffer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Wrote an offer
+         * @description Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer: the person checks and sends it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent.
+         */
+        post: operations["writeOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2626,6 +2686,8 @@ export interface operations {
                         quote?: string;
                         /** @description where it stands */
                         momentId?: null | number;
+                        /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                        doc?: string;
                         warmth?: string;
                         lastAt?: string;
                         lastDir?: string;
@@ -3272,6 +3334,8 @@ export interface operations {
                                 quote?: string;
                                 /** @description where it stands */
                                 momentId?: null | number;
+                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                                doc?: string;
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
@@ -3460,6 +3524,50 @@ export interface operations {
                             mail: string;
                             phone?: string;
                             text: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    fillCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description looking: it is being read right now. read. closed: the website asks programs to stay away. none: no website of theirs was found */
+                        state: string;
+                        at?: string;
+                        /** @description what was taken from it, and from which page */
+                        from: {
+                            field: string;
+                            url: string;
                         }[];
                     };
                 };
@@ -3746,6 +3854,81 @@ export interface operations {
                                 [key: string]: unknown;
                             };
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getAround: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the company's number: 12 for company/12 */
+                    id?: number;
+                    /** @description or its domain, or a mail address or website there */
+                    domain?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description what to know before one talks or writes to them, as sentences, the weightiest first; empty: nothing stands in the way */
+                        says: {
+                            text: string;
+                            /** @description invoice, offer or request */
+                            kind: string;
+                            /** @description what to do first; only where it goes before everything else */
+                            tip?: string;
+                            /** @description where to see it */
+                            url?: string;
+                        }[];
+                        /** @description their open requests, unpaid invoices and last offers, first what needs care */
+                        things: {
+                            /** @description invoice, offer or request */
+                            kind: string;
+                            title: string;
+                            /** @description what it is and how it stands, in words */
+                            state: string;
+                            /** @description overdue, or a complaint */
+                            care?: boolean;
+                            /** @description what is still to be paid, or was offered without tax, in cents */
+                            amount?: number;
+                            /** @description the deal this offer was written for */
+                            dealId?: number;
+                            /** @description where to see it */
+                            url?: string;
+                        }[];
+                        /** @description how many there are beyond these */
+                        more?: number;
+                        /** @description what they still have to pay us, in cents */
+                        owes?: number;
+                        /** @description what of it is overdue, in cents */
+                        late?: number;
+                        /** @description where all their invoices and offers are */
+                        url?: string;
+                        /** @description the app this person can have an offer written in (writeOffer); left out: none */
+                        writes?: string;
                     };
                 };
             };
@@ -4078,6 +4261,8 @@ export interface operations {
                             quote?: string;
                             /** @description where it stands */
                             momentId?: null | number;
+                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                            doc?: string;
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
@@ -4273,6 +4458,17 @@ export interface operations {
                                 why: string;
                             }[];
                             note?: string;
+                        };
+                        /** @description what their website gave; left out: nobody looked yet */
+                        site?: {
+                            /** @description looking: it is being read right now. read. closed: the website asks programs to stay away. none: no website of theirs was found */
+                            state: string;
+                            at?: string;
+                            /** @description what was taken from it, and from which page */
+                            from: {
+                                field: string;
+                                url: string;
+                            }[];
                         };
                     };
                 };
@@ -4887,6 +5083,8 @@ export interface operations {
                                 quote?: string;
                                 /** @description where it stands */
                                 momentId?: null | number;
+                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                                doc?: string;
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
@@ -4926,6 +5124,8 @@ export interface operations {
                                 quote?: string;
                                 /** @description where it stands */
                                 momentId?: null | number;
+                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                                doc?: string;
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
@@ -4991,6 +5191,8 @@ export interface operations {
                                 quote?: string;
                                 /** @description where it stands */
                                 momentId?: null | number;
+                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                                doc?: string;
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
@@ -5026,6 +5228,8 @@ export interface operations {
                             quote?: string;
                             /** @description where it stands */
                             momentId?: null | number;
+                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                            doc?: string;
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
@@ -5169,6 +5373,8 @@ export interface operations {
                             quote?: string;
                             /** @description where it stands */
                             momentId?: null | number;
+                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                            doc?: string;
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
@@ -5853,6 +6059,8 @@ export interface operations {
                                 quote?: string;
                                 /** @description where it stands */
                                 momentId?: null | number;
+                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                                doc?: string;
                                 warmth?: string;
                                 lastAt?: string;
                                 lastDir?: string;
@@ -6285,6 +6493,8 @@ export interface operations {
                             quote?: string;
                             /** @description where it stands */
                             momentId?: null | number;
+                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                            doc?: string;
                             warmth?: string;
                             lastAt?: string;
                             lastDir?: string;
@@ -8939,6 +9149,8 @@ export interface operations {
                         quote?: string;
                         /** @description where it stands */
                         momentId?: null | number;
+                        /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+                        doc?: string;
                         warmth?: string;
                         lastAt?: string;
                         lastDir?: string;
@@ -9315,6 +9527,75 @@ export interface operations {
                             reason?: string;
                             companyId?: null | number;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    writeOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    companyId: number;
+                    /** @description the deal it is for; left out: the one under way */
+                    dealId?: number;
+                    /** @description what it is about, in a few words */
+                    title: string;
+                    lines: {
+                        /** @description what it is, as it stands on the offer */
+                        title: string;
+                        /** @description how many; 0: nobody said, the person fills it in */
+                        qty: number;
+                        /**
+                         * @description piece when left out
+                         * @enum {string}
+                         */
+                        unit?: "piece" | "hour" | "day" | "month" | "year" | "flat" | "kg" | "l" | "m" | "m2" | "m3" | "km" | "kwh" | "person";
+                        /** @description for one, without tax, in cents; left out: not known, never guess it */
+                        price?: number;
+                        /** @description the sentence of theirs or ours that says how much */
+                        quote?: string;
+                    }[];
+                    /**
+                     * @description what the sum is per: once, month or year
+                     * @enum {string}
+                     */
+                    per?: "once" | "month" | "year";
+                    /** @description a sentence below the lines, such as how often it is delivered */
+                    text?: string;
+                    /** @description the person it goes to, by name */
+                    who?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the app it was written in, as people know it */
+                        app: string;
+                        /** @description where to check and send it */
+                        url?: string;
+                        dealId: number;
                     };
                 };
             };

@@ -8,6 +8,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
   import { mine } from "../mine.svelte";
+  import Mind from "../parts/Mind.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import NoAsk from "../parts/NoAsk.svelte";
 
@@ -27,6 +28,7 @@
   const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
 </script>
 
+{#if input.companyId && !done}<Mind company={input.companyId} />{/if}
 {#if said}
   <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
     <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />

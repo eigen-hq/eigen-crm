@@ -70,13 +70,13 @@
     return parts.length ? t(`Seit gestern habe ich ${list(parts)}.`, `Since yesterday I have ${list(parts)}.`) : "";
   });
   // What stands in the row: the company, or what the step is about when it is not about one.
-  const row = (c: Card): { name: string; sub: string; icon?: IconName } => {
+  const row = (c: Card): { name: string; sub: string; icon?: IconName; web?: string } => {
     const p = c.proposal;
     if (p.kind === "report") return { name: p.title, sub: t("Dein fester Auftrag", "Your standing order"), icon: "clock" };
     if (p.kind === "double") return { name: p.title, sub: t("Zusammenlegen?", "Put together?"), icon: "files" };
     if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
     if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
-    return { name: c.company?.name ?? p.title, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
+    return { name: c.company?.name ?? p.title, web: c.company?.domain, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
   };
   const won = $derived(v?.lately.moved.filter((d) => d.stage === "won") ?? []);
   const keys = (e: KeyboardEvent) => {
@@ -131,7 +131,7 @@
           {#each cards as c (c.proposal.id)}
             {@const x = row(c)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
-              {#if x.icon}<span class="found"><Icon name={x.icon} size={18} /></span>{:else}<Avatar name={x.name} company size={36} />{/if}
+              {#if x.icon}<span class="found"><Icon name={x.icon} size={18} /></span>{:else}<Avatar name={x.name} company size={36} web={x.web} />{/if}
               <span class="mid"><b class="cut">{x.name}</b><small class="cut">{#if every}{c.whose ? t(`Bei ${first(c.whose)}: `, `With ${first(c.whose)}: `) : t("Bei dir: ", "With you: ")}{/if}{x.sub}</small></span>
             </button>
           {/each}
@@ -141,7 +141,7 @@
           <section class="card ready">
             {#if now.company}
               <p class="ct">
-                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} /><b>{now.company.name}</b></a>
+                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} web={now.company.domain} /><b>{now.company.name}</b></a>
                 {#if now.company.stage}<span class="tag stg">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
                 {#if now.company.amount}<span class="end mute">{money(now.company.amount)}{now.company.per === "month" ? t(" im Monat", " a month") : now.company.per === "year" ? t(" im Jahr", " a year") : ""}</span>{/if}
               </p>
