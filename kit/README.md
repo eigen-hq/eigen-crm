@@ -224,6 +224,8 @@ Periods: func(ctx context.Context, k *app.Kit) []app.Period { … }, // how long
   until the end of `Until` and then goes by itself, without anybody asking again.
 - `Lines` writes a part the way people read it. Without it the rows go along as
   they are in the database, which a program reads and nobody else.
+- `Papers` are files the app writes only when somebody takes them along, such as
+  a contract as a PDF.
 - The log, the talks, the cards and waiting jobs lose what holds their name,
   their mail address, one of `Words` or one of `Refs`. The talk in which it was
   asked for loses it when it is over.
