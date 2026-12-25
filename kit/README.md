@@ -76,6 +76,23 @@ back says why (`Lasting`) or names the one that does it (`Counter`, such as
 `cancelInvoice`). The log is only added to. `Forget`
 deletes a person's data for good: the entry stays, its content goes.
 
+**It works without a network.** People clock in in a cellar and photograph a
+receipt in a car park. An operation marked `Later: true` waits on their device
+and comes when there is a network again: in order, exactly once, and as the
+person who pressed. `op.At(ctx)` is when they pressed, for every operation, so
+one that writes down a time uses it instead of now. What comes after more than
+14 days, or for an operation that is not marked, is refused with its reason.
+Mark only what still makes sense hours later and needs no answer at once. The
+one line does it in every app by itself: what someone says there reaches the
+agent later (`sayLater`), with the time it was said.
+
+**It lies on the home screen.** The program makes the web app manifest and the
+worker that opens the page without a network. An app gives its icons (`npm run
+icons`, see [the page's half](web/README.md)) and may list `App.Shortcuts`. A
+new release takes over the next time someone goes to another page. The device
+keeps the page and `getMe`, no other answer, so `App.Features` holds nothing of
+the business.
+
 ## Packages
 
 | Package | What it gives |
@@ -168,6 +185,9 @@ may see, and nothing one would not write on a wall planner. The page needs
 that there is an address and where to find it (`getCalendarAddress`), and with
 the person's yes renew or end it; the address itself it never gets.
 
+Without a sign-in: `/manifest.webmanifest`, `/sw.js` (the worker) and `/share`,
+where a phone hands over what someone shares with the app (Android).
+
 ## Rules for operations
 
 - A name is a verb and its thing: `findCompanies`, `createInvoice`.
@@ -177,6 +197,7 @@ the person's yes renew or end it; the address itself it never gets.
 - Errors are faults: `fault.New(status, code, "Was | Warum | Was hilft", "What | Why | What helps")`.
 - Changes go through `k.DB.Insert`, `Update`, `Delete` or `Exec`. `store.Note(ctx, "company/12", "Müller GmbH")` names what it was about.
 - Work that needs time goes into a job. An operation answers at once.
+- `Later: true` lets a `write` wait on a device without a network. Then the time that counts is `op.At(ctx)`.
 
 ## Lists
 

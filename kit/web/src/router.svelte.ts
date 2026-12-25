@@ -3,6 +3,7 @@
 import { tick } from "svelte";
 import { moves } from "./alive.ts";
 import { pathOf } from "./prose.ts";
+import { turn } from "./release.svelte.ts";
 
 let path = $state(location.pathname);
 let query = $state.raw(new URLSearchParams(location.search));
@@ -54,6 +55,7 @@ export function go(to: string, replace = false): Promise<void> {
   // The page one goes to takes the step of what lay over this one.
   if (shut) shut(), (replace = true);
   const url = new URL(to, location.href);
+  if (turn(url, replace)) return new Promise(() => {}); // the browser loads it as a whole
   kept.set(location.pathname, scrollY);
   history[replace ? "replaceState" : "pushState"](null, "", url);
   return show(url, 0);

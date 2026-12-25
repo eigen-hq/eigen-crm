@@ -263,7 +263,7 @@
   .bar {
     position: sticky;
     z-index: 2;
-    bottom: 92px;
+    bottom: calc(92px + var(--away, 0px)); /* Away.svelte */
     margin-top: 6px;
   }
   /* What runs on below fades out before it, down to the lower edge of the window. */
@@ -280,8 +280,8 @@
     position: sticky;
     bottom: 0;
     flex: 1;
-    height: 156px;
-    margin-bottom: -92px;
+    height: calc(156px + var(--away, 0px));
+    margin-bottom: calc(-92px - var(--away, 0px));
     background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--bg-page);
     mask: linear-gradient(transparent, #000 20px);
   }

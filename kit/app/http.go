@@ -46,7 +46,7 @@ func (k *Kit) Handler() http.Handler {
 		_, _ = io.WriteString(w, "ok\n")
 	})
 	k.Auth.Handle(mux, k.failPage)
-	mux.HandleFunc("POST /api/{op}", k.signed(k.run))
+	mux.HandleFunc("POST /api/{op}", k.signed(k.later(k.run)))
 	mux.HandleFunc("GET /api/openapi.json", k.signed(func(w http.ResponseWriter, r *http.Request) error {
 		return answer(w, k.R.OpenAPI(k.App.Title, k.App.Version))
 	}))
@@ -70,6 +70,7 @@ func (k *Kit) Handler() http.Handler {
 	if k.App.Public != nil {
 		k.App.Public(k, mux)
 	}
+	k.install(mux)
 	mux.HandleFunc("/", k.page)
 	// Browsers say where a request comes from; one another site made is refused.
 	guard := http.NewCrossOriginProtection()
@@ -347,14 +348,14 @@ func (k *Kit) page(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	raw, err := fs.ReadFile(k.App.UI, "index.html")
+	page, err := k.built()
 	if err != nil {
 		http.Error(w, "this build has no page", http.StatusNotFound)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
-	_, _ = w.Write(raw)
+	_, _ = io.WriteString(w, page.Page)
 }
 
 // Limit lets each sender call a public address this often a minute.

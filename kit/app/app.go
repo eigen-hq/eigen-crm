@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	_ "time/tzdata" // the image has none
@@ -62,6 +63,8 @@ type App struct {
 	Waiting func(ctx context.Context, k *Kit) ([]Waiting, error)
 	// Short says how a card looks away from the app, where people see what waits for them everywhere; nil: they open the app.
 	Short func(ctx context.Context, p desk.Proposal) Short
+	// Shortcuts are what a long press on the app's icon offers on a phone, at most four.
+	Shortcuts []Shortcut
 	// Demo fills an empty app with example data; DemoPeople are there then, the first one signed in.
 	Demo       func(ctx context.Context, k *Kit) error
 	DemoPeople []who.Person
@@ -85,6 +88,8 @@ type Kit struct {
 	Config Config
 	Log    *slog.Logger
 	Demo   bool
+
+	built func() (built, error)
 }
 
 // Config is the app's settings, from the environment.
@@ -246,11 +251,14 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	k.routines()
 	k.logos()
 	k.calendar()
+	k.sayingLater()
 	if a.Setup != nil {
 		if err := a.Setup(k); err != nil {
 			return nil, err
 		}
 	}
+	k.tellLater()
+	k.built = sync.OnceValues(k.build)
 	db.OnChange(func(c store.Changed) { k.Hub.Send(live.Event{Name: "changed", Data: c}) })
 	k.Jobs.Every("wake", time.Minute, k.Desk.Wake)
 	return k, nil

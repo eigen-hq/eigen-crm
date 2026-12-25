@@ -87,7 +87,7 @@
   .both button,
   .none button {
     background: none;
-    box-shadow: inset 0 0 0 1px var(--hl2);
+    box-shadow: inset 0 0 0 1px var(--hl3);
   }
   .ic {
     display: grid;

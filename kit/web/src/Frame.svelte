@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { IconName } from "@cell/ui/icons";
-  export type Area = { href: string; label: string; icon: IconName; /** Something waits there: how many. */ count?: number };
+  export type Area = { href: string; label: string; icon: IconName; /** Something waits there: how many. That of the first area also stands on the app's icon and in the title. */ count?: number };
   export type Mood = "ok" | "warn" | "bad";
 </script>
 
@@ -9,7 +9,7 @@
   // page lies on with its light, the tabs of the open area, and the one line.
   import Icon from "@cell/ui/Icon.svelte";
   import Mark from "@cell/ui/Mark.svelte";
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import { alive } from "./alive.ts";
   import { turned } from "./dialog.ts";
   import Aurora from "./Aurora.svelte";
@@ -19,6 +19,7 @@
   import { strip } from "./more.ts";
   import One from "./One.svelte";
   import { at, links } from "./router.svelte.ts";
+  import { named } from "./title.svelte.ts";
   import Toasts from "./Toasts.svelte";
   import View from "./View.svelte";
   import { initials, t } from "./words.ts";
@@ -53,15 +54,18 @@
     menu = false;
   });
   // The browser's tab says where one is, and so does a screen reader once the page turned.
-  const place = $derived(tabs.find((x) => x.href === at.path)?.label ?? (at.path.startsWith("/settings") ? t("Einstellungen", "Settings") : areas.find(on)?.label));
+  const page = $derived(named() ?? tabs.find((x) => x.href === at.path)?.label ?? (at.path.startsWith("/settings") ? t("Einstellungen", "Settings") : areas.find(on)?.label));
   let before = "";
   $effect(() => {
-    document.title = place ? `${place} | ${title}` : title;
     const path = at.path;
-    if (before && before !== path) turned(place);
+    if (before && before !== path) turned(untrack(() => page));
     before = path;
   });
+  const waits = $derived(areas[0]?.count ?? 0);
+  $effect(() => void (waits ? navigator.setAppBadge?.(waits) : navigator.clearAppBadge?.())?.catch(() => {})); // the icon on a home screen
 </script>
+
+<svelte:head><title>{waits ? `(${waits}) ` : ""}{page ? `${page} | ` : ""}{title}</title></svelte:head>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (menu = false)} />
 

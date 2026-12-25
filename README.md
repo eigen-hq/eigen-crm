@@ -20,6 +20,8 @@ The name is a working title. In the code it is only `crm`.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each
   one fits. It approaches them only in a way the law of their country allows: a call or a letter where
   a first mail needs consent (`internal/crm/rule.go`).
+- **Comes along.** On the phone's home screen it also opens without a network. What you tell it there
+  waits on the phone and reaches it later, with the time you said it.
 - **Answers.** Ask anything in the line at the bottom, or one question to all customers at once.
 - **Takes standing orders.** "Every Monday at 8, tell me who has gone quiet": say it once, and what it
   finds lies on Today.

@@ -7,11 +7,13 @@
   import Empty from "./Empty.svelte";
   import { pathOf } from "./prose.ts";
   import Proposal from "./Proposal.svelte";
+  import { titled } from "./title.svelte.ts";
   import { t } from "./words.ts";
 
   let { id, home }: { id: number; /** What the first page is called: Today. */ home: string } = $props();
   const card = data(() => call<P>("getProposal", { id }), ["proposal"]);
   const p = $derived(card.value);
+  titled(() => p?.title);
   const about = $derived(p?.ref ? pathOf(p.ref) : undefined);
 </script>
 

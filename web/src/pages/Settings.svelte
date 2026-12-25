@@ -1,8 +1,9 @@
 <script lang="ts">
   // What the AI goes by, whose mail it reads, and what it may do alone.
-  import { at, data, Doing, t, tell, type Me } from "@cell/app";
+  import { at, data, Doing, signOut, t, tell, titled, type Me } from "@cell/app";
   import Calendar from "@cell/app/Calendar.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import Install from "@cell/app/Install.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
   import Routines from "@cell/app/Routines.svelte";
@@ -17,6 +18,7 @@
   const save = (x: Partial<Settings>, said = t("Gespeichert.", "Saved.")) => doing.do(async () => (s.set((await api.saveSettings(x as Parameters<typeof api.saveSettings>[0])) as Settings), tell(said)));
   const read = () => reading.do(async () => (s.set(await api.learnAboutUs({ website })), tell(t("Gelesen. Schau, ob es stimmt.", "Read it. See if it is right."))), true);
   const days = [4, 7, 10, 14, 21];
+  titled(() => (at.path === "/settings/log" ? t("Verlauf", "History") : undefined));
 </script>
 
 <div class="page">
@@ -60,11 +62,12 @@
         <h2 class="ct"><Icon name="user" />{me.person.name}</h2>
         <form onsubmit={(e) => (e.preventDefault(), save({ signature }))}>
           <label class="field"><span>{t("Unter deinen Mails steht", "Below your mail stands")}</span><textarea bind:value={signature}></textarea></label>
-          <div class="acts"><button class="b" disabled={doing.now || signature === v.signature}>{t("Speichern", "Save")}</button>{#if !me.demo}<a class="b" href="/auth/logout">{t("Abmelden", "Sign out")}</a>{/if}</div>
+          <div class="acts"><button class="b" disabled={doing.now || signature === v.signature}>{t("Speichern", "Save")}</button>{#if !me.demo}<button type="button" class="b" onclick={signOut}>{t("Abmelden", "Sign out")}</button>{/if}</div>
         </form>
       </section>
       <Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
       <section class="card"><h2 class="ct"><Icon name="palette" />{t("Aussehen", "Look")}</h2><Look /></section>
+      <Install />
       <a class="card go" href="/settings/log"><Icon name="log" size={18} /><span class="mid"><b>{t("Verlauf", "History")}</b><small>{t("Wer was getan hat, und der Weg zurück", "Who did what, and the way back")}</small></span><Icon name="arrow" size={16} /></a>
       <p class="mute small">CRM {me.version}</p>
     {/if}
