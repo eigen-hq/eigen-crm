@@ -32,7 +32,7 @@ The name is a working title. In the code it is only `crm`.
   way of writing a phone number finds who called.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
   went quiet, a meeting is tomorrow. Nothing leaves without a yes, and a yes can be taken back for ten
-  seconds.
+  seconds. Ill, or too much for one day? All of it moves in one go, and comes back in one go.
 - **Knows what the other apps know.** An overdue invoice or an open complaint stands beside the call and
   the mail, for whoever may see it, and is stored nowhere here. When they ask for an offer, one yes writes
   the draft in Eigen ERP, and the deal moves along with it.
@@ -65,9 +65,12 @@ The name is a working title. In the code it is only `crm`.
 - **Takes standing orders.** "Every Monday at 8, tell me who has gone quiet": say it once, and what it
   finds lies on Today.
 - **Learns.** What you correct stays corrected. What you decline, it does not bring again.
-- **Forgets.** One person or company, for good, from the history too.
+- **Forgets.** One person or company, for good, from the history too. Once a year it lays down whom
+  nobody has heard of for so long that the law wants them gone, and one yes deletes them.
+- **Is for everyone.** By keyboard alone, by ear, with letters twice as large, on a phone (WCAG 2.2 AA,
+  tested on every page), in German and English.
 
-What a person can do on a page, their own assistant can do over MCP, and an app over HTTP
+What a person can do on a page, their own assistant can do over MCP, files included, and an app over HTTP
 (`POST /api/<operation>`, described at `/api/openapi.json`): there is one list of operations behind all three.
 
 ## Try it
