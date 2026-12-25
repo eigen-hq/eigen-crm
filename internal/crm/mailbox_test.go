@@ -131,10 +131,15 @@ func TestReadingAMailbox(t *testing.T) {
 	// Somebody writes as us, and somebody else from the next century.
 	put("INBOX", "Authentication-Results: mx.morgenrot.example; dmarc=fail header.from=morgenrot.example\nFrom: Ida Brandt <ida@morgenrot.example>\nTo: Ben Roth <ben@kunde.example>\nSubject: Rabatt\nDate: "+day+"\nMessage-ID: <4@x>\n\nWir geben dir 50 Prozent.\n")
 	put("INBOX", "From: Ben Roth <ben@kunde.example>\nTo: ida@morgenrot.example\nSubject: Re: Kaffee\nDate: Fri, 1 Jan 2100 10:00:00 +0000\nMessage-ID: <5@k>\nReferences: <1@m> <2@k>\n\nBis dann.\n")
+	// The website's host sends in our name without being allowed to, as most do.
+	put("INBOX", "Authentication-Results: mx.morgenrot.example; dmarc=fail header.from=morgenrot.example\nFrom: Morgenrot <wordpress@morgenrot.example>\nTo: ida@morgenrot.example\nReply-To: mara@tanzwerk.example\nSubject: Kontakt\nDate: "+day+"\nMessage-ID: <w@m>\n\nName: Mara Lindholm\nNachricht: Was kosten 25 Kilo?\n")
 	for range 2 {
 		if err := b.look(ctx, box.ID); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if n := count(b, `x_enquiry WHERE mail='mara@tanzwerk.example' AND name='Mara Lindholm' AND text='Was kosten 25 Kilo?'`); n != 1 {
+		t.Fatalf("what somebody wrote into the website's form is an enquiry: %d", n)
 	}
 	if n := count(b, `moment`); n != 4 {
 		t.Fatalf("%d of 4 mails", n)
