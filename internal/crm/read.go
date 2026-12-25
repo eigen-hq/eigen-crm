@@ -612,11 +612,11 @@ func (c *CRM) aside(ctx context.Context, x Company, fresh []Moment, which []int)
 			if err := c.staysOut(ctx, m); err != nil {
 				return err
 			}
-			rows, err := c.gone(ctx, []int64{m.ID})
+			rows, files, err := c.gone(ctx, []int64{m.ID})
 			if err != nil {
 				return err
 			}
-			return c.DB.Forget(ctx, rows)
+			return c.erase(ctx, rows, files)
 		}); err != nil {
 			return nil, err
 		}

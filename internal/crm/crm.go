@@ -93,6 +93,10 @@ func App(ui fs.FS, version string) app.App {
 		},
 		Short: short, Waiting: waiting, Calendar: agenda,
 		MayFile: func(ctx context.Context, f files.File) error { return c.mayFile(ctx, f) },
+		Person: func(ctx context.Context, k *app.Kit, r string) (app.Somebody, error) {
+			return (&CRM{Kit: k}).everything(ctx, r)
+		}, PersonRef: "person/12, with the id from findPeople",
+		Periods: periods,
 		Demo:    demo, DemoPeople: demoPeople, DemoModel: demoModel,
 		Shortcuts: []app.Shortcut{
 			{Name: words.T{De: "Erzählen, was war", En: "Tell what happened"}, URL: "/?say"},

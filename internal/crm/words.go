@@ -408,18 +408,6 @@ func (c *CRM) letGoHeld(ctx context.Context) error {
 	return err
 }
 
-// dropFile deletes a file for good, unless something that stays has it: a paper of ours, or a mail to others.
-func (c *CRM) dropFile(ctx context.Context, id int64, going []int64) error {
-	n, err := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM edition WHERE file_id=?1)+(SELECT count(*) FROM moment m, json_each(m.files) f WHERE m.files<>'[]' AND json_extract(f.value,'$.id')=?1 AND m.id NOT IN (`+those(going)+`))`, id)
-	if err != nil || n > 0 {
-		return err
-	}
-	if err := c.Files.Forget(ctx, id); err != nil && fault.Of(err).Status != 404 {
-		return err
-	}
-	return nil
-}
-
 // where is the part of a moment in which words stand, with the name of the file when it is one.
 func (m Moment) where(words []string) string {
 	has := func(s string) bool {

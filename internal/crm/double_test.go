@@ -140,7 +140,7 @@ func TestAListLeavesNoTrace(t *testing.T) {
 	id := b.file("Kundenliste.csv", customers)
 	do[TakenIn](b, "takeInContacts", map[string]any{"fileId": id})
 	p := do[People](b, "findPeople", map[string]any{"q": "Miriam"}).People[0]
-	do[any](b, "forgetPerson", map[string]any{"id": p.ID})
+	do[any](b, "forgetPerson", map[string]any{"ref": ref("person", p.ID)})
 	if _, err := b.Files.Get(t.Context(), id); err == nil {
 		t.Error("they still stand in the file")
 	}

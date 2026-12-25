@@ -116,11 +116,26 @@ test("two entries of one company become one, a person is forgotten for good", as
   await page.goto("/companies/1");
   await page.getByRole("button", { name: /Volker Krüger/ }).first().click();
   await sheet.getByRole("button", { name: "Mehr", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Vergessen" }).click();
-  await sheet.getByRole("button", { name: "Für immer vergessen" }).click();
+  await page.getByRole("menuitem", { name: "Für immer löschen" }).click();
+  await expect(sheet.getByText("Notierte Angaben", { exact: true })).toBeVisible();
+  const copy = page.waitForEvent("download");
+  await sheet.getByRole("button", { name: "Herunterladen" }).click();
+  expect(await (await copy).failure()).toBeNull();
+  await sheet.getByRole("button", { name: "Für immer löschen" }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("main").getByText("Volker Krüger")).toHaveCount(0);
   expect(await page.getByRole("main").getByText("Krüger").allTextContents()).toEqual([]);
+});
+
+test("everybody gets what is stored about them, and reads how long things stay", async ({ page }) => {
+  await page.goto("/settings");
+  const card = page.locator("#privacy");
+  const copy = page.waitForEvent("download");
+  await card.getByRole("button", { name: "Herunterladen" }).click();
+  expect(await (await copy).failure()).toBeNull();
+  await expect(card.getByText("Es liegt bei deinen Downloads", { exact: false })).toBeVisible();
+  await card.getByText("Wie lange was bleibt").click();
+  await expect(card.getByText("Gespräche mit dem Assistenten")).toBeVisible();
 });
 
 test("a standing order is said, carried out and read", async ({ page }) => {

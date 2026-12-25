@@ -49,14 +49,6 @@ func (c *CRM) mayForgetCompany(ctx context.Context, in one) error {
 	return nil
 }
 
-func (c *CRM) mayForgetPerson(ctx context.Context, in one) error {
-	p, err := c.person(ctx, in.ID)
-	if err != nil {
-		return err
-	}
-	return c.mayForgetCompany(ctx, one{p.CompanyID})
-}
-
 // mayGive is asked before customers go from one colleague to another.
 func (c *CRM) mayGive(ctx context.Context, owner, name string) error {
 	if f := c.theirs(ctx, owner, name, "Weitergeben", "hand them over"); f != nil {

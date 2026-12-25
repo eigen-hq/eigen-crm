@@ -7,6 +7,7 @@
   import Install from "@cell/app/Install.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
+  import Privacy from "@cell/app/Privacy.svelte";
   import Routines from "@cell/app/Routines.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
@@ -66,6 +67,7 @@
       { id: "me", icon: "user", name: t("Unterschrift", "Signature"), is: v?.signature?.split("\n").filter(Boolean).join(", ") || t("Noch keine", "None yet") },
       { id: "calendar", icon: "calendar", name: t("Dein Kalender", "Your calendar"), is: own.value?.there ? t("Liest mit", "Reads along") : t("Noch nicht verbunden", "Not connected yet") },
       { id: "look", icon: "palette", name: t("Aussehen und Sprache", "Look and language"), is: `${tones[theme.mode]}, ${lang === "de" ? "Deutsch" : "English"}` },
+      { id: "privacy", icon: "shield", name: t("Datenschutz", "Privacy"), is: t("Was hier über dich steht, und wie lange was bleibt", "What is here about you, and how long things stay") },
       ...(!there && (install.offer || install.phone) ? [{ id: "install", icon: "phone" as IconName, name: install.phone ? t("Startbildschirm", "Home screen") : t("Eigenes Programm", "App of its own"), is: t("Noch nicht hinzugefügt", "Not added yet") }] : []),
     ]],
   ]);
@@ -110,6 +112,7 @@
         <div class="open">
           {#if !open}<div class="wait" style:height="320px"></div>
           {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
+          {:else if open.id === "privacy"}<Privacy />
           {:else if open.id === "install"}<Install />
           {:else}
             <section class="card" id={open.id}>

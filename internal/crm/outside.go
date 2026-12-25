@@ -117,6 +117,9 @@ func (c *CRM) tidy(ctx context.Context) error {
 	if err := c.tidyMany(ctx); err != nil {
 		return err
 	}
+	if err := c.tidyLeft(ctx); err != nil {
+		return err
+	}
 	// Somebody who works here for some days and has a website: worth one hint, once.
 	if c.setting(ctx, "door.told") != "" || c.setting(ctx, "website") == "" {
 		return nil
@@ -131,6 +134,23 @@ func (c *CRM) tidy(ctx context.Context) error {
 		Title: words.T{De: "Anfragen von eurer Webseite direkt hierher", En: "Enquiries from your website, right here"}.Both(),
 		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your enquiry page is ready. Anyone who writes there is here seconds later, with a reply ready to send."}.Both()})
 	return err
+}
+
+// tidyLeft takes along what only somebody needed who left a month ago: the password of their mailbox, what
+// stood below their mails, and when they took meetings.
+func (c *CRM) tidyLeft(ctx context.Context) error {
+	const left = `(SELECT sub FROM kit_person WHERE gone=1 AND gone_at<?)`
+	if _, _, err := c.DB.Exec(ctx, `UPDATE x_box SET secret='' WHERE secret<>'' AND mailbox_id IN (SELECT id FROM mailbox WHERE kind<>'shared' AND sub IN `+left+`)`, ago(30)); err != nil {
+		return err
+	}
+	if _, _, err := c.DB.Exec(ctx, `DELETE FROM kit_setting WHERE key IN (SELECT 'signature.'||sub FROM kit_person WHERE sub IN `+left+`)`, ago(30)); err != nil {
+		return err
+	}
+	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM hours WHERE sub IN `+left, ago(30))
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return c.DB.Forget(act(ctx, "tidy", "Terminzeiten von jemandem gelöscht, der gegangen ist", "Deleted the meeting times of somebody who left"), map[string][]int64{"hours": ids})
 }
 
 // taker is who gets what comes in for a customer: whoever looks after them, else whoever takes what
