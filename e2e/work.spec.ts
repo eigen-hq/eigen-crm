@@ -147,3 +147,21 @@ test("two tabs share one live connection, and one takes over from the other", as
   await b.request.post("/api/createCompany", { data: { name: "Rösterei Übersee" } });
   await expect(b.getByText("Rösterei Übersee").first()).toBeVisible();
 });
+
+test("the own calendar reads along until the address changes", async ({ page, request }) => {
+  // Not by the button: the browser would ask which program takes the calendar, and wait for that.
+  await request.post("/api/getCalendarAddress", { data: { create: true } });
+  await page.goto("/settings");
+  const card = page.locator("#calendar"), link = card.getByRole("link", { name: "Zum Kalender hinzufügen" });
+  const address = async () => (await link.getAttribute("href"))!.replace("webcal:", "http:");
+  const old = await address(), file = await request.get(old);
+  expect(file.headers()["content-type"]).toContain("text/calendar");
+  expect(await file.text()).toContain("BEGIN:VEVENT");
+  await card.getByRole("button", { name: "Neue Adresse" }).click();
+  await card.getByRole("button", { name: "Neue Adresse holen" }).click();
+  await expect.poll(address).not.toBe(old);
+  expect((await request.get(old)).status()).toBe(404);
+  await card.getByRole("button", { name: "Abschalten" }).click();
+  await card.getByRole("button", { name: "Abschalten" }).click();
+  await expect(card.getByRole("button", { name: "Zum Kalender hinzufügen" })).toBeVisible();
+});

@@ -66,6 +66,7 @@ func (k *Kit) Handler() http.Handler {
 	if k.Cell.KnowledgeKey != "" {
 		mux.HandleFunc("POST /knowledge/check", k.checkReaders)
 	}
+	k.outside(mux)
 	if k.App.Public != nil {
 		k.App.Public(k, mux)
 	}

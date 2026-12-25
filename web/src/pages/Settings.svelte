@@ -1,6 +1,7 @@
 <script lang="ts">
   // What the AI goes by, whose mail it reads, and what it may do alone.
   import { at, data, Doing, t, tell, type Me } from "@cell/app";
+  import Calendar from "@cell/app/Calendar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
@@ -56,6 +57,7 @@
           <div class="acts"><button class="b" disabled={doing.now || signature === v.signature}>{t("Speichern", "Save")}</button>{#if !me.demo}<a class="b" href="/auth/logout">{t("Abmelden", "Sign out")}</a>{/if}</div>
         </form>
       </section>
+      <Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
       <section class="card"><h2 class="ct"><Icon name="palette" />{t("Aussehen", "Look")}</h2><Look /></section>
       <a class="card go" href="/settings/log"><Icon name="log" size={18} /><span class="mid"><b>{t("Verlauf", "History")}</b><small>{t("Wer was getan hat, und der Weg zurück", "Who did what, and the way back")}</small></span><Icon name="arrow" size={16} /></a>
       <p class="mute small">CRM {me.version}</p>

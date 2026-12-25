@@ -21,9 +21,11 @@ const (
 	Auto Via = "auto"
 	// Rule: the app's own code, on a clock or an event. No model decides.
 	Rule Via = "rule"
+	// Visitor: someone without an account, on a page for the public (app.Visit). Never a person of the company.
+	Visitor Via = "visitor"
 )
 
-// Person is who an operation runs for. The zero Sub is the app itself.
+// Person is who an operation runs for. The zero Sub is the app itself, or a visitor.
 type Person struct {
 	Sub      string   `json:"sub"`
 	Name     string   `json:"name"`

@@ -5,6 +5,8 @@ export type Lang = "de" | "en";
 
 const KEY = "app.lang";
 function pick(): Lang {
+  const said = new URLSearchParams(location.search).get("lang"); // a link from the English half of a website
+  if (said === "de" || said === "en") return said;
   try {
     const own = localStorage.getItem(KEY);
     if (own === "de" || own === "en") return own;
@@ -18,15 +20,26 @@ export const lang: Lang = pick();
 /** Another language is another page: everything is drawn anew. */
 export function speak(l: Lang) {
   if (l === lang) return;
-  localStorage.setItem(KEY, l);
-  sessionStorage.setItem(KEY, l); // one goes on where one chose it
-  location.reload();
+  const to = new URL(location.href);
+  to.searchParams.delete("lang");
+  try {
+    localStorage.setItem(KEY, l);
+    sessionStorage.setItem(KEY, l); // one goes on where one chose it
+  } catch {
+    to.searchParams.set("lang", l); // a frame on another website may keep nothing
+  }
+  if (to.href === location.href) location.reload();
+  else location.replace(to);
 }
 /** Whether the page was just drawn anew for another language. Says so once. */
 export function spoke(): boolean {
-  const just = sessionStorage.getItem(KEY) === lang;
-  if (just) sessionStorage.removeItem(KEY);
-  return just;
+  try {
+    const just = sessionStorage.getItem(KEY) === lang;
+    if (just) sessionStorage.removeItem(KEY);
+    return just;
+  } catch {
+    return false;
+  }
 }
 
 /** The text in the person's language. */

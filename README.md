@@ -15,7 +15,8 @@ The name is a working title. In the code it is only `crm`.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
   went quiet, a meeting is tomorrow. Nothing leaves without a yes, and a yes can be taken back for ten
   seconds.
-- **Remembers promises.** Ours and theirs, ticked off when it sees they are kept.
+- **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
+  own calendar with your meetings, if you want.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each
   one fits. It approaches them only in a way the law of their country allows: a call or a letter where
   a first mail needs consent (`internal/crm/rule.go`).

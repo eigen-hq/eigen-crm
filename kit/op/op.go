@@ -189,9 +189,9 @@ func (r *Registry) Tools(p who.Person) []*Op {
 // Answers says whether an operation answers this type, before it runs.
 func (o *Op) Answers(t reflect.Type) bool { return o.out == t }
 
-// Waits says whether a call through this way needs a person's yes first.
+// Waits says whether a call through this way needs a person's yes first. A visitor's word is no yes of the company.
 func (o *Op) Waits(via who.Via) bool {
-	return (o.Kind == Reach || o.Kind == Final) && (via == who.Chat || via == who.Assistant || via == who.Auto)
+	return (o.Kind == Reach || o.Kind == Final) && (via == who.Chat || via == who.Assistant || via == who.Auto || via == who.Visitor)
 }
 
 type yesKey struct{}
