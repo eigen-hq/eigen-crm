@@ -340,6 +340,12 @@ type Understood struct {
 	Conditions []Condition `json:"conditions" jsonschema:"the same in words"`
 }
 
+// inText tells whether every word of what the model gave is in the sentence.
+func inText(text, given string) bool {
+	in := wants(text)
+	return !slices.ContainsFunc(wants(given), func(w string) bool { return !slices.Contains(in, w) })
+}
+
 // understands reads the sentence with a model, where the rules leave words over. What it answers counts
 // only as far as it is something that is here.
 func (c *CRM) understands(ctx context.Context, text string) (Understood, error) {
@@ -412,7 +418,7 @@ func (c *CRM) understands(ctx context.Context, text string) (Understood, error) 
 		if i := slices.IndexFunc(f.Details, func(k OwnDetail) bool { return table.Fold(k.Key) == table.Fold(d.Key) }); i >= 0 {
 			v := here([]string{d.Value}, f.Details[i].Values)
 			if v == "" && d.Value != "" {
-				if v = d.Value; !strings.Contains(table.Fold(text), table.Fold(v)) {
+				if v = d.Value; !inText(text, v) {
 					continue
 				}
 			}
@@ -420,7 +426,7 @@ func (c *CRM) understands(ctx context.Context, text string) (Understood, error) 
 		}
 	}
 	for _, s := range a.Words {
-		if strings.Contains(table.Fold(text), table.Fold(s)) {
+		if inText(text, s) {
 			w.Q = strings.TrimSpace(w.Q + " " + s)
 		}
 	}
