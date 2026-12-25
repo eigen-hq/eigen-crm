@@ -235,46 +235,6 @@ func (c *CRM) bookings() {
 			}
 			return c.meetingLink(ctx, p)
 		})
-	type moved struct {
-		ID    int64  `json:"id" jsonschema:"the meeting's number (moment)"`
-		Start string `json:"start,omitempty" jsonschema:"the new time in UTC (RFC 3339)"`
-		Off   bool   `json:"off,omitempty" jsonschema:"true: it does not take place"`
-	}
-	op.Add(c.R, op.Op{Name: "changeAppointment", Kind: op.Reach, Lasting: "the customer was told", Title: words.T{De: "Gebuchten Termin geändert", En: "Changed a booked appointment"},
-		About: "Moves or calls off a meeting a customer picked through someone's link, and tells them by mail, so that their calendar changes too. For any other meeting use updateMoment."},
-		func(ctx context.Context, in moved) (Moment, error) {
-			m, err := c.moment(ctx, in.ID)
-			if err != nil {
-				return m, err
-			}
-			b, err := c.bookedOf(ctx, `moment_id=?`, m.ID)
-			if errors.Is(err, store.ErrNone) {
-				return m, fault.New(409, "not-booked", "Diesen Termin hat niemand über einen Terminlink gebucht. | | Du kannst ihn direkt im Eintrag ändern.", "Nobody booked this meeting through a link. | | You can change it in the entry itself.").Then("updateMoment")
-			}
-			if err != nil {
-				return m, err
-			}
-			start := store.Parse(in.Start)
-			if !in.Off && !start.After(time.Now()) {
-				return m, fault.Bad("Wann soll es stattdessen sein? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When should it be instead? | The time is missing or already past. | Name a day and a time.")
-			}
-			return m, c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-				if _, err := c.shift(ctx, b, m, start, in.Off); err != nil {
-					return err
-				}
-				m, err = c.moment(ctx, m.ID)
-				return err
-			})
-		}, op.Card(func(ctx context.Context, in moved) (string, string) {
-			m, err := c.moment(ctx, in.ID)
-			if err != nil {
-				return "", ""
-			}
-			if in.Off {
-				return said(ctx, "Termin mit "+m.Company+" absagen", "Call off the meeting with "+m.Company), ref("moment", m.ID)
-			}
-			return said(ctx, "Termin mit "+m.Company+" verschieben", "Move the meeting with "+m.Company), ref("moment", m.ID)
-		}))
 }
 
 // booked is a time somebody picked.
@@ -607,7 +567,7 @@ func (c *CRM) shift(ctx context.Context, b booked, m Moment, start time.Time, of
 	s, what := store.Set{"state": "off"}, "off"
 	if !off {
 		what = "moved"
-		s = store.Set{"at": store.Time(start), "end_at": store.Time(start.Add(store.Parse(m.EndAt).Sub(store.Parse(m.At))))}
+		s = m.movedTo(start)
 	}
 	if err := c.DB.Update(ctx, "moment", m.ID, s); err != nil {
 		return false, err

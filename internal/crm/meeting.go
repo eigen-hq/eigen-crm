@@ -110,10 +110,10 @@ func (c *CRM) ready(ctx context.Context, in one) (Ready, error) {
 		if r.Sure && !contains(named, p.ID) || len(r.Guests) == 4 {
 			continue
 		}
-		g := Guest{ID: p.ID, Name: p.Name, Role: p.Role, Phone: p.Phone, New: p.LastAt == ""}
+		g := Guest{ID: p.ID, Name: p.Name, Role: p.Role, Phone: p.Call, New: p.LastAt == ""}
 		g.Know, _ = store.One[string](ctx, c.DB, `SELECT key||': '||value FROM fact WHERE person_id=? AND old=0 ORDER BY id DESC LIMIT 1`, p.ID)
 		if r.Phone == "" {
-			r.Phone = p.Phone
+			r.Phone = p.Call
 		}
 		r.Guests = append(r.Guests, g)
 	}

@@ -264,7 +264,7 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	t.WriteString("\nThe last texts, newest first:\n")
 	left := allAsked / 2
 	for i, m := range texts {
-		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 5000) + "\n")
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(ctx, m) + "\n" + cut(m.Text, 5000) + "\n")
 		for _, a := range m.Files {
 			if w := slices.IndexFunc(m.Words, func(w Words) bool { return w.File == a.ID }); w >= 0 {
 				t.WriteString(m.Words[w].told(m.Dir, wordsAsked/3, &left))
@@ -335,7 +335,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 	if len(s.To) > 0 {
 		for _, q := range people {
 			if strings.EqualFold(q.Name, s.To[0]) || contains(q.Mails, strings.ToLower(s.To[0])) {
-				mine.Who, mine.Phone = q.Name, or(or(q.Phone, q.Mobile), x.Phone)
+				mine.Who, mine.Phone = q.Name, or(q.Call, x.Phone)
 			}
 		}
 	}

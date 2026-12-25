@@ -308,16 +308,13 @@ func demoRead(text string) learned {
 		}
 		for ours, re := range map[bool]*regexp.Regexp{true: pledge, false: theirs} {
 			for _, p := range re.FindAllStringSubmatch(body, 3) {
-				l.Promises = append(l.Promises, struct {
-					Ours   bool   `json:"ours" jsonschema:"true: we said we would. false: they did"`
-					Text   string `json:"text" jsonschema:"what, as a short phrase without a subject: send the sample"`
-					Due    string `json:"due" jsonschema:"the day, 2026-01-31; empty when none was said"`
-					Person string `json:"person" jsonschema:"who on their side"`
-					N      int    `json:"n"`
-					Quote  string `json:"quote"`
-				}{ours, strings.Trim(p[1], ".! "), dueIn(p[1]), "", n, p[1]})
+				if setFor.MatchString(p[1]) {
+					continue // that is a meeting
+				}
+				l.Promises = append(l.Promises, pledged{Ours: ours, Text: strings.Trim(p[1], ".! "), Due: dueIn(p[1]), N: n, Quote: p[1]})
 			}
 		}
+		demoMeets(&l, text[s[4]:s[5]], body, n)
 		demoLost(&l, body, n)
 		if l.Standing == "" {
 			l.Standing = or(first, body)

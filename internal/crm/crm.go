@@ -123,6 +123,7 @@ func (c *CRM) setup() error {
 	c.people()
 	c.deals()
 	c.moments()
+	c.telling()
 	c.promises()
 	c.sending()
 	c.toMany()

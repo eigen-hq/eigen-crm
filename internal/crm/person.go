@@ -23,6 +23,7 @@ type Person struct {
 	Mails      []string `json:"mails" db:"mails,json"`
 	Phone      string   `json:"phone,omitempty"`
 	Mobile     string   `json:"mobile,omitempty"`
+	Call       string   `json:"call,omitempty" jsonschema:"the number to call them on: their mobile, else the one at their desk"`
 	About      string   `json:"about,omitempty"`
 	Lang       string   `json:"lang,omitempty" jsonschema:"the language they write in, two letters"`
 	ConsentAt  string   `json:"consentAt,omitempty" db:"consent_at" jsonschema:"since when they agree to being sent offers"`
@@ -31,7 +32,7 @@ type Person struct {
 	LastAt     string   `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact"`
 }
 
-const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
+const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, coalesce(nullif(p.mobile,''),p.phone) AS call, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
   (SELECT json_group_array(mail) FROM (SELECT mail FROM address WHERE person_id=p.id ORDER BY id)) AS mails,
   coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at
   FROM person p LEFT JOIN company c ON c.id=p.company_id `

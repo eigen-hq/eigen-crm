@@ -3,11 +3,13 @@ package crm
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
 )
 
@@ -73,6 +75,8 @@ type Deal struct {
 	LastAt    string `json:"lastAt,omitempty" db:"last_at"`
 	LastDir   string `json:"lastDir,omitempty" db:"last_dir"`
 	Next      string `json:"next,omitempty" jsonschema:"the step that is prepared or planned"`
+	// Only in the answer to updateDeal.
+	Gone []string `json:"gone,omitempty" db:"-" jsonschema:"prepared steps that went with it, because they were to win this deal: tell the person"`
 }
 
 const dealCols = `SELECT d.id, d.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner, d.reason, d.reason_quote, d.reason_moment, d.doc,
@@ -102,7 +106,9 @@ type dealIn struct {
 
 func (in dealIn) set() store.Set {
 	s := store.Set{}
-	put(s, "title", text(in.Title))
+	if t := text(in.Title); t != nil && *t != "" {
+		s["title"] = *t
+	}
 	put(s, "amount", in.Amount)
 	put(s, "close_on", text(in.CloseOn))
 	put(s, "why", text(in.Why))
@@ -117,6 +123,18 @@ func (in dealIn) set() store.Set {
 		s["per"] = string(*in.Per)
 	}
 	return s
+}
+
+// said is what a person set themselves, so that nothing read later changes it. An amount means nothing
+// without what it is per: they go together.
+func (in dealIn) said() (out []string) {
+	for k, yes := range map[string]bool{"title": in.Title != nil && strings.TrimSpace(*in.Title) != "", "amount": in.Amount != nil, "per": in.Per != nil || in.Amount != nil, "close_on": in.CloseOn != nil} {
+		if yes {
+			out = append(out, k)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func (c *CRM) deal(ctx context.Context, id int64) (Deal, error) {
@@ -189,6 +207,9 @@ func (c *CRM) deals() {
 			if s["stage"] == nil {
 				s["stage"] = string(Talking)
 			}
+			if v := who.From(ctx).Via; v != who.Auto && v != who.Rule && v != who.Visitor {
+				s["fixed"] = js(in.said()) // as if they had changed it afterwards
+			}
 			s["company_id"], s["at"], s["stage_at"] = x.ID, store.Now(), store.Now()
 			store.Note(ctx, ref("company", x.ID), x.Name)
 			id, err := c.DB.Insert(ctx, "deal", s)
@@ -223,12 +244,15 @@ func (c *CRM) deals() {
 			}
 			store.Note(ctx, ref("company", d.CompanyID), d.Company)
 			keep := store.Set{}
-			for _, k := range []string{"title", "amount", "per", "close_on"} {
+			for _, k := range in.said() {
 				if v, ok := s[k]; ok {
 					keep[k] = v
 					delete(s, k)
+				} else {
+					keep[k] = string(d.Per)
 				}
 			}
+			var gone []string
 			err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 				if len(s) > 0 { // the stage moves on with what happens, whoever set it last
 					if err := c.DB.Update(ctx, "deal", d.ID, s); err != nil {
@@ -239,14 +263,17 @@ func (c *CRM) deals() {
 					return err
 				}
 				if in.Stage != nil && (*in.Stage == Lost || *in.Stage == Won) || in.RestUntil != nil && *in.RestUntil != "" {
-					return c.Desk.Drop(ctx, ref("company", d.CompanyID), "")
+					gone, err = c.settled(ctx, d.CompanyID)
+					return err
 				}
 				return nil
 			})
 			if err != nil {
 				return d, err
 			}
-			return c.deal(ctx, d.ID)
+			d, err = c.deal(ctx, d.ID)
+			d.Gone = gone
+			return d, err
 		})
 }
 

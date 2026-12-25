@@ -1,0 +1,227 @@
+package crm
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
+)
+
+// tell keeps a sentence of somebody's and lets everything follow from it.
+func (b *bench) tell(sub string, company int64, text string) Moment {
+	b.t.Helper()
+	m := by[Moment](b, sub, "addMoment", map[string]any{"companyId": company, "kind": "note", "text": text})
+	b.settle()
+	return by[Moment](b, sub, "getMoment", map[string]any{"id": m.ID})
+}
+
+func whatOf(m Moment, what string) (out []Learnt) {
+	for _, l := range m.Understood {
+		if l.What == what {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// Told in a breath: the next meeting is entered, a colleague's promise is the colleague's, whoever left is
+// written to no more, and what was understood stands beside it.
+func TestToldInOneBreath(t *testing.T) {
+	b := start(t, true)
+	x := b.named("Tagungshaus Moorhof")
+	on := time.Now().In(b.Config.Zone).AddDate(0, 0, 20)
+	day := on.Format(time.DateOnly)
+	read := func(l learned) {
+		b.form = func(f map[string]bool, _, _ string) any {
+			if f["keptIds"] {
+				b.form = nil
+				return l
+			}
+			return nil
+		}
+	}
+	var l learned
+	l.fact("Bedarf", "20 kg im Monat", 1, "20 Kilo im Monat")
+	l.People = []person{{Name: "Tom Behrens", Role: "Einkauf"}}
+	l.Promises = []pledged{{Ours: true, Text: "Muster schicken", Due: b.day(1), Who: "Ben", N: 1, Quote: "Ben schickt ihr morgen das Muster"}, {Ours: true, Text: "Angebot schicken", N: 1, Quote: "das Angebot mache ich"}}
+	l.Meetings = []met{{Start: day + "T10:00", Title: "Verkostung", Person: "Tom Behrens", N: 1, Quote: "Nächster Termin um 10 Uhr"}, {Start: day + "T15:00", N: 1, Quote: "davon steht hier nichts"}, {Start: b.day(-3) + "T10:00", N: 1, Quote: "Nächster Termin um 10 Uhr"}}
+	read(l)
+	m := b.tell("mara", x.ID, "20 Kilo im Monat, das Angebot mache ich. Ben schickt ihr morgen das Muster. Neu im Einkauf ist Tom Behrens. Nächster Termin um 10 Uhr.")
+	meets := whatOf(m, "meeting")
+	if len(meets) != 1 || meets[0].Text != "Verkostung" {
+		t.Fatalf("the one that was agreed, not the one without a sentence, nor one that was: %+v", m.Understood)
+	}
+	next := do[Moment](b, "getMoment", map[string]any{"id": meets[0].Ref})
+	if at := store.Parse(next.At).In(b.Config.Zone); at.Format("2006-01-02 15:04") != day+" 10:00" || next.By != "mara" || next.Kind != Meeting || count(b, `moment_person mp JOIN person p ON p.id=mp.person_id WHERE mp.moment_id=? AND p.name='Tom Behrens'`, next.ID) != 1 {
+		t.Errorf("%+v", next)
+	}
+	if n := count(b, `promise WHERE moment_id=? AND owner='ben' AND text='Muster schicken'`, m.ID); n != 1 || count(b, `promise WHERE moment_id=? AND owner='mara'`, m.ID) != 1 {
+		t.Error("what Ben does is Ben's, what Mara does is hers")
+	}
+	if f, p, w := whatOf(m, "fact"), whatOf(m, "promise"), whatOf(m, "person"); len(f) != 1 || len(p) != 2 || len(w) != 1 || p[0].Who+p[1].Who != "Ben Arslan" {
+		t.Errorf("%+v", m.Understood)
+	}
+	if u := by[Told](b, "mara", "getUnderstood", nil); u.MomentID != m.ID || len(u.Understood) != len(m.Understood) {
+		t.Errorf("just told: %+v", u)
+	}
+	if u := by[Told](b, "ben", "getUnderstood", nil); u.MomentID != 0 {
+		t.Errorf("Ben told nothing: %+v", u)
+	}
+	// The same once more adds nothing. A new day moves it, with the hour it had.
+	l = learned{Meetings: []met{{Start: day + "T10:00", N: 1, Quote: "am selben Tag um 10"}}}
+	read(l)
+	b.tell("mara", x.ID, "Wie gesagt, am selben Tag um 10.")
+	if n := count(b, `moment WHERE company_id=? AND kind='meeting' AND at=?`, x.ID, next.At); n != 1 {
+		t.Error("twice in the calendar:", n)
+	}
+	l.Meetings[0] = met{ID: next.ID, Start: on.AddDate(0, 0, 2).Format(time.DateOnly), N: 1, Quote: "zwei Tage später"}
+	read(l)
+	b.tell("mara", x.ID, "Doch zwei Tage später.")
+	if at := store.Parse(do[Moment](b, "getMoment", map[string]any{"id": next.ID}).At).In(b.Config.Zone); at.Format("2006-01-02 15:04") != on.AddDate(0, 0, 2).Format(time.DateOnly)+" 10:00" {
+		t.Error("moved to", at)
+	}
+	if n := count(b, `proposal WHERE ref=? AND state='open'`, ref("moment", next.ID)); n != 0 {
+		t.Error("they know already, nobody has to write")
+	}
+	b.undo("read")
+	if do[Moment](b, "getMoment", map[string]any{"id": next.ID}).At != next.At {
+		t.Error("undo leaves it moved")
+	}
+	// Whoever left is kept, and never written to again.
+	read(learned{Left: []leftThem{{Person: "Tom Behrens", N: 1, Quote: "Behrens ist nicht mehr da"}}})
+	if m = b.tell("mara", x.ID, "Behrens ist nicht mehr da."); len(whatOf(m, "left")) != 1 || !b.hasLeft(t.Context(), b.one(`SELECT id FROM person WHERE name='Tom Behrens'`)) {
+		t.Errorf("%+v", m.Understood)
+	}
+}
+
+// Of two open deals the one that was meant changes, else none. What a person set stays.
+func TestWhichDealWasMeant(t *testing.T) {
+	b := start(t, true)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Zwei Wege GmbH"})
+	a := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Büro Altona", "amount": 40000, "per": "month"})
+	z := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Maschine"})
+	said := func(id int64) {
+		b.form = func(f map[string]bool, _, text string) any {
+			if !f["keptIds"] {
+				return nil
+			}
+			if !strings.Contains(text, "Open deal "+itoa(int(z.ID))+": Maschine") {
+				t.Error("the model cannot name it")
+			}
+			var l learned
+			l.Deal.ID, l.Deal.Stage, l.Deal.Amount, l.Deal.Per, l.Deal.N = id, "offer", 990, "once", 1
+			return l
+		}
+		b.tell("ida", x.ID, "Das kostet sie 990 Euro.")
+	}
+	see := func(id int64) Deal { d, _ := b.deal(t.Context(), id); return d }
+	said(0)
+	if see(a.ID).Stage != Talking || see(z.ID).Amount != nil {
+		t.Error("nobody can tell which, and one was changed")
+	}
+	said(z.ID)
+	if d := see(z.ID); d.Stage != Offer || d.Amount == nil || *d.Amount != 99000 || see(a.ID).Stage != Talking {
+		t.Errorf("%+v", d)
+	}
+	said(a.ID)
+	if d := see(a.ID); d.Stage != Offer || *d.Amount != 40000 || d.Per != Monthly {
+		t.Errorf("what Ida entered was overwritten: %+v", d)
+	}
+}
+
+// Won: what was to win the deal goes, and is named. An answer they wait for, a promise and what somebody asked for stay.
+func TestWhatADecisionClears(t *testing.T) {
+	b := start(t, true)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Klare Sache GmbH"})
+	d := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee"})
+	mail := b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": from(-time.Hour), "title": "Frage", "text": "Liefert ihr auch samstags?"})
+	card := func(kind, title string, in any) int64 {
+		op := ""
+		if kind == "sendMail" {
+			op = kind
+		}
+		return b.row("proposal", store.Set{"kind": kind, "op": op, "title": title, "input": js(in), "ref": ref("company", x.ID), "state": "open", "at": store.Now()})
+	}
+	card(stepCall, "Nachfassen", Doable{CompanyID: x.ID})
+	card("sendMail", "Antwort", mailIn{CompanyID: x.ID, ReplyTo: mail})
+	card(stepTask, "Muster", Doable{CompanyID: x.ID, PromiseID: 7})
+	asked := card(stepLetter, "Dank", Doable{CompanyID: x.ID})
+	b.row("x_asked", store.Set{"proposal_id": asked})
+	if d = do[Deal](b, "updateDeal", map[string]any{"id": d.ID, "stage": "won"}); strings.Join(d.Gone, ",") != "Nachfassen" || len(b.cards(x.ID)) != 3 {
+		t.Errorf("gone %v, left %d", d.Gone, len(b.cards(x.ID)))
+	}
+	b.undo("updateDeal")
+	if len(b.cards(x.ID)) != 4 {
+		t.Error("undo brings it back")
+	}
+}
+
+// Any meeting moves the same way: it keeps its length, whoever comes hears of it once somebody says yes, and
+// an invitation of ours changes with it.
+func TestAnyMeetingMoves(t *testing.T) {
+	b := start(t, true)
+	b.settle()
+	x := b.named("Hotel Astra")
+	lena := do[Whole](b, "getCompany", map[string]any{"id": x.ID}).People[0]
+	begin := time.Now().Add(80 * time.Hour).UTC().Truncate(time.Hour)
+	if c := refused(b, "addMoment", map[string]any{"companyId": x.ID, "kind": "meeting", "at": store.Time(begin), "endAt": store.Time(begin.Add(-time.Hour))}); c != "input" {
+		t.Error(c)
+	}
+	m := do[Moment](b, "addMoment", map[string]any{"companyId": x.ID, "kind": "meeting", "at": store.Time(begin), "endAt": store.Time(begin.Add(90 * time.Minute)), "title": "Verkostung", "personIds": []int64{lena.ID}})
+	other := do[Moment](b, "addMoment", map[string]any{"companyId": b.named("Tagungshaus Moorhof").ID, "kind": "meeting", "at": store.Time(begin.Add(24 * time.Hour)), "title": "Besuch"})
+	if other.Note != "" {
+		t.Error("nothing is in the way:", other.Note)
+	}
+	if c := refused(b, "updateMoment", map[string]any{"id": m.ID, "at": store.Time(begin.Add(24 * time.Hour))}); c != "to-come" {
+		t.Error("moved behind their back:", c)
+	}
+	moved := do[Moment](b, "changeAppointment", map[string]any{"id": m.ID, "start": store.Time(begin.Add(24*time.Hour + 30*time.Minute))})
+	if store.Parse(moved.EndAt).Sub(store.Parse(moved.At)) != 90*time.Minute || !strings.Contains(moved.Note, "Moorhof") || !strings.Contains(moved.Note, lena.Name) {
+		t.Errorf("%+v", moved)
+	}
+	cards := b.waiting("sendMail", "ref=?", ref("moment", m.ID))
+	if len(cards) != 1 {
+		t.Fatal("no mail waits for a yes")
+	}
+	var in mailIn
+	_ = json.Unmarshal(cards[0].Input, &in)
+	if in.MeetingID != m.ID || len(in.To) != 1 || !strings.Contains(in.Text, b.when(m, "de")) || !strings.Contains(in.Text, b.when(moved, "de")) {
+		t.Errorf("%+v", in)
+	}
+	// Called off: the mail for the new time goes, the one that says so comes. Nothing has left yet.
+	do[Moment](b, "changeAppointment", map[string]any{"id": m.ID, "off": true})
+	if cards = b.waiting("sendMail", "ref=?", ref("moment", m.ID)); len(cards) != 1 || !strings.Contains(string(cards[0].Input), "Abgesagt") {
+		t.Errorf("%+v", cards)
+	}
+	b.undo("changeAppointment")
+	if n := do[Moment](b, "getMoment", map[string]any{"id": m.ID}); n.State != "here" {
+		t.Error("undo leaves it off")
+	}
+	// One we invited to: the same entry in their calendar changes, with a higher number each time.
+	do[Sent](b, "sendMail", map[string]any{"companyId": x.ID, "to": lena.Mails[:1], "subject": "Treffen", "text": "hier die Einladung.", "basis": "no-ad", "meeting": Meet{Title: "Treffen", Start: store.Time(begin.Add(200 * time.Hour)), Minutes: 45}})
+	inv, err := store.One[Moment](t.Context(), b.DB, momentCols+`WHERE m.kind='meeting' AND m.title='Treffen'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	agent := ida(desk.InTalk(t.Context(), 1), who.Chat)
+	if _, err := op.Call[Moment](agent, b.R, "changeAppointment", map[string]any{"id": inv.ID, "start": store.Time(begin.Add(220 * time.Hour)), "known": true}); err != nil {
+		t.Fatal(err)
+	}
+	cards = b.waiting("sendMail", "ref=?", ref("moment", inv.ID))
+	if len(cards) != 1 {
+		t.Fatal("their calendar shows the old time, and nobody is asked")
+	}
+	_ = json.Unmarshal(cards[0].Input, &in)
+	n, meet, err := b.changedInvitation(t.Context(), x, in)
+	if err != nil || n == nil || n.Seq != 1 || "ics:"+n.UID != inv.Source || meet.Minutes != 45 || meet.Start != store.Time(begin.Add(220*time.Hour)) || !strings.Contains(in.Text, "wie besprochen") {
+		t.Errorf("%+v %+v %v %s", n, meet, err, in.Text)
+	}
+	if c := refused(b, "changeAppointment", map[string]any{"id": m.ID}); c == "" {
+		t.Error("moved to nowhere")
+	}
+}

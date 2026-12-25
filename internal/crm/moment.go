@@ -72,12 +72,15 @@ type Moment struct {
 	Read      bool       `json:"read" jsonschema:"the AI has read it"`
 	By        string     `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague it was with"`
 	EnquiryID int64      `json:"enquiryId,omitempty" db:"enquiry_id" jsonschema:"the enquiry of the website it came from"`
-	Booked    bool       `json:"booked,omitempty" jsonschema:"the customer picked this time through a link: only changeAppointment moves it"`
+	Booked    bool       `json:"booked,omitempty" jsonschema:"the customer picked this time through a link"`
 	Many      int64      `json:"many,omitempty" jsonschema:"the message to many (getMany) this mail was part of"`
-	Source    string     `json:"-" db:"source"`
-	Thread    string     `json:"-" db:"thread"`
-	MailboxID *int64     `json:"-" db:"mailbox_id"`
-	Words     []Words    `json:"-" db:"-"` // what stands in its files, once they were opened
+	// Only in the answer to a change.
+	Understood []Learnt `json:"understood,omitempty" db:"-" jsonschema:"only in getMoment: what was read out of it"`
+	Note       string   `json:"note,omitempty" db:"-" jsonschema:"what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person"`
+	Source     string   `json:"-" db:"source"`
+	Thread     string   `json:"-" db:"thread"`
+	MailboxID  *int64   `json:"-" db:"mailbox_id"`
+	Words      []Words  `json:"-" db:"-"` // what stands in its files, once they were opened
 }
 
 const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' AND m.files NOT LIKE '%"id":%' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
@@ -96,13 +99,24 @@ func (c *CRM) moment(ctx context.Context, id int64) (Moment, error) {
 	return m, err
 }
 
+// movedTo is when a meeting begins and ends once it begins at another time: it stays as long as it was.
+func (m Moment) movedTo(start time.Time) store.Set {
+	s := store.Set{"at": store.Time(start), "end_at": ""}
+	if long := store.Parse(m.EndAt).Sub(store.Parse(m.At)); m.EndAt != "" && long > 0 {
+		s["end_at"] = store.Time(start.Add(long))
+	}
+	return s
+}
+
+var endsFirst = fault.Bad("Wann hört es auf? | Das Ende liegt vor dem Anfang. | Nenn mir beide Zeiten noch einmal, oder nur den Anfang.", "When does it end? | The end lies before the beginning. | Give me both times once more, or only the beginning.")
+
 func ago(days int) string { return store.Time(time.Now().AddDate(0, 0, -days)) }
 
 type momentIn struct {
 	CompanyID int64   `json:"companyId"`
 	Kind      Kind    `json:"kind"`
 	At        string  `json:"at,omitempty" jsonschema:"when: a day (2026-01-31) or a time in UTC (RFC 3339); now when left out. In the future for a meeting to come"`
-	EndAt     string  `json:"endAt,omitempty"`
+	EndAt     string  `json:"endAt,omitempty" jsonschema:"when it ends, after at; left out: nobody said"`
 	Title     string  `json:"title,omitempty" jsonschema:"what it was about, in a few words"`
 	Text      string  `json:"text,omitempty" jsonschema:"what was said, as told, in full: facts, promises and the next step are read from it"`
 	Place     string  `json:"place,omitempty"`
@@ -183,6 +197,10 @@ func (c *CRM) moments() {
 			if in.Dir == "us" || in.Dir == "them" {
 				dir = in.Dir
 			}
+			end := store.Parse(in.EndAt)
+			if !end.IsZero() && end.Before(at) {
+				return Moment{}, endsFirst
+			}
 			files, err := c.attached(ctx, in.FileIDs)
 			if err != nil {
 				return Moment{}, err
@@ -190,7 +208,6 @@ func (c *CRM) moments() {
 			var id int64
 			err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 				var err error
-				end := store.Parse(in.EndAt)
 				s := store.Set{"company_id": x.ID, "kind": string(in.Kind), "dir": dir, "at": store.Time(at), "title": strings.TrimSpace(in.Title), "text": strings.TrimSpace(in.Text), "place": in.Place, "files": js(files), "by_sub": who.From(ctx).Sub}
 				if !end.IsZero() {
 					s["end_at"] = store.Time(end)
@@ -212,7 +229,9 @@ func (c *CRM) moments() {
 			if !at.After(time.Now()) && (strings.TrimSpace(in.Text) != "" || len(files) > 0) {
 				c.now(ctx, x.ID)
 			}
-			return c.moment(ctx, id)
+			m, err := c.moment(ctx, id)
+			m.Note = c.clash(ctx, m)
+			return m, err
 		})
 	type momentID struct {
 		ID int64 `json:"id" jsonschema:"the moment's number"`
@@ -225,20 +244,22 @@ func (c *CRM) moments() {
 				return m, err
 			}
 			ms := []Moment{m}
+			if ms[0].Understood, err = c.understood(ctx, m.ID); err != nil {
+				return m, err
+			}
 			err = c.filled(ctx, ms, wordsAsked)
 			return ms[0], err
 		})
 	type update struct {
 		ID    int64   `json:"id"`
 		At    *string `json:"at,omitempty"`
-		EndAt *string `json:"endAt,omitempty"`
+		EndAt *string `json:"endAt,omitempty" jsonschema:"left out: it stays as long as it was"`
 		Title *string `json:"title,omitempty"`
 		Text  *string `json:"text,omitempty"`
 		Place *string `json:"place,omitempty"`
-		Off   *bool   `json:"off,omitempty" jsonschema:"true: the meeting is called off"`
 	}
 	op.Add(c.R, op.Op{Name: "updateMoment", Kind: op.Write, Title: words.T{De: "Eintrag geändert", En: "Changed an entry"},
-		About: "Changes a call, meeting or note: moves a meeting, completes what was said. Mails stay as they were written."},
+		About: "Changes a call, a meeting or a note: completes what was said, puts right when and where it was. A meeting that is still to come moves with changeAppointment. Mails stay as they were written."},
 		func(ctx context.Context, in update) (Moment, error) {
 			m, err := c.moment(ctx, in.ID)
 			if err != nil {
@@ -247,26 +268,32 @@ func (c *CRM) moments() {
 			if m.Kind == Mail || m.Kind == Asked {
 				return m, fault.New(409, "mail-stays", "Eine Mail bleibt, wie sie geschrieben wurde. | | Halt eine Notiz dazu fest, oder nimm sie ganz heraus.", "A mail stays as it was written. | | Add a note about it, or take it out.")
 			}
-			if (in.At != nil || in.EndAt != nil || in.Off != nil) && c.wasBooked(ctx, m.ID) {
-				return m, fault.New(409, "booked", "Diesen Termin hat sich jemand über deinen Terminlink ausgesucht. | Von einer Änderung hier hört er nichts. | Verschieb ihn oder sag ihn so ab, dass die Einladung mitgeht.",
-					"Somebody picked this time through your link. | They hear nothing of a change made here. | Move it or call it off in a way that tells them.").Then("changeAppointment")
+			if (in.At != nil || in.EndAt != nil) && m.Kind == Meeting && m.At > store.Now() {
+				return m, fault.New(409, "to-come", "Dieser Termin steht noch bevor. | Von einer Änderung hier würde bei "+m.Company+" niemand etwas hören. | Verschieb ihn so, dass sie es erfahren.",
+					"This meeting is still to come. | Nobody at "+m.Company+" would hear of a change made here. | Move it in a way that tells them.").Then("changeAppointment")
 			}
 			s := store.Set{}
-			for col, v := range map[string]*string{"at": in.At, "end_at": in.EndAt} {
-				if v != nil {
-					t := store.Parse(*v)
-					if t.IsZero() {
-						return m, fault.Bad("Wann ist das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag und eine Uhrzeit.", "When is that? | I did not understand the day. | Name a day and a time.")
-					}
-					s[col] = store.Time(t)
+			at, end := store.Parse(m.At), store.Parse(m.EndAt)
+			for i, v := range []*string{in.At, in.EndAt} {
+				if v == nil {
+					continue
 				}
+				t := store.Parse(*v)
+				if t.IsZero() {
+					return m, fault.Bad("Wann ist das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag und eine Uhrzeit.", "When is that? | I did not understand the day. | Name a day and a time.")
+				}
+				if i == 0 {
+					at, s = t, m.movedTo(t)
+				} else {
+					end, s["end_at"] = t, store.Time(t)
+				}
+			}
+			if in.EndAt != nil && end.Before(at) {
+				return m, endsFirst
 			}
 			put(s, "title", text(in.Title))
 			put(s, "text", text(in.Text))
 			put(s, "place", text(in.Place))
-			if in.Off != nil {
-				s["state"] = map[bool]string{true: "off", false: "here"}[*in.Off]
-			}
 			if len(s) > 0 {
 				store.Note(ctx, ref("company", m.CompanyID), m.Company)
 				if err := c.DB.Update(ctx, "moment", m.ID, s); err != nil {

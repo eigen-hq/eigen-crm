@@ -134,8 +134,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a booked appointment
-         * @description Moves or calls off a meeting a customer picked through someone's link, and tells them by mail, so that their calendar changes too. For any other meeting use updateMoment.
+         * Changed a meeting
+         * @description Moves or calls off a meeting, any of them. Who expects us at the old time gets a mail for it, with the changed invitation where they have one: it waits on Today for the person's yes. Only a time the customer picked through someone's link is answered by mail at once. note in the answer says what comes of it.
          */
         post: operations["changeAppointment"];
         delete?: never;
@@ -958,6 +958,26 @@ export interface paths {
          * @description What matters today: prepared steps to decide, meetings, promises that are due, and what the AI took care of since yesterday. For "what is up", "what do I have to do". With team: of all colleagues, with whose it is.
          */
         post: operations["getToday"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getUnderstood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looked at what was understood
+         * @description What was read out of the last thing this person told, in the last quarter of an hour: facts, promises, meetings, people, the deal. For "did you get that right?". For an older entry getMoment has it.
+         */
+        post: operations["getUnderstood"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1955,7 +1975,7 @@ export interface paths {
         put?: never;
         /**
          * Changed an entry
-         * @description Changes a call, meeting or note: moves a meeting, completes what was said. Mails stay as they were written.
+         * @description Changes a call, a meeting or a note: completes what was said, puts right when and where it was. A meeting that is still to come moves with changeAppointment. Mails stay as they were written.
          */
         post: operations["updateMoment"];
         delete?: never;
@@ -2224,6 +2244,7 @@ export interface operations {
                     kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
                     /** @description when: a day (2026-01-31) or a time in UTC (RFC 3339); now when left out. In the future for a meeting to come */
                     at?: string;
+                    /** @description when it ends, after at; left out: nobody said */
                     endAt?: string;
                     /** @description what it was about, in a few words */
                     title?: string;
@@ -2302,10 +2323,38 @@ export interface operations {
                         by?: string;
                         /** @description the enquiry of the website it came from */
                         enquiryId?: number;
-                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        /** @description the customer picked this time through a link */
                         booked?: boolean;
                         /** @description the message to many (getMany) this mail was part of */
                         many?: number;
+                        /** @description only in getMoment: what was read out of it */
+                        understood?: {
+                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                            what: string;
+                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                            ref: number;
+                            text: string;
+                            /** @description of a fact: what it is about */
+                            key?: string;
+                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                            at?: string;
+                            /** @description the meeting is called off */
+                            off?: boolean;
+                            /** @description we promised it */
+                            ours?: boolean;
+                            /** @description the colleague who does it or goes there */
+                            who?: string;
+                            /** @description in cents */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per?: "once" | "month" | "year";
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the words it was read from */
+                            quote?: string;
+                        }[];
+                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                        note?: string;
                     };
                 };
             };
@@ -2581,8 +2630,12 @@ export interface operations {
                     id: number;
                     /** @description the new time in UTC (RFC 3339) */
                     start?: string;
+                    /** @description how long; left out: as long as it was */
+                    minutes?: number;
                     /** @description true: it does not take place */
                     off?: boolean;
+                    /** @description true: they know already, it was agreed with them. Then only an invitation they have is put right */
+                    known?: boolean;
                 };
             };
         };
@@ -2649,10 +2702,38 @@ export interface operations {
                         by?: string;
                         /** @description the enquiry of the website it came from */
                         enquiryId?: number;
-                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        /** @description the customer picked this time through a link */
                         booked?: boolean;
                         /** @description the message to many (getMany) this mail was part of */
                         many?: number;
+                        /** @description only in getMoment: what was read out of it */
+                        understood?: {
+                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                            what: string;
+                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                            ref: number;
+                            text: string;
+                            /** @description of a fact: what it is about */
+                            key?: string;
+                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                            at?: string;
+                            /** @description the meeting is called off */
+                            off?: boolean;
+                            /** @description we promised it */
+                            ours?: boolean;
+                            /** @description the colleague who does it or goes there */
+                            who?: string;
+                            /** @description in cents */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per?: "once" | "month" | "year";
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the words it was read from */
+                            quote?: string;
+                        }[];
+                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                        note?: string;
                     };
                 };
             };
@@ -3121,6 +3202,8 @@ export interface operations {
                         lastDir?: string;
                         /** @description the step that is prepared or planned */
                         next?: string;
+                        /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                        gone?: string[];
                     };
                 };
             };
@@ -3174,6 +3257,8 @@ export interface operations {
                         mails: string[];
                         phone?: string;
                         mobile?: string;
+                        /** @description the number to call them on: their mobile, else the one at their desk */
+                        call?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;
@@ -3710,6 +3795,8 @@ export interface operations {
                                 mails: string[];
                                 phone?: string;
                                 mobile?: string;
+                                /** @description the number to call them on: their mobile, else the one at their desk */
+                                call?: string;
                                 about?: string;
                                 /** @description the language they write in, two letters */
                                 lang?: string;
@@ -3808,6 +3895,8 @@ export interface operations {
                                 lastDir?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                                gone?: string[];
                             }[];
                             /** @description the last ten */
                             moments: {
@@ -3866,10 +3955,38 @@ export interface operations {
                                 by?: string;
                                 /** @description the enquiry of the website it came from */
                                 enquiryId?: number;
-                                /** @description the customer picked this time through a link: only changeAppointment moves it */
+                                /** @description the customer picked this time through a link */
                                 booked?: boolean;
                                 /** @description the message to many (getMany) this mail was part of */
                                 many?: number;
+                                /** @description only in getMoment: what was read out of it */
+                                understood?: {
+                                    /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                    what: string;
+                                    /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                    ref: number;
+                                    text: string;
+                                    /** @description of a fact: what it is about */
+                                    key?: string;
+                                    /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                    at?: string;
+                                    /** @description the meeting is called off */
+                                    off?: boolean;
+                                    /** @description we promised it */
+                                    ours?: boolean;
+                                    /** @description the colleague who does it or goes there */
+                                    who?: string;
+                                    /** @description in cents */
+                                    amount?: null | number;
+                                    /** @enum {string} */
+                                    per?: "once" | "month" | "year";
+                                    /** @enum {string} */
+                                    stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                    /** @description the words it was read from */
+                                    quote?: string;
+                                }[];
+                                /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                                note?: string;
                             }[];
                             /** @description open ones */
                             promises: {
@@ -3976,10 +4093,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         }[];
                         /** @description what their address was taken for when mail came in */
                         sorted: {
@@ -4227,6 +4372,8 @@ export interface operations {
                             mails: string[];
                             phone?: string;
                             mobile?: string;
+                            /** @description the number to call them on: their mobile, else the one at their desk */
+                            call?: string;
                             about?: string;
                             /** @description the language they write in, two letters */
                             lang?: string;
@@ -4732,6 +4879,8 @@ export interface operations {
                             mails: string[];
                             phone?: string;
                             mobile?: string;
+                            /** @description the number to call them on: their mobile, else the one at their desk */
+                            call?: string;
                             about?: string;
                             /** @description the language they write in, two letters */
                             lang?: string;
@@ -4780,6 +4929,8 @@ export interface operations {
                             lastDir?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                            gone?: string[];
                         }[];
                         /** @description meetings to come */
                         ahead: {
@@ -4838,10 +4989,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         }[];
                         /** @description what was said, newest first, each in one line; getMoment has the whole text, listMoments the older ones */
                         moments: {
@@ -4900,10 +5079,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         }[];
                         /** @description there are older moments */
                         more: boolean;
@@ -5463,10 +5670,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         };
                         guests: {
                             id: number;
@@ -5537,10 +5772,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         };
                         /** @description what we owe them */
                         ours: {
@@ -5762,10 +6025,38 @@ export interface operations {
                         by?: string;
                         /** @description the enquiry of the website it came from */
                         enquiryId?: number;
-                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        /** @description the customer picked this time through a link */
                         booked?: boolean;
                         /** @description the message to many (getMany) this mail was part of */
                         many?: number;
+                        /** @description only in getMoment: what was read out of it */
+                        understood?: {
+                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                            what: string;
+                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                            ref: number;
+                            text: string;
+                            /** @description of a fact: what it is about */
+                            key?: string;
+                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                            at?: string;
+                            /** @description the meeting is called off */
+                            off?: boolean;
+                            /** @description we promised it */
+                            ours?: boolean;
+                            /** @description the colleague who does it or goes there */
+                            who?: string;
+                            /** @description in cents */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per?: "once" | "month" | "year";
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the words it was read from */
+                            quote?: string;
+                        }[];
+                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                        note?: string;
                     };
                 };
             };
@@ -5891,6 +6182,8 @@ export interface operations {
                                 lastDir?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                                gone?: string[];
                             };
                             /** @description at this stage */
                             days: number;
@@ -5934,6 +6227,8 @@ export interface operations {
                                 lastDir?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                                gone?: string[];
                             };
                             /**
                              * @description absent: new
@@ -6005,6 +6300,8 @@ export interface operations {
                                 lastDir?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                                gone?: string[];
                             }[];
                         }[];
                         /** @description lost lately and nobody has said why */
@@ -6044,6 +6341,8 @@ export interface operations {
                             lastDir?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                            gone?: string[];
                         }[];
                     };
                 };
@@ -6093,6 +6392,8 @@ export interface operations {
                             mails: string[];
                             phone?: string;
                             mobile?: string;
+                            /** @description the number to call them on: their mobile, else the one at their desk */
+                            call?: string;
                             about?: string;
                             /** @description the language they write in, two letters */
                             lang?: string;
@@ -6191,6 +6492,8 @@ export interface operations {
                             lastDir?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                            gone?: string[];
                         }[];
                         /** @description the last ten */
                         moments: {
@@ -6249,10 +6552,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         }[];
                         /** @description open ones */
                         promises: {
@@ -6743,10 +7074,38 @@ export interface operations {
                                 by?: string;
                                 /** @description the enquiry of the website it came from */
                                 enquiryId?: number;
-                                /** @description the customer picked this time through a link: only changeAppointment moves it */
+                                /** @description the customer picked this time through a link */
                                 booked?: boolean;
                                 /** @description the message to many (getMany) this mail was part of */
                                 many?: number;
+                                /** @description only in getMoment: what was read out of it */
+                                understood?: {
+                                    /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                    what: string;
+                                    /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                    ref: number;
+                                    text: string;
+                                    /** @description of a fact: what it is about */
+                                    key?: string;
+                                    /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                    at?: string;
+                                    /** @description the meeting is called off */
+                                    off?: boolean;
+                                    /** @description we promised it */
+                                    ours?: boolean;
+                                    /** @description the colleague who does it or goes there */
+                                    who?: string;
+                                    /** @description in cents */
+                                    amount?: null | number;
+                                    /** @enum {string} */
+                                    per?: "once" | "month" | "year";
+                                    /** @enum {string} */
+                                    stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                    /** @description the words it was read from */
+                                    quote?: string;
+                                }[];
+                                /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                                note?: string;
                             };
                             /** @description the colleague it waits for, by name */
                             whose?: string;
@@ -6810,10 +7169,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         }[];
                         /** @description what we promised, due within a week or overdue */
                         ours: {
@@ -6913,6 +7300,8 @@ export interface operations {
                                 lastDir?: string;
                                 /** @description the step that is prepared or planned */
                                 next?: string;
+                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                                gone?: string[];
                             }[];
                         };
                         reading: {
@@ -6952,6 +7341,69 @@ export interface operations {
                         team: boolean;
                         /** @description steps that wait for colleagues */
                         others: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getUnderstood: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description where it was kept; absent: they told nothing in the last quarter of an hour */
+                        momentId?: number;
+                        companyId?: number;
+                        company?: string;
+                        understood: {
+                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                            what: string;
+                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                            ref: number;
+                            text: string;
+                            /** @description of a fact: what it is about */
+                            key?: string;
+                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                            at?: string;
+                            /** @description the meeting is called off */
+                            off?: boolean;
+                            /** @description we promised it */
+                            ours?: boolean;
+                            /** @description the colleague who does it or goes there */
+                            who?: string;
+                            /** @description in cents */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per?: "once" | "month" | "year";
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the words it was read from */
+                            quote?: string;
+                        }[];
                     };
                 };
             };
@@ -7414,6 +7866,8 @@ export interface operations {
                             lastDir?: string;
                             /** @description the step that is prepared or planned */
                             next?: string;
+                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                            gone?: string[];
                         }[];
                         /** @description what was won in the last 90 days, in cents, a monthly or yearly amount counted for a year */
                         won90: number;
@@ -7811,10 +8265,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         }[];
                     };
                 };
@@ -8443,10 +8925,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         };
                         /** @description how often nobody picked up since the last contact */
                         missed?: number;
@@ -8595,6 +9105,8 @@ export interface operations {
                         mails: string[];
                         phone?: string;
                         mobile?: string;
+                        /** @description the number to call them on: their mobile, else the one at their desk */
+                        call?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;
@@ -8655,6 +9167,8 @@ export interface operations {
                         mails: string[];
                         phone?: string;
                         mobile?: string;
+                        /** @description the number to call them on: their mobile, else the one at their desk */
+                        call?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;
@@ -9711,10 +10225,14 @@ export interface operations {
                         /** @description in UTC (RFC 3339) */
                         start: string;
                         /** @description 30 when left out */
-                        minutes: number;
+                        minutes?: number;
                         /** @description an address, a phone number or a link */
                         place?: string;
                     };
+                    /** @description this mail tells them that a meeting (moment) has moved or is called off: the invitation they have changes along */
+                    meetingId?: number;
+                    /** @description the promise of ours this mail keeps */
+                    promiseId?: number;
                     /** @description which of our mailboxes sends it; left out: the one that fits */
                     from?: string;
                     /**
@@ -9789,10 +10307,38 @@ export interface operations {
                             by?: string;
                             /** @description the enquiry of the website it came from */
                             enquiryId?: number;
-                            /** @description the customer picked this time through a link: only changeAppointment moves it */
+                            /** @description the customer picked this time through a link */
                             booked?: boolean;
                             /** @description the message to many (getMany) this mail was part of */
                             many?: number;
+                            /** @description only in getMoment: what was read out of it */
+                            understood?: {
+                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                                what: string;
+                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                                ref: number;
+                                text: string;
+                                /** @description of a fact: what it is about */
+                                key?: string;
+                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                                at?: string;
+                                /** @description the meeting is called off */
+                                off?: boolean;
+                                /** @description we promised it */
+                                ours?: boolean;
+                                /** @description the colleague who does it or goes there */
+                                who?: string;
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per?: "once" | "month" | "year";
+                                /** @enum {string} */
+                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description the words it was read from */
+                                quote?: string;
+                            }[];
+                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                            note?: string;
                         };
                         /** @description when it goes out; undo reaches it until then */
                         leaves: string;
@@ -10538,6 +11084,8 @@ export interface operations {
                         lastDir?: string;
                         /** @description the step that is prepared or planned */
                         next?: string;
+                        /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+                        gone?: string[];
                     };
                 };
             };
@@ -10564,12 +11112,11 @@ export interface operations {
                 "application/json": {
                     id: number;
                     at?: null | string;
+                    /** @description left out: it stays as long as it was */
                     endAt?: null | string;
                     title?: null | string;
                     text?: null | string;
                     place?: null | string;
-                    /** @description true: the meeting is called off */
-                    off?: null | boolean;
                 };
             };
         };
@@ -10636,10 +11183,38 @@ export interface operations {
                         by?: string;
                         /** @description the enquiry of the website it came from */
                         enquiryId?: number;
-                        /** @description the customer picked this time through a link: only changeAppointment moves it */
+                        /** @description the customer picked this time through a link */
                         booked?: boolean;
                         /** @description the message to many (getMany) this mail was part of */
                         many?: number;
+                        /** @description only in getMoment: what was read out of it */
+                        understood?: {
+                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+                            what: string;
+                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+                            ref: number;
+                            text: string;
+                            /** @description of a fact: what it is about */
+                            key?: string;
+                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
+                            at?: string;
+                            /** @description the meeting is called off */
+                            off?: boolean;
+                            /** @description we promised it */
+                            ours?: boolean;
+                            /** @description the colleague who does it or goes there */
+                            who?: string;
+                            /** @description in cents */
+                            amount?: null | number;
+                            /** @enum {string} */
+                            per?: "once" | "month" | "year";
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the words it was read from */
+                            quote?: string;
+                        }[];
+                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+                        note?: string;
                     };
                 };
             };
@@ -10754,6 +11329,8 @@ export interface operations {
                         mails: string[];
                         phone?: string;
                         mobile?: string;
+                        /** @description the number to call them on: their mobile, else the one at their desk */
+                        call?: string;
                         about?: string;
                         /** @description the language they write in, two letters */
                         lang?: string;

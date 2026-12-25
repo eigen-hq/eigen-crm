@@ -143,7 +143,7 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	t.WriteString("The question: " + q.Text + "\nThe company: " + x.Name + ". " + x.About + "\nAnswers of other companies, to use the same words for the same thing: " + strings.Join(had, "; ") + "\n")
 	left := allAsked
 	for i, m := range texts {
-		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 2500) + "\n")
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(ctx, m) + "\n" + cut(m.Text, 2500) + "\n")
 		for _, w := range m.Words {
 			t.WriteString(w.told(m.Dir, 2500, &left))
 		}
@@ -168,5 +168,6 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	}
 	ctx = act(auto(ctx), "answer", "Frage beantwortet", "Answered a question")
 	store.Note(ctx, ref("company", x.ID), x.Name)
-	return c.keepFactIn(ctx, x.ID, nil, q.ID, q.Short, a.Value, a.Quote, texts[a.N-1].ID, file, "")
+	_, err = c.keepFactIn(ctx, x.ID, nil, q.ID, q.Short, a.Value, a.Quote, texts[a.N-1].ID, file, "")
+	return err
 }
