@@ -160,7 +160,11 @@ func content(m Msg) any {
 		parts = append(parts, map[string]any{"type": "text", "text": m.Text})
 	}
 	for _, f := range m.Files {
-		parts = append(parts, map[string]any{"type": "text", "text": "File " + f.Name + ":"})
+		name := "File " + f.Name
+		if f.ID != 0 { // by its number the model hands it to an operation
+			name += fmt.Sprintf(" (number %d)", f.ID)
+		}
+		parts = append(parts, map[string]any{"type": "text", "text": name + ":"})
 		switch {
 		case strings.HasPrefix(f.Mime, "image/"):
 			parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]any{"url": "data:" + f.Mime + ";base64," + base64.StdEncoding.EncodeToString(f.Data)}})
