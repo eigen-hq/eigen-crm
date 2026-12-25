@@ -3,7 +3,6 @@ package crm
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
@@ -242,23 +241,6 @@ func noticeOf(said string) string {
 	return g[1] + " " + or(noticeIn[g[2]], "months")
 }
 
-// before is the last day for it: three months before the end.
-func before(end, notice string) string {
-	var n int
-	var unit string
-	t, err := time.Parse(time.DateOnly, end)
-	if _, bad := fmt.Sscan(notice, &n, &unit); err != nil || bad != nil {
-		return ""
-	}
-	switch unit {
-	case "days":
-		return t.AddDate(0, 0, -n).Format(time.DateOnly)
-	case "weeks":
-		return t.AddDate(0, 0, -7*n).Format(time.DateOnly)
-	}
-	return t.AddDate(0, -n, 0).Format(time.DateOnly)
-}
-
 // needs are the two or three things of a list that somebody has to look at, the most urgent first.
 func (s *source) needs(ctx context.Context) []Need {
 	lang := who.From(ctx).Lang
@@ -274,7 +256,7 @@ func (s *source) needs(ctx context.Context) []Need {
 		for _, d := range f.deals {
 			switch x := one; {
 			case d.stage == Won && d.ends >= today() && d.ends <= in(183):
-				x.at = or(before(d.ends, d.notice), d.ends)
+				x.at = or(noticeBy(d.ends, d.notice), d.ends)
 				x.Note = said(ctx, "läuft bis "+short(d.ends), "runs until "+short(d.ends))
 				switch {
 				case x.at < today(): // nothing to be in time for any more

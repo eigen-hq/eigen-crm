@@ -1384,7 +1384,7 @@ func (c *CRM) takeRest(ctx context.Context, tx *store.Tx, co int64, f *firm, s *
 		if d.since != "" {
 			since = noon(d.since)
 		}
-		set := store.Set{"company_id": co, "title": d.title, "stage": string(d.stage), "per": string(d.per), "close_on": d.closeOn, "why": d.why, "reason": d.reason, "stage_at": since, "at": now}
+		set := store.Set{"company_id": co, "title": d.title, "stage": string(d.stage), "per": string(d.per), "close_on": d.closeOn, "why": d.why, "reason": d.reason, "runs_until": d.ends, "notice": d.notice, "terms_quote": d.terms, "stage_at": since, "at": now}
 		if d.amount != nil {
 			set["amount"] = *d.amount
 		}

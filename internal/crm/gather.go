@@ -91,7 +91,7 @@ type bid struct {
 	stage, far                      Stage  // far: how far it had got before it was decided
 	amount                          *int64
 	per                             Per
-	ends, notice                    string
+	ends, notice, terms             string // until when it runs, how long before one has to say so, and where that stands
 
 	is      *dealThere // the one that is there already
 	set     store.Set  // what the list says newer than what stands there
@@ -163,6 +163,8 @@ type dealThere struct {
 	Per     string `json:"per"`
 	CloseOn string `json:"closeOn" db:"close_on"`
 	Reason  string `json:"reason"`
+	Ends    string `json:"ends" db:"runs_until"`
+	Notice  string `json:"notice"`
 	Ext     string `json:"ext"`
 	Was     string `json:"was" db:"ext_was"`
 
@@ -754,12 +756,10 @@ func (f *firm) bids(r table.Row, names map[Is]string, o choices, x *sheet) {
 			b.why = names[isStage] + ": " + stage
 		}
 	}
-	if b.ends != "" {
-		v := said1(o.lang, "läuft bis ", "runs until ") + dayIn(b.ends, o.lang)
-		if n := get(isNotice); n != "" {
-			v += said1(o.lang, ", Kündigungsfrist ", ", notice ") + n
-		}
-		f.facts = append(f.facts, known{key: cut(said1(o.lang, "Vertrag ", "Contract ")+b.title, 60), value: v, quote: names[isEnds] + ": " + b.ends})
+	if b.ends == "" {
+		b.notice = "" // before no end there is nothing to be in time for
+	} else {
+		b.terms = names[isEnds] + ": " + r.Text(string(isEnds))
 	}
 	f.deals = append(f.deals, b)
 }
@@ -1233,7 +1233,7 @@ func (c *CRM) compare(ctx context.Context, all []*firm, o choices) error {
 	if err != nil {
 		return err
 	}
-	there, err := store.All[dealThere](ctx, c.DB, `SELECT id, company_id, title, stage, amount, per, close_on, reason, ext, ext_was FROM deal ORDER BY id`)
+	there, err := store.All[dealThere](ctx, c.DB, `SELECT id, company_id, title, stage, amount, per, close_on, reason, runs_until, notice, ext, ext_was FROM deal ORDER BY id`)
 	if err != nil {
 		return err
 	}
@@ -1408,7 +1408,7 @@ func (b bid) says() map[string]string {
 	if b.amount != nil {
 		amount = itoa(int(*b.amount))
 	}
-	return map[string]string{"title": b.title, "stage": string(b.stage), "amount": amount, "per": string(b.per), "close_on": b.closeOn, "reason": b.reason}
+	return map[string]string{"title": b.title, "stage": string(b.stage), "amount": amount, "per": string(b.per), "close_on": b.closeOn, "reason": b.reason, "runs_until": b.ends, "notice": b.notice}
 }
 
 // newer is what a list says that it did not say the last time, where nobody has changed it here since.
@@ -1418,7 +1418,7 @@ func (b bid) newer(x *dealThere) store.Set {
 		set["ext"], set["ext_was"] = b.no, js(said) // from today on one knows
 		return set
 	}
-	is := bid{title: x.Title, stage: Stage(x.Stage), amount: x.Amount, per: Per(x.Per), closeOn: x.CloseOn, reason: x.Reason}.says()
+	is := bid{title: x.Title, stage: Stage(x.Stage), amount: x.Amount, per: Per(x.Per), closeOn: x.CloseOn, reason: x.Reason, ends: x.Ends, notice: x.Notice}.says()
 	for k, v := range said {
 		if v != was[k] && is[k] == was[k] && v != is[k] {
 			if set[k] = v; k == "amount" {
@@ -1434,6 +1434,9 @@ func (b bid) newer(x *dealThere) store.Set {
 		if set["stage_at"], set["why"] = "", b.why; b.since != "" {
 			set["stage_at"] = noon(b.since)
 		}
+	}
+	if set["runs_until"] != nil {
+		set["terms_quote"], set["terms_moment"] = b.terms, nil
 	}
 	if len(set) > 0 || js(said) != x.Was {
 		set["ext_was"] = js(said)
