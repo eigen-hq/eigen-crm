@@ -700,7 +700,7 @@ func (a *Auth) Bearer(r *http.Request) (who.Person, string, error) {
 	case !old.Active:
 		return who.Person{}, "", locked
 	}
-	me.Lang = old.Lang
+	me.Lang = cmp.Or(old.Lang, me.Lang) // who never opened the app is known by what the cell knows of them
 	if h := r.Header.Get("Accept-Language"); h != "" && me.Lang == "" {
 		me.Lang = words.Pick(h)
 	}

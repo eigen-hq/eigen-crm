@@ -77,6 +77,10 @@ func App(ui fs.FS, version string) app.App {
 			c := &CRM{Kit: k}
 			return prompt + "\nAbout us:\n" + c.aboutUs(ctx)
 		},
+		Guide: `- What happened with a customer ("they want 20 kilos a month"): addMoment, whole, in their words. Facts, promises, the stage and the next step are read from it by themselves: do not add those again.
+- What there is to do: getToday. How a customer stands: getCompany. Which customers: findCompanies with its fields, never by reading through them. How business stands: getOutlook, whose numbers are counted; never add up your own.
+- A mail: sendMail, whole, without closing line and name. The same to many: prepareToMany, never one by one.
+- Many contacts, or a list: readContacts, never one by one.`,
 		Features: func(ctx context.Context, k *app.Kit) map[string]any {
 			n, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM company`)
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)

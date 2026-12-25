@@ -30,7 +30,7 @@ import (
 var routineBrief string
 
 // Report is the kind of a card with what a standing order found.
-const Report = "report"
+const Report = desk.Report
 
 const (
 	mostRoutines = 20             // for one person
@@ -621,8 +621,8 @@ func (r *routines) work(ctx context.Context, o order, talk int64, me who.Person)
 		}
 	}
 	not := []string{"addRoutine", "updateRoutine", "dropRoutine", "runRoutine", yes}
-	tools := slices.DeleteFunc(r.tools(me, nil), func(t ai.Tool) bool { return slices.Contains(not, t.Name) })
-	if t := r.more(me, not...); t != nil {
+	tools := slices.DeleteFunc(r.tools(ctx, nil), func(t ai.Tool) bool { return slices.Contains(not, t.Name) })
+	if t := r.more(ctx, not...); t != nil {
 		tools = append(tools, *t)
 	}
 	if other.tool != nil {

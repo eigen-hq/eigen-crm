@@ -187,7 +187,7 @@ func (d *DB) OnChange(f func(Changed)) {
 type Act struct {
 	Op    string
 	Title words.T
-	// Lasting says why it has no undo; Counter names the operation that takes it back instead.
+	// Lasting says why it has no undo, one sentence (WhyOut, WhyGone, WhyAnew); Counter names the operation that takes it back instead.
 	Lasting string
 	Counter string
 	// At is when it was, for example data; now when left out.

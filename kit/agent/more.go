@@ -17,9 +17,9 @@ import (
 
 const useMore = "useMore"
 
-func (a *Agent) more(me who.Person, without ...string) *ai.Tool {
+func (a *Agent) more(ctx context.Context, without ...string) *ai.Tool {
 	var b strings.Builder
-	for _, o := range a.R.Tools(me) {
+	for _, o := range a.R.Tools(ctx) {
 		if o.Rare && !slices.Contains(without, o.Name) {
 			b.WriteString("\n- " + o.Name + takes(o.ToolSchema()) + ": " + short(o.About))
 			if o.MayWait() {
@@ -58,7 +58,7 @@ func (a *Agent) useMore(ctx context.Context, raw json.RawMessage) (out any, name
 		in.Input = json.RawMessage(text)
 	}
 	if len(in.Input) == 0 && len(o.In.Properties) > 0 && (o.Kind != op.Read || len(o.In.Required) > 0) {
-		return map[string]any{"does": o.Brief(), "takes": o.ToolSchema(), "says": "Nothing has happened yet: this is what it takes."}, useMore, nil
+		return map[string]any{"does": o.ToolAbout(), "takes": o.ToolSchema(), "says": "Nothing has happened yet: this is what it takes."}, useMore, nil
 	}
 	out, err = a.R.Run(ctx, in.Tool, in.Input)
 	if err != nil && fault.Of(err).Code == "input" {

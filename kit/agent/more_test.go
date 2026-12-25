@@ -74,7 +74,7 @@ func TestProof(t *testing.T) {
 	given := []ai.Msg{
 		{Role: "system", Text: "It is 9,999.00 € o'clock."},
 		{Role: "user", Text: "Bereite S-77 vor, höchstens 250 €"},
-		{Role: "tool", Text: `{"iban":"NL91ABNA0417164300","other":"DE02120300000000202051","sum":1190.00,"net":1000.00,"days":14,"says":"Offen sind 8.734,21 €."}`},
+		{Role: "tool", Text: `{"iban":"NL91ABNA0417164300","other":"DE02120300000000202051","sum":1190.00,"net":1000.00,"days":14,"says":"Offen sind 8.734,21 €.","amount":118850,"items":[250000]}`},
 	}
 	for _, x := range []struct{ said, right, odd string }{
 		{"Auf " + good + ".", "", ""},
@@ -86,6 +86,7 @@ func TestProof(t *testing.T) {
 		{"Zusammen 9.924,21 €.", "", ""}, // two that were read
 		{"Zusammen 11.924,21 €.", "", "11.924,21 €"},
 		{"Es sind 1.109,00 €, nicht 1.190,00 €.", "", "1.109,00 €"},
+		{"1.188,50 € und 2.500 €, zusammen 3.688,50 €.", "", ""}, // a tool says sums in cents
 		{"In 14 Tagen, am 3. März 2026, 25 %.", "", ""},
 		{"9.999 €", "", "9.999 €"}, // only where it is told who it is
 	} {

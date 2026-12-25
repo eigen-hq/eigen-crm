@@ -16,6 +16,13 @@ import (
 	"github.com/eigen-hq/eigen-kit/words"
 )
 
+// Why something cannot be taken back, as most of it goes.
+var (
+	WhyOut  = words.T{De: "Es ist schon draußen.", En: "It is out."}.Both()
+	WhyGone = words.T{De: "Es ist für immer weg.", En: "It is gone for good."}.Both()
+	WhyAnew = words.T{De: "Einstellungen stellst du einfach neu ein.", En: "Settings are simply set anew."}.Both()
+)
+
 func sortStrings(s []string) { sort.Strings(s) }
 
 // The log is written by the database itself: triggers on every table of the
@@ -202,9 +209,7 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 		return u, fault.Missing("Diese Änderung", "This change")
 	}
 	if e.Lasting != "" || e.Counter != "" {
-		return u, fault.New(409, "lasting",
-			"Das lässt sich nicht zurücknehmen. | Es gilt schon, auch außerhalb dieser App. | Dafür gibt es einen eigenen Weg, der es aufhebt.",
-			"This cannot be taken back. | It already counts, also outside this app. | There is a way of its own that cancels it.").Then(e.Counter)
+		return u, lasting(e.Lasting, e.Counter)
 	}
 	if e.Undone != 0 {
 		return u, fault.New(409, "undone-already",
@@ -249,6 +254,11 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 		if n > 0 && u.Back == 0 {
 			return inUse
 		}
+		if len(changes) == 0 || u.Back == 0 {
+			return fault.New(409, "nothing-back",
+				"Davon ist nichts mehr zurückzunehmen. | Es ist für immer weg, oder jemand hat es seitdem noch einmal geändert, und das bleibt. | ",
+				"There is nothing left to take back. | It is gone for good, or someone has changed it again since, and that stays. | ")
+		}
 		u.Stays = names[:min(len(names), 20)]
 		u.More = n - len(u.Stays)
 		// A step that waits about something that is gone goes with it, and comes back with it.
@@ -275,6 +285,19 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 	}
 	u.Act = a.id
 	return u, err
+}
+
+// lasting says that something cannot be taken back, with the reason it was given.
+func lasting(why, counter string) *fault.Fault {
+	de, en := words.Read(why, "de"), words.Read(why, "en")
+	if de == en { // written in one language, for an AI
+		de = "Es gilt schon, auch außerhalb dieser App."
+	}
+	next := words.T{}
+	if counter != "" {
+		next = words.T{De: "Dafür gibt es einen eigenen Weg, der es aufhebt.", En: "There is a way of its own that cancels it."}
+	}
+	return fault.New(409, "lasting", "Das lässt sich nicht zurücknehmen. | "+de+" | "+next.De, "This cannot be taken back. | "+en+" | "+next.En).Then(counter)
 }
 
 type row struct {

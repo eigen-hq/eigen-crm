@@ -394,8 +394,8 @@ func (a *Agent) turn(ctx context.Context, talk int64, me who.Person, ref string)
 		last := &msgs[len(msgs)-1]
 		last.Text += "\n\n[They are looking at " + ref + " while they write this.]"
 	}
-	tools, o := a.tools(me, nil), a.others(ctx)
-	if t := a.more(me); t != nil {
+	tools, o := a.tools(ctx, nil), a.others(ctx)
+	if t := a.more(ctx); t != nil {
 		tools = append(tools, *t)
 	}
 	if o.tool != nil {
@@ -494,11 +494,11 @@ func (a *Agent) system(ctx context.Context, me who.Person) string {
 }
 
 // tools are the ones named, or all that are in daily use: more leads to the rest.
-func (a *Agent) tools(me who.Person, only []string) []ai.Tool {
+func (a *Agent) tools(ctx context.Context, only []string) []ai.Tool {
 	var out []ai.Tool
-	for _, o := range a.R.Tools(me) {
+	for _, o := range a.R.Tools(ctx) {
 		if only == nil && !o.Rare || slices.Contains(only, o.Name) {
-			out = append(out, ai.Tool{Name: o.Name, About: o.Brief(), Schema: o.ToolSchema()})
+			out = append(out, ai.Tool{Name: o.Name, About: o.ToolAbout(), Schema: o.ToolSchema()})
 		}
 	}
 	return out
@@ -609,7 +609,7 @@ func (a *Agent) Work(ctx context.Context, what, task string, tools []string, rou
 	me := who.From(ctx)
 	last := ""
 	msgs := []ai.Msg{{Role: "system", Text: a.system(ctx, me)}, {Role: "user", Text: task}}
-	err := a.loop(ctx, work{what: what, msgs: msgs, tools: a.tools(me, tools), rounds: rounds, keep: func(b body) error {
+	err := a.loop(ctx, work{what: what, msgs: msgs, tools: a.tools(ctx, tools), rounds: rounds, keep: func(b body) error {
 		if b.Role == "assistant" && b.Text != "" {
 			last = b.Text
 		}

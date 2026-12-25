@@ -21,6 +21,8 @@ var (
 	money  = regexp.MustCompile(`(?:€|EUR|Euro)[ \x{00a0}\x{202f}]?(` + number + `)|(` + number + `)[ \x{00a0}\x{202f}]?(?:€|EUR\b|Euro\b)`)
 	digits = regexp.MustCompile(number)
 	exact  = regexp.MustCompile(`[.,][0-9]{1,2}$`)
+	// field is a whole number in a tool's answer. Our tools say sums in cents: 118800 is 1,188 €.
+	field = regexp.MustCompile(`[:\[,]\s*-?([0-9]{2,15})\b`)
 )
 
 const number = `[0-9]{1,3}(?:[.,'’ \x{00a0}\x{202f}][0-9]{3})+(?:[.,][0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?`
@@ -83,6 +85,13 @@ func proof(said string, given []ai.Msg) (right, doubt string) {
 				for _, n := range digits.FindAllString(heard(m), -1) {
 					c := cents(n)
 					sums[c] = sums[c] || exact.MatchString(n)
+				}
+				if m.Role != "tool" {
+					continue
+				}
+				for _, n := range field.FindAllStringSubmatch(heard(m), -1) {
+					c, _ := strconv.ParseInt(n[1], 10, 64)
+					sums[c] = sums[c] || c >= 1000 // what is smaller is as likely a number of something
 				}
 			}
 		}
