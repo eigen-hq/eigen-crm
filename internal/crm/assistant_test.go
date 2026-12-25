@@ -112,3 +112,12 @@ func TestANoteTakesItsAmountAlong(t *testing.T) {
 		t.Error("the note is gone, and what it said still counts")
 	}
 }
+
+// A field an assistant guessed wrong comes back with the ones there are.
+func TestAWrongFieldNamesTheRightOnes(t *testing.T) {
+	b := start(t, false)
+	_, _, err := b.R.Tell(ida(t.Context(), who.Assistant), "createDeal", json.RawMessage(`{"company":1,"title":"Bohlen"}`))
+	if said := fault.Of(err).Say("en"); said.Code != "input" || !strings.Contains(said.Raw, `["company"]`) || !strings.Contains(said.Raw, "companyId (required)") {
+		t.Errorf("%+v", said)
+	}
+}

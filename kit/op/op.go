@@ -371,6 +371,21 @@ func badInput(name string, err error) *fault.Fault {
 		"I could not take this as it is. | Something is missing or does not fit. | Look the entries over once more.").With(fmt.Errorf("%s: %w", name, err))
 }
 
+// takes names the fields, so that a model that guessed one finds the right one without asking again.
+func (o *Op) takes() string {
+	if len(o.In.Properties) == 0 {
+		return "nothing"
+	}
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(o.In.Properties)) {
+		if slices.Contains(o.In.Required, k) {
+			k += " (required)"
+		}
+		out = append(out, k)
+	}
+	return strings.Join(out, ", ")
+}
+
 // All answers every operation, by name.
 func (r *Registry) All() []*Op {
 	var out []*Op
@@ -583,7 +598,7 @@ func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (_ 
 		return nil, err
 	}
 	if err := o.check.Validate(v); err != nil {
-		return nil, badInput(name, err)
+		return nil, badInput(name, fmt.Errorf("%w; it takes %s", err, o.takes()))
 	}
 	if o.may != nil && !itself(ctx) {
 		if err := o.may(ctx, raw); err != nil {
