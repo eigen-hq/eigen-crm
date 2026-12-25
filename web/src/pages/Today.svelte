@@ -1,7 +1,7 @@
 <script lang="ts">
   // The one page of the day: what matters most, ready to go. One step is
   // open, the others wait beside it; after a yes the next one comes.
-  import { data, day, list, money, onChange, t, talk, time } from "@cell/app";
+  import { data, day, later, list, money, t, talk, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -12,6 +12,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import { tick, untrack } from "svelte";
   import { api, Num, some, stage, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
   import ManyGoing from "../parts/ManyGoing.svelte";
@@ -25,13 +26,19 @@
   const v = $derived(today.value);
   const many = data(() => api.listMany(), ["many", "many_to"]);
   let picked = $state(0), moment = $state(0);
-  const cards = $derived(v?.cards ?? []);
+  // One that has its yes and only waits for a network is off the desk already.
+  const cards = $derived((v?.cards ?? []).filter((c) => !later.settled(c.proposal.id)));
   const at = $derived(Math.max(0, cards.findIndex((c) => c.proposal.id === picked)));
   const now = $derived(cards[at]);
-  // What stood open keeps its place in the row: after a yes, the one behind it comes up.
-  // One that comes back by undo opens again.
+  /** Minutes until the meeting the first card is about, when it begins soon. */
+  const mins = $derived.by(() => {
+    const c = cards[0], n = c?.proposal.kind === "brief" && c.meeting ? Math.round((Date.parse(c.meeting.at) - Date.now()) / 60_000) : NaN;
+    return n < 100 ? n : undefined;
+  });
+  // What stood open keeps its place in the row: after a yes, the one behind it comes up, or the
+  // meeting that is about to begin, once. One that comes back by undo opens again.
   let place = 0, before: number[] = [];
-  const gone = new Set<number>();
+  const gone = new Set<number>(), led = new Set<number>();
   $effect(() => {
     const ids = cards.map((c) => c.proposal.id);
     for (const id of before) if (!ids.includes(id)) gone.add(id);
@@ -39,16 +46,13 @@
     const back = ids.find((id) => gone.delete(id));
     if (back) picked = back;
     else if (cards.some((c) => c.proposal.id === picked)) place = at;
-    else if (cards.length) picked = cards[Math.min(place, cards.length - 1)]!.proposal.id;
+    else if (cards.length) {
+      const soon = mins !== undefined && !led.has(ids[0]!);
+      if (soon) led.add(ids[0]!);
+      picked = cards[soon ? 0 : Math.min(place, cards.length - 1)]!.proposal.id;
+    }
   });
 
-  /** Minutes until the meeting the first card is about, when it begins soon. */
-  const mins = $derived.by(() => {
-    const c = cards[0], n = c?.proposal.kind === "brief" && c.meeting ? Math.round((Date.parse(c.meeting.at) - Date.now()) / 60_000) : NaN;
-    return n < 100 ? n : undefined;
-  });
-  /** The clock presses: on a phone the summary makes room for the card. */
-  const rush = $derived(!every && (mins !== undefined || ["after", "evening"].includes(cards[0]?.proposal.kind ?? "")));
   const headline = $derived.by(() => {
     const top = cards[0];
     if (!top) return v?.ahead.length ? t("Alles erledigt. Als Nächstes kommt ein Termin.", "All done. Next is a meeting.") : t("Alles erledigt.", "All done.");
@@ -82,12 +86,36 @@
     return { name: c.company?.name ?? p.title, web: c.company?.domain, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
   };
   const won = $derived(v?.lately.moved.filter((d) => d.stage === "won") ?? []);
+  // The list is one stop for the keyboard: j and k move in it from anywhere, the arrows while one is in it.
+  let rows = $state<HTMLElement>(), card = $state<HTMLElement>();
   const keys = (e: KeyboardEvent) => {
-    const el = e.target as HTMLElement;
-    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(el.tagName) || !cards.length) return;
-    const to = e.key === "j" ? at + 1 : e.key === "k" ? at - 1 : -1;
-    if (cards[to]) picked = cards[to]!.proposal.id;
+    const el = e.target as HTMLElement, inside = !!rows?.contains(el);
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.closest('[role="dialog"], [role="menu"]') || !cards.length) return;
+    if (inside && e.key === "Enter") return e.preventDefault(), card?.focus();
+    const to = { j: at + 1, k: at - 1, ...(inside ? { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: cards.length - 1 } : {}) }[e.key];
+    if (to === undefined) return;
+    if (inside) e.preventDefault();
+    if (!cards[to]) return;
+    picked = cards[to]!.proposal.id;
+    if (inside) void tick().then(() => rows?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
   };
+  // The next card opens at its top, wherever the last one was left; the keyboard goes on in it.
+  let last = 0, held = false;
+  $effect.pre(() => {
+    void now?.proposal.id;
+    held = !!untrack(() => card)?.contains(document.activeElement);
+  });
+  $effect(() => {
+    const id = now?.proposal.id ?? 0;
+    if (last && id && id !== last) {
+      if (card!.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) card!.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (held) card!.focus({ preventScroll: true });
+      // On a phone the list is a strip: the open one stays in sight.
+      const row = rows?.querySelector<HTMLElement>(".on");
+      if (row && rows) rows.scrollLeft = Math.min(row.offsetLeft - 16, Math.max(rows.scrollLeft, row.offsetLeft + row.offsetWidth + 16 - rows.clientWidth));
+    }
+    last = id;
+  });
   $effect(() => {
     talk.ref = now ? `proposal/${now.proposal.id}` : "";
     return () => void (talk.ref = "");
@@ -96,11 +124,23 @@
 
 <svelte:window onkeydown={keys} />
 
+<!-- What was done meanwhile. While something waits for a yes it stands below: that is what one came for. -->
+{#snippet summary(v: Today)}
+  <div class="did">
+    <Mascot mood={v.reading.now ? "think" : won.length ? "happy" : "neutral"} size={32} ring />
+    <p class="lead">
+      {#if v.reading.now}{t(`Ich lese gerade eure Mails: ${some(v.reading.companies, "Firma", "Firmen")} und ${some(v.reading.people, "Mensch", "Menschen")} bisher.`, `I am reading your mail: ${some(v.reading.companies, "company", "companies")} and ${some(v.reading.people, "person", "people")} so far.`)}
+      {:else}{did}{/if}
+      {#each won as d (d.id)}{" "}<a class="lk" href="/companies/{d.companyId}">{d.company}</a> {t("ist gewonnen, Glückwunsch.", "is won, congratulations.")}{/each}
+    </p>
+  </div>
+{/snippet}
+
 {#if today.fault && !v}<div class="page"><Fault fault={today.fault} again={today.again} /></div>
 {:else if !v}<div class="page"><div class="head"><div class="wait" style:height="52px" style:width="min(560px, 80%)"></div></div><div class="wait" style:height="420px"></div></div>
 {:else if !v.settled || (!v.boxes && !v.reading.companies)}<Welcome {me} today={v} />
 {:else}
-  <div class="page">
+  <div class="page day">
     <header class="head">
       <div class="hi">
         <p class="eyebrow">{greeting(first(me.person.name))}</p>
@@ -112,14 +152,7 @@
         {/if}
       </div>
       <h1 class="headline">{headline}</h1>
-      <div class="did" class:rush>
-        <Mascot mood={v.reading.now ? "think" : won.length ? "happy" : "neutral"} size={32} ring />
-        <p class="lead">
-          {#if v.reading.now}{t(`Ich lese gerade eure Mails: ${some(v.reading.companies, "Firma", "Firmen")} und ${some(v.reading.people, "Mensch", "Menschen")} bisher.`, `I am reading your mail: ${some(v.reading.companies, "company", "companies")} and ${some(v.reading.people, "person", "people")} so far.`)}
-          {:else}{did}{/if}
-          {#each won as d (d.id)}{" "}<a class="lk" href="/companies/{d.companyId}">{d.company}</a> {t("ist gewonnen, Glückwunsch.", "is won, congratulations.")}{/each}
-        </p>
-      </div>
+      {#if !now}{@render summary(v)}{/if}
     </header>
 
     {#each v.troubles as b (b.id)}
@@ -132,21 +165,22 @@
 
     {#if now}
       <div class="desk">
-        <nav aria-label={t("Was bereitliegt", "What is ready")}>
+        <nav bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
             {@const x = row(c)}
-            <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
+            <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} tabindex={c === now ? 0 : -1} onclick={() => (picked = c.proposal.id)}>
               {#if x.icon}<span class="found"><Icon name={x.icon} size={18} /></span>{:else}<Avatar name={x.name} company size={36} web={x.web} />{/if}
               <span class="mid"><b class="cut">{x.name}</b><small class="cut">{#if every}{c.whose ? t(`Bei ${first(c.whose)}: `, `With ${first(c.whose)}: `) : t("Bei dir: ", "With you: ")}{/if}{x.sub}</small></span>
             </button>
           {/each}
+          {#if cards.length > 1}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
           {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}
         </nav>
         {#key now.proposal.id}
-          <section class="card ready">
+          <section class="card ready" bind:this={card} tabindex="-1" aria-label={now.proposal.title}>
             {#if now.company}
               <p class="ct">
-                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} web={now.company.domain} /><b>{now.company.name}</b></a>
+                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} web={now.company.domain} /><b class="cut">{now.company.name}</b></a>
                 {#if now.company.stage}<span class="tag stg">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
                 {#if now.company.amount}<span class="end mute">{money(now.company.amount)}{now.company.per === "month" ? t(" im Monat", " a month") : now.company.per === "year" ? t(" im Jahr", " a year") : ""}</span>{/if}
               </p>
@@ -155,6 +189,7 @@
           </section>
         {/key}
       </div>
+      {@render summary(v)}
     {:else}
       {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Eure Kunden sind da. Jetzt fehlt mir noch ein Postfach.", "Your customers are here. Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I see who waits for you and what you promised, and put the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>
       {:else}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
@@ -209,6 +244,9 @@
     gap: 12px;
     margin-top: 6px;
   }
+  .desk + .did {
+    margin: var(--s4) 0;
+  }
   .did .lead {
     padding-top: 4px;
   }
@@ -248,16 +286,49 @@
     border-radius: 50%;
     background: var(--field);
   }
+  .keys {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 12px 0;
+    color: var(--mute);
+    font-size: var(--t-sm);
+  }
+  .keys kbd:last-of-type {
+    margin-right: 4px;
+  }
+  @media (pointer: fine) {
+    .keys {
+      display: flex;
+    }
+  }
   .later {
     padding: 10px 12px;
     color: var(--mute);
     font-size: var(--t-sm);
   }
+  .ready {
+    outline: 0;
+  }
+  /* The keyboard stands on the card as a whole, before its first button. */
+  .ready:focus-visible {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
   .co {
     display: flex;
+    min-width: 0;
     align-items: center;
     gap: 10px;
     color: var(--ink);
+  }
+  .ct .co {
+    min-height: 44px;
+    margin-block: -10px;
+  }
+  .stg,
+  .ct .end {
+    flex: none;
+    white-space: nowrap;
   }
   .co:hover b {
     text-decoration: underline;
@@ -270,6 +341,12 @@
   }
   .when b {
     font-variant-numeric: tabular-nums;
+  }
+  /* On a low screen the thing itself needs the room. */
+  @media (max-height: 820px) and (min-width: 721px) {
+    .day {
+      padding-top: var(--s5);
+    }
   }
   @container sheet (max-width: 900px) {
     .desk {
@@ -300,14 +377,20 @@
       color: inherit;
       opacity: 0.7;
     }
+    .keys {
+      display: none;
+    }
     .later {
       flex: none;
       align-self: center;
     }
   }
   @media (max-width: 720px) {
-    .rush {
-      display: none;
+    .day {
+      padding-top: var(--s4);
+    }
+    .head {
+      padding-block: 0 var(--s2);
     }
     .stg {
       display: none;
