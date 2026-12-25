@@ -73,6 +73,7 @@ func demoStill(text, person string) (step, bool) {
 
 var (
 	askedNumber = regexp.MustCompile(`(?:\+|\b0)[\d\s()/.–-]{6,}\d`)
+	counted     = regexp.MustCompile(`"(\w+)":(\d+)`)
 	givenList   = regexp.MustCompile(`(?i)File [^\n]+\.(?:csv|tsv|vcf|xlsx) \(number (\d+)\)`)
 )
 
@@ -80,19 +81,40 @@ var (
 func demoLists(ask, all string, ran func(tool string) (string, bool)) (ai.Msg, bool) {
 	low := strings.ToLower(ask)
 	says := func(w string) bool { return strings.Contains(low, w) }
-	if g := givenList.FindStringSubmatch(all); g != nil {
+	if gs := givenList.FindAllStringSubmatch(all, -1); gs != nil {
+		var files []fileIn
+		var ids []string
+		for _, g := range gs {
+			n, _ := strconv.ParseInt(g[1], 10, 64)
+			files, ids = append(files, fileIn{FileID: n}), append(ids, g[1])
+		}
 		r, ok := ran("readContacts")
 		if !ok {
-			n, _ := strconv.Atoi(g[1])
-			return call("readContacts", map[string]any{"fileId": n}), true
+			return call("readContacts", map[string]any{"files": files}), true
 		}
-		var p Preview
-		_ = json.Unmarshal([]byte(r), &p)
-		text := "In der Liste stehen " + strconv.Itoa(p.Companies) + " neue Einträge mit " + strconv.Itoa(p.People) + " Menschen."
-		if p.Known > 0 {
-			text += " " + strconv.Itoa(p.Known) + " kennt ihr schon, dort fülle ich nur Lücken."
+		n := map[string]int{} // of a long answer only the beginning gets here, and that is where the numbers are
+		for _, g := range counted.FindAllStringSubmatch(r, -1) {
+			if _, ok := n[g[1]]; !ok {
+				n[g[1]], _ = strconv.Atoi(g[2])
+			}
 		}
-		return say(text + "\n\nHier siehst du, was daraus wird: [die Liste](#list/" + g[1] + "). Mit einem Klick auf Übernehmen sind alle da, und mit einem auch wieder weg."), true
+		some := func(n int, one, many string) string {
+			return map[bool]string{true: "ein" + one, false: strconv.Itoa(n) + " " + many}[n == 1]
+		}
+		text, more := "Neu: "+some(n["companies"], " Kunde", "Kunden"), []string{}
+		if there := n["people"] - n["alone"]; there > 0 {
+			more = append(more, some(there, "em Ansprechpartner", "Ansprechpartnern"))
+		}
+		if n["deals"] > 0 {
+			more = append(more, some(n["deals"], "em Geschäft", "Geschäften"))
+		}
+		if len(more) > 0 {
+			text += " mit " + strings.Join(more, " und ")
+		}
+		if text += "."; n["known"] > 0 {
+			text += " " + strconv.Itoa(n["known"]) + " kennt ihr schon, dort fülle ich nur Lücken."
+		}
+		return say(text + "\n\nHier siehst du, was daraus wird: [die Liste](#list/" + strings.Join(ids, ",") + "). Mit einem Klick auf Übernehmen sind alle da, und mit einem auch wieder weg."), true
 	}
 	if g, ok := signature(ask); ok && strings.Count(ask, "\n") > 1 {
 		r, done := ran("takeInContacts")

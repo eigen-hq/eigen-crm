@@ -653,14 +653,13 @@ type FileOut struct {
 	Columns []ColOut `json:"columns"`
 }
 
-// Preview is what will come of a list. Nothing has changed yet.
+// Preview is what will come of a list. Nothing has changed yet. What one has to know stands first: of an
+// answer this long an AI reads the beginning.
 type Preview struct {
 	Name       string    `json:"name"`
 	From       string    `json:"from,omitempty" jsonschema:"the program it was exported from"`
-	Files      []FileOut `json:"files" jsonschema:"each file, in the order they are read"`
 	Picture    bool      `json:"picture,omitempty" jsonschema:"it is a picture of a card"`
 	Card       bool      `json:"card,omitempty" jsonschema:"somebody single, not a list"`
-	Entries    []Given   `json:"entries,omitempty" jsonschema:"for a card: what was read, to put right and give back"`
 	Rows       int       `json:"rows"`
 	Companies  int       `json:"companies" jsonschema:"new customers: companies, and people who stand for themselves"`
 	Alone      int       `json:"alone" jsonschema:"how many of the new ones are people who stand for themselves"`
@@ -676,18 +675,20 @@ type Preview struct {
 	Objections int       `json:"objections" jsonschema:"people who do not want advertising"`
 	Consents   int       `json:"consents" jsonschema:"people who agreed, with a proof"`
 	Unproven   int       `json:"unproven" jsonschema:"a yes to advertising without when and how: it is kept as a remark and allows nothing"`
-	Examples   []Shown   `json:"examples" jsonschema:"new ones as they will look, the fullest first"`
-	Old        []Shown   `json:"old" jsonschema:"those that are here already, first the ones that get something"`
-	Unsure     []Shown   `json:"unsure" jsonschema:"those that may be here already. Without a word they come in as companies of their own"`
-	Out        []Out     `json:"out" jsonschema:"what stays out and why"`
-	Unread     []Unread  `json:"unread" jsonschema:"values nobody could read, the first of them"`
-	UnreadN    int       `json:"unreadN"`
-	Hints      []string  `json:"hints" jsonschema:"what one should know about how it was read"`
 	Customers  bool      `json:"customers" jsonschema:"they come in as customers"`
 	Said       string    `json:"said,omitempty" jsonschema:"why they are taken for customers or not"`
 	AskCust    bool      `json:"askCustomers,omitempty"`
 	Per        *PerOut   `json:"per,omitempty" jsonschema:"the list does not say what the amounts of its deals are per. Say what they are taken to be, and give per when that is wrong"`
 	Owners     []GoneOut `json:"owners" jsonschema:"the list names somebody who is not here. Say who takes over, and give owners when it is to be somebody else"`
+	Hints      []string  `json:"hints" jsonschema:"what one should know about how it was read"`
+	Out        []Out     `json:"out" jsonschema:"what stays out and why"`
+	UnreadN    int       `json:"unreadN"`
+	Unread     []Unread  `json:"unread" jsonschema:"values nobody could read, the first of them"`
+	Entries    []Given   `json:"entries,omitempty" jsonschema:"for a card: what was read, to put right and give back"`
+	Unsure     []Shown   `json:"unsure" jsonschema:"those that may be here already. Without a word they come in as companies of their own"`
+	Files      []FileOut `json:"files" jsonschema:"each file, in the order they are read"`
+	Examples   []Shown   `json:"examples" jsonschema:"new ones as they will look, the fullest first"`
+	Old        []Shown   `json:"old" jsonschema:"those that are here already, first the ones that get something"`
 	Private    []Tick    `json:"private" jsonschema:"people of an address book without a company, and who of them comes in. take and skip change it"`
 }
 
@@ -891,7 +892,7 @@ func (c *CRM) preview(ctx context.Context, s *source) Preview {
 	}
 	p.Companies, p.Known = len(fresh), len(old)
 	slices.SortStableFunc(fresh, func(a, b *firm) int { return b.full() - a.full() })
-	for _, f := range fresh[:min(len(fresh), 24)] {
+	for _, f := range fresh[:min(len(fresh), 8)] {
 		p.Examples = append(p.Examples, s.show(ctx, f))
 	}
 	slices.SortStableFunc(old, func(a, b *firm) int { return min(1, len(b.gains(ctx))) - min(1, len(a.gains(ctx))) })
@@ -1128,7 +1129,7 @@ func (c *CRM) lists() {
 			return c.preview(ctx, s), nil
 		})
 	op.Add(c.R, op.Op{Name: "takeInContacts", Kind: op.Write, Title: words.T{De: "Kontakte übernommen", En: "Took in contacts"},
-		About: "Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers, what per and owners assume) with a link to [the list](#list/NUMBER OF THE FILE), and call this after their yes. Afterwards say what compared and needs answer. One undo takes all of it back."},
+		About: "Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers, what per and owners assume) with a link to [the list](#list/NUMBERS OF THE FILES, such as 12,13), and call this after their yes. Afterwards say what compared and needs answer. One undo takes all of it back."},
 		func(ctx context.Context, in listIn) (TakenIn, error) {
 			s, err := c.given(ctx, in)
 			if err != nil {

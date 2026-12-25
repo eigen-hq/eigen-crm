@@ -87,9 +87,10 @@
       ...(c.said ?? []).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?m=${x.momentId}`, title: x.company, sub: x.text, company: true }))];
   };
   // What a file given to the line is good for here, before anyone has to say so.
-  const offer = (f: Uploaded): Hit | undefined =>
-    /\.(xlsx|xls|ods|csv|tsv|vcf)$/i.test(f.name)
-      ? { href: `/list?file=${f.id}`, title: t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I show you what will come of it"), icon: "team" }
+  const table = (f: Uploaded) => /\.(xlsx|xls|ods|csv|tsv|vcf)$/i.test(f.name);
+  const offer = (f: Uploaded, all: Uploaded[]): Hit | undefined =>
+    table(f)
+      ? { href: `/list?file=${all.filter(table).map((x) => x.id)}`, title: all.filter(table).length > 1 ? t("Alle zusammen als Kundenliste ansehen", "Look at them together as a customer list") : t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I show you what will come of it"), icon: "team" }
       : f.mime.startsWith("image/")
         ? { href: `/list?file=${f.id}`, title: t("Visitenkarte eintragen", "Add the business card"), sub: t("Ich lese, wer darauf steht", "I read who is on it"), icon: "team" }
         : /\.(pdf|docx|pptx)$/i.test(f.name)

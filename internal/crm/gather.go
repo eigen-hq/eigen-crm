@@ -276,7 +276,7 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 			}
 		}
 		if s := or(get(isNumber), or(name, or(contact, or(get(isLast), get(isCity))))); total.MatchString(s) && len(r.All(string(isMail))) == 0 {
-			leave = append(leave, left{why: "total", at: at, said: strings.TrimSpace(s + " " + name)})
+			leave = append(leave, left{why: "total", at: at, said: strings.TrimSpace(s + " " + strings.TrimPrefix(name, s))})
 			continue
 		}
 		if !strings.ContainsFunc(name, unicode.IsLetter) { // a number is nobody's name

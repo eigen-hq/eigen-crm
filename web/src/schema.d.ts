@@ -1855,7 +1855,7 @@ export interface paths {
         put?: never;
         /**
          * Took in contacts
-         * @description Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers, what per and owners assume) with a link to [the list](#list/NUMBER OF THE FILE), and call this after their yes. Afterwards say what compared and needs answer. One undo takes all of it back.
+         * @description Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers, what per and owners assume) with a link to [the list](#list/NUMBERS OF THE FILES, such as 12,13), and call this after their yes. Afterwards say what compared and needs answer. One undo takes all of it back.
          */
         post: operations["takeInContacts"];
         delete?: never;
@@ -8988,55 +8988,10 @@ export interface operations {
                         name: string;
                         /** @description the program it was exported from */
                         from?: string;
-                        /** @description each file, in the order they are read */
-                        files: {
-                            fileId?: number;
-                            name: string;
-                            /**
-                             * @description what it tells of. Empty: nobody could read it
-                             * @enum {string}
-                             */
-                            about?: "companies" | "people" | "deals" | "activities" | "notes";
-                            /** @description why nobody could read it, in words. The others come in all the same */
-                            fault?: string;
-                            rows: number;
-                            sheet?: string;
-                            sheets?: string[];
-                            columns: {
-                                n: number;
-                                name: string;
-                                /** @enum {string} */
-                                is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "subject" | "activity" | "done" | "aboutDeal" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "privateOrFirm" | "deal" | "dealNumber" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "createdOn" | "stageSince" | "runsUntil" | "notice" | "currency" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
-                                /** @description name: by its name. look: by its values. model: a model thinks so. said: a person said so. Empty: nobody knows, it is kept under its name */
-                                how?: string;
-                                examples: string[];
-                            }[];
-                        }[];
                         /** @description it is a picture of a card */
                         picture?: boolean;
                         /** @description somebody single, not a list */
                         card?: boolean;
-                        /** @description for a card: what was read, to put right and give back */
-                        entries?: {
-                            /** @description the company's name; empty for someone who stands for themselves */
-                            company?: string;
-                            /** @description their name, with a title such as Dr. */
-                            person?: string;
-                            role?: string;
-                            mails?: string[];
-                            phone?: string;
-                            mobile?: string;
-                            website?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description what else is worth keeping, such as where one met */
-                            note?: string;
-                        }[];
                         rows: number;
                         /** @description new customers: companies, and people who stand for themselves */
                         companies: number;
@@ -9081,6 +9036,180 @@ export interface operations {
                         consents: number;
                         /** @description a yes to advertising without when and how: it is kept as a remark and allows nothing */
                         unproven: number;
+                        /** @description they come in as customers */
+                        customers: boolean;
+                        /** @description why they are taken for customers or not */
+                        said?: string;
+                        askCustomers?: boolean;
+                        /** @description the list does not say what the amounts of its deals are per. Say what they are taken to be, and give per when that is wrong */
+                        per?: {
+                            /**
+                             * @description what they are taken to be
+                             * @enum {string}
+                             */
+                            per: "once" | "month" | "year" | "name";
+                            /** @description how many of them sound like something one pays for every year */
+                            yearly: number;
+                            /** @description how many do not */
+                            once: number;
+                            /** @description the words in their names that say so */
+                            words: string[];
+                        };
+                        /** @description the list names somebody who is not here. Say who takes over, and give owners when it is to be somebody else */
+                        owners: {
+                            name: string;
+                            companies: number;
+                            /** @description a colleague's name, all or nobody */
+                            to: string;
+                            /** @description all: among whom */
+                            over: string[];
+                        }[];
+                        /** @description what one should know about how it was read */
+                        hints: string[];
+                        /** @description what stays out and why */
+                        out: {
+                            /** @description in words */
+                            why: string;
+                            /** @description alone: people without a company, who come in with alone or take */
+                            code: string;
+                            n: number;
+                            /** @description the first of them */
+                            rows: {
+                                fileId?: number;
+                                line: number;
+                                name: string;
+                            }[];
+                        }[];
+                        unreadN: number;
+                        /** @description values nobody could read, the first of them */
+                        unread: {
+                            /** @description whose it is */
+                            name: string;
+                            line: number;
+                            column: string;
+                            said: string;
+                        }[];
+                        /** @description for a card: what was read, to put right and give back */
+                        entries?: {
+                            /** @description the company's name; empty for someone who stands for themselves */
+                            company?: string;
+                            /** @description their name, with a title such as Dr. */
+                            person?: string;
+                            role?: string;
+                            mails?: string[];
+                            phone?: string;
+                            mobile?: string;
+                            website?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            /** @description two letters, such as DE */
+                            country?: string;
+                            /** @description VAT id */
+                            vat?: string;
+                            /** @description what else is worth keeping, such as where one met */
+                            note?: string;
+                        }[];
+                        /** @description those that may be here already. Without a word they come in as companies of their own */
+                        unsure: {
+                            /** @description in which file */
+                            fileId?: number;
+                            /** @description where it stands in it */
+                            line: number;
+                            /** @description the company here that this is; 0: a new one */
+                            companyId?: number;
+                            name: string;
+                            /** @description what it is called here */
+                            known?: string;
+                            sole?: boolean;
+                            website?: string;
+                            street?: string;
+                            zip?: string;
+                            city?: string;
+                            country?: string;
+                            phone?: string;
+                            industry?: string;
+                            /** @description the colleague who looks after them */
+                            owner?: string;
+                            /** @enum {string} */
+                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            /** @description the last contact */
+                            lastDay?: string;
+                            people: {
+                                name: string;
+                                role?: string;
+                                mails: string[];
+                                phone?: string;
+                                mobile?: string;
+                                new: boolean;
+                                /** @description they do not want advertising */
+                                objected?: boolean;
+                                /** @description they agreed to it, with a proof */
+                                agreed?: boolean;
+                            }[];
+                            deals: {
+                                title: string;
+                                /** @enum {string} */
+                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description in cents */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
+                                closeOn?: string;
+                                /** @description the day what they bought ends */
+                                until?: string;
+                                /** @description won or lost: what decided it */
+                                reason?: string;
+                            }[];
+                            /** @description notes and what was done with them, the newest first */
+                            notes: {
+                                day?: string;
+                                /** @enum {string} */
+                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+                                text: string;
+                            }[];
+                            /** @description what is still to be done, by its day */
+                            todo: {
+                                day?: string;
+                                /** @enum {string} */
+                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+                                text: string;
+                            }[];
+                            /** @description how many more notes there are */
+                            more?: number;
+                            facts: {
+                                key: string;
+                                value: string;
+                            }[];
+                            /** @description for one we know: what it gets that was missing, in words */
+                            fills: string[];
+                            /** @description where it is not sure: what speaks for it */
+                            why?: string;
+                        }[];
+                        /** @description each file, in the order they are read */
+                        files: {
+                            fileId?: number;
+                            name: string;
+                            /**
+                             * @description what it tells of. Empty: nobody could read it
+                             * @enum {string}
+                             */
+                            about?: "companies" | "people" | "deals" | "activities" | "notes";
+                            /** @description why nobody could read it, in words. The others come in all the same */
+                            fault?: string;
+                            rows: number;
+                            sheet?: string;
+                            sheets?: string[];
+                            columns: {
+                                n: number;
+                                name: string;
+                                /** @enum {string} */
+                                is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "subject" | "activity" | "done" | "aboutDeal" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "privateOrFirm" | "deal" | "dealNumber" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "createdOn" | "stageSince" | "runsUntil" | "notice" | "currency" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
+                                /** @description name: by its name. look: by its values. model: a model thinks so. said: a person said so. Empty: nobody knows, it is kept under its name */
+                                how?: string;
+                                examples: string[];
+                            }[];
+                        }[];
                         /** @description new ones as they will look, the fullest first */
                         examples: {
                             /** @description in which file */
@@ -9232,135 +9361,6 @@ export interface operations {
                             fills: string[];
                             /** @description where it is not sure: what speaks for it */
                             why?: string;
-                        }[];
-                        /** @description those that may be here already. Without a word they come in as companies of their own */
-                        unsure: {
-                            /** @description in which file */
-                            fileId?: number;
-                            /** @description where it stands in it */
-                            line: number;
-                            /** @description the company here that this is; 0: a new one */
-                            companyId?: number;
-                            name: string;
-                            /** @description what it is called here */
-                            known?: string;
-                            sole?: boolean;
-                            website?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            country?: string;
-                            phone?: string;
-                            industry?: string;
-                            /** @description the colleague who looks after them */
-                            owner?: string;
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the last contact */
-                            lastDay?: string;
-                            people: {
-                                name: string;
-                                role?: string;
-                                mails: string[];
-                                phone?: string;
-                                mobile?: string;
-                                new: boolean;
-                                /** @description they do not want advertising */
-                                objected?: boolean;
-                                /** @description they agreed to it, with a proof */
-                                agreed?: boolean;
-                            }[];
-                            deals: {
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                closeOn?: string;
-                                /** @description the day what they bought ends */
-                                until?: string;
-                                /** @description won or lost: what decided it */
-                                reason?: string;
-                            }[];
-                            /** @description notes and what was done with them, the newest first */
-                            notes: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description what is still to be done, by its day */
-                            todo: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description how many more notes there are */
-                            more?: number;
-                            facts: {
-                                key: string;
-                                value: string;
-                            }[];
-                            /** @description for one we know: what it gets that was missing, in words */
-                            fills: string[];
-                            /** @description where it is not sure: what speaks for it */
-                            why?: string;
-                        }[];
-                        /** @description what stays out and why */
-                        out: {
-                            /** @description in words */
-                            why: string;
-                            /** @description alone: people without a company, who come in with alone or take */
-                            code: string;
-                            n: number;
-                            /** @description the first of them */
-                            rows: {
-                                fileId?: number;
-                                line: number;
-                                name: string;
-                            }[];
-                        }[];
-                        /** @description values nobody could read, the first of them */
-                        unread: {
-                            /** @description whose it is */
-                            name: string;
-                            line: number;
-                            column: string;
-                            said: string;
-                        }[];
-                        unreadN: number;
-                        /** @description what one should know about how it was read */
-                        hints: string[];
-                        /** @description they come in as customers */
-                        customers: boolean;
-                        /** @description why they are taken for customers or not */
-                        said?: string;
-                        askCustomers?: boolean;
-                        /** @description the list does not say what the amounts of its deals are per. Say what they are taken to be, and give per when that is wrong */
-                        per?: {
-                            /**
-                             * @description what they are taken to be
-                             * @enum {string}
-                             */
-                            per: "once" | "month" | "year" | "name";
-                            /** @description how many of them sound like something one pays for every year */
-                            yearly: number;
-                            /** @description how many do not */
-                            once: number;
-                            /** @description the words in their names that say so */
-                            words: string[];
-                        };
-                        /** @description the list names somebody who is not here. Say who takes over, and give owners when it is to be somebody else */
-                        owners: {
-                            name: string;
-                            companies: number;
-                            /** @description a colleague's name, all or nobody */
-                            to: string;
-                            /** @description all: among whom */
-                            over: string[];
                         }[];
                         /** @description people of an address book without a company, and who of them comes in. take and skip change it */
                         private: {
