@@ -21,6 +21,7 @@
   import Mail from "./cards/Mail.svelte";
   import Offer from "./cards/Offer.svelte";
   import ManyDone from "./cards/ManyDone.svelte";
+  import LongAgo from "./cards/LongAgo.svelte";
   import Silent from "./cards/Silent.svelte";
   import Step from "./cards/Step.svelte";
   import ToMany from "./cards/ToMany.svelte";
@@ -95,6 +96,7 @@
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
     double: { card: Double, yes: { de: "Zusammenlegen", en: "Merge" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
     closeDeals: { card: Silent, yes: { de: "Ablegen", en: "Put them aside" }, did: { de: "Abgelegt. Wer sich wieder meldet, ist sofort wieder da.", en: "Put aside. Whoever writes again is back at once." }, icon: "card", fixed: true, ready: (x) => !!x.ids?.length },
+    forgetCompanies: { card: LongAgo, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." }, icon: "files", fixed: true, lasting: true, ready: (x) => !!x.ids?.length },
     forecast: { card: Forecast, yes: { de: "Gelesen", en: "Got it" }, did: { de: "Gelesen.", en: "Read." }, icon: "card", fixed: true },
     updateCompany: { card: NewData, yes: { de: "Stimmt, übernehmen", en: "That is right, take it" }, did: { de: "Geändert.", en: "Changed." }, icon: "shop" },
     noteConsent: { card: Consent, yes: { de: "Stimmt, festhalten", en: "That is right, keep it" }, did: { de: "Festgehalten.", en: "Kept." }, icon: "check", ready: (x) => !!x.how?.trim() },

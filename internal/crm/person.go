@@ -259,6 +259,17 @@ func (c *CRM) people() {
 				if err := c.change(ctx, "person", p.ID, in.set()); err != nil {
 					return err
 				}
+				if in.Left != nil && *in.Left == "" { // they do work there: what was read about it is not true
+					ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM fact WHERE person_id=? AND key IN (?,?)`, p.ID, worksThere.De, worksThere.En)
+					if err != nil {
+						return err
+					}
+					for _, id := range ids {
+						if err := c.DB.Delete(ctx, "fact", id); err != nil {
+							return err
+						}
+					}
+				}
 				if in.Mails != nil {
 					return c.setMails(ctx, p.ID, *in.Mails)
 				}

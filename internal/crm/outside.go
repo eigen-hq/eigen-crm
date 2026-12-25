@@ -120,6 +120,9 @@ func (c *CRM) tidy(ctx context.Context) error {
 	if err := c.tidyLeft(ctx); err != nil {
 		return err
 	}
+	if err := c.lookAtLongAgo(ctx); err != nil {
+		return err
+	}
 	// Somebody who works here for some days and has a website: worth one hint, once.
 	if c.setting(ctx, "door.told") != "" || c.setting(ctx, "website") == "" {
 		return nil

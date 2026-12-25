@@ -815,3 +815,48 @@ func TestADayIsPutOff(t *testing.T) {
 		}
 	}
 }
+
+// TestOldContactsGo: who has not been in touch for years is laid out once a year to delete, those who bought much later.
+func TestOldContactsGo(t *testing.T) {
+	b := start(t, false)
+	add := func(name, owner string, years int, stage, per string) int64 {
+		x := do[Company](b, "createCompany", map[string]any{"name": name, "owner": owner, "person": "Kim " + name, "mail": "kim@" + strings.ToLower(name) + ".example"})
+		at := store.Time(time.Now().AddDate(-years, 0, 0))
+		if stage != "" {
+			do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee", "stage": stage, "amount": 5000, "per": per})
+		}
+		for _, q := range []string{`UPDATE company SET at=?1 WHERE id=?2`, `UPDATE moment SET at=?1 WHERE company_id=?2`} {
+			if _, _, err := b.DB.Exec(t.Context(), q, at, x.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return x.ID
+	}
+	gone, kept := add("Alt", "", 5, "", ""), add("Uralt", "", 5, "lost", "month")
+	add("Jung", "", 1, "", "")
+	add("Kaufte", "", 5, "won", "once")
+	add("Zahlt", "", 12, "won", "month")
+	add("Offen", "", 5, "offer", "month")
+	long := add("Damals", "", 12, "won", "once")
+	bens := add("Bens", "ben", 5, "", "")
+	do[any](b, "noteConsent", map[string]any{"id": do[Whole](b, "getCompany", map[string]any{"id": gone}).People[0].ID, "yes": false, "how": "am Telefon"})
+	if _, _, err := b.DB.Exec(t.Context(), `UPDATE moment SET at=? WHERE company_id=?`, store.Time(time.Now().AddDate(-5, 0, 0)), gone); err != nil {
+		t.Fatal(err)
+	}
+	b.must(b.lookAtLongAgo)
+	b.must(b.lookAtLongAgo)
+	ps := b.waiting("forgetCompanies", "for_sub=''")
+	if len(ps) != 1 || string(ps[0].Input) != js(map[string]any{"ids": []int64{gone, kept, long}}) {
+		t.Fatalf("%+v", ps)
+	}
+	if theirs := b.waiting("forgetCompanies", "for_sub='ben'"); len(theirs) != 1 || string(theirs[0].Input) != js(map[string]any{"ids": []int64{bens}}) {
+		t.Errorf("%+v", theirs)
+	}
+	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID, "changes": map[string]any{"ids": []int64{gone, long}}})
+	if n := count(b, `company WHERE id IN (?,?)`, gone, long); n != 0 || count(b, `company WHERE id=?`, kept) != 1 || count(b, `person WHERE name='Kim Alt'`) != 0 {
+		t.Error("what was agreed to is not what went")
+	}
+	if at, err := b.saidNo(t.Context(), "kim@alt.example"); err != nil || at == "" {
+		t.Errorf("their no went with them: %q %v", at, err)
+	}
+}

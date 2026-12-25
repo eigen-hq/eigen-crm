@@ -624,6 +624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forgetCompanies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete old contacts for good
+         * @description Deletes several companies for good, each with its people and everything that was said, also from the log, such as those listLongAgo names. Nothing brings them back. Who said they want no advertising is still not written to.
+         */
+        post: operations["forgetCompanies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forgetCompany": {
         parameters: {
             query?: never;
@@ -1378,6 +1398,26 @@ export interface paths {
          * @description What was done here, newest first: when, by whom, through what (page, chat, assistant, auto: the agent by itself, rule), and whether it was undone. Use it to answer what happened and to find the act to undo.
          */
         post: operations["listLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/listLongAgo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looked at old contacts
+         * @description Customers nobody has been in touch with for so long that what we know about their people should go (GDPR): three full years for those who never bought, ten for those who did. For "what do we have to delete", "clean up old contacts". forgetCompanies deletes those who are not needed.
+         */
+        post: operations["listLongAgo"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4800,6 +4840,44 @@ export interface operations {
                             /** @description the last contact */
                             lastAt?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    forgetCompanies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the companies */
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
@@ -9550,6 +9628,52 @@ export interface operations {
             };
         };
     };
+    listLongAgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        companies: {
+                            id: number;
+                            name: string;
+                            web?: string;
+                            owner?: string;
+                            /** @description when somebody was last in touch; empty: never */
+                            lastAt?: string;
+                            /** @description how many people we know there */
+                            people: number;
+                            /** @description they bought from us once */
+                            bought?: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listMailboxes: {
         parameters: {
             query?: never;
@@ -12178,6 +12302,10 @@ export interface operations {
                     files?: number[];
                     /** @description what the person looks at, such as company/12 */
                     ref?: string;
+                    /** @description when that is a card: the fields they have changed on it and not sent yet */
+                    changed?: {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -12262,6 +12390,10 @@ export interface operations {
                     files?: number[];
                     /** @description what the person looked at, such as company/12 */
                     ref?: string;
+                    /** @description when that is a card: the fields they had changed on it and not sent yet */
+                    changed?: {
+                        [key: string]: unknown;
+                    };
                     /** @description it was on its way through say when the network went, so it may have arrived */
                     tried?: boolean;
                 };
