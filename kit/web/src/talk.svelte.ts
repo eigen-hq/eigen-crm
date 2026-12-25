@@ -33,8 +33,9 @@ class Talk {
     return !!this.live;
   }
 
-  async say(text: string) {
-    const files = this.files.filter((f): f is Uploaded => "id" in f), about = this.about?.ref ?? this.ref;
+  /** ref: the thing it is about, such as invoice/12, where that is not what the page shows. */
+  async say(text: string, o: { ref?: string } = {}) {
+    const files = this.files.filter((f): f is Uploaded => "id" in f), about = o.ref ?? this.about?.ref ?? this.ref;
     this.open = true;
     this.fault = undefined;
     this.turns = [...this.turns, { id: -Date.now(), role: "user", text, files, at: new Date().toISOString() }];
