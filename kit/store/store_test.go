@@ -141,6 +141,21 @@ func TestUndoOfManyKeepsWhatIsMoreByNow(t *testing.T) {
 		t.Fatal(err)
 	}
 	is("here again", "[Called Read Renamed by hand Only listed Undone] 2 open")
+
+	// One thing alone goes with what came to it by itself, until somebody has done something there.
+	for _, byHand := range []bool{false, true} {
+		ctx, one := act(t.Context(), "add")
+		p := add(ctx, "person", Set{"firm": add(ctx, "firm", Set{"name": "Alone"}), "name": "Eva"})
+		mail, _ := act(t.Context(), "mail")
+		add(who.As(mail, who.Auto), "call", Set{"person": p, "title": "wrote"})
+		if byHand {
+			add(hand, "call", Set{"person": p, "title": "Rückruf"})
+		}
+		ctx, _ = act(t.Context(), "undo")
+		if _, err := d.Undo(ctx, one.ID()); (err != nil) != byHand {
+			t.Fatalf("by hand %v: %v", byHand, err)
+		}
+	}
 }
 
 func TestUndoBringsBackWhatWasDeleted(t *testing.T) {

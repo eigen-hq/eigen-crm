@@ -301,6 +301,16 @@ func (d *DB) held(ctx context.Context, act int64, changes []Change) (held map[ro
 		Op   string `json:"op"`
 		Self bool   `json:"self"`
 	}
+	// One thing alone goes with all that came to it by itself. Of many nobody looks at each before an
+	// undo: there a mail that arrived counts as something new, and only what the app worked out does not.
+	alone := false
+	heads := func() map[row]bool {
+		out := map[row]bool{}
+		for r := range over {
+			out[head(r)] = true
+		}
+		return out
+	}
 	for look := own; len(look) > 0; {
 		next := map[string][]int64{}
 		for _, child := range slices.Sorted(maps.Keys(d.logged)) {
@@ -321,7 +331,7 @@ func (d *DB) held(ctx context.Context, act int64, changes []Change) (held map[ro
 						if a, b := head(kid), head(on); a != b {
 							over[a] = b
 						}
-					case h.Self && slices.Contains(d.derived, h.Op):
+					case h.Self && (alone || slices.Contains(d.derived, h.Op)):
 						over[kid] = on
 						next[child] = append(next[child], h.ID)
 					default:
@@ -330,13 +340,14 @@ func (d *DB) held(ctx context.Context, act int64, changes []Change) (held map[ro
 				}
 			}
 		}
-		look = next
+		if look = next; len(look) == 0 && !alone && len(isNew) > 0 && len(heads()) == 1 {
+			alone, isNew = true, map[row]bool{} // once more, from all of it
+			for r := range over {
+				look[r.tbl] = append(look[r.tbl], r.id)
+			}
+		}
 	}
-	heads := map[row]bool{}
-	for r := range over {
-		heads[head(r)] = true
-	}
-	if len(heads) > 1 { // of many things, those somebody has worked on since are no longer only the list's
+	if len(heads()) > 1 { // of many things, those somebody has worked on since are no longer only the list's
 		type ref struct {
 			Tbl string `json:"tbl"`
 			ID  int64  `json:"id"`
