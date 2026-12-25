@@ -6,16 +6,25 @@ const back = new Set<() => void>();
 /** Called each time the server is there again. */
 export const onBack = (f: () => void) => void back.add(f);
 
-let next: ReturnType<typeof setTimeout> | undefined;
+let next: ReturnType<typeof setTimeout> | undefined, turn: ReturnType<typeof setTimeout> | undefined;
+let last = -Infinity, pause = 0;
 export function reached() {
   if (!net.away) return;
   net.away = false;
   clearTimeout(next);
-  back.forEach((f) => f());
+  // Where one call finds no way while the others do, the page is not read again and again.
+  const since = Date.now() - last;
+  if (since > 60_000) pause = 0;
+  turn = setTimeout(() => {
+    last = Date.now();
+    pause = Math.min(15_000, pause * 2 || 3000);
+    back.forEach((f) => f());
+  }, Math.max(0, pause - since));
 }
 export function lost() {
   if (net.away) return;
   net.away = true;
+  clearTimeout(turn);
   next = setTimeout(look, 5000);
 }
 async function look() {

@@ -154,15 +154,21 @@
     gap: var(--s5);
   }
   li {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 12px 0;
-    border-top: 1px solid var(--hl);
+  }
+  li + li::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--hl);
   }
   li:first-child {
     padding-top: 0;
-    border-top: 0;
   }
   li:last-child {
     padding-bottom: 0;

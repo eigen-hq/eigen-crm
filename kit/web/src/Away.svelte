@@ -11,7 +11,7 @@
   import Sheet from "./Sheet.svelte";
   import { list, t, when } from "./words.ts";
 
-  let away = $state(false), open = $state(false);
+  let away = $state(false), slow = $state(false), open = $state(false);
   // A server that starts anew is back before anyone has to know.
   $effect(() => {
     if (!net.away) return void (away = false);
@@ -19,6 +19,12 @@
     return () => clearTimeout(w);
   });
   const waiting = $derived(later.inputs.length - later.refused.length);
+  const waits = $derived(waiting ? (waiting === 1 ? t("Eine Eingabe wartet.", "One input waits.") : t(`${waiting} Eingaben warten.`, `${waiting} inputs wait.`)) : "");
+  $effect(() => {
+    if (!waiting) return void (slow = false);
+    const w = setTimeout(() => (slow = true), 1500);
+    return () => clearTimeout(w);
+  });
   const still = $derived.by(() => {
     const { sayLater, ...own } = laters(), names = Object.values(own);
     if (names.length > 2) return t("Was du eingibst, merke ich mir.", "I keep what you enter.");
@@ -28,9 +34,10 @@
     return t(`${all[0]!.toUpperCase()}${all.slice(1)} merke ich mir.`, `I keep ${all}.`);
   });
   const line = $derived.by(() => {
-    if (away) return `${navigator.onLine ? t("Gerade keine Verbindung.", "No connection right now.") : t("Kein Netz.", "No connection.")} ${waiting ? (waiting === 1 ? t("Eine Eingabe wartet.", "One input waits.") : t(`${waiting} Eingaben warten.`, `${waiting} inputs wait.`)) : still}`;
+    if (away) return `${navigator.onLine ? t("Gerade keine Verbindung.", "No connection right now.") : t("Kein Netz.", "No connection.")} ${waits || still}`;
     const n = later.refused.length;
     if (n) return n === 1 ? t("Eine Eingabe kam nicht an.", "One input did not arrive.") : t(`${n} Eingaben kamen nicht an.`, `${n} inputs did not arrive.`);
+    if (slow) return waits; // the rest gets through, this one does not
     return release.broken ? t("Eine neue Fassung ist da.", "A new version is here.") : "";
   });
   const name = (x: Input) => (typeof x.input.text === "string" && x.input.text.trim()) || laters()[x.op] || t("Eingabe", "Input");
