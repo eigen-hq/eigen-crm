@@ -48,6 +48,18 @@ home, and what leaves the house becomes a card there; the yes is given there,
 never from here. In any other app it only reads. A link to a thing in another
 app is `<its address>/to/company/12`.
 
+**What an app does a few times a year stays out of the way.** A model reads all
+its tools again with every step, and they are most of what a question costs. An
+operation marked `Rare` stands as one line in a single tool (`useMore`); the
+agent asks there what it takes, then calls it. Mark what takes long to describe
+and is not asked for every day. Assistants and other apps see all as before.
+
+**Numbers in an answer are checked by a rule.** A model copies them digit by
+digit. An account number with one digit wrong is put right from what the model
+had read; where a sum or an account is in nothing it read, it looks again, once,
+before the person has the answer. Sums a person should trust belong into what a
+tool answers, not into what the model adds up.
+
 **A yes can be for later.** `acceptProposal` takes a time (`at`): the step is
 done then, as the person who agreed, and comes back with the reason if it does
 not work. A better version of the same matter stops it and says so. The page

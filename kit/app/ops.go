@@ -122,7 +122,7 @@ func (k *Kit) operations() {
 				in.Before = es[len(es)-1].ID
 			}
 		})
-	op.Add(k.R, op.Op{Name: "getAct", Kind: op.Read, Title: words.T{De: "Änderung im Einzelnen ansehen", En: "See one change in detail"},
+	op.Add(k.R, op.Op{Name: "getAct", Kind: op.Read, Rare: true, Title: words.T{De: "Änderung im Einzelnen ansehen", En: "See one change in detail"},
 		About: "What one act changed, row by row, before and after."},
 		func(ctx context.Context, in actIn) (Changes, error) {
 			_, root, err := k.act(ctx, in.Act)

@@ -54,6 +54,10 @@ type Op struct {
 	// sends it once there is one; At says when that was. It runs in one transaction, so it waits for
 	// nothing outside, such as a model: only for Write.
 	Later bool
+	// Rare keeps it out of what the app's agent carries along with every word: it stands in a list there,
+	// and the agent asks what it takes. For what is done a few times a year, and for what takes long to
+	// describe. A model reads its tools again with every step, and they are most of what a question costs.
+	Rare bool
 	// Heavy: what follows may leave the house or be gone for good. A person's assistant asks them before it calls this.
 	Heavy bool
 
@@ -466,6 +470,17 @@ func (o *Op) ToolAbout() string {
 	}
 	if o.asks != nil {
 		return o.About + " " + o.what + " waits as a card until a person says yes; never claim it is done before the answer says so."
+	}
+	return o.About
+}
+
+// Brief is ToolAbout for the app's own agent, which knows what a card is.
+func (o *Op) Brief() string {
+	switch {
+	case o.Kind == Reach || o.Kind == Final:
+		return o.About + " Waits for their yes."
+	case o.asks != nil:
+		return o.About + " " + o.what + " waits for their yes."
 	}
 	return o.About
 }
