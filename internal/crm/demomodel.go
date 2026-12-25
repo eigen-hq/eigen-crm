@@ -319,6 +319,7 @@ func demoRead(text string) learned {
 			}
 		}
 		demoLost(&l, body, n)
+		demoOld(&l, text[s[0]:s[1]], body, n)
 		if l.Standing == "" {
 			l.Standing = or(first, body)
 		}
@@ -358,6 +359,9 @@ func demoStep(text string) step {
 		return s
 	}
 	if s, ok := demoOffer(text, person); ok {
+		return s
+	}
+	if s, ok := demoStill(text, person); ok {
 		return s
 	}
 	want := after(text, "What they want: ")
