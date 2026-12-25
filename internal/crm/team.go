@@ -37,8 +37,8 @@ type Handover struct {
 	Customers int    `json:"customers" jsonschema:"how many went along"`
 	Steps     int    `json:"steps" db:"-" jsonschema:"how many prepared steps went along"`
 
-	Among  []string `json:"among,omitempty" db:"among,json" jsonschema:"for good to several colleagues: who they are"`
-	Shares []Portion  `json:"shares,omitempty" db:"-" jsonschema:"who of them got how many"`
+	Among  []string  `json:"among,omitempty" db:"among,json" jsonschema:"for good to several colleagues: who they are"`
+	Shares []Portion `json:"shares,omitempty" db:"-" jsonschema:"who of them got how many"`
 }
 
 const handoverCols = `SELECT h.id, h.from_sub, h.to_sub, coalesce(h.company_id,0) AS company_id, coalesce(c.name,'') AS company, h.start, h.until, h.away, h.among, h.state,
@@ -73,7 +73,7 @@ type Portion struct {
 
 // Split is how somebody's customers are best shared.
 type Split struct {
-	Customers int     `json:"customers" jsonschema:"how many there are"`
+	Customers int       `json:"customers" jsonschema:"how many there are"`
 	Shares    []Portion `json:"shares" jsonschema:"who gets how many, most first"`
 }
 
@@ -102,7 +102,9 @@ func (c *CRM) teaming() {
 		c.handOver)
 	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
 		About: "Who best takes over the customers of a colleague who leaves for good, or those nobody looks after: each goes to whoever was in touch with them most in the last year, the rest to whoever has the fewest. Only a look: handOver does it."},
-		func(ctx context.Context, in splitIn) (Split, error) { return c.split(ctx, whom(in.From), subs(in.Among)) })
+		func(ctx context.Context, in splitIn) (Split, error) {
+			return c.split(ctx, whom(in.From), subs(in.Among))
+		})
 	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"},
 		About: "A colleague is back, or a handover is not needed: ends it now, and everything that went along goes back. Its number is in getTeam."},
 		func(ctx context.Context, in one) (Handover, error) {

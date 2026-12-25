@@ -135,7 +135,7 @@ type companyIn struct {
 	Phone       *string  `json:"phone,omitempty"`
 	VAT         *string  `json:"vat,omitempty" jsonschema:"VAT id"`
 	BillingMail *string  `json:"billingMail,omitempty" jsonschema:"where invoices go"`
-	Sole        *bool    `json:"sole,omitempty" jsonschema:"one person, not a company: a freelancer, a sole trader, a private customer"`
+	Sole        *bool    `json:"sole,omitempty" jsonschema:"one person, not a company: a freelancer, a sole trader, a private customer. For somebody new it may be left out: the name says it"`
 	Owner       *op.Mate `json:"owner,omitempty" jsonschema:"which colleague looks after them: a name, me, or nobody"`
 	Source      *string  `json:"source,omitempty" jsonschema:"how they came here, such as: met at the fair"`
 }
@@ -389,29 +389,23 @@ func (c *CRM) weeks(ctx context.Context, id int64) ([]Week, error) {
 	return out, err
 }
 
-var taken = fault.New(409, "company-exists",
-	"Diese Firma gibt es schon. | Eine andere Firma hier hat dieselbe Webseite. | Öffne sie oder führ die beiden zusammen.",
-	"This company is already here. | Another company here has the same website. | Open it, or merge the two.").Then("mergeCompanies")
+// taken says which company has that website already.
+func (c *CRM) taken(ctx context.Context, domain string) error {
+	name, err := store.One[string](ctx, c.DB, `SELECT name FROM company WHERE domain=?`, domain)
+	if err != nil {
+		return err
+	}
+	return fault.New(409, "company-exists",
+		name+" steht schon hier. | Dort steht dieselbe Webseite, "+domain+". | Öffne "+name+", oder leg die beiden zusammen.",
+		name+" is here already. | It has the same website, "+domain+". | Open "+name+", or merge the two.").Then("mergeCompanies")
+}
 
 func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Title: words.T{De: "Firmen suchen", En: "Find companies"},
 		About: "Finds companies we know (customers, prospects, partners): somebody by whatever the person called them, a phone number (who was it that called), or everyone who fits some conditions. The same conditions work in prepareToMany and exportCustomers, so take them there as they are. said holds other companies where the words were said or stand in a file. Each comes with its stage, its last contact and where things stand."}, c.find)
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, name, domain or a mail address there."}, c.whole)
-	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Firma angelegt", En: "Added a company"},
-		About: "Adds a company, or a single customer (sole). Look with findCompanies first. The name is enough, or the web address in its place: what their website says about them is filled in by itself a moment later. Mail with them comes in by itself once the website or domain is known."},
-		func(ctx context.Context, in companyIn) (Company, error) {
-			s := in.set()
-			byAddress(s)
-			if n, _ := s["name"].(string); n == "" {
-				return Company{}, fault.Bad("Wie heißt die Firma? | Ohne Namen finde ich sie später nicht. | Gib ihr einen Namen.", "What is the company called? | Without a name I cannot find it later. | Give it a name.")
-			}
-			id, err := c.newCompany(ctx, s)
-			if err != nil {
-				return Company{}, err
-			}
-			return c.company(ctx, id)
-		})
+	c.newcomers()
 	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Title: words.T{De: "Firma geändert", En: "Changed a company"},
 		About: "Changes a company's details. Only the fields given change; an empty text clears one. What is set here stays: the AI does not write over it later."},
 		func(ctx context.Context, in companyUpdate) (Company, error) {
@@ -422,12 +416,17 @@ func (c *CRM) companies() {
 			s := in.set()
 			if d, _ := s["domain"].(string); d != "" && d != x.Domain {
 				if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE domain=? AND id<>?`, d, x.ID); n > 0 {
-					return x, taken
+					return x, c.taken(ctx, d)
 				}
 			}
 			store.Note(ctx, ref("company", x.ID), x.Name)
 			if err := c.change(ctx, "company", x.ID, s); err != nil {
 				return x, err
+			}
+			if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM person WHERE company_id=?`, x.ID); err == nil && n == 0 && in.Sole != nil && *in.Sole {
+				if _, err := c.joins(ctx, x.ID, x.Name, x.Phone, nil); err != nil {
+					return x, err
+				}
 			}
 			y, err := c.company(ctx, x.ID)
 			if err == nil {
@@ -568,7 +567,7 @@ func (c *CRM) newCompany(ctx context.Context, s store.Set) (id int64, err error)
 		d, _ := s["domain"].(string)
 		if d != "" {
 			if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE domain=?`, d); n > 0 {
-				return taken
+				return c.taken(ctx, d)
 			}
 			// Someone wants them here, whatever was judged before.
 			if _, _, err := c.DB.Exec(ctx, `DELETE FROM judged WHERE key=?`, d); err != nil {

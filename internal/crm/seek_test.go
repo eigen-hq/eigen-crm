@@ -247,3 +247,42 @@ func TestOneSetForAll(t *testing.T) {
 		t.Errorf("%+v", f)
 	}
 }
+
+// Somebody new takes one step: the name says whether it is a company, and who one talks to is there with it.
+func TestSomebodyNew(t *testing.T) {
+	b := start(t, false)
+	for _, c := range []struct {
+		in           map[string]any
+		name, person string
+		sole         bool
+		has          [4]string // street, zip, city, domain
+	}{
+		{map[string]any{"name": "Gesa Eichner", "phone": "0171 5550123", "mail": "gesa@gmx.de", "city": "Am Deich 4, 22767 Hamburg"}, "Gesa Eichner", "Gesa Eichner", true, [4]string{"Am Deich 4", "22767", "Hamburg", ""}},
+		{map[string]any{"name": "Frau Dr. Stadler", "city": "Kiel"}, "Dr. Stadler", "Dr. Stadler", true, [4]string{"", "", "Kiel", ""}},
+		{map[string]any{"name": "Tischlerei Holm", "mail": "Jan.Holm@tischlerei-holm.example", "city": "24103 Kiel"}, "Tischlerei Holm", "Jan Holm", false, [4]string{"", "24103", "Kiel", "tischlerei-holm.example"}},
+		{map[string]any{"name": "Praxis am Markt", "mail": "info@praxis-markt.example"}, "Praxis am Markt", "Praxis am Markt", false, [4]string{"", "", "", "praxis-markt.example"}},
+		{map[string]any{"name": "Werkhof Süd", "person": "Frau Ute Lang", "phone": "040 555"}, "Werkhof Süd", "Ute Lang", false, [4]string{}},
+		{map[string]any{"name": "Lena Bruns", "mail": "hallo@bruns-foto.example"}, "Lena Bruns", "Lena Bruns", true, [4]string{"", "", "", "bruns-foto.example"}},
+		// Whoever works at a company that is here belongs there.
+		{map[string]any{"name": "Ole Matt", "mail": "o.matt@tischlerei-holm.example"}, "Tischlerei Holm", "Ole Matt", false, [4]string{"", "24103", "Kiel", "tischlerei-holm.example"}},
+		{map[string]any{"name": "nordlicht.example"}, "nordlicht.example", "", false, [4]string{"", "", "", "nordlicht.example"}},
+	} {
+		x := do[Company](b, "createCompany", c.in)
+		w := do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+		if x.Name != c.name || x.Sole != c.sole || [4]string{x.Street, x.Zip, x.City, x.Domain} != c.has || c.person == "" && len(w.People) != 0 || c.person != "" && !slices.ContainsFunc(w.People, func(p Person) bool { return p.Name == c.person }) {
+			t.Errorf("%v became %+v with %+v", c.in, x, w.People)
+		}
+	}
+	if x := b.named("Gesa Eichner"); x.Owner != "ida" {
+		t.Errorf("whoever enters them looks after them: %q", x.Owner)
+	}
+	// A wrong guess is put right with one word, and then it is them one writes to.
+	x := do[Company](b, "createCompany", map[string]any{"name": "Wohlers", "phone": "0171 5550124"})
+	do[Company](b, "updateCompany", map[string]any{"id": x.ID, "sole": true})
+	if w := do[Whole](b, "getCompany", map[string]any{"id": x.ID}); !w.Company.Sole || len(w.People) != 1 || w.People[0].Mobile == "" {
+		t.Errorf("%+v", w.People)
+	}
+	if f := refused(b, "createCompany", map[string]any{"name": "Holm", "website": "tischlerei-holm.example"}); f != "company-exists" {
+		t.Error(f)
+	}
+}

@@ -134,6 +134,7 @@ func (c *CRM) setup() error {
 	c.sending()
 	c.toMany()
 	c.mailboxes()
+	c.leavingOut()
 	c.readings()
 	c.stepping()
 	c.questions()
