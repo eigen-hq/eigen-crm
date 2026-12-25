@@ -5,12 +5,22 @@
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, some, type Boxes } from "../api";
+  import Readers from "./Readers.svelte";
   let { first = false }: { first?: boolean } = $props();
   const all = data(() => api.listMailboxes(), ["mailbox", "x_box"]);
   const v = $derived(all.value);
   let other = $state(false), address = $state(""), password = $state(""), servers = $state(false);
   let imap = $state(""), smtp = $state("");
   const doing = new Doing();
+  // Whose mailbox it is shows in the address: what it takes, and whether it opens at all, is said before anyone types a password.
+  let at = $state.raw<Awaited<ReturnType<typeof api.getMailProvider>>>();
+  $effect(() => {
+    const a = address.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/.test(a)) return void (at = undefined);
+    let on = true;
+    const w = setTimeout(() => void api.getMailProvider({ address: a }).then((p) => on && ((at = p), p.shut && (password = ""))).catch(() => {}), 400);
+    return () => ((on = false), clearTimeout(w));
+  });
   const own = (address: string) => doing.do(async () => void (await api.connectCellMailbox({ address })), true);
   // One of the cell needs no password: its person is signed in, or it is shared with us.
   const again = (b: Boxes["mailboxes"][number]) => (b.kind === "other" ? void ((other = true), (address = b.address)) : void own(b.kind === "shared" ? b.address : ""));
@@ -54,16 +64,25 @@
     {#if other || (!v.mailboxes.length && !v.offers.length)}
       <form onsubmit={(e) => (e.preventDefault(), connect())}>
         <label class="field"><span>{t("Mailadresse", "Mail address")}</span><input type="email" required autocomplete="off" bind:value={address} placeholder="hallo@example.com" /></label>
-        <label class="field"><span>{t("Passwort", "Password")}</span><input type="password" required autocomplete="off" bind:value={password} /></label>
-        <p class="wide mute small">{t("Bei Google, Apple und einigen anderen brauchst du ein App-Passwort. Du legst es dort in den Sicherheitseinstellungen an. Es liegt hier verschlüsselt, und keine KI bekommt es zu sehen.", "With Google, Apple and some others you need an app password. You create it there in the security settings. It is kept encrypted here, and no AI gets to see it.")}</p>
-        {#if servers}
-          <label class="field"><span>{t("Server für eingehende Mail (IMAP)", "Server for incoming mail (IMAP)")}</span><input required bind:value={imap} placeholder="imap.example.com" /></label>
-          <label class="field"><span>{t("Server für ausgehende Mail (SMTP)", "Server for outgoing mail (SMTP)")}</span><input required bind:value={smtp} placeholder="smtp.example.com" /></label>
+        {#if at?.shut}
+          <div class="wide shut">
+            <Fault small fault={{ message: at.shut.error, detail: at.shut.detail ?? "", next: at.shut.next ?? "", raw: "", code: "input" }}><a class="b p" href="/list">{t("Kundenliste hereinholen", "Bring in a customer list")}</a>{#if other}<button type="button" class="b" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</Fault>
+            <p class="mute small">{at.hint}</p>
+          </div>
+        {:else}
+          <label class="field"><span>{t("Passwort", "Password")}</span><input type="password" required autocomplete="off" bind:value={password} /></label>
+          {#if at?.hint}<p class="wide small">{at.hint}{#if at.link}{" "}<a class="lk" href={at.link} target="_blank" rel="noreferrer">{t(`Bei ${at.name} öffnen`, `Open it at ${at.name}`)}</a>{/if}</p>{/if}
+          <p class="wide mute small">{t("Das Passwort liegt hier verschlüsselt, und keine KI bekommt es zu sehen.", "The password is kept encrypted here, and no AI ever sees it.")}</p>
+          {#if servers}
+            <label class="field"><span>{t("Server für eingehende Mail (IMAP)", "Server for incoming mail (IMAP)")}</span><input required bind:value={imap} placeholder="imap.example.com" /></label>
+            <label class="field"><span>{t("Server für ausgehende Mail (SMTP)", "Server for outgoing mail (SMTP)")}</span><input required bind:value={smtp} placeholder="smtp.example.com" /></label>
+          {/if}
+          <div class="acts wide"><button class="b p l" disabled={doing.now}>{doing.now ? t("Ich probiere es aus …", "Trying it out …") : t("Verbinden", "Connect")}</button>{#if other}<button type="button" class="b l" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</div>
         {/if}
-        <div class="acts wide"><button class="b p l" disabled={doing.now}>{doing.now ? t("Ich probiere es aus …", "Trying it out …") : t("Verbinden", "Connect")}</button>{#if other}<button type="button" class="b l" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</div>
       </form>
     {:else}<button class="b add" onclick={() => (other = true)}><Icon name="plus" size={14} />{t("Postfach bei einem anderen Anbieter", "Mailbox at another provider")}</button>{/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    <Readers />
   </div>
 {:else}<div class="wait" style:height="80px"></div>{/if}
 
@@ -99,6 +118,11 @@
   }
   .wide {
     grid-column: 1 / -1;
+  }
+  .shut {
+    display: grid;
+    gap: 14px;
+    padding-top: 4px;
   }
   .add {
     justify-self: start;

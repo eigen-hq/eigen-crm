@@ -35,9 +35,9 @@ const (
 func (c *CRM) exports() {
 	op.Enum(c.R, byCompany, byPerson)
 	op.Add(c.R, op.Op{Name: "exportCustomers", Kind: op.Read, Title: words.T{De: "Kunden als Tabelle", En: "Customers as a table"},
-		About: "Companies or people as a table with address, contacts, stage, last contact and our own details, for a mailing, a fair or the tax adviser. Whoever does not want advertising is marked in a column of its own: say so when the table is for a mailing. People get the same as an Excel file on the customers page."}, c.exportCustomers)
+		About: "Companies or people as a table with address, contacts, stage, last contact and our own details, for a mailing, a fair or the tax adviser. Whoever does not want advertising is marked in a column of its own: say so when the table is for a mailing. People get the same as an Excel file on the customers page."}, noted(c, "exportCustomers", c.exportCustomers))
 	op.Add(c.R, op.Op{Name: "exportDeals", Kind: op.Read, Title: words.T{De: "Geschäfte als Tabelle", En: "Deals as a table"},
-		About: "All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the pipeline page."}, c.exportDeals)
+		About: "All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the pipeline page."}, noted(c, "exportDeals", c.exportDeals))
 	op.Add(c.R, op.Op{Name: "getVCard", Kind: op.Read, Title: words.T{De: "Kontakt fürs Handy", En: "Contact for the phone"},
 		About: "Someone's contact as a vCard, the file every phone and mail program takes: name, company, role, numbers, addresses. What we know about them otherwise is not in it."}, c.vcard)
 }

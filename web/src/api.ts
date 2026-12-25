@@ -1,6 +1,6 @@
 // The operations of this app and the shapes they answer, both from the
 // server's own description (npm run gen).
-import { money, num, ops, t, time, type T } from "@cell/app";
+import { here, money, num, ops, t, time, type T } from "@cell/app";
 import type { IconName } from "@cell/ui/icons";
 import type { paths } from "./schema";
 
@@ -84,6 +84,8 @@ export const round = (cents: number) => {
   return money(Math.round(cents / step) * step);
 };
 
+/** Whether I may take a customer from whoever looks after them, or delete them for good (rights.go says the same). */
+export const mayTake = (owner?: string) => !owner || !!here.me?.person.admin || owner === here.me?.person.sub;
 /** A number at the start of a sentence. */
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
 export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;

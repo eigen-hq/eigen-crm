@@ -784,6 +784,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getMailProvider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recognize a mailbox's provider
+         * @description Says what connecting a mailbox at this address takes, before anyone types a password: whose it is, what kind of password it wants, and whether it can be connected at all. The person types the password on the page of the settings, never tell it to an AI.
+         */
+        post: operations["getMailProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getMany": {
         parameters: {
             query?: never;
@@ -938,6 +958,26 @@ export interface paths {
          * @description One prepared step as it is: what it would do with which input, why, and whether it is decided. They look at proposal/12: read number 12 here.
          */
         post: operations["getProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getReaders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who reads the mail
+         * @description Who reads the mail that comes in here: which AI and where it runs, what is not kept, and which colleagues see it. For "who looks in here", "where does our data go". Give its three sentences as they are.
+         */
+        post: operations["getReaders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6087,6 +6127,58 @@ export interface operations {
             };
         };
     };
+    getMailProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the whole mail address */
+                    address: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description whose mailboxes these are; empty: another provider, where address and password usually do */
+                        name?: string;
+                        /** @description what the person has to do there first, or can do besides */
+                        hint?: string;
+                        /** @description where they do it */
+                        link?: string;
+                        /** @description no program gets in there with a password: why, and what works instead. Missing: it can be connected */
+                        shut?: {
+                            error: string;
+                            code: string;
+                            detail?: string;
+                            next?: string;
+                            operation?: string;
+                            raw?: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getMany: {
         parameters: {
             query?: never;
@@ -7932,6 +8024,52 @@ export interface operations {
             };
         };
     };
+    getReaders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description which AI reads, who runs it, and whether the texts leave the cell for it */
+                        ai: string;
+                        /** @description what is not taken in */
+                        kept: string;
+                        /** @description who here sees the mails with customers */
+                        seen: string;
+                        /** @description the models that read here, by their names; empty: none has answered yet */
+                        models: string[];
+                        /** @description the texts leave the cell for the AI */
+                        outside: boolean;
+                        /** @description everybody who may open the CRM */
+                        people: string[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getSettings: {
         parameters: {
             query?: never;
@@ -8645,6 +8783,33 @@ export interface operations {
                             people: number;
                             /** @description companies still to be read */
                             left: number;
+                            /** @description companies whose notes from a list are still to be read */
+                            list?: number;
+                            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
+                            first?: {
+                                /** @description mails are still being looked at; after that they are sorted and read */
+                                looking: boolean;
+                                /** @description looked at in it so far */
+                                mails: number;
+                                /** @description addresses not yet sorted into customer or not */
+                                senders: number;
+                                /** @description addresses that are no customers: their mail was not taken in */
+                                out: number;
+                                /** @description companies found in it so far */
+                                found: number;
+                                /** @description the companies found last, newest first */
+                                newest: {
+                                    id: number;
+                                    name: string;
+                                    domain: string;
+                                    /** @description what they do or where things stand; empty until its mails are read */
+                                    about: string;
+                                }[];
+                                /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
+                                minutes?: number;
+                                /** @description why it is not getting on right now; it tries again by itself */
+                                fault?: string;
+                            };
                         };
                         /** @description connected mailboxes */
                         boxes: number;
@@ -9525,6 +9690,33 @@ export interface operations {
                             people: number;
                             /** @description companies still to be read */
                             left: number;
+                            /** @description companies whose notes from a list are still to be read */
+                            list?: number;
+                            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
+                            first?: {
+                                /** @description mails are still being looked at; after that they are sorted and read */
+                                looking: boolean;
+                                /** @description looked at in it so far */
+                                mails: number;
+                                /** @description addresses not yet sorted into customer or not */
+                                senders: number;
+                                /** @description addresses that are no customers: their mail was not taken in */
+                                out: number;
+                                /** @description companies found in it so far */
+                                found: number;
+                                /** @description the companies found last, newest first */
+                                newest: {
+                                    id: number;
+                                    name: string;
+                                    domain: string;
+                                    /** @description what they do or where things stand; empty until its mails are read */
+                                    about: string;
+                                }[];
+                                /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
+                                minutes?: number;
+                                /** @description why it is not getting on right now; it tries again by itself */
+                                fault?: string;
+                            };
                         };
                     };
                 };
@@ -9918,6 +10110,8 @@ export interface operations {
                             doneAt?: string;
                             at: string;
                         }[];
+                        /** @description how many were kept so far */
+                        kept: number;
                     };
                 };
             };

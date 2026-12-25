@@ -21,7 +21,7 @@ test("an enquiry of the website lies on Today with its answer", async ({ page, b
   await expect(page.getByLabel("Text der Mail")).toHaveValue(/\/meet\/ida/);
   await page.getByRole("button", { name: "Das ist Werbung" }).click();
   await expect(page.getByRole("button", { name: /Tanzwerk Altona/ })).toHaveCount(0);
-  await page.goto("/settings");
+  await page.goto("/settings#website");
   await page.getByRole("button", { name: "3 aussortiert" }).click();
   await page.getByRole("listitem").filter({ hasText: "Mara Lindholm" }).getByRole("button", { name: "Das ist eine echte Anfrage" }).click();
   await expect(page.getByRole("dialog").getByText("Mara Lindholm")).toHaveCount(0);

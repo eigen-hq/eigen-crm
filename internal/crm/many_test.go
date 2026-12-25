@@ -111,6 +111,9 @@ func (b *bench) many(id int64) ManyWhole {
 
 // One sentence becomes a mail of their own for each customer. A person's yes sends them, nobody's else.
 func TestOneMessageToManyCustomers(t *testing.T) {
+	if c := refused(start(t, false), "prepareToMany", map[string]any{"say": closed}); c != "no-customers" {
+		t.Errorf("with nobody in here: %s", c)
+	}
 	b, sent, take := roastery(t)
 	talk := ida(desk.InTalk(t.Context(), 1), who.Chat)
 	p, err := op.Call[Prepared](talk, b.R, "prepareToMany", map[string]any{"say": closed})

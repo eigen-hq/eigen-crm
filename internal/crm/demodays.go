@@ -27,7 +27,7 @@ func (c *CRM) demoTeam(ctx context.Context, at func(int, string) time.Time) erro
 				return err
 			}
 			boxes[p.Sub] = id
-			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at) VALUES (?,'on',240,?)`, id, store.Now()); err != nil {
+			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at,through) VALUES (?1,'on',240,?2,?2)`, id, store.Now()); err != nil {
 				return err
 			}
 		}

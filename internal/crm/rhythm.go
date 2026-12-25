@@ -263,7 +263,7 @@ func mayObject(text, lang string) string {
 	if strings.TrimSpace(text) == "" || strings.Contains(low, "widersprech") || strings.Contains(low, "object to") {
 		return text
 	}
-	line := "You can object to mails like this at any time, a short word is enough."
+	line := "You can object to emails like this at any time. A quick reply is enough."
 	if lang == "de" {
 		line = "Mails wie dieser kann man jederzeit widersprechen, ein kurzes Wort genügt."
 	}

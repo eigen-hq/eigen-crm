@@ -51,13 +51,16 @@ test("not now puts it off, and no asks why", async ({ page }) => {
 test("what one tells it is kept, read and followed up", async ({ page }) => {
   await page.goto("/");
   const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
-  await line.fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke ihm morgen das Angebot.");
+  // Spoken: the example has a sentence ready and records nothing.
+  await page.getByRole("button", { name: "Sprechen" }).click();
+  await page.getByRole("button", { name: "Fertig gesprochen" }).click();
+  await expect(line).toHaveValue(/^Gerade mit Jan von Werft 9 telefoniert/);
   await line.press("Enter");
   await expect(page.getByText("Ist festgehalten bei").first()).toBeVisible();
   await page.getByRole("link", { name: "Werft 9 Coworking" }).first().click();
   await expect(page).toHaveURL(/companies\/\d+/);
   await expect(page.getByText("40 kg im Monat").first()).toBeVisible();
-  await expect(page.getByText("Ich schicke ihm morgen das Angebot").first()).toBeVisible();
+  await expect(page.getByText("Ich schicke morgen das Angebot").first()).toBeVisible();
 });
 
 test("a mail asked for in the talk waits for a yes", async ({ page }) => {
@@ -122,6 +125,7 @@ test("two entries of one company become one, a person is forgotten for good", as
 
 test("a standing order is said, carried out and read", async ({ page }) => {
   await page.goto("/settings");
+  await page.getByRole("link", { name: /^Feste Aufträge/ }).click();
   const orders = page.locator("#routines");
   await orders.getByRole("textbox", { name: "Was soll ich noch regelmäßig für dich machen?" }).fill("Sag mir am 1. jedes Monats um 9, was offen ist");
   await page.keyboard.press("Enter");
@@ -188,7 +192,7 @@ test("two tabs share one live connection, and one takes over from the other", as
 test("the own calendar reads along until the address changes", async ({ page, request }) => {
   // Not by the button: the browser would ask which program takes the calendar, and wait for that.
   await request.post("/api/getCalendarAddress", { data: { create: true } });
-  await page.goto("/settings");
+  await page.goto("/settings#calendar");
   const card = page.locator("#calendar"), link = card.getByRole("link", { name: "Zum Kalender hinzufügen" });
   const address = async () => (await link.getAttribute("href"))!.replace("webcal:", "http:");
   const old = await address(), file = await request.get(old);

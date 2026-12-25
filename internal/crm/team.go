@@ -99,7 +99,7 @@ func (c *CRM) teaming() {
 		func(ctx context.Context, _ none) (Team, error) { return c.mates(ctx) })
 	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"},
 		About: "Gives one company, or all customers of a colleague or of nobody, to somebody else: while a colleague is away (until, or away when nobody knows how long) or for good, then also to several who share them. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went to whom and when they come back."},
-		c.handOver)
+		c.handOver, op.May(c.mayHandOver))
 	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
 		About: "Who best takes over the customers of a colleague who leaves for good, or those nobody looks after: each goes to whoever was in touch with them most in the last year, the rest to whoever has the fewest. Only a look: handOver does it."},
 		func(ctx context.Context, in splitIn) (Split, error) {
@@ -116,7 +116,7 @@ func (c *CRM) teaming() {
 				return h, err
 			}
 			return c.named(ctx, h), c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error { return c.giveBack(ctx, h) })
-		})
+		}, op.May(c.mayEndHandover))
 }
 
 // somebody is this colleague's name, also of one who is gone.

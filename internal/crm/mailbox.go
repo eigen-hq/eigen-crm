@@ -54,15 +54,6 @@ type Offered struct {
 	Address string `json:"address"`
 }
 
-// Reading says how far the first look through the mail is.
-type Reading struct {
-	Now       bool `json:"now" jsonschema:"something is being read right now"`
-	Mails     int  `json:"mails" jsonschema:"looked at"`
-	Companies int  `json:"companies"`
-	People    int  `json:"people"`
-	Left      int  `json:"left" jsonschema:"companies still to be read"`
-}
-
 func (c *CRM) boxes(ctx context.Context) ([]Mailbox, error) {
 	return store.All[Mailbox](ctx, c.DB, boxCols+`ORDER BY b.id`)
 }
@@ -108,13 +99,6 @@ func (c *CRM) open(ctx context.Context, id int64) (*mail.Box, error) {
 	return x, auth.Unseal(c.Auth.Box(), sealed, &x.Password)
 }
 
-func (c *CRM) reading(ctx context.Context) (Reading, error) {
-	return store.One[Reading](ctx, c.DB, `SELECT
-		EXISTS (SELECT 1 FROM kit_job WHERE kind IN ('read','judge') AND state IN ('waiting','running') AND run_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 minute')) OR EXISTS (SELECT 1 FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id WHERE coalesce(x.state,'first')='first') AS now,
-		(SELECT coalesce(sum(seen),0) FROM x_box) AS mails, (SELECT count(*) FROM company) AS companies, (SELECT count(*) FROM person) AS people,
-		(SELECT count(*) FROM kit_job WHERE kind='read' AND state IN ('waiting','running')) AS left`)
-}
-
 const months = 3 // of mail read when a mailbox is connected
 
 func (c *CRM) mailboxes() {
@@ -133,7 +117,7 @@ func (c *CRM) mailboxes() {
 			for _, b := range out.Mailboxes {
 				has[b.Address] = true
 			}
-			if b, err := c.Cell.Mailbox(who.From(ctx)); err == nil && !has[b.Address] {
+			if b, err := c.ownBox(who.From(ctx)); err == nil && !has[b.Address] {
 				out.Offers = append(out.Offers, Offered{"cell", b.Address})
 			}
 			quick, cancel := context.WithTimeout(ctx, 4*time.Second)
@@ -157,7 +141,7 @@ func (c *CRM) mailboxes() {
 		func(ctx context.Context, in cellBox) (Mailbox, error) {
 			p := who.From(ctx)
 			kind, address, name := "cell", "", p.Name
-			if b, err := c.Cell.Mailbox(p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
+			if b, err := c.ownBox(p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
 				if err != nil {
 					return Mailbox{}, noCellBox(err)
 				}
@@ -187,6 +171,9 @@ func (c *CRM) mailboxes() {
 			in.Address = strings.ToLower(strings.TrimSpace(in.Address))
 			if !strings.Contains(in.Address, "@") || in.Password == "" {
 				return Mailbox{}, fault.Bad("Adresse und Passwort fehlen noch. | | Bei Google, Apple und einigen anderen ist es ein App-Passwort, das du beim Anbieter anlegst.", "The address and the password are still missing. | | With Google, Apple and some others it is an app password you create there.")
+			}
+			if _, shut := c.mailProvider(ctx, in.Address); shut != nil {
+				return Mailbox{}, shut
 			}
 			b := &mail.Box{User: in.Address, Address: in.Address, Name: in.Name, Password: in.Password}
 			if in.IMAP != nil && in.SMTP != nil {
@@ -266,6 +253,14 @@ func (c *CRM) leftBoxes(ctx context.Context) error {
 	return err
 }
 
+// ownBox is the person's own mailbox in the cell.
+func (c *CRM) ownBox(p who.Person) (*mail.Box, error) {
+	if c.Demo {
+		return &mail.Box{Address: p.Email}, nil // see demoArrives
+	}
+	return c.Cell.Mailbox(p)
+}
+
 func noCellBox(err error) error {
 	if errors.Is(err, cell.ErrOff) {
 		return fault.New(409, "no-cell-mail", "Die Zelle hat noch keine Postfächer. | Mail ist dort nicht eingeschaltet, oder das CRM darf sie nicht lesen. | Verbinde stattdessen ein Postfach bei einem anderen Anbieter.", "The cell has no mailboxes yet. | Mail is not switched on there, or the CRM may not read it. | Connect a mailbox at another provider instead.").Then("connectMailbox")
@@ -305,6 +300,12 @@ func or(a, b string) string {
 
 // look reads what came to a mailbox since the last time.
 func (c *CRM) look(ctx context.Context, id int64) error {
+	if err := c.lookedThrough(ctx, id); err != nil {
+		return err
+	}
+	if kind, _ := store.One[string](ctx, c.DB, `SELECT kind FROM mailbox WHERE id=?`, id); kind == "cell" && c.Demo {
+		return c.demoArrives(ctx, id)
+	}
 	b, err := c.open(ctx, id)
 	if err != nil {
 		return c.trouble(ctx, id, err)

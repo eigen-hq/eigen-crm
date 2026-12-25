@@ -413,7 +413,10 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 		return Prepared{}, err
 	}
 	if len(xs) == 0 {
-		return Prepared{}, fault.New(404, "nobody", "Da ist gerade niemand. | "+whom+": Dazu habe ich keine Firma gefunden. | Nimm einen anderen Kreis, zum Beispiel alle Kunden.", "There is nobody right now. | "+whom+": I found no company for that. | Take another circle, such as all customers.")
+		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company`); err != nil || n == 0 {
+			return Prepared{}, errors.Join(err, fault.New(404, "no-customers", "Ihr habt hier noch keine Kunden. | | Gib mir eure Kundenliste, so wie sie ist. Oder verbinde ein Postfach, dann finde ich sie selbst.", "You have no customers here yet. | | Give me your customer list just as it is. Or connect a mailbox and I will find them myself.").Then("readContacts"))
+		}
+		return Prepared{}, fault.New(404, "nobody", "Da ist gerade niemand. | "+whom+": Dazu habe ich keine Firma gefunden. | Such dir bei den Kunden andere aus, oder sag mir, wen du meinst.", "There is nobody right now. | "+whom+": I found no company for that. | Pick others on the customers page, or tell me who you mean.")
 	}
 	m := Many{Said: in.Say, Whom: whom, State: "draft", By: me(ctx), At: store.Now()}
 	if m.Files, err = c.enclosed(ctx, in.FileIDs); err != nil {

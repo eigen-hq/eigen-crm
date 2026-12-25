@@ -48,6 +48,8 @@ type CRM struct {
 	// apps lists the cell's other apps for the person in the context, seen is what they said a moment ago.
 	apps func(ctx context.Context) []agent.OtherApp
 	seen glances
+	// hosts are the servers that take a domain's mail; nil: nobody is asked.
+	hosts func(ctx context.Context, domain string) []string
 	// post takes the mails of a message to many instead of a mail server; nil: they go out.
 	post func(ctx context.Context, m mail.Out) error
 	// seeks holds what companies and people are found by.
@@ -63,6 +65,9 @@ func App(ui fs.FS, version string) app.App {
 			c = &CRM{Kit: k, Leave: 10 * time.Second, Pace: pace}
 			if k.Demo {
 				c.Pace = 900 * time.Millisecond // so that one sees it move
+				if k.AI.HTTP != nil && k.AI.Speech == "" {
+					k.AI.Speech = demoSpeech
+				}
 			}
 			return c.setup()
 		},
@@ -74,8 +79,12 @@ func App(ui fs.FS, version string) app.App {
 		Features: func(ctx context.Context, k *app.Kit) map[string]any {
 			n, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM company`)
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
-			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
+			out := map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
 				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang), "logMeetings": words.T{De: "Berichte vom Termin", En: "Notes on meetings"}.In(who.From(ctx).Lang)}}
+			if k.AI.Speech == demoSpeech {
+				out["said"] = demoSpoken(who.From(ctx).Lang)
+			}
+			return out
 		},
 		Short: short, Waiting: waiting, Calendar: agenda,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
@@ -140,6 +149,8 @@ func (c *CRM) setup() error {
 	c.toMany()
 	c.mailboxes()
 	c.leavingOut()
+	c.mailProviders()
+	c.readers()
 	c.readings()
 	c.stepping()
 	c.questions()

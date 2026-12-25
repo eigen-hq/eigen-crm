@@ -142,6 +142,11 @@ the usual fault. Under `npm run dev` nothing is kept.
 a thing. `/?say` opens the app with the cursor in the line. The count of the
 first area stands in the title and on the app's icon.
 
+The microphone stands in the line, and `listen` from `@cell/app/voice` brings it to
+a field. An example without a speech model gives `App.Features` a `said`: a
+sentence for each kind of thing one may be at (`"": …, "invoice": …`). It comes out
+as what one said, and nothing is recorded.
+
 The icons are made from `web/public/favicon.svg` and committed beside it. Run it
 again when the mark changes:
 

@@ -15,6 +15,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/site"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // The example company has no model of its own. This one plays by simple rules,
@@ -22,6 +23,17 @@ import (
 // promises, writes plain mails, and says so where its rules end.
 func demoModel(*app.Kit) http.RoundTripper {
 	return &scripted{form: demoForm, talk: demoTalk, pace: 14 * time.Millisecond}
+}
+
+// demoSpeech stands for a speech model where there is none: speaking can be tried, and what comes out
+// is a prepared sentence (kit/web/src/voice.ts), by what one is at.
+const demoSpeech = "example"
+
+func demoSpoken(lang string) map[string]string {
+	return map[string]string{
+		"":        words.T{De: "Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke morgen das Angebot.", En: "Just called Jan at Werft 9, they take 40 kg a month. I will send the offer tomorrow."}.In(lang),
+		"company": words.T{De: "Lief gut, sie nehmen 40 Kilo im Monat. Ich schicke morgen das Angebot.", En: "Went well, they take 40 kg a month. I will send the offer tomorrow."}.In(lang),
+	}
 }
 
 // scripted answers the model API: forms are filled in by one function, talks held by another.
@@ -124,7 +136,7 @@ func say(s string) ai.Msg { return ai.Msg{Role: "assistant", Text: s} }
 var (
 	sections = regexp.MustCompile(`(?m)^--- (\d+)\. (.*)$`)
 	kilos    = regexp.MustCompile(`(?i)[^.!?\n]*?(\d+)\s*(?:kg|kilo)\b[^.!?\n]*[.!?]?`)
-	pledge   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:ich|wir)\s+(?:schicke|schicken|sende|senden|bringe|bringen|rufe|rufen|melde|melden)\b[^.!?\n]*[.!?]?)`)
+	pledge   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:ich|wir|i|we)\s+(?:schicke|schicken|sende|senden|bringe|bringen|rufe|rufen|melde|melden|will (?:send|bring|call))\b[^.!?\n]*[.!?]?)`)
 	theirs   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:er|sie|jan|herr \S+|frau \S+)\s+(?:meldet|schickt|ruft|gibt|sagt)\b[^.!?\n]*[.!?]?)`)
 	noAds    = regexp.MustCompile(`(?i)[^.!?\n]*(?:keine werbung|aus dem verteiler|keine angebote mehr|no more advertising)[^.!?\n]*[.!?]?`)
 	days     = map[string]time.Weekday{"montag": 1, "dienstag": 2, "mittwoch": 3, "donnerstag": 4, "freitag": 5, "samstag": 6, "sonntag": 0}
@@ -137,7 +149,7 @@ func dueIn(s string) string {
 	switch {
 	case strings.Contains(s, "übermorgen"):
 		return demoDay(2)
-	case strings.Contains(s, "morgen"):
+	case strings.Contains(s, "morgen"), strings.Contains(s, "tomorrow"):
 		return demoDay(1)
 	case strings.Contains(s, "heute"):
 		return demoDay(0)
@@ -411,7 +423,7 @@ var (
 	aboutCard = regexp.MustCompile(`\[They are looking at proposal/(\d+)`)
 	orders    = regexp.MustCompile(`(?i)^\s*(?:bitte\s+)?(?:schreib|schick|send|mach|zeig|such|finde?|sag|frag|bereite|erinner|änder|lös|leg|gib|fass|ruf|wer|was|wie|wo|wann|welche|warum|hat|haben|ist|sind|kann|kannst|soll|write|send|show|find|tell|make|who|what|when|where|how|is|are|can|did|has)\w*\b`)
 	names     = regexp.MustCompile(`\p{Lu}[\p{L}\d&-]{2,}`)
-	common    = map[string]bool{"Ich": true, "Wer": true, "Was": true, "Wie": true, "Hab": true, "Habe": true, "Schreib": true, "Frau": true, "Herr": true, "Herrn": true, "Mail": true, "Kaffee": true, "Such": true, "Suche": true, "Erinnere": true, "Heute": true, "Morgen": true, "Montag": true, "Dienstag": true, "Mittwoch": true, "Donnerstag": true, "Freitag": true, "Kilo": true, "Monat": true, "Bitte": true, "Danke": true, "Hotel": true, "Der": true, "Die": true, "Das": true, "Wann": true, "Angebot": true, "Sie": true, "Mit": true, "Gerade": true, "Woche": true, "Probepaket": true}
+	common    = map[string]bool{"Ich": true, "Wer": true, "Was": true, "Wie": true, "Hab": true, "Habe": true, "Schreib": true, "Frau": true, "Herr": true, "Herrn": true, "Mail": true, "Kaffee": true, "Such": true, "Suche": true, "Erinnere": true, "Heute": true, "Morgen": true, "Montag": true, "Dienstag": true, "Mittwoch": true, "Donnerstag": true, "Freitag": true, "Kilo": true, "Monat": true, "Bitte": true, "Danke": true, "Hotel": true, "Der": true, "Die": true, "Das": true, "Wann": true, "Angebot": true, "Sie": true, "Mit": true, "Gerade": true, "Woche": true, "Probepaket": true, "Just": true}
 )
 
 // demoTalk holds a talk: it finds the company meant and does one thing.
@@ -471,7 +483,18 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	if m, ok := demoLists(ask, msgs[i].Content, result); ok {
 		return m
 	}
+	if m, ok := demoWon(ask, result); ok {
+		return m
+	}
 	switch {
+	case says("wer schaut", "wer liest", "wer sieht", "who looks", "who reads"):
+		r, ok := result("getReaders")
+		if !ok {
+			return call("getReaders", struct{}{})
+		}
+		var w Readers
+		_ = json.Unmarshal([]byte(r), &w)
+		return say(w.AI + "\n\n" + w.Kept + "\n\n" + w.Seen)
 	case says("wer wartet", "wartet auf", "was steht an", "was ist heute", "was gibt es"):
 		r, ok := result("getToday")
 		if !ok {
@@ -499,7 +522,7 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return say("Ich suche. Das dauert ein paar Minuten, sie erscheinen nach und nach unter [Neue Kunden](#find). Sag zu jeder Ja oder Nein, daraus lerne ich.")
 	}
 	// On a company's page a sentence that neither asks nor orders is news about them.
-	tells := says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt") ||
+	tells := says("telefoniert", "just called", "gesprochen", "angerufen", "getroffen", "notier", "erzählt") ||
 		page != nil && len(strings.Fields(ask)) > 5 && !strings.Contains(ask, "?") && !orders.MatchString(ask)
 	if card != nil && !tells {
 		n, _ := strconv.ParseInt(card[1], 10, 64)

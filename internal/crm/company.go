@@ -485,7 +485,7 @@ func (c *CRM) companies() {
 				return "", ""
 			}
 			return said(ctx, "Rechnungen an "+x.Name+" gehen woandershin", "Invoices to "+x.Name+" go elsewhere"), ref("company", x.ID)
-		}))
+		}), op.May(c.mayUpdateCompany))
 	type merge struct {
 		ID    int64 `json:"id" named:"companyId" jsonschema:"the company that stays"`
 		Other int64 `json:"other" named:"companyId" jsonschema:"the company that goes into it"`

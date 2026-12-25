@@ -175,7 +175,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		return subs, first
 	}
 	switch {
-	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "how are we doing", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
 		r, ok := result("getOutlook")
 		if !ok {
 			var ask whom

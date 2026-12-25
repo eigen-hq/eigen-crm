@@ -11,7 +11,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, hour, moods, open as isOpen, stages, stage, total, type Company, type Deal, type Fact } from "../api";
+  import { api, hour, mayTake, moods, open as isOpen, stages, stage, total, type Company, type Deal, type Fact } from "../api";
   import Amount from "../parts/Amount.svelte";
   import Money from "../parts/Money.svelte";
   import Around from "../parts/Around.svelte";
@@ -71,7 +71,7 @@
       : { label: t("Das ist ein Mensch, keine Firma", "This is a person, not a company"), press: () => is(true) },
     "-",
     { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I leave out new mail from there.`), { undo: true }), go("/companies"))) },
-    { label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) },
+    ...(mayTake(c?.owner) ? [{ label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) }] : []),
   ]);
   const promises = $derived(v?.promises.filter((p) => p.state === "open") ?? []);
   const kept = $derived(v?.promises.filter((p) => p.state === "kept").length ?? 0);

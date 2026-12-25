@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
+	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 )
@@ -316,5 +318,63 @@ func TestForgedReportsAndInvitations(t *testing.T) {
 	}
 	if s := do[Mailboxes](b, "listMailboxes", nil); len(s.Mailboxes) != 1 || s.Mailboxes[0].State != "trouble" || !strings.Contains(s.Mailboxes[0].Fault, "Passwort") {
 		t.Errorf("%+v", s)
+	}
+}
+
+// Deleting for good and taking a customer from a colleague is for whoever looks after them, and for admins.
+func TestWhatIsForWhoLooksAfterThem(t *testing.T) {
+	b := start(t, false)
+	as := func(sub, name string, in any) string {
+		t.Helper()
+		p, err := b.Auth.Active(t.Context(), sub)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Via, p.Lang = who.Page, "de"
+		_, err = op.Call[any](who.With(t.Context(), p), b.R, name, in)
+		if err == nil {
+			return ""
+		}
+		f := fault.Of(err)
+		if s := f.Say("de"); f.Code == "not-yours" && (!strings.Contains(s.Error, "Mara") || !strings.Contains(s.Next, "Ida Brandt")) {
+			t.Errorf("who can: %+v", s)
+		}
+		return f.Code
+	}
+	id := b.row("company", store.Set{"name": "Kunde", "owner": "mara", "at": store.Now()})
+	free := b.row("company", store.Set{"name": "Frei", "at": store.Now()})
+	person := b.row("person", store.Set{"company_id": id, "name": "Jo Kern", "at": store.Now()})
+	for _, x := range []struct {
+		sub, op, want string
+		in            map[string]any
+	}{
+		{"ben", "forgetPerson", "not-yours", map[string]any{"id": person}},
+		{"ben", "forgetCompany", "not-yours", map[string]any{"id": id}},
+		{"ben", "handOver", "not-yours", map[string]any{"companyId": id, "to": "ben"}},
+		{"ben", "handOver", "not-yours", map[string]any{"from": "mara", "to": "ben"}},
+		{"ben", "updateCompany", "not-yours", map[string]any{"id": id, "owner": "ben"}},
+		{"ben", "updateCompany", "", map[string]any{"id": id, "city": "Kiel", "owner": "mara"}},
+		{"ben", "updateCompany", "", map[string]any{"id": free, "owner": "ben"}}, // nobody's
+		{"mara", "handOver", "", map[string]any{"from": "me", "to": "ben", "until": b.day(3)}},
+		{"jonas", "endHandover", "not-yours", map[string]any{"id": 1}},
+		{"mara", "endHandover", "", map[string]any{"id": 1}},
+		{"mara", "forgetPerson", "", map[string]any{"id": person}},
+		{"ben", "forgetCompany", "", map[string]any{"id": free}},
+		{"ida", "forgetCompany", "", map[string]any{"id": id}},
+	} {
+		if c := as(x.sub, x.op, x.in); c != x.want {
+			t.Errorf("%s by %s: %q, not %q", x.op, x.sub, c, x.want)
+		}
+	}
+
+	// Everyone may take the customers along. A look at them is not noted, a table an assistant takes is.
+	b.row("company", store.Set{"name": "Neu", "at": store.Now()})
+	for via, want := range map[who.Via]int{who.Page: 0, who.Assistant: 1} {
+		if _, err := op.Call[any](ida(t.Context(), via), b.R, "exportCustomers", map[string]any{}); err != nil {
+			t.Fatal(err)
+		}
+		if n := count(b, `kit_act WHERE op='exportCustomers' AND via=? AND note='Kunden: 1'`, string(via)); n != want {
+			t.Errorf("%s: noted %d times", via, n)
+		}
 	}
 }

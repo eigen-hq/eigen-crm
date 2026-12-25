@@ -125,7 +125,7 @@ func approach(country string, sole, spoke, won, agreed, against bool) contact {
 	mail := way{Mail, "no", words.T{De: "Eine erste Werbemail braucht hier vorher ihre Zustimmung, auch zwischen Firmen.", En: "A first advertising mail needs their consent beforehand here, between companies too."}}
 	switch {
 	case sole:
-		call = way{Call, "no", words.T{De: "Wer allein arbeitet, ist geschützt wie eine Privatperson: Ein Werbeanruf braucht vorher die Zustimmung.", En: "Someone who works alone is protected like a private person: an advertising call needs their consent first."}}
+		call = way{Call, "no", words.T{De: "Privatleute und alle, die allein arbeiten, dürft ihr nur mit ihrer Zustimmung zur Werbung anrufen.", En: "You may only make a sales call to private people, and to anyone who works alone, if they have agreed to it."}}
 		return contact{"", []way{letter, call, mail}}
 	case country == "AT":
 		call = way{Call, "no", words.T{De: "In Österreich braucht auch ein Werbeanruf bei Firmen vorher die Zustimmung.", En: "In Austria an advertising call needs consent first, to companies too."}}
@@ -154,7 +154,7 @@ func backInTouch(country string, sole, agreed, against bool) contact {
 	letter := way{Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine as long as nobody objects."}}
 	switch {
 	case sole:
-		call = way{Call, "no", words.T{De: "Wer allein arbeitet, ist geschützt wie eine Privatperson: Ein Werbeanruf braucht vorher die Zustimmung.", En: "Someone who works alone is protected like a private person: an advertising call needs their consent first."}}
+		call = way{Call, "no", words.T{De: "Privatleute und alle, die allein arbeiten, dürft ihr nur mit ihrer Zustimmung zur Werbung anrufen.", En: "You may only make a sales call to private people, and to anyone who works alone, if they have agreed to it."}}
 	case country == "AT":
 		call = way{Call, "no", words.T{De: "In Österreich braucht ein Werbeanruf auch bei Kunden vorher die Zustimmung.", En: "In Austria an advertising call needs consent first, to customers too."}}
 	}

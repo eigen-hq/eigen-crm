@@ -158,7 +158,7 @@ func (c *CRM) forgetting() {
 				return "", ""
 			}
 			return said(ctx, p.Name+" endgültig löschen", "Delete "+p.Name+" for good"), ref("person", p.ID)
-		}))
+		}), op.May(c.mayForgetPerson))
 	op.Add(c.R, op.Op{Name: "forgetCompany", Kind: op.Final, Lasting: "gone for good", Title: words.T{De: "Firma endgültig gelöscht", En: "Deleted a company for good"},
 		About: "Deletes a company for good, with its people and everything that was said, also from the log. Nothing brings it back. To take something out that does not belong here, use leaveOut: that can be undone."},
 		func(ctx context.Context, in one) (Done, error) {
@@ -173,7 +173,7 @@ func (c *CRM) forgetting() {
 				return "", ""
 			}
 			return said(ctx, x.Name+" endgültig löschen", "Delete "+x.Name+" for good"), ref("company", x.ID)
-		}))
+		}), op.May(c.mayForgetCompany))
 }
 
 // forgetAll deletes a company for good, with everyone there.

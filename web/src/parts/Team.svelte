@@ -4,7 +4,7 @@
   import { day, Doing, here, list, num, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import { first } from "@cell/app/words";
-  import { api, some, type Mate, type Team } from "../api";
+  import { api, mayTake, some, type Mate, type Team } from "../api";
   import HandOver from "./HandOver.svelte";
 
   let { team, picked, pick }: { team: Team; /** Whose customers the list shows. */ picked: string; pick: (sub: string) => void } = $props();
@@ -43,8 +43,8 @@
   {#if missing}<p class="t2">{#if idle.length}{t(`${list(idle.map((m) => first(m.name)))} ${idle.length > 1 ? "sind" : "ist"} da und ${idle.length > 1 ? "haben" : "hat"} noch keine Kunden. `, `${list(idle.map((m) => first(m.name)))} ${idle.length > 1 ? "are" : "is"} here and ${idle.length > 1 ? "have" : "has"} no customers yet. `)}{/if}{t("Wer in eurer Zelle diese App öffnen darf, ist automatisch dabei. Leute dazuholen kann jemand aus der Verwaltung, in der Console unter Team.", "Whoever may open this app in your cell is here automatically. An admin can add people, in the console under Team.")}</p>{/if}
   {#if one}
     <p class="says"><span>{says(one)}</span>
-      {#if one.away}<button class="b" disabled={doing.now} onclick={() => back(one)}>{one.away.state === "on" ? t("Wieder da", "Back again") : t("Doch nicht", "Not after all")}</button>
-      {:else if one.gone || one.customers}<button class="b" class:p={one.gone} aria-label={one.gone ? t(`Übergeben: Kunden von ${one.name}`, `Hand over: customers of ${one.name}`) : t(`Vertretung für ${one.name}`, `Stand-in for ${one.name}`)} onclick={() => (hand = one)}>{one.gone ? t("Übergeben", "Hand over") : one.sub === me ? t("Ich bin eine Weile weg", "I am away for a while") : t("Vertretung", "Stand-in")}</button>{/if}
+      {#if one.away && (one.away.to === me || mayTake(one.sub))}<button class="b" disabled={doing.now} onclick={() => back(one)}>{one.away.state === "on" ? t("Wieder da", "Back again") : t("Doch nicht", "Not after all")}</button>
+      {:else if !one.away && (one.gone || one.customers) && mayTake(one.sub)}<button class="b" class:p={one.gone} aria-label={one.gone ? t(`Übergeben: Kunden von ${one.name}`, `Hand over: customers of ${one.name}`) : t(`Vertretung für ${one.name}`, `Stand-in for ${one.name}`)} onclick={() => (hand = one)}>{one.gone ? t("Übergeben", "Hand over") : one.sub === me ? t("Ich bin eine Weile weg", "I am away for a while") : t("Vertretung", "Stand-in")}</button>{/if}
     </p>
   {:else if picked === "nobody" && team.nobodys}
     <p class="says"><span>{team.nobodys === 1 ? t("Um diese Firma kümmert sich niemand.", "Nobody looks after this company.") : t(`Um diese ${num(team.nobodys)} Firmen kümmert sich niemand.`, `Nobody looks after these ${num(team.nobodys)} companies.`)}</span><button class="b p" onclick={() => (hand = "nobody")}>{t("Verteilen", "Give them to someone")}</button></p>

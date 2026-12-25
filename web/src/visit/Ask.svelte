@@ -12,7 +12,9 @@
   type Thanks = { to: string; phone: boolean; day?: string; meet?: string; with?: string };
   // A form of the company's own website that did not get through: nobody types it twice.
   const kept = Object.entries(house.kept ?? {}), of = (names: RegExp) => kept.filter(([k]) => names.test(k)).map(([, v]) => v).join(" ").trim();
-  let text = $state(of(/message|nachricht|text|anliegen|comment|kommentar|frage|question|enquiry|inquiry|anfrage/i)), name = $state(of(/name/i)), reach = $state(of(/mail|contact|kontakt|reach|tel|phone|fon|mobil/i)), trap = $state("");
+  // A link can bring who writes along, behind the #, which no server sees.
+  const brings = new URLSearchParams(location.hash.slice(1));
+  let text = $state(of(/message|nachricht|text|anliegen|comment|kommentar|frage|question|enquiry|inquiry|anfrage/i)), name = $state(of(/name/i) || (brings.get("name") ?? "")), reach = $state(of(/mail|contact|kontakt|reach|tel|phone|fon|mobil/i) || (brings.get("reach") ?? "")), trap = $state("");
   let fault = $state.raw<Broken | undefined>(house.fault && new Broken(house.fault)), busy = $state(false), closed = $state(false);
   let more = $state.raw<Thanks>(), sent = $state.raw<Thanks>();
   let title = $state<HTMLElement>(), form = $state<HTMLFormElement>();

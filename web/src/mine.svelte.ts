@@ -3,6 +3,8 @@ import { data, here } from "@cell/app";
 import { api, type Boxes } from "./api";
 
 class Mine {
+  /** Nobody is in here yet, so what one can say to the line is something else (ideas.ts). */
+  empty = $state(false);
   boxes = $state.raw<Boxes["mailboxes"]>([]);
   /** Only then does an empty list say that there is none. */
   known = $state(false);

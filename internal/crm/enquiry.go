@@ -387,7 +387,8 @@ type asked struct {
 func (c *CRM) understand(ctx context.Context, name, address, phone, text string) (asked, error) {
 	var t strings.Builder
 	t.WriteString("They call themselves: " + tame(name, 120) + "\nTo be reached at: " + or(address, phone) + "\n\nTheir message, between the lines:\n==========\n" + text + "\n==========\n")
-	if d := domain(address); d != "" && !c.has(ctx, d) {
+	own, _ := c.isOurs(ctx, address)
+	if d := domain(address); d != "" && !own && !c.has(ctx, d) {
 		quick, cancel := context.WithTimeout(ctx, 12*time.Second)
 		if p, err := c.fetch(quick, d); err == nil {
 			t.WriteString("\nThe website of " + d + ", between the lines:\n==========\n" + p.Title + "\n" + cut(p.Text, 3000) + "\n==========\n")

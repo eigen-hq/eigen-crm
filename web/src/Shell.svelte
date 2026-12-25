@@ -5,8 +5,9 @@
   import type { Snippet } from "svelte";
   import { api } from "./api";
   import { calls } from "./calls.svelte";
-  import { keepMine } from "./mine.svelte";
+  import { keepMine, mine } from "./mine.svelte";
   let { children }: { children: Snippet<[number, number]> } = $props();
+  $effect(() => void (mine.empty = today.value?.reading.companies === 0));
   keepMine();
   calls.wake();
   const today = data(() => api.getToday(), ["proposal", "moment"]);

@@ -2,7 +2,10 @@ package crm
 
 import (
 	"bytes"
+	"context"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -11,9 +14,11 @@ import (
 	"github.com/emersion/go-imap/v2/imapserver"
 	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
 
+	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/auth"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
@@ -73,7 +78,13 @@ func TestReadingAMailbox(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if r := do[Today](b, "getToday", nil).Reading; r.First == nil {
+		t.Fatal("the mailbox was only just connected, and nobody says it is still being read")
+	}
 	b.settle() // the reading that connecting starts
+	if r := do[Today](b, "getToday", nil).Reading; r.First != nil || count(b, `x_who WHERE is_a='relation'`) != 1 {
+		t.Fatalf("everything is read, and it still says it is reading: %+v", r.First)
+	}
 	if n := count(b, `moment WHERE thread='1@m'`); n != 2 {
 		t.Fatalf("%d of 2 mails are in one conversation", n)
 	}
@@ -122,8 +133,12 @@ func TestReadingAMailbox(t *testing.T) {
 	if n := count(b, `moment`); n != 3 {
 		t.Fatalf("%d of 3 mails", n)
 	}
-	if n := count(b, `x_box WHERE state='on' AND fault=''`); n != 1 {
-		t.Fatal("the mailbox does not say it works")
+	if n := count(b, `x_box WHERE state='on' AND fault='' AND through<>''`); n != 1 {
+		t.Fatal("the mailbox does not say it works, or its first look never ends")
+	}
+	// What comes in from now on is no first look any more.
+	if r := do[Today](b, "getToday", nil).Reading; !r.Now || r.First != nil {
+		t.Fatalf("%+v", r)
 	}
 
 	// A server that is gone is said in words, and nothing is lost.
@@ -134,5 +149,103 @@ func TestReadingAMailbox(t *testing.T) {
 	}
 	if len(do[Today](b, "getToday", nil).Troubles) != 1 {
 		t.Fatal("nobody hears of it")
+	}
+}
+
+// How long the first look still takes comes from the pace so far, and what came from a list is told apart.
+func TestHowFarTheReadingIs(t *testing.T) {
+	b := start(t, false)
+	ctx := t.Context()
+	run := func(q string, args ...any) {
+		t.Helper()
+		if _, _, err := b.DB.Exec(ctx, q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now := time.Now()
+	run(`INSERT INTO mailbox (kind,address,name,sub,since,at) VALUES ('cell','jonas@morgenrot.example','Jonas','jonas',?1,?1)`, store.Time(now.Add(-time.Hour)))
+	run(`INSERT INTO x_box (mailbox_id,state,seen) VALUES (1,'on',900)`)
+	for i, name := range []string{"A", "B", "C", "D"} {
+		ctx := act(who.With(ctx, who.App(who.Auto, "de")), "read", "Gelesen", "Read")
+		store.Current(ctx).At = now.Add(time.Duration(i-4) * time.Minute)
+		if _, err := b.newCompany(ctx, store.Set{"name": name, "source": "mail"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := range 8 { // half of them will be customers, as before
+		run(`INSERT INTO x_wait (key,mailbox_id,message_id,mail,dir,at) VALUES (?1,1,?1,'{}','them',?2)`, "s"+itoa(i)+".example", store.Now())
+		if i < 4 {
+			run(`INSERT INTO x_who (key,is_a,at) VALUES (?,'other',?)`, "o"+itoa(i)+".example", store.Now())
+		}
+	}
+	first := func(sub string) *FirstLook {
+		t.Helper()
+		x, err := op.Call[Today](who.With(ctx, who.Person{Sub: sub, Name: sub, Via: who.Page, Lang: "de"}), b.R, "getToday", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return x.Reading.First
+	}
+	if f := first("ida"); f == nil || f.Mails != 900 || f.Senders != 8 || f.Out != 4 || f.Found != 4 || len(f.Newest) != 4 || f.Newest[0].Name != "D" || f.Minutes != 4 {
+		t.Fatalf("%+v", f)
+	}
+	// A second mailbox is a matter of whoever connected it.
+	run(`INSERT INTO mailbox (kind,address,name,sub,since,at) VALUES ('cell','ida@morgenrot.example','Ida','ida',?1,?1)`, store.Now())
+	run(`INSERT INTO x_box (mailbox_id,state,through) VALUES (2,'on',?)`, store.Now())
+	if first("ida") != nil || first("jonas") == nil {
+		t.Fatal("it is told to the wrong person")
+	}
+	run(`DELETE FROM x_wait`)
+	run(`INSERT INTO moment (company_id,kind,dir,at,title,text,source) VALUES (1,'note','none',?,'Notiz','Will im Mai mehr',?)`, store.Now(), "list:1:x:0")
+	b.soon(ctx, 1)
+	if r := do[Today](b, "getToday", nil).Reading; r.List != 1 || !r.Now {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// Who gets in nowhere with a password hears it before typing one, and an assistant hears the same.
+func TestAProviderIsRecognized(t *testing.T) {
+	b := start(t, false)
+	b.hosts = func(_ context.Context, domain string) []string {
+		return map[string][]string{
+			"hotel.example":     {"hotel-example.mail.protection.outlook.com"},
+			"neu.example":       {"neu-example.r-v1.mx.microsoft"},
+			"filter.example":    {"mx1.filter.example", "autod.ha-autod.office.com"},
+			"werkstatt.example": {"aspmx.l.google.com", "autod.ha-autod.office.com"},
+			"klein.example":     {"mail.klein.example"},
+		}[domain]
+	}
+	for address, want := range map[string]string{"anna@Outlook.de": "Microsoft", "a@hotel.example": "Microsoft", "a@neu.example": "Microsoft", "a@filter.example": "Microsoft", "a@werkstatt.example": "Google", "a@icloud.com": "Apple", "a@klein.example": "", "anna": "", "a@web.de": "WEB.DE"} {
+		p := do[MailProvider](b, "getMailProvider", map[string]any{"address": address})
+		if p.Name != want || (p.Shut != nil) != (want == "Microsoft") || (p.Hint != "") != (want != "") {
+			t.Errorf("%s: %+v", address, p)
+		}
+	}
+	if code := refused(b, "connectMailbox", map[string]any{"address": "a@neu.example", "password": "geheim"}); code != "mailbox-no-passwords" {
+		t.Error(code)
+	}
+}
+
+// Who reads the mail is said as it is: by the model that answered, and by name of the colleagues.
+func TestWhoReadsTheMail(t *testing.T) {
+	b := start(t, false)
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("X-Cell-Provider", "anthropic")
+		_, _ = w.Write([]byte(`{"model":"claude-opus-5-5","choices":[{"message":{"content":"Ja"}}]}`))
+	}))
+	defer model.Close()
+	r := do[Readers](b, "getReaders", nil)
+	if len(r.People) != 4 || !strings.Contains(r.Seen, "Jonas Keller") || strings.Contains(r.Seen, "Ida") || !strings.Contains(r.AI, "Regeln") {
+		t.Fatalf("%+v", r)
+	}
+	b.AI.HTTP, b.AI.URL = nil, model.URL
+	if r := do[Readers](b, "getReaders", nil); r.Outside || len(r.Models) != 0 || !strings.Contains(r.AI, "in der Console") {
+		t.Fatalf("it names a model that has not answered yet: %+v", r)
+	}
+	if _, err := b.AI.Chat(t.Context(), ai.Req{Msgs: []ai.Msg{{Role: "user", Text: "Hallo"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if r := do[Readers](b, "getReaders", nil); !r.Outside || !strings.Contains(r.AI, "claude-opus-5-5 von Anthropic") {
+		t.Fatalf("%+v", r)
 	}
 }
