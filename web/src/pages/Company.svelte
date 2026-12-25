@@ -13,7 +13,7 @@
   import { call } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, mine, moods, open as isOpen, stages, stage, type Company, type Deal, type Fact } from "../api";
+  import { api, mayTake, moods, open as isOpen, stages, stage, type Company, type Deal, type Fact } from "../api";
   import Amount from "../parts/Amount.svelte";
   import Around from "../parts/Around.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
@@ -69,7 +69,7 @@
     { label: t("Mit einer anderen Firma zusammenlegen", "Merge with another company"), press: () => (merge = true) },
     "-",
     { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I leave out new mail from there.`), { undo: true }), go("/companies"))) },
-    ...(mine(c?.owner) ? [{ label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) }] : []),
+    ...(mayTake(c?.owner) ? [{ label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) }] : []),
   ]);
   const promises = $derived(v?.promises.filter((p) => p.state === "open") ?? []);
   const kept = $derived(v?.promises.filter((p) => p.state === "kept").length ?? 0);

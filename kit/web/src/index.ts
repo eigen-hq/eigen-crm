@@ -1,5 +1,5 @@
 import "./tone.ts";
-import "./install.svelte.ts";
+export { install, there } from "./install.svelte.ts";
 export * from "./words.ts";
 export { later, type Input } from "./later.svelte.ts";
 export { signOut } from "./leave.svelte.ts";

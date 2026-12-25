@@ -2,8 +2,11 @@ package crm
 
 import (
 	"context"
+	"encoding/json"
+	"regexp"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/store"
 )
 
@@ -88,4 +91,24 @@ func (c *CRM) demoArrives(ctx context.Context, box int64) error {
 	}
 	c.DB.Tell("mailbox")
 	return c.lookedThrough(ctx, box)
+}
+
+var demoBuys = regexp.MustCompile(`(?i)^(.+?) in (\pL+) (?:kauft jetzt bei uns|now buys from us)`)
+
+// demoWon adds a customer told in one sentence, the first thing one can try with nobody in here yet.
+func demoWon(ask string, result func(string) (string, bool)) (ai.Msg, bool) {
+	m := demoBuys.FindStringSubmatch(ask)
+	if m == nil {
+		return ai.Msg{}, false
+	}
+	r, ok := result("createCompany")
+	if !ok {
+		return call("createCompany", map[string]any{"name": m[1], "city": m[2]}), true
+	}
+	var x Company
+	_ = json.Unmarshal([]byte(r), &x)
+	if _, ok := result("createDeal"); !ok {
+		return call("createDeal", map[string]any{"companyId": x.ID, "title": m[1], "stage": Won}), true
+	}
+	return say("[" + x.Name + "](#" + ref("company", x.ID) + ") steht jetzt als Kunde da. Wen kennst du dort, und was kaufen sie?"), true
 }

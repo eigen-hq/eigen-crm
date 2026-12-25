@@ -5,7 +5,7 @@
   import { first } from "@cell/app/words";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, mine, some, type Company, type Mate } from "../api";
+  import { api, mayTake, some, type Company, type Mate } from "../api";
   import Colleagues from "./Colleagues.svelte";
 
   let { company, from, onclose }: { company?: Company; from?: Mate; onclose: () => void } = $props();
@@ -38,7 +38,7 @@
   <form id="hand" onsubmit={(e) => (e.preventDefault(), go())}>
     {#if team.fault}<Fault fault={team.fault} again={team.again} />
     {:else if !team.value}<div class="wait" style:height="180px"></div>
-    {:else if !mine(whose)}<p class="t2">{t(`Das macht ${keeper}. Weitergeben kann nur ${first(keeper)} oder jemand aus der Verwaltung.`, `${keeper} does. Only ${first(keeper)} or an admin can hand them over.`)}</p>
+    {:else if !mayTake(whose)}<p class="t2">{t(`Das macht ${keeper}. Weitergeben kann nur ${first(keeper)} oder jemand aus der Verwaltung.`, `${keeper} does. Only ${first(keeper)} or an admin can hand them over.`)}</p>
     {:else}
       <Colleagues room {people} {to} set={(s) => (picked = s)} label={t("Wer übernimmt?", "Who takes over?")} />
       {#if !from?.gone}
@@ -57,7 +57,7 @@
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
-  {#snippet foot()}{#if mine(whose)}<button class="b p l" form="hand" disabled={doing.now || !to}>{t("Übergeben", "Hand over")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{:else}<button class="b l" type="button" onclick={onclose}>{t("Schließen", "Close")}</button>{/if}{/snippet}
+  {#snippet foot()}{#if mayTake(whose)}<button class="b p l" form="hand" disabled={doing.now || !to}>{t("Übergeben", "Hand over")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{:else}<button class="b l" type="button" onclick={onclose}>{t("Schließen", "Close")}</button>{/if}{/snippet}
 </Sheet>
 
 <style>

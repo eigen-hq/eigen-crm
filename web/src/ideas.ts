@@ -1,5 +1,6 @@
 // What one can say to the line, in words that fit the page one is on.
 import { t } from "@cell/app";
+import { mine } from "./mine.svelte";
 
 /** The Monday and Friday of a week some weeks away, and the Thursday before: an example that is always still to come. */
 function shut(): [string, string, string] {
@@ -11,6 +12,8 @@ function shut(): [string, string, string] {
 const closed = () => ((s) => t(`Schreib allen Kunden, dass wir vom ${s[0]} bis ${s[1]} zu haben, Bestellungen bitte bis zum ${s[2]}`, `Write to all customers that we are closed from ${s[0]} to ${s[1]}, please order by ${s[2]}`))(shut());
 
 export function ideas(path: string): string[] {
+  // The first day: only what works without anybody in here.
+  if (mine.empty && path !== "/find") return [t("Café Nordlicht in Kiel kauft jetzt bei uns", "Café Nordlicht in Kiel now buys from us"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here and I will add it"), t("Wer schaut hier alles hinein?", "Who can see what is in here?")];
   if (path === "/deals") return [t("Wie stehen wir?", "How do we stand?"), t("Warum haben wir zuletzt verloren?", "Why did we lose lately?"), t("Was hängt gerade fest?", "What is stuck right now?"), t("Jan hat gerade zugesagt", "Jan just said yes")];
   if (path === "/companies") return [t("Wer hat lange nichts von uns gehört?", "Who has not heard from us in a while?"), closed(), t("Ich bin bis Freitag weg, Ben übernimmt", "I am away until Friday, Ben takes over"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here, I will add it")];
   if (/^\/companies\//.test(path)) return [t("Ich habe gerade mit ihnen telefoniert, sie wollen …", "I just spoke with them, they want …"), t("Was haben wir ihnen zuletzt angeboten?", "What did we offer them last?"), t("Schreib ihnen, dass wir Montag kommen", "Write them that we come on Monday")];

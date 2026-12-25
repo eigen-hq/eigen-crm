@@ -46,7 +46,7 @@
         <p>{t("Die Anfrageseite ist zu. Wer sie öffnet, liest, dass hier gerade keine Anfragen ankommen.", "The page for enquiries is closed. Whoever opens it reads that enquiries do not arrive here right now.")}</p>
         <div class="acts"><button class="b p" disabled={doing.now} onclick={() => save({ on: true }, t("Die Anfrageseite ist wieder offen.", "The page for enquiries is open again."))}>{t("Wieder öffnen", "Open it again")}</button></div>
       {/if}
-      {#if v.on && !v.website}<p class="t2 small">{t("Damit sie im Rahmen auf eurer Webseite stehen darf, brauche ich noch deren Adresse.", "For it to stand inside your website, I still need its address.")} <a class="lk" href="/settings#us">{t("Oben eintragen", "Enter it above")}</a></p>{/if}
+      {#if v.on && !v.website}<p class="t2 small">{t("Damit sie im Rahmen auf eurer Webseite stehen darf, brauche ich noch deren Adresse.", "For it to stand inside your website, I still need its address.")} <a class="lk" href="/settings#us">{t("Eintragen", "Enter it")}</a></p>{/if}
     </div>
   </div>
   {#if v.on && !v.privacy && !v.looking}

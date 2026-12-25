@@ -4,8 +4,9 @@
   import { data } from "@cell/app";
   import type { Snippet } from "svelte";
   import { api } from "./api";
-  import { keepMine } from "./mine.svelte";
+  import { keepMine, mine } from "./mine.svelte";
   let { children }: { children: Snippet<[number, number]> } = $props();
+  $effect(() => void (mine.empty = today.value?.reading.companies === 0));
   keepMine();
   const today = data(() => api.getToday(), ["proposal"]);
   const found = data(() => api.listSearches(), ["search", "prospect"]);

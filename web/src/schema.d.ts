@@ -8163,6 +8163,8 @@ export interface operations {
                             doneAt?: string;
                             at: string;
                         }[];
+                        /** @description how many were kept so far */
+                        kept: number;
                     };
                 };
             };

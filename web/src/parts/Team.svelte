@@ -5,7 +5,7 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import { first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, mine, some, type Mate } from "../api";
+  import { api, mayTake, some, type Mate } from "../api";
   import HandOver from "./HandOver.svelte";
 
   let { picked, pick }: { /** Whose customers the list shows. */ picked: string; pick: (sub: string) => void } = $props();
@@ -35,8 +35,8 @@
               {#if m.away}<small>{m.away.state === "on" ? t(`${first(m.away.toName)} vertritt bis ${day(m.away.until ?? "")}`, `${first(m.away.toName)} stands in until ${day(m.away.until ?? "")}`) : t(`${first(m.away.toName)} vertritt ab ${day(m.away.start)}`, `${first(m.away.toName)} stands in from ${day(m.away.start)}`)}</small>{/if}
             </span>
           </button>
-          {#if m.away && (m.away.to === me || mine(m.sub))}<button class="b" disabled={doing.now} onclick={() => back(m)}>{m.away.state === "on" ? t("Wieder da", "Back again") : t("Doch nicht", "Not after all")}</button>
-          {:else if !m.away && mine(m.sub)}<button class="b" aria-label={m.gone ? t(`Übergeben: Kunden von ${m.name}`, `Hand over: customers of ${m.name}`) : t(`Vertretung für ${m.name}`, `Stand-in for ${m.name}`)} onclick={() => (hand = m)}>{m.gone ? t("Übergeben", "Hand over") : t("Vertretung", "Stand-in")}</button>{/if}
+          {#if m.away && (m.away.to === me || mayTake(m.sub))}<button class="b" disabled={doing.now} onclick={() => back(m)}>{m.away.state === "on" ? t("Wieder da", "Back again") : t("Doch nicht", "Not after all")}</button>
+          {:else if !m.away && mayTake(m.sub)}<button class="b" aria-label={m.gone ? t(`Übergeben: Kunden von ${m.name}`, `Hand over: customers of ${m.name}`) : t(`Vertretung für ${m.name}`, `Stand-in for ${m.name}`)} onclick={() => (hand = m)}>{m.gone ? t("Übergeben", "Hand over") : t("Vertretung", "Stand-in")}</button>{/if}
         </li>
       {/each}
     </ul>

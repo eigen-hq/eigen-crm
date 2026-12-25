@@ -473,6 +473,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	if m, ok := demoLists(ask, msgs[i].Content, result); ok {
 		return m
 	}
+	if m, ok := demoWon(ask, result); ok {
+		return m
+	}
 	switch {
 	case says("wer schaut", "wer liest", "wer sieht", "who looks", "who reads"):
 		r, ok := result("getReaders")

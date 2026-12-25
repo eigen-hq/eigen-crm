@@ -6,7 +6,7 @@
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { onMount, tick } from "svelte";
+  import { onMount } from "svelte";
   import { api, some, type Paper } from "../api";
   import Catch from "./Catch.svelte";
   import Holders from "./Holders.svelte";
@@ -37,12 +37,6 @@
   ];
   const ext = (n: string) => (/\.([a-z0-9]{1,4})$/i.exec(n)?.[1] ?? "").toUpperCase();
   const look = (p: Paper) => (p.mime === "application/pdf" ? `${fileURL(p.fileId)}/pages/1?width=600` : p.mime.startsWith("image/") ? fileURL(p.fileId) : "");
-
-  // A link that leads here from outside: the page is there before the shelf is.
-  let led = location.hash === "#papers";
-  $effect(() => {
-    if (it.value && led) (led = false), void tick().then(() => box?.closest("section")?.scrollIntoView());
-  });
 
   // Named in an answer: who has it opens right away.
   const asked = $derived(Number(at.query.get("paper") ?? 0));
@@ -121,7 +115,7 @@
   }
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
     gap: 24px 18px;
     margin: 0;
     padding: 0;

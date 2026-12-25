@@ -72,6 +72,7 @@ const promiseCols = `SELECT p.id, p.company_id, c.name AS company, p.ours, p.tex
 // Promises is a list of them.
 type Promises struct {
 	Promises []Promise `json:"promises"`
+	Kept     int       `json:"kept" jsonschema:"how many were kept so far"`
 }
 
 func (c *CRM) promise(ctx context.Context, id int64) (Promise, error) {
@@ -87,7 +88,11 @@ func (c *CRM) promises() {
 		About: "Open promises with all companies, the earliest due first: what we said we would do, and what they said."},
 		func(ctx context.Context, _ none) (Promises, error) {
 			ps, err := store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.state='open' ORDER BY p.due='', p.due, p.id LIMIT 200`)
-			return Promises{ps}, err
+			if err != nil {
+				return Promises{}, err
+			}
+			kept, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM promise WHERE state='kept'`)
+			return Promises{Promises: ps, Kept: kept}, err
 		})
 	type add struct {
 		CompanyID int64  `json:"companyId"`

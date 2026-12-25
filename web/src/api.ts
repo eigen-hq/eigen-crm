@@ -70,7 +70,7 @@ export const round = (cents: number) => {
 };
 
 /** Whether I may take a customer from whoever looks after them, or delete them for good (rights.go says the same). */
-export const mine = (owner?: string) => !owner || !!here.me?.person.admin || owner === here.me?.person.sub;
+export const mayTake = (owner?: string) => !owner || !!here.me?.person.admin || owner === here.me?.person.sub;
 /** A number at the start of a sentence. */
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
 export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
