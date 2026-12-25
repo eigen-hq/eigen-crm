@@ -37,6 +37,8 @@ CREATE TABLE many_to (
   way TEXT NOT NULL DEFAULT '',
   hello TEXT NOT NULL DEFAULT '',
   learned TEXT NOT NULL DEFAULT '',
+  -- 1: a person said how to speak to them. That holds for the next message too.
+  fixed INTEGER NOT NULL DEFAULT 0,
   -- Why they do not get it: a rule's word, or out when a person took them out.
   no TEXT NOT NULL DEFAULT '',
   -- A sentence only for them, with what it rests on, and a mail only for them.

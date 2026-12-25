@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,10 +20,15 @@ var (
 	tellAll   = regexp.MustCompile(`(?i)\b(schreib|sag|teil|informier|mail|write|tell)\w*\b.*\b(all(en?)?|unseren|meinen|our|my)\b.*\b(kunde|customer)|\brundmail\b`)
 	shut      = regexp.MustCompile(`(?i)vom (\d+\.(?: ?\p{Lu}\p{L}+)?) bis (?:zum )?(\d+\. ?(?:\p{Lu}\p{L}+)?)`)
 	orderBy   = regexp.MustCompile(`(?i)bestell[^.]*?bis (?:zum |spätestens )?(\d+\. ?(?:\p{Lu}\p{L}+)?)`)
+	shutEn    = regexp.MustCompile(`(?i)closed from (?:the )?(\d+(?: \p{Lu}\p{L}+)?) to (?:the )?(\d+ \p{Lu}\p{L}+)`)
+	orderEn   = regexp.MustCompile(`(?i)order[^.]*? by (?:the )?(\d+(?: \p{Lu}\p{L}+)?)`)
 	thatWe    = regexp.MustCompile(`(?is)\b(?:dass|dazu|that)\b,? *(?:dass )?(.+)$`)
 	eachOwn   = regexp.MustCompile(`(?i)(jedem|jeweils|bei jedem|to each)[^.]*?(bestell|bedarf|menge|order)[^.]*`)
 	monthName = regexp.MustCompile(`\p{Lu}\p{L}+$`)
-	toSie     = []*regexp.Regexp{regexp.MustCompile(`\b(euch|dir|dich)\b`), regexp.MustCompile(`\b(ihr|du)\b`), regexp.MustCompile(`\b(eure|deine)(\p{L}*)\b`)}
+	cheaper   = regexp.MustCompile(`\d+ ?% (Rabatt|off)[^.,]*`)
+	// startsSmall is a first word that is only big because it is the first.
+	startsSmall = regexp.MustCompile(`^(Wir|Im|Ab|Am|An|Vom|Von|Unser\p{L}*|Ein\p{L}*|Es|Zum|Zur|Bis|Seit|In|Das|Der|Die|Den|Für|Mit|Nach|We|Our|From|There|The)$`)
+	toSie       = []*regexp.Regexp{regexp.MustCompile(`\b(euch|dir|dich)\b`), regexp.MustCompile(`\b(ihr|du)\b`), regexp.MustCompile(`\b(eure|deine)(\p{L}*)\b`)}
 )
 
 func demoToMany(ask string, result func(string) (string, bool)) (ai.Msg, bool) {
@@ -35,6 +41,9 @@ func demoToMany(ask string, result func(string) (string, bool)) (ai.Msg, bool) {
 	}
 	var p Prepared
 	_ = json.Unmarshal([]byte(r), &p)
+	if _, ok := result("sendToMany"); !ok {
+		return call("sendToMany", goIn{ID: p.ID, Seen: p.Version}), true
+	}
 	text := "Liegt bereit: „" + p.Texts[wayDu].Subject + "“ an " + itoa(p.To) + " Kunden. Jeder bekommt eine eigene Mail, so wie du ihm sonst auch schreibst."
 	for i, n := range p.Not {
 		if i == 0 {
@@ -49,24 +58,43 @@ func demoToMany(ask string, result func(string) (string, bool)) (ai.Msg, bool) {
 func demoWording(text string) any {
 	ask := section(text, "What they said:")
 	d := drafted{Title: "Kurze Nachricht", About: "news", Reason: "Es betrifft, was sie schon bei euch beziehen."}
+	stands := map[string]Letters{}
+	for _, w := range []string{wayDu, waySie, wayEn} {
+		subject, body, _ := strings.Cut(section(text, "--- "+w), "\n")
+		stands[w] = Letters{strings.TrimPrefix(subject, "Subject: "), body}
+	}
 	if typed := after(text, "They typed this version themselves: "); typed != "" {
-		stands := map[string]Letters{}
-		for _, w := range []string{wayDu, waySie, wayEn} {
-			s := section(text, "--- "+w)
-			subject, body, _ := strings.Cut(s, "\n")
-			stands[w] = Letters{strings.TrimPrefix(subject, "Subject: "), body}
-		}
 		mine := stands[typed]
 		d.Title, d.Du, d.Sie, d.En = cut(mine.Subject, 40), mine, mine, stands[wayEn]
-		if typed == wayDu {
+		switch typed {
+		case wayDu:
 			d.Sie.Text = toSie[2].ReplaceAllString(toSie[1].ReplaceAllString(toSie[0].ReplaceAllString(mine.Text, "Ihnen"), "Sie"), "Ihre$2")
+		case waySie: // the way back takes more than rules: what they left as it was stays as it is
+			d.Du.Text = keptFrom(stands[wayDu].Text, mine.Text)
+		case wayEn:
+			d.Du, d.Sie, d.En = stands[wayDu], stands[waySie], mine
 		}
-		return d
+		return sold(d)
+	}
+	if change := section(text, "What should be different, in their words:"); change != "" {
+		d.Title, d.Du, d.Sie, d.En = "", stands[wayDu], stands[waySie], stands[wayEn]
+		d.Du.Text, d.Sie.Text, d.En.Text = reworded(d.Du.Text, change, wayDu), reworded(d.Sie.Text, change, waySie), reworded(d.En.Text, change, wayEn)
+		return sold(d)
+	}
+	english := shutEn.FindStringSubmatch(ask)
+	if english != nil {
+		ask = "vom " + inGermany(english[1]) + " bis " + inGermany(english[2])
+		if o := orderEn.FindStringSubmatch(text); o != nil {
+			ask += ", bestellen bis " + inGermany(o[1])
+		}
 	}
 	if m := shut.FindStringSubmatch(ask); m != nil {
 		from, to := strings.TrimSpace(m[1]), strings.TrimSpace(m[2])
 		days := from + " bis " + to
 		d.Title = "Betriebsferien ab " + withMonth(from, to)
+		if english != nil {
+			d.Title = "Closed from " + inEnglish(withMonth(from, to))
+		}
 		d.Du = Letters{"Wir haben vom " + days + " zu", "vom " + days + " haben wir zu."}
 		d.Sie, d.En = d.Du, Letters{"We are closed from " + inEnglish(withMonth(from, to)) + " to " + inEnglish(to), "we are closed from " + inEnglish(withMonth(from, to)) + " to " + inEnglish(to) + "."}
 		if o := orderBy.FindStringSubmatch(ask); o != nil {
@@ -82,26 +110,70 @@ func demoWording(text string) any {
 		d.Sie = Letters{"Kurze Nachricht von Morgenrot", "wir möchten Ihnen Bescheid geben, dass " + what + "."}
 		d.En = Letters{"A short note from Morgenrot", "we would like to let you know: " + what + "."}
 	} else {
-		d.Du = Letters{"Kurze Nachricht von Morgenrot", ask}
+		body := strings.TrimRight(ask, ". ") + "."
+		if first, rest, ok := strings.Cut(body, " "); ok && startsSmall.MatchString(first) { // after "Hallo Lena," it goes on small
+			body = strings.ToLower(first) + " " + rest
+		}
+		d.Du = Letters{"Kurze Nachricht von Morgenrot", body}
+		if m := cheaper.FindString(ask); m != "" {
+			d.Title, d.Du.Subject = m, m
+		}
 		d.Sie, d.En = d.Du, d.Du
 	}
 	if m := eachOwn.FindString(ask); m != "" {
 		d.Varies = "was sie sonst bestellen"
 	}
-	if change := section(text, "What should be different, in their words:"); change != "" {
-		more := change
-		if m := thatWe.FindStringSubmatch(change); m != nil {
-			more = "außerdem, dass " + m[1]
+	return sold(d)
+}
+
+// keptFrom takes each paragraph from what stands where it says the same days and numbers, and the rest as typed.
+func keptFrom(stands, typed string) string {
+	old, out := strings.Split(stands, "\n\n"), strings.Split(typed, "\n\n")
+	for i := range out {
+		if i < len(old) && slices.Equal(figures.FindAllString(old[i], -1), figures.FindAllString(out[i], -1)) {
+			out[i] = old[i]
 		}
-		more = strings.TrimRight(strings.TrimSpace(more), ".")
-		d.Du.Text += "\n\nWichtig ist noch " + more + "."
-		d.Sie.Text += "\n\nWichtig ist noch " + more + "."
-		d.En.Text += "\n\nOne more thing: " + more + "."
 	}
+	return strings.Join(out, "\n\n")
+}
+
+// sold calls a text advertising when a word in it sells.
+func sold(d drafted) drafted {
 	if s := sells(d.Du.Text); s != "" {
 		d.About, d.Sells, d.Reason = "offer", s, "Ein Rabatt soll verkaufen."
 	}
 	return d
+}
+
+var (
+	warmer  = regexp.MustCompile(`(?i)freundlich|herzlich|wärmer|netter|friendl|warmer|kinder`)
+	shorter = regexp.MustCompile(`(?i)kürzer|knapper|shorter`)
+	tellIt  = regexp.MustCompile(`(?i)^(bitte )?(schreib|sag|erwähn|write|add|say)\w*( ihnen| them)?( noch| auch| bitte| also)*( dazu| hinein| that)?[,:]? *(dass |that )?`)
+)
+
+// reworded changes a text the few ways the example knows.
+func reworded(text, change, way string) string {
+	switch {
+	case shorter.MatchString(change):
+		return strings.Split(text, "\n\n")[0]
+	case warmer.MatchString(change):
+		return text + "\n\n" + map[string]string{wayDu: "Danke, dass ihr euren Kaffee bei uns holt. Darüber freuen wir uns jeden Tag.", waySie: "Danke, dass Sie Ihren Kaffee bei uns holen. Darüber freuen wir uns jeden Tag.", wayEn: "Thank you for getting your coffee from us. It makes our day, every day."}[way]
+	}
+	return text + "\n\n" + map[bool]string{true: "One more thing: ", false: "Noch etwas: "}[way == wayEn] + strings.TrimRight(tellIt.ReplaceAllString(strings.TrimSpace(change), ""), ". ") + "."
+}
+
+// demoOther changes a message to many the way somebody asks for beside its card.
+func demoOther(card map[string]any, ask string, result func(string) (string, bool)) ai.Msg {
+	r, ok := result("changeMany")
+	if !ok {
+		return call("changeMany", map[string]any{"id": card["id"], "say": ask})
+	}
+	var p Prepared
+	_ = json.Unmarshal([]byte(r), &p)
+	if _, ok := result("sendToMany"); !ok {
+		return call("sendToMany", goIn{ID: p.ID, Seen: p.Version})
+	}
+	return say("Geändert, für alle " + itoa(p.To) + ". Die neue Fassung liegt hier, und erst dein Ja schickt sie los.")
 }
 
 // section is what stands below a heading of the prompt, up to the next empty line and heading.
@@ -127,6 +199,13 @@ func withMonth(day, other string) string {
 var monthsAbroad = strings.NewReplacer("Januar", "January", "Februar", "February", "März", "March", "Mai", "May", "Juni", "June", "Juli", "July", "Oktober", "October", "Dezember", "December", ".", "")
 
 func inEnglish(day string) string { return monthsAbroad.Replace(day) }
+
+var monthsAtHome = strings.NewReplacer("January", "Januar", "February", "Februar", "March", "März", "May", "Mai", "June", "Juni", "July", "Juli", "October", "Oktober", "December", "Dezember")
+
+func inGermany(day string) string {
+	n, month, _ := strings.Cut(day, " ")
+	return strings.TrimSpace(n + ". " + monthsAtHome.Replace(month))
+}
 
 // demoOnly says what somebody usually orders, where they said so themselves.
 func demoOnly(text string) any {

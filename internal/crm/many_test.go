@@ -386,6 +386,8 @@ func TestChangingAMessageToMany(t *testing.T) {
 	if c := refused(b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": b.named("Altona KG").ID, "out": false}); c != "may-not" {
 		t.Errorf("a person took in who may not get it: %s", c)
 	}
+	dover := b.named("Dover Ltd").ID
+	do[any](b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": dover, "way": "du"})
 	do[any](b, "tryMany", map[string]any{"id": p.ID, "companyId": deich})
 	if s := sent.to("ida@morgenrot.example"); len(sent.out) != 1 || len(s) != 1 || !strings.HasPrefix(s[0].Text, "Liebe Frau Deich,\n\nnur für Sie.\n\nViele Grüße") || !strings.Contains(s[0].Text, "/stop/probe") {
 		t.Errorf("%+v", sent.out)
@@ -394,6 +396,11 @@ func TestChangingAMessageToMany(t *testing.T) {
 	b.sends()
 	if len(sent.to("roth@alster.example")) != 0 || !strings.HasPrefix(sent.to("behn@alster.example")[0].Text, "Sehr geehrter Herr Behn,") || !strings.Contains(sent.to("lena@deich.example")[0].Text, "nur für Sie.") {
 		t.Errorf("%+v", sent.out)
+	}
+	// How to speak to somebody is said once.
+	next := b.many(do[Prepared](b, "prepareToMany", map[string]any{"say": closed}).ID)
+	if i := slices.IndexFunc(next.To, func(g Getter) bool { return g.CompanyID == dover }); next.To[i].Hello != "Hallo Amy," || !next.To[i].Fixed {
+		t.Errorf("%+v", next.To[i])
 	}
 }
 
@@ -463,7 +470,7 @@ func TestHowOneWritesToSomebody(t *testing.T) {
 	for text, want := range map[string]string{
 		"Hallo Lena,\n\npasst euch Montag?":                                               wayDu,
 		"Guten Tag,\n\nkönnen wir Ihnen am Montag liefern?":                               waySie,
-		"Moin Lena! Sie kommt am Montag, und ihr Team auch.":                                "",
+		"Moin Lena! Sie kommt am Montag, und ihr Team auch.":                              "",
 		"Dear Amy,\n\nthank you for your order. We will bring it on Monday with the van.": wayEn,
 		"Danke!": "",
 	} {

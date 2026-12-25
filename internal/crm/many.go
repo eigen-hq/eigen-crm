@@ -91,6 +91,7 @@ type Getter struct {
 	Way       string     `json:"way,omitempty" jsonschema:"du, sie or en"`
 	Hello     string     `json:"hello,omitempty" jsonschema:"how their mail greets them"`
 	Learned   string     `json:"learned,omitempty" jsonschema:"the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way"`
+	Fixed     bool       `json:"fixed,omitempty" jsonschema:"a person said how to speak to them"`
 	LastAt    string     `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact with this person: they are the one there one last had to do with"`
 	No        string     `json:"no,omitempty" jsonschema:"why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped"`
 	Why       string     `json:"why,omitempty" jsonschema:"the same in words"`
@@ -144,7 +145,7 @@ type ManyWhole struct {
 
 const manyCols = `SELECT m.id, m.title, m.said, m.whom, m.about, m.why, m.varies, m.texts, m.state, m.fault, m.version, m.by_sub, m.at, m.started_at, m.done_at, coalesce(m.mailbox_id,0) AS mailbox_id, m.waits FROM many m `
 
-const getterCols = `SELECT t.id, t.company_id, c.name AS company, coalesce(t.person_id,0) AS person_id, coalesce(p.name,'') AS name, t.mail, t.way, t.hello, t.learned, t.no, t.more, t.quote, t.own_subject, t.own_text, t.state, t.at, t.mail_id, coalesce(t.moment_id,0) AS moment_id,
+const getterCols = `SELECT t.id, t.company_id, c.name AS company, coalesce(t.person_id,0) AS person_id, coalesce(p.name,'') AS name, t.mail, t.way, t.hello, t.learned, t.fixed, t.no, t.more, t.quote, t.own_subject, t.own_text, t.state, t.at, t.mail_id, coalesce(t.moment_id,0) AS moment_id,
   coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at,
   t.state='refused' OR coalesce((SELECT m.back FROM moment m WHERE m.id=t.moment_id),'null')<>'null' AS dead, t.at<>'' AND coalesce(p.objected_at,'')>t.at AS off
   FROM many_to t JOIN company c ON c.id=t.company_id LEFT JOIN person p ON p.id=t.person_id `
@@ -177,6 +178,7 @@ type manyIn struct {
 type Prepared struct {
 	ID       int64              `json:"id"`
 	Title    string             `json:"title"`
+	Version  int                `json:"version" jsonschema:"what sendToMany wants as seen"`
 	To       int                `json:"to" jsonschema:"how many get it"`
 	Not      []LeftOut          `json:"not" jsonschema:"who does not, by reason. Tell the person"`
 	About    Topic              `json:"about"`
@@ -201,7 +203,7 @@ type manyID struct {
 func (c *CRM) toMany() {
 	op.Enum(c.R, TopicNews, TopicOffer, TopicOther)
 	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared a message to many"},
-		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It is laid out as one card for the person's yes; nothing goes out before. Never write to many with sendMail one by one instead."}, c.prepareToMany)
+		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead."}, c.prepareToMany)
 	op.Add(c.R, op.Op{Name: "getMany", Kind: op.Read, Title: words.T{De: "Rundmail ansehen", En: "See a message to many"},
 		About: "One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together."},
 		func(ctx context.Context, in manyID) (ManyWhole, error) { return c.wholeMany(ctx, in.ID) })
@@ -220,13 +222,13 @@ func (c *CRM) toMany() {
 			return list{ms}, err
 		})
 	op.Add(c.R, op.Op{Name: "changeMany", Kind: op.Write, Title: words.T{De: "Rundmail geändert", En: "Changed a message to many"},
-		About: "Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew."}, c.changeMany)
+		About: "Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version."}, c.changeMany)
 	op.Add(c.R, op.Op{Name: "changeOneOfMany", Kind: op.Write, Title: words.T{De: "Eine Mail der Rundmail geändert", En: "Changed one mail of a message to many"},
 		About: "Changes the mail of one company in a message to many before it goes out: takes them out or back in, picks another person there, or gives them a text of their own."}, c.changeOne)
 	op.Add(c.R, op.Op{Name: "tryMany", Kind: op.Write, Lasting: "it is in your own mailbox", Title: words.T{De: "Probe an sich selbst geschickt", En: "Sent a sample to oneself"},
 		About: "Sends the person themself one mail of a message to many, exactly as this company would get it. Nobody else gets anything."}, c.tryMany)
 	op.Add(c.R, op.Op{Name: "sendToMany", Kind: op.Reach, Title: words.T{De: "Rundmail losgeschickt", En: "Sent a message to many"},
-		About: "Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. prepareToMany laid its card out already: only call this when that card is gone."},
+		About: "Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there."},
 		c.sendToMany, op.Card(func(ctx context.Context, in goIn) (string, string) {
 			m, err := c.theMany(ctx, in.ID)
 			if err != nil {
@@ -451,7 +453,7 @@ func nobodyMay(m Many, rows []Getter) error {
 }
 
 func (g Getter) set(many int64) store.Set {
-	s := store.Set{"many_id": many, "company_id": g.CompanyID, "mail": g.Mail, "way": g.Way, "hello": g.Hello, "learned": g.Learned, "no": g.No}
+	s := store.Set{"many_id": many, "company_id": g.CompanyID, "mail": g.Mail, "way": g.Way, "hello": g.Hello, "learned": g.Learned, "fixed": g.Fixed, "no": g.No}
 	if g.PersonID != 0 {
 		s["person_id"] = g.PersonID
 	}
@@ -469,8 +471,7 @@ func (c *CRM) layMany(ctx context.Context, id int64) error {
 	}
 	lang := or(who.From(ctx).Lang, c.Lang())
 	in, _ := json.Marshal(goIn{ID: id, Seen: m.Version})
-	_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendToMany", Kind: "sendToMany", Input: in, Ref: ref("many", id), For: m.By, Rank: 5, Title: m.named(lang), Why: m.About.verdict().In(lang),
-		Without: words.T{De: "Es bleibt hier liegen. Ohne dein Ja geht nichts hinaus.", En: "It stays here. Nothing goes out without your yes."}.In(lang)})
+	_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendToMany", Kind: "sendToMany", Input: in, Ref: ref("many", id), For: m.By, Rank: 5, Title: m.named(lang)})
 	return err
 }
 
@@ -479,7 +480,7 @@ func (c *CRM) asPrepared(ctx context.Context, id int64) (Prepared, error) {
 	if err != nil {
 		return Prepared{}, err
 	}
-	out := Prepared{ID: id, Title: w.Title, To: w.Count.To, Not: []LeftOut{}, About: w.About, Law: w.Law, Why: w.Why, Texts: w.Texts, Look: w.Look, Proposal: w.Proposal}
+	out := Prepared{ID: id, Title: w.Title, Version: w.Version, To: w.Count.To, Not: []LeftOut{}, About: w.About, Law: w.Law, Why: w.Why, Texts: w.Texts, Look: w.Look, Proposal: w.Proposal}
 	for _, g := range w.Not {
 		i := slices.IndexFunc(out.Not, func(l LeftOut) bool { return l.Why == g.Why })
 		if i < 0 {
@@ -546,7 +547,7 @@ func (c *CRM) greetedAs(ctx context.Context, g *Getter, x Company, people []Pers
 		return fault.Missing("Diesen Menschen", "This person")
 	}
 	k, err := c.mannerOf(ctx, people[i], x)
-	g.Name, g.Way, g.Hello, g.Learned = people[i].Name, k.Way, k.Hello, k.Learned
+	g.Name, g.Way, g.Hello, g.Learned, g.Fixed = people[i].Name, k.Way, k.Hello, k.Learned, k.Fixed
 	return err
 }
 
@@ -877,7 +878,7 @@ func (c *CRM) newCard(ctx context.Context, id int64) error {
 		return err
 	}
 	lang := or(who.From(ctx).Lang, c.Lang())
-	return c.DB.Update(ctx, "proposal", card, store.Set{"input": js(goIn{ID: id, Seen: m.Version}), "title": m.named(lang), "why": m.About.verdict().In(lang), "state": "open", "until": ""})
+	return c.DB.Update(ctx, "proposal", card, store.Set{"input": js(goIn{ID: id, Seen: m.Version}), "title": m.named(lang), "state": "open", "until": ""})
 }
 
 func seenOld() error {
@@ -889,6 +890,7 @@ type changeOneIn struct {
 	CompanyID int64   `json:"companyId"`
 	Out       *bool   `json:"out,omitempty" jsonschema:"true: they do not get it. false: they do after all"`
 	PersonID  int64   `json:"personId,omitempty" jsonschema:"somebody else there"`
+	Way       string  `json:"way,omitempty" jsonschema:"how to speak to them from now on: du, sie or en"`
 	Subject   *string `json:"subject,omitempty" jsonschema:"a subject only for them"`
 	Text      *string `json:"text,omitempty" jsonschema:"a text only for them, with its greeting, without closing line and name; empty: the common one again"`
 }
@@ -935,7 +937,14 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 		if err := c.greetedAs(ctx, &g, x, people); err != nil {
 			return Prepared{}, err
 		}
-		s["person_id"], s["mail"], s["way"], s["hello"], s["learned"], s["own_subject"], s["own_text"], s["more"], s["quote"] = g.PersonID, g.Mail, g.Way, g.Hello, g.Learned, "", "", "", ""
+		s["person_id"], s["mail"], s["way"], s["hello"], s["learned"], s["fixed"], s["own_subject"], s["own_text"], s["more"], s["quote"] = g.PersonID, g.Mail, g.Way, g.Hello, g.Learned, g.Fixed, "", "", "", ""
+	}
+	if in.Way != "" && in.Way != g.Way {
+		if _, ok := m.Texts[in.Way]; !ok {
+			return Prepared{}, fault.Bad("Wie soll ich sie ansprechen? | | Nenn du, sie oder en.", "How should I speak to them? | | Name du, sie or en.")
+		}
+		g.Way = in.Way
+		s["way"], s["hello"], s["learned"], s["fixed"], s["more"], s["quote"] = in.Way, greet(in.Way, g.Name), "", true, "", ""
 	}
 	put(s, "own_subject", text(in.Subject))
 	put(s, "own_text", text(in.Text))
@@ -946,7 +955,7 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 		return c.asPrepared(ctx, m.ID)
 	}
 	return c.settleMany(ctx, m, func(ctx context.Context) error {
-		if err := c.DB.Update(ctx, "many_to", g.ID, s); err != nil || m.Varies == "" || s["person_id"] == nil {
+		if err := c.DB.Update(ctx, "many_to", g.ID, s); err != nil || m.Varies == "" || s["way"] == nil {
 			return err
 		}
 		return c.askOne(ctx, g.ID)
@@ -1031,6 +1040,11 @@ func (c *CRM) sayable(ctx context.Context, company int64) (string, error) {
 		return "", err
 	}
 	var s strings.Builder
+	for _, d := range w.Deals {
+		if d.Stage == Won {
+			s.WriteString("They buy from us: " + d.Title + "\n")
+		}
+	}
 	for _, f := range w.Facts {
 		s.WriteString("Fact: " + f.Key + ": " + f.Value + ". They said: " + f.Quote + "\n")
 	}

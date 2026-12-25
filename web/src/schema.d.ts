@@ -155,7 +155,7 @@ export interface paths {
         put?: never;
         /**
          * Changed a message to many
-         * @description Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew.
+         * @description Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version.
          */
         post: operations["changeMany"];
         delete?: never;
@@ -1435,7 +1435,7 @@ export interface paths {
         put?: never;
         /**
          * Prepared a message to many
-         * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It is laid out as one card for the person's yes; nothing goes out before. Never write to many with sendMail one by one instead.
+         * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead.
          */
         post: operations["prepareToMany"];
         delete?: never;
@@ -1635,7 +1635,7 @@ export interface paths {
         put?: never;
         /**
          * Sent a message to many
-         * @description Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. prepareToMany laid its card out already: only call this when that card is gone.
+         * @description Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there.
          */
         post: operations["sendToMany"];
         delete?: never;
@@ -2529,6 +2529,8 @@ export interface operations {
                     "application/json": {
                         id: number;
                         title: string;
+                        /** @description what sendToMany wants as seen */
+                        version: number;
                         /** @description how many get it */
                         to: number;
                         /** @description who does not, by reason. Tell the person */
@@ -2583,6 +2585,8 @@ export interface operations {
                     out?: null | boolean;
                     /** @description somebody else there */
                     personId?: number;
+                    /** @description how to speak to them from now on: du, sie or en */
+                    way?: string;
                     /** @description a subject only for them */
                     subject?: null | string;
                     /** @description a text only for them, with its greeting, without closing line and name; empty: the common one again */
@@ -2600,6 +2604,8 @@ export interface operations {
                     "application/json": {
                         id: number;
                         title: string;
+                        /** @description what sendToMany wants as seen */
+                        version: number;
                         /** @description how many get it */
                         to: number;
                         /** @description who does not, by reason. Tell the person */
@@ -4765,6 +4771,8 @@ export interface operations {
                             hello?: string;
                             /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
                             learned?: string;
+                            /** @description a person said how to speak to them */
+                            fixed?: boolean;
                             /** @description the last contact with this person: they are the one there one last had to do with */
                             lastAt?: string;
                             /** @description why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
@@ -4818,6 +4826,8 @@ export interface operations {
                             hello?: string;
                             /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
                             learned?: string;
+                            /** @description a person said how to speak to them */
+                            fixed?: boolean;
                             /** @description the last contact with this person: they are the one there one last had to do with */
                             lastAt?: string;
                             /** @description why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
@@ -8187,6 +8197,8 @@ export interface operations {
                     "application/json": {
                         id: number;
                         title: string;
+                        /** @description what sendToMany wants as seen */
+                        version: number;
                         /** @description how many get it */
                         to: number;
                         /** @description who does not, by reason. Tell the person */

@@ -487,6 +487,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 			Input map[string]any `json:"input"`
 		}
 		_ = json.Unmarshal([]byte(r), &p)
+		if p.Op == "sendToMany" {
+			return demoOther(p.Input, ask, result)
+		}
 		if p.Op != "sendMail" {
 			if _, ok := result("prepareNext"); !ok {
 				return call("prepareNext", map[string]any{"companyId": p.Input["companyId"], "what": ask})

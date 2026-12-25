@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"strings"
 
@@ -46,13 +47,18 @@ func speaks(text string) string {
 
 // manner is how somebody is written to.
 type manner struct {
-	Way     string // du, sie or en
-	Hello   string // the first line
-	Learned string // the day of the mail that shows it; empty: nothing does
+	Way     string `json:"way"`     // du, sie or en
+	Hello   string `json:"hello"`   // the first line
+	Learned string `json:"learned"` // the day of the mail that shows it; empty: nothing does
+	Fixed   bool   `json:"fixed"`   // a person said so
 }
 
 // mannerOf learns it from the last mails with them.
 func (c *CRM) mannerOf(ctx context.Context, p Person, x Company) (manner, error) {
+	said, err := store.One[manner](ctx, c.DB, `SELECT way, hello, learned, fixed FROM many_to WHERE person_id=? AND fixed=1 ORDER BY id DESC LIMIT 1`, p.ID)
+	if err == nil || !errors.Is(err, store.ErrNone) {
+		return said, err
+	}
 	ms, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT moment_id FROM moment_person WHERE person_id=?) AND m.kind IN ('mail','message','letter','enquiry') AND m.dir IN ('us','them') AND m.state<>'off' AND m.text<>'' AND m.thread NOT LIKE 'many:%' ORDER BY m.at DESC LIMIT 16`, p.ID)
 	if err != nil {
 		return manner{}, err
