@@ -27,7 +27,7 @@ export type Proposal = {
   decidedAt?: string;
 };
 export type CardProps = { p: Proposal; input: Record<string, any>; change: (patch: Record<string, any>) => void; done: boolean };
-export type Look = { card?: Component<CardProps>; yes?: T; /** Said once it is done. */ did?: T; icon?: string; /** May also be done later, such as a mail that leaves on Monday at eight. */ later?: boolean };
+export type Look = { card?: Component<CardProps>; yes?: T; /** Said once it is done. */ did?: T; icon?: string; /** May also be done later, such as a mail that leaves on Monday at eight. */ later?: boolean; /** A question to the person or something to read: there is nothing in it the agent could change. */ fixed?: boolean; /** Whether the card holds enough for a yes. */ ready?: (input: Record<string, any>) => boolean };
 
 const known: Record<string, Look> = {
   // What a standing order found. The same in every app.

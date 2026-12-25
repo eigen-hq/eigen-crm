@@ -160,10 +160,10 @@
       <div class="veil" aria-hidden="true"><i></i></div>
       <div class="acts bar">
         <span class="yes" class:two={look.later}>
-          <button class="b p l" disabled={doing.now} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
+          <button class="b p l" disabled={doing.now || look.ready?.(input) === false} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
           {#if look.later}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
         </span>
-        <button class="b l" onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>
+        {#if !look.fixed}<button class="b l" onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
         <Menu
           label={t("Nicht jetzt", "Not now")}
           class="b q l"
