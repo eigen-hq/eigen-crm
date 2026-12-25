@@ -24,6 +24,15 @@
   let every = $state(false); // everybody's desk, not only one's own
   const today = data(() => api.getToday({ team: every || undefined }), ["proposal", "moment", "promise", "deal", "company", "mailbox", "handover", "kit_setting", "x_box"]);
   const v = $derived(today.value);
+  /** The first day: nothing is here yet. What comes of the first try does not cut short what one reads there. */
+  const empty = $derived(!!v && (!v.settled || (!v.boxes && !v.reading.companies && !v.cards.length)));
+  let lingers = $state(false);
+  const early = $derived(empty || (lingers && !v?.boxes));
+  $effect(() => {
+    if (empty) return void (lingers = true);
+    const w = setTimeout(() => (lingers = false), 3500);
+    return () => clearTimeout(w);
+  });
   const many = data(() => api.listMany(), ["many", "many_to"]);
   let picked = $state(0), moment = $state(0);
   const cards = $derived(v?.cards ?? []);
@@ -52,13 +61,14 @@
   const rush = $derived(!every && (mins !== undefined || ["after", "evening"].includes(cards[0]?.proposal.kind ?? "")));
   const headline = $derived.by(() => {
     const top = cards[0];
-    if (!top && v?.boxes && !v.reading.companies) return t("Noch habe ich keinen Kunden gefunden.", "I have not found a customer yet.");
+    if (!top && !v?.boxes) return t("Eure Kunden sind da.", "Your customers are here.");
+    if (!top && !v?.reading.companies) return t("Noch habe ich keinen Kunden gefunden.", "I have not found a customer yet.");
     if (!top) return v?.ahead.length ? t("Alles erledigt. Als Nächstes kommt ein Termin.", "All done. Next is a meeting.") : t("Alles erledigt.", "All done.");
     const p = top.proposal, m = top.meeting;
     // The clock comes first: a meeting about to begin, one that is just over.
     if (every && v!.others) return t(`${Num(cards.length)} Schritte liegen im Team bereit.`, `${Num(cards.length)} steps are ready in the team.`);
     if (mins !== undefined) return mins > 0 ? t(`In ${mins} Minuten bist du bei ${m!.company}.`, `In ${mins} minutes you meet ${m!.company}.`) : t(`Du bist gerade bei ${m!.company}.`, `You are with ${m!.company} right now.`);
-    if (p.kind === "after" || p.kind === "evening") return p.title;
+    if (["after", "evening", "enquiry"].includes(p.kind)) return p.title.replace(/[^.!?]$/, "$&.");
     if (top.proposal.kind === "sendMail" && top.company?.lastDir === "them") return t(`${top.company.name} wartet auf deine Antwort.`, `${top.company.name} is waiting for your answer.`);
     return cards.length === 1 ? t("Ein Schritt liegt bereit.", "One step is ready.") : t(`${Num(cards.length)} Schritte liegen bereit.`, `${Num(cards.length)} steps are ready.`);
   });
@@ -100,7 +110,7 @@
 
 {#if today.fault && !v}<div class="page"><Fault fault={today.fault} again={today.again} /></div>
 {:else if !v}<div class="page"><div class="head"><div class="wait" style:height="52px" style:width="min(560px, 80%)"></div></div><div class="wait" style:height="420px"></div></div>
-{:else if !v.settled || (!v.boxes && !v.reading.companies)}<Welcome {me} today={v} />
+{:else if early}<Welcome {me} today={v} />
 {:else}
   <div class="page">
     {#if v.reading.first}<First f={v.reading.first} name={first(me.person.name)} again={today.again} />
@@ -160,10 +170,11 @@
         {/key}
       </div>
     {:else if !v.reading.first}
-      {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Eure Kunden sind da. Jetzt fehlt mir noch ein Postfach.", "Your customers are here. Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I see who waits for you and what you promised, and put the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>
-      {:else if !v.reading.companies}<section class="card"><Empty mood="hello" title={t("In den Mails der letzten drei Monate war niemand dabei, dem ihr etwas verkauft.", "Nobody you sell to has written in the last three months.")} text={t("Vielleicht schreibt ihr mit Kunden von einem anderen Postfach, oder ihr habt sie schon in einer Liste.", "Maybe you write with customers from another mailbox, or you already have them in a list.")}><a class="b p" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><a class="b" href="/settings#mail">{t("Anderes Postfach verbinden", "Connect another mailbox")}</a></Empty></section>
-      {:else}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
+      {#if v.boxes && !v.reading.companies}<section class="card"><Empty mood="hello" title={t("In den Mails der letzten drei Monate war niemand dabei, dem ihr etwas verkauft.", "Nobody you sell to has written in the last three months.")} text={t("Vielleicht schreibt ihr mit Kunden von einem anderen Postfach, oder ihr habt sie schon in einer Liste.", "Maybe you write with customers from another mailbox, or you already have them in a list.")}><a class="b p" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><a class="b" href="/settings#mail">{t("Anderes Postfach verbinden", "Connect another mailbox")}</a></Empty></section>
+      {:else if v.boxes}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
     {/if}
+
+    {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Jetzt fehlt mir noch ein Postfach.", "Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I can see who is waiting for you and what you promised, and lay out the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>{/if}
 
     <div class="grid2">
       {#if v.ahead.length}

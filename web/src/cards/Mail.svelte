@@ -39,7 +39,7 @@
     </span>
   </button>
   {#if theirs && said.files.some((f) => f.id)}<div class="with"><Files ids={said.files.flatMap((f) => f.id || [])} /></div>{/if}
-  {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} /></div>{/if}
+  {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} from={said.heads.from.address} /></div>{/if}
 {/if}
 <div class="paper">
   {#if heads && !done}
