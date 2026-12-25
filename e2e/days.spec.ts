@@ -65,8 +65,7 @@ test.describe("in the field", () => {
     await sheet.getByRole("button", { name: "Verschieben" }).click();
     await expect(page.getByText(/Die Mail an Derya Yıldırım liegt auf Heute und wartet auf dein Ja/)).toBeVisible();
     await page.getByRole("button", { name: /Backstube Flutlicht/ }).first().click();
-    // Mara reads her mail elsewhere so far, and that is said on the button, not after it.
-    await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" }).getByRole("button", { name: "Postfach verbinden und senden" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" }).getByRole("button", { name: "Senden", exact: true })).toBeVisible();
     await undo(page).first().click();
     await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" })).toBeHidden();
   });

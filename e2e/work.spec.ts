@@ -128,7 +128,7 @@ test("two entries of one company become one, a person is forgotten for good", as
 });
 
 test("everybody gets what is stored about them, and reads how long things stay", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings#privacy");
   const card = page.locator("#privacy");
   const copy = page.waitForEvent("download");
   await card.getByRole("button", { name: "Herunterladen" }).click();

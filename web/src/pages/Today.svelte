@@ -45,17 +45,20 @@
     const c = cards[0], n = c?.proposal.kind === "brief" && c.meeting ? Math.round((Date.parse(c.meeting.at) - Date.now()) / 60_000) : NaN;
     return n < 100 ? n : undefined;
   });
-  // What stood open keeps its place in the row: after a yes, the one behind it comes up, or the
-  // meeting that is about to begin, once. One that comes back by undo opens again.
-  let place = 0, before: number[] = [];
+  // What stood open keeps its place in the row: a newer step about the same company takes it over.
+  // After a yes, the one behind it comes up, or the meeting that is about to begin, once. One that
+  // comes back by undo opens again.
+  let place = 0, about = 0, before: number[] = [];
   const gone = new Set<number>(), led = new Set<number>();
   $effect.pre(() => {
     const ids = cards.map((c) => c.proposal.id);
     for (const id of before) if (!ids.includes(id)) gone.add(id);
     before = ids;
     const back = ids.find((id) => gone.delete(id));
+    const next = back || ids.includes(picked) ? undefined : cards.find((c) => about && c.company?.id === about && c.proposal.id > picked);
     if (back) picked = back;
-    else if (cards.some((c) => c.proposal.id === picked)) place = at;
+    else if (next) picked = next.proposal.id;
+    else if (ids.includes(picked)) (place = at), (about = now?.company?.id ?? 0);
     else if (cards.length) {
       const soon = mins !== undefined && !led.has(ids[0]!);
       if (soon && picked) led.add(ids[0]!);
