@@ -186,6 +186,7 @@
           {:else}<button class="b p l" disabled={doing.now || !ready} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>{/if}
           {#if look.later && ready && !before}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
         </span>
+        {#if before?.or}<button class="b l" onclick={before.or.press}>{#if before.or.icon}<Icon name={before.or.icon} size={14} />{/if}{before.or.label}</button>{/if}
         {#if !look.fixed}<button class="b l" aria-label={t("Ändern lassen", "Have it changed")} onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
         <Menu
           label={t("Nicht jetzt", "Not now")}

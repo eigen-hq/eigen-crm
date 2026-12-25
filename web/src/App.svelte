@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { at, cards, lazy, pages, t, tableURL, things, type Uploaded } from "@cell/app";
+  import { at, cards, lazy, pages, t, tableURL, tell, things, type Uploaded } from "@cell/app";
   import Frame from "@cell/app/Frame.svelte";
   import type { Hit } from "@cell/app";
   import Pages from "@cell/app/Pages.svelte";
@@ -53,10 +53,18 @@
   const says = (m: Told) => !!m.said?.trim() || !!m.off || !!m.tapes?.length;
   const spoken = (m: Pick<Told, "tapes">) => (m.tapes?.length ? m.tapes.map((x) => x.id) : undefined);
   const told = (all: Told[]) => api.logMeetings({ meetings: all.map((m) => ({ momentId: m.momentId, said: m.said?.trim(), off: m.off, recordings: spoken(m) })) });
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => tell(t("Kopiert.", "Copied.")),
+      () => tell(t("Dein Browser lässt mich nicht kopieren. Markier den Text und kopier ihn selbst.", "Your browser does not let me copy. Mark the text and copy it yourself.")),
+    );
   const firm = (x: { companyId?: number }, p: { ref?: string }) => Number(x.companyId || p.ref?.split("/")[1]);
   cards({
     sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length,
-      first: () => (mine.known && !mine.boxes.length ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes) } : undefined) },
+      first: (x) =>
+        mine.known && !mine.boxes.length
+          ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes), or: { label: t("Text kopieren", "Copy the text"), icon: "copy", press: () => void copy([x.text, mine.signature].filter(Boolean).join("\n\n")) } }
+          : undefined },
     keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your papers." }, icon: "files" },
     sendToMany: { card: ToMany, yes: { de: "Senden", en: "Send" }, did: { de: "Es geht los. Die erste geht in zehn Sekunden raus.", en: "Here it goes. The first one leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.hold },
     manyHeld: { card: ToMany, yes: { de: "Weiter senden", en: "Go on sending" }, did: { de: "Es geht weiter.", en: "It goes on." }, icon: "mail", fixed: true, later: true },

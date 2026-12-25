@@ -107,9 +107,9 @@
   });
   $effect(() => {
     const id = now?.proposal.id ?? 0;
-    if (last && id && id !== last) {
-      if (card!.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) card!.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      if (held) card!.focus({ preventScroll: true });
+    if (last && id && id !== last && card) {
+      if (card.getBoundingClientRect().top < parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) card.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (held) card.focus({ preventScroll: true });
       // On a phone the list is a strip: the open one stays in sight.
       const row = rows?.querySelector<HTMLElement>(".on");
       if (row && rows) rows.scrollLeft = Math.min(row.offsetLeft - 16, Math.max(rows.scrollLeft, row.offsetLeft + row.offsetWidth + 16 - rows.clientWidth));

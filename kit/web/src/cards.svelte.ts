@@ -29,7 +29,7 @@ export type Proposal = {
 };
 export type CardProps = { p: Proposal; input: Record<string, any>; change: (patch: Record<string, any>) => void; done: boolean };
 /** What stands in the yes's place as long as something comes before it. press gets the yes itself, to go on with it. */
-export type First = { label: string; icon?: IconName; href?: string; press?: (yes: () => void) => void };
+export type First = { label: string; icon?: IconName; href?: string; press?: (yes: () => void) => void; /** Another way, for whoever does not want that now. */ or?: { label: string; icon?: IconName; press: () => void } };
 type Input = Record<string, any>;
 export type Look = {
   card?: Component<CardProps>;

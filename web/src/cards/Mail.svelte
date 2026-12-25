@@ -10,7 +10,6 @@
   import { mine } from "../mine.svelte";
   import Mind from "../parts/Mind.svelte";
   import Attach from "../parts/Attach.svelte";
-  import Copy from "../parts/Copy.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import NoAsk from "../parts/NoAsk.svelte";
   import Source from "../parts/Source.svelte";
@@ -48,7 +47,7 @@
       </button>
       {#if boxes.length > 1 && !done}
         <Menu class="from" label={`${t("von", "from")} ${from}, ${t("anderen Absender wählen", "choose another sender")}`} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}><span class="cut">{t("von", "from")} {from}</span><Icon name="caret" size={10} /></Menu>
-      {:else if mine.known && !mine.boxes.length && !done}<Copy text={[input.text, mine.signature].filter(Boolean).join("\n\n")} label={t("Text kopieren", "Copy the text")} />{/if}
+      {/if}
     </div>
   {/if}
   {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
