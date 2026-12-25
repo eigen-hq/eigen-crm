@@ -141,6 +141,9 @@ func (c *CRM) move(ctx context.Context, d Deal, to Stage, why string) error {
 	if why != "" {
 		s["why"] = why
 	}
+	if d.Reason != "" { // it goes on after all
+		s["reason"], s["reason_quote"], s["reason_moment"] = "", "", nil
+	}
 	return c.DB.Update(ctx, "deal", d.ID, s)
 }
 
@@ -208,6 +211,9 @@ func (c *CRM) deals() {
 				s["stage_at"] = store.Now()
 				if in.RestUntil == nil {
 					s["rest_until"] = ""
+				}
+				if in.Why == nil {
+					s["why"] = "" // why it stood where it stood
 				}
 				if in.Reason == nil {
 					s["reason"], s["reason_quote"], s["reason_moment"] = "", "", nil

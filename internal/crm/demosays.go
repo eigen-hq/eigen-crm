@@ -57,7 +57,7 @@ func demoQuiet(text string) quietStep {
 	return s
 }
 
-var sentenceOf = regexp.MustCompile(`(?i)[^.!?\n]*\b(sagen ab|sagt ab|abgesagt|haben sich dagegen entschieden)\b[^.!?\n]*[.!?]?`)
+var sentenceOf = regexp.MustCompile(`(?i)[^.!?\n]*\b(sagen ab|sagt ab|abgesagt|haben sich dagegen entschieden|(?:war|ist)(?: am ende)? zu (?:hoch|teuer)|nehmen (?:den|einen) anderen?)\b[^.!?\n]*[.!?]?`)
 
 // demoLost hears a no, and what decided it.
 func demoLost(l *learned, body string, n int) {
