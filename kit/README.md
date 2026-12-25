@@ -301,8 +301,9 @@ text that begins like a formula stays a text.
 ## Tables
 
 Migrations are `NNN_name.sql` in the app's own folder and only added to. Every
-table has `id INTEGER PRIMARY KEY`, with `AUTOINCREMENT` where people link to
-it, so a number is never given twice. Money is whole cents, times are UTC as
+table has `id INTEGER PRIMARY KEY`. The kit sees to it that a number is never
+given twice, also after a row was deleted: links, cards, the log and other apps
+hold on to it. Money is whole cents, times are UTC as
 `store.Now()` writes them, a day is `2026-03-31`. Names that begin with `kit_`
 belong to the kit. Tables that begin with `x_` are not logged: state that can
 be read again, such as how far a mailbox is read.

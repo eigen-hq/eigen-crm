@@ -70,6 +70,14 @@ func post(sent *[]string) app.App {
 					}
 					return l, err
 				})
+			op.Add(k.R, op.Op{Name: "burnLetter", Kind: op.Final, Title: words.T{De: "Brief verbrannt", En: "Burned a letter"}, About: "Deletes a letter for good.", Lasting: "it is gone"},
+				func(ctx context.Context, in idIn) (store.Went, error) {
+					l, err := store.One[letter](ctx, k.DB, `SELECT id, for_sub, text FROM letter WHERE id=?`, in.ID)
+					if err != nil {
+						return store.Went{}, fault.Missing("Diesen Brief", "This letter").With(err)
+					}
+					return k.DB.Erase(ctx, store.Gone{Rows: map[string][]int64{"letter": {l.ID}}, Refs: []string{fmt.Sprintf("letter/%d", l.ID)}, Words: []string{l.Text}})
+				})
 			op.Add(k.R, op.Op{Name: "setAccount", Kind: op.Reach, Admin: true, Title: words.T{De: "Bankverbindung ändern", En: "Change the bank account"}, About: "Sets where the money goes."},
 				func(ctx context.Context, in struct {
 					IBAN string `json:"iban"`
@@ -373,6 +381,45 @@ func TestForgetLeavesNothing(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// A yes to forgetting takes its own card along, and still answers that it is done. Whoever says yes to
+// that number once more, because they missed the answer, reaches no other card.
+func TestAYesThatForgetsItsOwnCard(t *testing.T) {
+	s, _ := stage(t)
+	b, as := s.Page("ben"), s.Assistant("ben")
+	burn := func(text string) (id int64, card desk.Proposal) {
+		var l letter
+		b.Must("writeLetter", map[string]any{"text": text}, &l)
+		if n, body := as.Call("burnLetter", map[string]any{"id": l.ID, "why": "To " + text}); n != 200 {
+			t.Fatal(n, string(body))
+		}
+		var ps struct {
+			Proposals []desk.Proposal `json:"proposals"`
+		}
+		b.Must("listProposals", nil, &ps)
+		if len(ps.Proposals) != 1 {
+			t.Fatal(ps)
+		}
+		return l.ID, ps.Proposals[0]
+	}
+	for i, who := range []*attack.Caller{b, as} {
+		_, c := burn(fmt.Sprintf("Zoe Beispiel %d", i))
+		yes := map[string]any{"id": c.ID, "title": words.Read(c.Title, "en")}
+		var done desk.Accepted
+		who.Must("acceptProposal", yes, &done)
+		if done.Proposal.State != "done" || !strings.Contains(string(done.Result), `"cards":1`) {
+			t.Fatalf("%+v %s", done.Proposal, done.Result)
+		}
+		letter, next := burn(fmt.Sprintf("Max Muster %d", i))
+		if n, body := who.Call("acceptProposal", yes); n == 200 {
+			t.Fatalf("a yes said twice reached another card: %s", body)
+		}
+		b.Must("burnLetter", map[string]any{"id": letter}, nil)
+		if next.ID <= c.ID {
+			t.Fatalf("card %d after card %d", next.ID, c.ID)
+		}
+	}
 }
 
 func tables(t *testing.T, s *attack.Stage) []string {

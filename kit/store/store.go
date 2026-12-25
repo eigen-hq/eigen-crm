@@ -168,7 +168,10 @@ func (d *DB) migrate(ctx context.Context, parts []Part) error {
 			}
 		}
 	}
-	return d.watch(ctx)
+	if err := d.watch(ctx); err != nil {
+		return err
+	}
+	return d.once(ctx)
 }
 
 // OnChange tells f about every committed write. f must not write itself.
@@ -364,11 +367,5 @@ func (d *DB) Setting(ctx context.Context, key, def string) string {
 
 func (d *DB) SetSetting(ctx context.Context, key, value string) error {
 	_, _, err := d.Exec(ctx, `INSERT INTO kit_setting VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
-	return err
-}
-
-// Copy writes a complete copy of the database to a file, while the app runs (the backup hook).
-func (d *DB) Copy(ctx context.Context, to string) error {
-	_, err := d.read.ExecContext(ctx, `VACUUM INTO ?`, to)
 	return err
 }

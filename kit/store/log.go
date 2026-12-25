@@ -288,8 +288,12 @@ func (d *DB) back(ctx context.Context, tx *Tx, c Change) (bool, error) {
 		if known["id"] {
 			cols, marks, args = strings.Join(q, ","), strings.Join(vals, ","), args[1:]
 		}
-		_, err := tx.ExecContext(ctx, fmt.Sprintf(`INSERT OR IGNORE INTO %q (%s) VALUES (%s)`, c.Table, cols, marks), args...)
-		return err == nil, err
+		r, err := tx.ExecContext(ctx, fmt.Sprintf(`INSERT OR IGNORE INTO %q (%s) VALUES (%s)`, c.Table, cols, marks), args...)
+		if err != nil {
+			return false, err
+		}
+		n, _ := r.RowsAffected() // none when another has its place by now, such as the same address
+		return n > 0, nil
 	}
 	return false, nil
 }
