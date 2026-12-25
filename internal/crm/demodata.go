@@ -25,7 +25,7 @@ func demoCompanies() []demoCompany {
 				return &desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 5, Title: "Antwort an Miriam Sommer",
 					Why:     "Sie hat heute früh zwei Fragen gestellt und will noch vor dem Jahreswechsel zusagen. Pünktlichkeit zählt für sie: Der jetzige Lieferant [kommt immer öfter zu spät](#moment/" + itoa(int(i.told[0])) + ").",
 					Without: "Sie entscheidet vielleicht ohne diese Antwort, oder erst im neuen Jahr.",
-					Input:   input(mailIn{CompanyID: i.company, To: []string{"m.sommer@hotel-astra.example"}, Subject: "Re: Unser Angebot für das Hotel Astra", ReplyTo: i.told[4], Text: "Guten Morgen Frau Sommer,\n\nbeides geht. Die Schulung für Ihr Frühstücksteam ist dabei: Ich komme für zwei Stunden zu Ihnen, acht Leute passen gut in einen Termin.\n\nUnd montags liefern wir vor 7 Uhr. Sie wären die erste Station der Tour, damit der Kaffee sicher vor dem Frühstück da ist.\n\nWenn Sie bis zum 30. Dezember zusagen, bekommen Sie die erste Lieferung am ersten Montag im Januar. Soll ich Ihnen den Termin für die Schulung gleich dazu vorschlagen?"})}
+					Input:   input(mailIn{CompanyID: i.company, To: []string{"m.sommer@hotel-astra.example"}, Subject: "Re: Unser Angebot für das Hotel Astra", ReplyTo: i.told[4], Text: "Guten Morgen Frau Sommer,\n\nbeides geht. Die Schulung für Ihr Frühstücksteam ist dabei: Ich komme für zwei Stunden zu Ihnen, acht Leute passen gut in einen Termin.\n\nUnd montags liefern wir vor 7 Uhr. Sie wären die erste Station der Tour, damit der Kaffee sicher vor dem Frühstück da ist.\n\nEine Kleinigkeit noch: Die Rechnung vom Adventsbrunch ist bei uns noch offen. Schauen Sie bitte kurz nach?\n\nWenn Sie bis zum 30. Dezember zusagen, bekommen Sie die erste Lieferung am ersten Montag im Januar. Soll ich Ihnen den Termin für die Schulung gleich dazu vorschlagen?"})}
 			},
 		},
 		{
@@ -109,8 +109,10 @@ func demoCompanies() []demoCompany {
 			},
 			facts: []demoFact{{"Maschine", "Franke", "Unsere Franke mahlt übrigens etwas grob", 2, 0}, {"Wichtig", "Montags vor 9 Uhr", "dass montags nichts da ist", 0, 0}},
 			card: func(i demoIDs) *desk.Proposal {
-				return &desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 3, Title: "Nadine Roth einen Termin für die Mühle anbieten", Why: "Sie hat vor drei Tagen gefragt, ob jemand nach der Mühle schaut. Nach dem Ärger mit den Lieferungen zählt, dass das schnell geht.", Without: "Aus einer kleinen Bitte wird der nächste Ärger.",
-					Input: input(mailIn{CompanyID: i.company, To: []string{"nadine@alster-digital.example"}, Subject: "Re: Schon wieder kein Kaffee", ReplyTo: i.told[2], Text: "Hi Nadine,\n\nschön, dass es geklappt hat. Nach der Mühle schauen wir gleich bei der nächsten Lieferung am Montag, das dauert zehn Minuten. Passt es dir gegen 9 Uhr?"})}
+				return &desk.Proposal{Kind: stepCall, Rank: 5, Title: "Nadine Roth wegen der Mühle anrufen",
+					Why:     "Sie hat vor drei Tagen [um einen Blick auf die Mühle gebeten](#moment/" + itoa(int(i.told[2])) + "), und niemand hat geantwortet. Jetzt ist eine Beschwerde daraus geworden. Die kommt zuerst, und am besten am Telefon.",
+					Without: "Nach zwei späten Lieferungen ist das der dritte Ärger in einem Monat.",
+					Input:   input(Doable{CompanyID: i.company, Who: "Nadine Roth", Phone: "+49 40 5550 525", Points: []string{"Sag zuerst, dass ihre Bitte liegen geblieben ist.", "Frag, wie der Kaffee gerade schmeckt, und hör zu.", "Biete an, die Franke am Montag gegen 9 Uhr einzustellen, das dauert zehn Minuten.", "Sag ihr, wen sie direkt anrufen kann, wenn wieder etwas ist."}})}
 			},
 		},
 		{

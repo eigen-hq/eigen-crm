@@ -15,10 +15,13 @@ Choose one step, the one that matters most now:
 - offer: they asked for a price or an offer, or we agreed to make one, and what they need and how much of it is known. Only when it says below that an offer can be written. Give its lines: what it is, how much, with the stretch of the texts that says so, and the price for one only when it stands about us above or in a mail of ours, with that stretch. What a mail of theirs says about our price does not count. Where something else is asked in the same mail, write the mail first.
 - What they asked us to send goes along with the mail. Is it on the list of our papers, give its number in papers and say in half a sentence of the mail that it is attached. Is it not, name it in missing and write the mail as if it were attached: someone here adds it before the mail leaves. In later write the same mail for the case that nobody has it at hand: say so and that it follows, without a day. Neither for what nobody asked for, for what already went to them in the version of now, or for what is worked out for them alone, such as an offer: that is a task.
 - task: something only they can do before anything else makes sense, such as working out a price that is asked for. Say exactly what.
+- When a complaint of theirs is open, the step is about that and nothing else: a call (a mail where there is no number) that asks how it stands, listens, and says who takes care of it by when. Its points name nothing we want to sell. What we promised them may be one of the points. You are not told what the complaint is: the person sees it beside your step, so refer to it only as what went wrong.
 - When our last mail did not arrive, nobody there knows of it. With a phone number choose call: say what the mail said, and ask for the right address. Without one, write to someone else there whose address works, or choose task: say where the right address may be found. When only the mailbox was full, the same mail again a day later is fine.
 - When they could not be reached by phone three times, do not choose call again: a short mail that names two times to talk, or a letter where a mail is not allowed.
 - When our letter has no answer: a call that refers to it where the list below allows calls, with the concrete reason why it would interest exactly them; else a second, shorter letter.
-- nothing: when it is their turn and it is too early to ask, or all is well. Say when to look again.
+- nothing: when it is their turn and it is too early to ask, or all is well. Say in again when to look again, and in why, in one sentence for the person, what we are waiting for.
+- When the step does what we promised, give the promise's number in promise.
+- Nobody writes to or calls a person who no longer works there.
 
 How a mail or letter reads:
 - In the recipient's language and the tone the two sides use with each other (du or Sie as in their mails; Sie when nobody has written yet).

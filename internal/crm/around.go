@@ -33,6 +33,7 @@ type Around struct {
 	More   int      `json:"more,omitempty" jsonschema:"how many there are beyond these"`
 	Owes   int64    `json:"owes,omitempty" jsonschema:"what they still have to pay us, in cents"`
 	Late   int64    `json:"late,omitempty" jsonschema:"what of it is overdue, in cents"`
+	Upset  string   `json:"upset,omitempty" jsonschema:"since when a complaint of theirs is open: talk to them about it before you offer anything"`
 	URL    string   `json:"url,omitempty" jsonschema:"where all their invoices and offers are"`
 	Writes string   `json:"writes,omitempty" jsonschema:"the app this person can have an offer written in (writeOffer); left out: none"`
 }
@@ -339,6 +340,7 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 	}
 	if n := len(cross); n > 0 {
 		r := cross[0]
+		a.Upset = or(r.since(), store.Now())
 		since := c.since(ctx, r.since())
 		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID), Tip: said(ctx, "Klär das zuerst, alles andere kann warten.", "Settle this first, everything else can wait.")}
 		if n == 1 {
@@ -364,12 +366,18 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 // cross says whether a complaint of theirs is open, as far as whoever looks after them may see it: then
 // no mail leaves without somebody's yes.
 func (c *CRM) cross(ctx context.Context, x Company, sub string) bool {
+	return c.seenBy(ctx, x, sub).Upset != ""
+}
+
+// seenBy is what the other apps say of a customer to one colleague, asked while nobody looks. What a step rests
+// on is never more than that a complaint is open or a bill overdue: nothing else of it is told or kept.
+func (c *CRM) seenBy(ctx context.Context, x Company, sub string) Around {
 	p, err := c.Auth.Active(ctx, sub)
 	if err != nil {
-		return false
+		return Around{}
 	}
 	p.Via, p.Lang = who.Auto, c.Lang()
-	return slices.ContainsFunc(c.around(who.With(ctx, p), x).Says, func(s Saying) bool { return s.Tip != "" })
+	return c.around(who.With(ctx, p), x)
 }
 
 func gist(r request) string {

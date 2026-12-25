@@ -17,3 +17,11 @@ CREATE TABLE x_asked (
 
 -- How often an invitation of ours has changed since it went out. Calendars take a change only with a higher number.
 ALTER TABLE moment ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;
+
+-- When a next step was last looked for with a company and none came of it, and why: so nobody looks again the
+-- same day, and the page can say it.
+CREATE TABLE x_looked (
+  company_id INTEGER PRIMARY KEY REFERENCES company(id) ON DELETE CASCADE,
+  at TEXT NOT NULL,
+  why TEXT NOT NULL DEFAULT ''
+) WITHOUT ROWID;

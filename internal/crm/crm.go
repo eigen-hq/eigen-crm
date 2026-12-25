@@ -151,7 +151,7 @@ func (c *CRM) setup() error {
 	c.filling()
 	c.papers()
 	c.R.Alone = c.alone
-	c.Desk.Decided = c.decided
+	c.Desk.Decided, c.Desk.Handed = c.decided, c.handed
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them
 	return nil
 }

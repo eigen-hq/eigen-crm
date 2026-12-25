@@ -10,6 +10,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // tell keeps a sentence of somebody's and lets everything follow from it.
@@ -223,5 +224,116 @@ func TestAnyMeetingMoves(t *testing.T) {
 	}
 	if c := refused(b, "changeAppointment", map[string]any{"id": m.ID}); c == "" {
 		t.Error("moved to nowhere")
+	}
+}
+
+// What was promised for a colleague lies on their desk, says who told it, and is kept once it is done.
+func TestAColleaguesPromiseIsTheirs(t *testing.T) {
+	b := start(t, true)
+	b.settle()
+	x := b.named("Hotel Astra")
+	m := by[Moment](b, "mara", "addMoment", map[string]any{"companyId": x.ID, "kind": "call", "text": "Ben schickt morgen das Muster."})
+	b.settle()
+	p := b.row("promise", store.Set{"company_id": x.ID, "moment_id": m.ID, "ours": true, "text": "Muster schicken", "due": b.day(1), "owner": "ben", "state": "open", "at": store.Now()})
+	mine := len(b.cards(x.ID))
+	b.form = func(f map[string]bool, _, text string) any {
+		if f["without"] && strings.Contains(text, "Ben Arslan does it") {
+			return step{Do: "task", Title: "Muster an Hotel Astra schicken", Why: "Sie warten darauf.", Rank: 3}
+		}
+		return nil
+	}
+	if err := b.Jobs.Add(t.Context(), "next", ref("company", x.ID), nextIn{ID: x.ID}, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	b.settle()
+	ps := b.waiting(stepTask, "ref=?", ref("promise", p))
+	if len(ps) != 1 || ps[0].For != "ben" || !strings.HasPrefix(words.Read(ps[0].Why, "de"), "[Von Mara, nach dem Telefonat am ") || !strings.Contains(ps[0].Why, "](#"+ref("moment", m.ID)+").") {
+		t.Fatalf("%+v", ps)
+	}
+	if len(b.cards(x.ID)) != mine {
+		t.Error("it took the place of the step of whoever looks after them")
+	}
+	by[desk.Proposal](b, "ben", "handProposal", map[string]any{"id": ps[0].ID, "to": "jonas"})
+	if ps = b.waiting(stepTask, "ref=?", ref("promise", p)); ps[0].For != "jonas" || !strings.Contains(ps[0].Why, "Ben gibt dir das weiter.") {
+		t.Errorf("passed on: %+v", ps[0])
+	}
+	by[any](b, "jonas", "acceptProposal", map[string]any{"id": ps[0].ID})
+	if n := count(b, `promise WHERE id=? AND state='kept'`, p); n != 1 {
+		t.Error("done, and still open")
+	}
+}
+
+// A complaint goes first: what was to sell waits, until somebody talked to them.
+func TestAComplaintComesFirst(t *testing.T) {
+	b := start(t, true)
+	b.settle()
+	x := b.named("Druckerei Wellenkamp")
+	sale := b.cards(x.ID)
+	if len(sale) != 1 || sale[0].Kind != stepCall {
+		t.Fatalf("%+v", sale)
+	}
+	b.nextDoor(&door{says: map[string]func(map[string]any) (any, error){"findRequests": func(map[string]any) (any, error) {
+		return map[string]any{"requests": []request{{ID: 5, Email: "uwe@wellenkamp.example", Gist: "Zwei Beutel fehlten", Kinds: []string{"unhappy"}, State: "working", WaitsSince: from(time.Minute)}}}, nil
+	}}})
+	b.must(b.morning)
+	b.settle()
+	if ps := b.cards(x.ID); len(ps) != 1 || ps[0].ID == sale[0].ID || ps[0].Rank != 5 || !strings.Contains(ps[0].Title, "Beschwerde") {
+		t.Fatalf("%+v", ps)
+	}
+	if at := b.has("Zwei Beutel fehlten"); len(at) != 0 {
+		t.Error("written down in", at)
+	}
+	// Somebody talked to them: what else is to be done is on again.
+	by[Called](b, "ben", "logCall", map[string]any{"companyId": x.ID, "who": "Uwe Wellenkamp", "reached": true})
+	w := do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+	if why, _ := b.reasons(t.Context(), x, w, Around{Upset: from(-time.Hour)}); len(why) > 0 && strings.Contains(why[0], "It comes first") {
+		t.Errorf("%q", why)
+	}
+}
+
+// Nobody who is stuck or owed something reads that there is nothing to do.
+func TestNothingToDoIsTrue(t *testing.T) {
+	b := start(t, true)
+	b.settle()
+	x := do[Company](b, "createCompany", map[string]any{"name": "Kein Weg GmbH"})
+	do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee"})
+	if s := do[Whole](b, "getCompany", map[string]any{"id": x.ID}).Still; s == nil || strings.Join(s.Lacks, ",") != "phone,address" {
+		t.Errorf("%+v", s)
+	}
+	if c := refused(b, "prepareNext", map[string]any{"companyId": x.ID}); c != "no-way" {
+		t.Error(c)
+	}
+	do[Company](b, "updateCompany", map[string]any{"id": x.ID, "phone": "+49 40 5550 1"})
+	b.row("promise", store.Set{"company_id": x.ID, "ours": true, "text": "Preise durchgeben", "due": b.day(0), "owner": "ida", "state": "open", "at": store.Now()})
+	b.form = func(f map[string]bool, _, text string) any {
+		if f["without"] && strings.Contains(text, "Preise durchgeben") {
+			return step{Do: "call", Title: "Preise durchgeben", Promise: b.one(`SELECT max(id) FROM promise`), Rank: 3}
+		}
+		return nil
+	}
+	if s := do[Whole](b, "getCompany", map[string]any{"id": x.ID}).Still; s == nil || !s.Making {
+		t.Fatalf("a promise is due, and nothing is on its way: %+v", s)
+	}
+	b.settle()
+	w := do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+	if len(w.Steps) != 1 || w.Still != nil {
+		t.Fatalf("%+v %+v", w.Steps, w.Still)
+	}
+	do[any](b, "acceptProposal", map[string]any{"id": w.Steps[0].ID})
+	if n := count(b, `promise WHERE company_id=? AND state='kept'`, x.ID); n != 1 {
+		t.Error("they called, and the promise is still open")
+	}
+	// Whoever is easiest to reach is called on the phone in their pocket.
+	p := do[Person](b, "createPerson", map[string]any{"companyId": x.ID, "name": "Uta Kern", "phone": "+49 40 5550 2", "mobile": "+49 171 5550 3"})
+	if p.Call != "+49 171 5550 3" {
+		t.Errorf("%+v", p)
+	}
+	// It rests until spring. What they write after that is answered all the same.
+	d := b.one(`SELECT max(id) FROM deal`)
+	do[Deal](b, "updateDeal", map[string]any{"id": d, "restUntil": b.day(90)})
+	time.Sleep(2 * time.Millisecond)
+	b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": store.Now(), "title": "Doch früher", "text": "Geht es auch schon nächste Woche?"})
+	if why, _ := b.reasons(t.Context(), x, do[Whole](b, "getCompany", map[string]any{"id": x.ID}), Around{}); len(why) != 1 || !strings.Contains(why[0], "They wrote last") {
+		t.Errorf("%q", why)
 	}
 }

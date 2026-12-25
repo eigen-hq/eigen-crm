@@ -211,6 +211,11 @@ func (c *CRM) today() {
 						id, k.Meeting = at.CompanyID, &at
 					}
 				}
+				for _, t := range []string{"promise", "person"} {
+					if n := number(p.Ref, t+"/"); n != 0 {
+						id, _ = store.One[int64](ctx, c.DB, `SELECT company_id FROM `+t+` WHERE id=?`, n)
+					}
+				}
 				if p.For != "" && p.For != sub {
 					k.Whose = c.somebody(ctx, p.For)
 				}

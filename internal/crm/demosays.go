@@ -15,6 +15,21 @@ import (
 // demoSteps answers next.md where a call, a letter or a meeting led nowhere.
 func demoSteps(text, person, to, hello string) (step, bool) {
 	switch {
+	case strings.Contains(text, "A complaint of theirs is open"):
+		do, points := "call", []string{"Frag, wie es damit steht, und hör erst zu.", "Sag, wer sich darum kümmert und bis wann.", "Verkauf heute nichts."}
+		if !strings.Contains(text, "+49") {
+			do = "task"
+			points = append(points[:0], "Die Telefonnummer von "+person+" besorgen", "Anrufen und fragen, wie es damit steht")
+		}
+		return step{Do: do, Title: person + " wegen der Beschwerde anrufen", Why: "Dort ist etwas schiefgegangen, und seitdem hat niemand mit " + person + " gesprochen. Alles andere wartet so lange.", Without: "Aus einem Fehler wird ein verlorener Kunde.", Rank: 5, To: []string{person}, Points: points}, true
+	case strings.Contains(text, "The deal stands at this stage for "):
+		if to == "" {
+			return step{Do: "call", Title: person + " anrufen", Why: "Hier geht es länger nicht weiter als sonst.", Without: "Das Geschäft schläft ein.", Rank: 2, To: []string{person}, Points: []string{"Knüpf an das letzte Gespräch an.", "Frag, was für die Entscheidung noch fehlt."}}, true
+		}
+		last := after(text, "\nEarlier, ")
+		_, last, _ = strings.Cut(last, ": ")
+		return step{Do: "mail", Title: "Bei " + person + " anknüpfen", Why: "Hier geht es länger nicht weiter als sonst. Zuletzt: " + strings.TrimSuffix(last, ".") + ".", Without: "Das Geschäft schläft ein, ohne dass jemand Nein gesagt hat.", Rank: 2, To: []string{to}, Subject: "Der Kaffee für euch",
+			Text: hello + "\n\nwir hatten verabredet, dass ich mich noch einmal melde. Passt es jetzt besser?\n\nWenn ja, bringe ich diese oder nächste Woche ein Probepaket vorbei. Welcher Tag wäre gut?"}, true
 	case strings.Contains(text, "times and nobody picked up"):
 		if to == "" {
 			return step{Do: "letter", Title: "Brief an " + person, Why: "Dreimal ging niemand ans Telefon. Ein paar Zeilen liest man, wann es passt.", Without: "Ihr verliert euch aus den Augen.", Rank: 3, To: []string{person},

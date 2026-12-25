@@ -695,7 +695,7 @@ export interface paths {
         put?: never;
         /**
          * See a company
-         * @description Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, domain or a mail address there.
+         * @description Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. By number, domain or a mail address there.
          */
         post: operations["getCompany"];
         delete?: never;
@@ -4582,6 +4582,8 @@ export interface operations {
                         owes?: number;
                         /** @description what of it is overdue, in cents */
                         late?: number;
+                        /** @description since when a complaint of theirs is open: talk to them about it before you offer anything */
+                        upset?: string;
                         /** @description where all their invoices and offers are */
                         url?: string;
                         /** @description the app this person can have an offer written in (writeOffer); left out: none */
@@ -5208,6 +5210,55 @@ export interface operations {
                                 field: string;
                                 url: string;
                             }[];
+                        };
+                        /** @description prepared steps that wait for a decision, what comes first on top */
+                        steps: {
+                            id: number;
+                            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
+                            op?: string;
+                            /** @description what it runs with */
+                            input: {
+                                [key: string]: unknown;
+                            };
+                            /** @description what sort of step it is, for its card */
+                            kind: string;
+                            title: string;
+                            /** @description why this, why now */
+                            why?: string;
+                            /** @description what happens without it */
+                            without?: string;
+                            /** @description the thing it is about, such as company/12 */
+                            ref?: string;
+                            /** @description whose decision it is; empty: anyone's */
+                            for?: string;
+                            talk?: number;
+                            /** @description higher comes first */
+                            rank: number;
+                            /**
+                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
+                             * @enum {string}
+                             */
+                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                            /** @description when it comes back, for later; when it is done, for timed */
+                            until?: string;
+                            /** @description what the person said to it */
+                            answer?: string;
+                            result?: string;
+                            by?: string;
+                            at: string;
+                            decidedBy?: string;
+                            decidedAt?: string;
+                        }[];
+                        /** @description only when no step waits: why */
+                        still?: {
+                            /** @description one is being prepared right now */
+                            making?: boolean;
+                            /** @description nothing can be prepared because nobody there can be reached: what is missing of mail, phone and address */
+                            lacks?: string[];
+                            /** @description what was found when somebody last looked for a step */
+                            why?: string;
+                            /** @description the day it is looked at again by itself */
+                            again?: string;
                         };
                     };
                 };

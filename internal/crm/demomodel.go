@@ -370,8 +370,11 @@ func demoStep(text string) step {
 		return step{Do: "call", Title: person + " anrufen und nach der Adresse fragen", Why: "Deine letzte Mail kam nicht an, dort weiß also niemand davon.", Without: "Sie denken, du meldest dich nicht.", Rank: 5, To: []string{person},
 			Points: []string{"Sag, dass deine Mail zurückkam.", "Erzähl kurz, was darin stand.", "Frag nach der richtigen Adresse."}}
 	case strings.Contains(text, "We promised: "):
-		p, _, _ := strings.Cut(after(text, "We promised: "), ", due ")
-		return step{Do: "task", Title: p, Why: "Ihr habt es zugesagt.", Without: "Sie warten auf etwas, das ihr versprochen habt.", Rank: 5, To: []string{person}, Points: []string{p}}
+		p, rest, _ := strings.Cut(after(text, "We promised: "), ", due ")
+		_, n, _ := strings.Cut(rest, "(Open promise ")
+		n, _, _ = strings.Cut(n, ")")
+		id, _ := strconv.ParseInt(n, 10, 64)
+		return step{Do: "task", Promise: id, Title: p, Why: "Ihr habt es zugesagt.", Without: "Sie warten auf etwas, das ihr versprochen habt.", Rank: 5, To: []string{person}, Points: []string{p}}
 	case to == "":
 		return step{Do: "nothing"}
 	}
