@@ -1,4 +1,4 @@
-// One message to many customers: from a sentence to ten mails, each in its own words, and what came of
+// One message to many customers: from a sentence to eleven mails, each in its own words, and what came of
 // the last one.
 import { audit } from "@cell/ui/a11y";
 import { expect, type Page, test } from "@playwright/test";
@@ -21,7 +21,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   await page.goto("/many");
   await page.getByRole("link", { name: /Betriebsferien ab 18\. Januar/ }).click();
   const c = card(page);
-  await expect(c.getByRole("button", { name: "10 Firmen bekommen sie" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "11 Firmen bekommen sie" })).toBeVisible();
 
   // Each is spoken to as always.
   await c.getByRole("button", { name: /^Alster Digital/ }).click();
@@ -38,7 +38,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   await expect(c.getByText("Eine eigene Mail, nur für sie.")).toBeVisible();
   await c.getByRole("button", { name: /^Yogahaus Gezeiten/ }).click();
   await c.getByRole("button", { name: "Herausnehmen" }).click();
-  await expect(c.getByRole("button", { name: "9 Firmen bekommen sie" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "10 Firmen bekommen sie" })).toBeVisible();
   await expect(c.getByRole("button", { name: "1 nicht" })).toBeVisible();
 
   await c.getByRole("button", { name: "Senden", exact: true }).click();
@@ -46,7 +46,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   // Taken back before the first one leaves, it lies there as before.
   await page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" }).last().click();
   await card(page).getByRole("button", { name: "Senden", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^\d von 9 sind raus\.$/ })).toBeVisible({ timeout: 18_000 });
+  await expect(page.getByRole("heading", { level: 1, name: /^\d von 10 sind raus\.$/ })).toBeVisible({ timeout: 18_000 });
 });
 
 test("while it runs one can stop it, and go on", async ({ page }) => {
@@ -56,7 +56,7 @@ test("while it runs one can stop it, and go on", async ({ page }) => {
   await page.getByRole("link", { name: /Betriebsferien/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Angehalten\./ })).toBeVisible();
   await page.getByRole("button", { name: /^Doch noch an/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Neun Firmen wissen Bescheid." })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Zehn Firmen wissen Bescheid." })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /^Praxis Dr\. Vogt/ }).click();
   await expect(page.getByText("Ihre Lieferung bringe ich schon am 15. vorbei.")).toBeVisible();
 });
@@ -77,7 +77,7 @@ test("advertising says so, leaves out who has not agreed, and shows the way out"
 test("what came of the last one: answers, who wanted something, and a dead address", async ({ page }) => {
   await page.goto("/many");
   await page.getByRole("link", { name: /^Neue Preise ab 1\./ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Neun Firmen wissen Bescheid, vier haben geantwortet.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zehn Firmen wissen Bescheid, vier haben geantwortet.");
   await expect(page.getByText(/Eine Adresse gibt es nicht mehr/)).toBeVisible();
   await page.getByRole("button", { name: /^Café Lindgrün.*40 Kilo/ }).click();
   await expect(page.getByRole("dialog").getByText(/noch einmal 40 Kilo zum alten Preis/)).toBeVisible();
