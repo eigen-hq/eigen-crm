@@ -241,9 +241,17 @@ func (c *CRM) tomorrow(ctx context.Context) error {
 	return nil
 }
 
-// begun takes the card of a day away once it is here: each visit has its own then.
-func (c *CRM) begun(ctx context.Context) error {
-	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND kind=? AND json_extract(input,'$.day')<=?`, store.Now(), stepTomorrow, c.day(0))
+// past takes away what has had its time: the card of a day that is here, each visit has its own then, and
+// what was prepared for a meeting of yesterday or for one that does not take place.
+func (c *CRM) past(ctx context.Context) error {
+	if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND kind=? AND json_extract(input,'$.day')<=?`, store.Now(), stepTomorrow, c.day(0)); err != nil {
+		return err
+	}
+	today, err := time.ParseInLocation(time.DateOnly, c.day(0), c.Config.Zone)
+	if err != nil {
+		return err
+	}
+	_, _, err = c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND kind=? AND ref NOT IN (SELECT 'moment/'||m.id FROM moment m WHERE m.kind='meeting' AND m.state<>'off' AND (`+ended+`>=? OR m.at=?))`, store.Now(), stepBrief, store.Time(today), c.day(0)+"T00:00:00.000Z")
 	return err
 }
 

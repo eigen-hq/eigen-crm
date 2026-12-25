@@ -1,6 +1,6 @@
 // The operations of this app and the shapes they answer, both from the
 // server's own description (npm run gen).
-import { money, num, ops, t, type T } from "@cell/app";
+import { money, num, ops, t, time, type T } from "@cell/app";
 import type { IconName } from "@cell/ui/icons";
 import type { paths } from "./schema";
 
@@ -78,6 +78,12 @@ export const round = (cents: number) => {
 /** A number at the start of a sentence. */
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
 export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
+
+/** A meeting told with its day alone: it has no hour yet. */
+export const dayOnly = (m: { at: string; endAt?: string }) => !m.endAt && m.at.endsWith("T00:00:00.000Z");
+/** When it begins, in a word; and whether that is still to come. */
+export const hour = (m: { at: string; endAt?: string }) => (dayOnly(m) ? t("Zeit offen", "time open") : time(m.at));
+export const toCome = (m: { at: string; endAt?: string }) => Date.parse(m.at) + (dayOnly(m) ? 864e5 : 0) > Date.now();
 
 export type Meeting = Out<"getMeeting">;
 export type DayOf = Out<"getDay">;

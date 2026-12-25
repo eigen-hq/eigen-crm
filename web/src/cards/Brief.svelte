@@ -5,7 +5,7 @@
   import { ago, data, day, daysTo, t, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, kinds } from "../api";
+  import { api, dayOnly, hour, kinds, toCome } from "../api";
   import Change from "../parts/Change.svelte";
   import Mind from "../parts/Mind.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
@@ -35,9 +35,9 @@
 
 {#if v && m}
   <div class="top">
-    <p class="at"><b>{time(m.at)}</b><span>{soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
+    <p class="at"><b>{dayOnly(m) ? day(m.at) : time(m.at)}</b><span>{dayOnly(m) ? hour(m) : soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
     {#if way && !done}<a class="b" href={way} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
-    {#if v.phone && !done && mins < 180}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
+    {#if v.phone && !done && mins < 180 && !dayOnly(m)}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
   </div>
   {#if m.companyId && !done}<Mind company={m.companyId} />{/if}
   {#if v.aim && !input.points}<p>{v.aim}</p>{/if}
@@ -74,7 +74,7 @@
       {/each}
     </div>
   {/if}
-  {#if !done && mins > 0}<Change {m} {changed} />{/if}
+  {#if !done && toCome(m)}<Change {m} {changed} />{/if}
 {:else if !all.fault}<div class="wait" style:height="180px"></div>
 {:else if points.length}<ol>{#each points as x, i (i)}<li><span class="nr">{i + 1}</span><span>{x}</span></li>{/each}</ol>{/if}
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}

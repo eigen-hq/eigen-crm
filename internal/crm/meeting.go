@@ -159,7 +159,7 @@ func (c *CRM) wayTo(m Moment, x Company) string {
 // meetings looks at the clock: what begins within a day gets its card, and what is over is asked about.
 func (c *CRM) meetings(ctx context.Context) error {
 	now := time.Now()
-	if err := c.begun(ctx); err != nil {
+	if err := c.past(ctx); err != nil {
 		return err
 	}
 	soon, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state='here' AND m.company_id IS NOT NULL AND m.at>? AND m.at<?`, store.Now(), store.Time(now.Add(soonest)))
@@ -321,7 +321,7 @@ func inOrder(cards []Card) {
 	at := func(k Card) int {
 		switch k.Proposal.Kind {
 		case stepBrief:
-			if k.Meeting != nil && time.Until(store.Parse(k.Meeting.At)) < 100*time.Minute {
+			if k.Meeting != nil && !k.Meeting.onlyDay() && time.Until(store.Parse(k.Meeting.At)) < 100*time.Minute {
 				return 9
 			}
 		case stepAfter, stepEvening:

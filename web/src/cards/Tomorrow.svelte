@@ -35,7 +35,7 @@
       {/if}
       <li>
         <button class="row" onclick={() => (moment = s.momentId)}>
-          <span class="when">{#if s.wholeDay}<small>{t("ganztags", "all day")}</small>{:else}<b>{time(s.at)}</b><small>{t("bis", "to")} {time(s.endAt)}</small>{/if}</span>
+          <span class="when">{#if s.wholeDay}<small>{t("Zeit offen", "time open")}</small>{:else}<b>{time(s.at)}</b><small>{t("bis", "to")} {time(s.endAt)}</small>{/if}</span>
           <span class="mid"><b>{s.company}</b><small>{[s.title, s.way?.includes("://") ? t("am Bildschirm", "on screen") : s.way].filter(Boolean).join(", ")}</small>{#if s.over}<em>{t(`Überschneidet sich mit ${s.over}`, `Overlaps with ${s.over}`)}</em>{/if}</span>
         </button>
       </li>

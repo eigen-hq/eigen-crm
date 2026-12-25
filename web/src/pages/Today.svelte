@@ -12,7 +12,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, Num, some, stage, type Card, type Today } from "../api";
+  import { api, dayOnly, hour, Num, some, stage, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
   import ManyGoing from "../parts/ManyGoing.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
@@ -168,7 +168,7 @@
           <div class="rows">
             {#each v.ahead as m (m.id)}
               <button class="row" onclick={() => (moment = m.id)}>
-                <span class="when"><b>{time(m.at)}</b><small>{day(m.at)}</small></span>
+                <span class="when">{#if dayOnly(m)}<b>{day(m.at)}</b><small>{hour(m)}</small>{:else}<b>{time(m.at)}</b><small>{day(m.at)}</small>{/if}</span>
                 <span class="mid"><b class="cut">{m.title}</b><small class="cut">{m.company}{#if m.place}, {m.place}{/if}</small></span>
               </button>
             {/each}

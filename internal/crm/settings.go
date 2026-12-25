@@ -240,7 +240,7 @@ func (c *CRM) today() {
 				return err
 			})
 			get(func() error {
-				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND coalesce(nullif(m.end_at,''),m.at)>? AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, store.Time(week), in.Team, sub)
+				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND (coalesce(nullif(m.end_at,''),m.at)>? OR m.at=?) AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, c.day(0)+"T00:00:00.000Z", store.Time(week), in.Team, sub)
 				return err
 			})
 			get(func() error {

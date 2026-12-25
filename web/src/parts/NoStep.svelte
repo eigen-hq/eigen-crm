@@ -3,7 +3,7 @@
   // write to, it rests. "Nothing to do" stands here only where that is so.
   import { day, Doing, onDay, say as word, t, tell, time } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, open, type Whole } from "../api";
+  import { api, dayOnly, open, type Whole } from "../api";
   import Mind from "./Mind.svelte";
 
   let { v, says, fill, moment }: { v: Whole; /** Something stands above that is to be known first. */ says: boolean; /** Opens where one adds what is missing. */ fill: () => void; moment: (id: number) => void } = $props();
@@ -31,7 +31,7 @@
       <p class="t2">
         {#if missing}{t(`Um den nächsten Schritt vorzubereiten, fehlt mir von dort eine ${missing}.`, `To prepare the next step, I need a ${missing} from there.`)}
         {:else if owed}{t("Rechtzeitig davor lege ich dir alles dafür hierher.", "I put everything for it here in good time.")}
-        {:else if meet}{t(`Als Nächstes seht ihr euch ${onDay(meet.at)} um ${time(meet.at)}. Am Tag davor bereite ich dich darauf vor.`, `Next you meet ${onDay(meet.at)} at ${time(meet.at)}. I prepare you for it the day before.`)}
+        {:else if meet}{t(`Als Nächstes seht ihr euch ${onDay(meet.at)}${dayOnly(meet) ? "" : ` um ${time(meet.at)}`}. Am Tag davor bereite ich dich darauf vor.`, `Next you meet ${onDay(meet.at)}${dayOnly(meet) ? "" : ` at ${time(meet.at)}`}. I prepare you for it the day before.`)}
         {:else if rests}{t(`Ruht bis ${day(rests)}. Ich melde mich dann von selbst.`, `Rests until ${day(rests)}. I will come back to it by myself.`)}
         {:else if s?.why}{s.why}
         {:else if s?.again}{t(`Ich sehe ${onDay(s.again)} wieder nach und bereite dann etwas vor.`, `I look again ${onDay(s.again)} and prepare something then.`)}

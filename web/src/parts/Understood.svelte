@@ -5,7 +5,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { api, cents, stage, stages, type Deal, type Learnt } from "../api";
+  import { api, cents, dayOnly, stage, stages, type Deal, type Learnt } from "../api";
 
   let { list, few = 0 }: { list: Learnt[]; /** Show so many, the rest on a tap. */ few?: number } = $props();
   let at = $state(""), all = $state(false);
@@ -22,7 +22,7 @@
       case "fact": return `${l.key}: ${l.text}`;
       case "promise": return (l.ours ? by : t("Von ihnen: ", "From them: ")) + l.text + till(l.at);
       case "kept": return t(`Erledigt: ${l.text}`, `Done: ${l.text}`);
-      case "meeting": return l.off ? t(`Abgesagt: ${when(l.at!)}`, `Called off: ${when(l.at!)}`) : by + t(`Termin ${l.at!.endsWith("T00:00:00.000Z") ? day(l.at!.slice(0, 10)) : when(l.at!)}`, `Meeting ${l.at!.endsWith("T00:00:00.000Z") ? day(l.at!.slice(0, 10)) : when(l.at!)}`);
+      case "meeting": return l.off ? t(`Abgesagt: ${when(l.at!)}`, `Called off: ${when(l.at!)}`) : by + t("Termin ", "Meeting ") + (dayOnly({ at: l.at! }) ? day(l.at!) : when(l.at!));
       case "person": return t(`Neu: ${l.text}`, `New: ${l.text}`);
       case "left": return t(`Nicht mehr dort: ${l.text}`, `No longer there: ${l.text}`);
       case "amount": return l.amount == null ? l.text : t("Geschäft: ", "Deal: ") + money(l.amount) + per(l);
@@ -61,7 +61,7 @@
           {:else if l.what === "person"}<input class="in" name="text" required value={l.text.split(", ")[0]} aria-label={t("Name", "Name")} /><input class="in" name="role" value={l.text.split(", ").slice(1).join(", ")} placeholder={t("Aufgabe", "Role")} aria-label={t("Aufgabe", "Role")} />
           {:else if l.what === "amount"}<input class="in" name="text" required inputmode="decimal" value={l.amount == null ? "" : String(l.amount / 100)} aria-label={t("Wert in Euro", "Worth in euros")} />
           {:else if l.what === "stage"}<select class="in" name="stage" aria-label={t("Wo steht das Geschäft?", "Where does the deal stand?")}>{#each stages as s (s.id)}<option value={s.id} selected={s.id === l.stage}>{say(s.name)}</option>{/each}</select>
-          {:else if l.what === "meeting" && !l.off}<input class="in" type="datetime-local" name="at" required value={local(l.at!)} aria-label={t("Wann ist der Termin?", "When is the meeting?")} />{/if}
+          {:else if l.what === "meeting" && !l.off}<input class="in" type="datetime-local" name="at" required value={dayOnly({ at: l.at! }) ? `${l.at!.slice(0, 10)}T09:00` : local(l.at!)} aria-label={t("Wann ist der Termin?", "When is the meeting?")} />{/if}
           {#if l.what === "promise" || l.what === "day"}<input class="in" type="date" name="due" value={l.at?.slice(0, 10) ?? ""} aria-label={t("Bis wann?", "By when?")} />{/if}
         </div>
       {/if}

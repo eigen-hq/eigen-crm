@@ -609,7 +609,11 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 		return err
 	}
 	at := store.Parse(m.At).In(c.Config.Zone)
-	b, err := ai.Ask[briefing](ctx, c.AI, ai.Req{What: "brief", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, briefPrompt)}, {Role: "user", Text: "The meeting: " + m.Title + ", " + at.Format("Monday, 2006-01-02 15:04") + ", " + m.Place + "\n\n" + know}}})
+	begins := at.Format("Monday, 2006-01-02 15:04")
+	if m.onlyDay() {
+		begins = store.Parse(m.At).Format("Monday, 2006-01-02") + ", no hour agreed yet"
+	}
+	b, err := ai.Ask[briefing](ctx, c.AI, ai.Req{What: "brief", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, briefPrompt)}, {Role: "user", Text: "The meeting: " + m.Title + ", " + begins + ", " + m.Place + "\n\n" + know}}})
 	if err != nil && time.Until(at) > 2*time.Hour {
 		return err // it is tried again; close to the meeting, what is counted has to do
 	}

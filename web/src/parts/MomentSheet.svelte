@@ -1,6 +1,6 @@
 <script lang="ts">
   // One thing that was said, in full.
-  import { at, daysTo, Doing, talk, t, tell, view, when } from "@cell/app";
+  import { at, day, daysTo, Doing, talk, t, tell, view, when } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -8,7 +8,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { data, say } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, kinds } from "../api";
+  import { api, dayOnly, kinds, toCome } from "../api";
   import Brief from "../cards/Brief.svelte";
   import Understood from "./Understood.svelte";
 
@@ -17,7 +17,7 @@
   const doing = new Doing();
   const x = $derived(m.value);
   /** A meeting to come: what was prepared for it stands here until it begins. */
-  const ahead = $derived(x?.kind === "meeting" && x.state !== "off" && !!x.companyId && Date.parse(x.at) > Date.now());
+  const ahead = $derived(x?.kind === "meeting" && x.state !== "off" && !!x.companyId && toCome(x));
   const mail = $derived(x?.kind === "mail" || x?.kind === "enquiry"); // somebody else's words: never drawn as anything but text
   const from = $derived(x?.heads.from.name || x?.heads.from.address || "");
   const people = (l: { name?: string; address: string }[] | null | undefined) => (l ?? []).map((w) => w.name || w.address).join(", ");
@@ -50,7 +50,7 @@
         {#if mail && from}<Avatar name={from} size={36} />{:else}<span class="ic"><Icon name={kinds[x.kind].icon} size={18} /></span>{/if}
         <div>
           <b>{mail ? from : say(kinds[x.kind].name)}</b>
-          <small>{when(x.at)}{#if mail && x.heads.to?.length}{t(", an ", ", to ")}{people(x.heads.to)}{/if}{#if x.heads.cc?.length}{t(", Kopie an ", ", copy to ")}{people(x.heads.cc)}{/if}{#if x.place}, {x.place}{/if}</small>
+          <small>{dayOnly(x) ? day(x.at) : when(x.at)}{#if mail && x.heads.to?.length}{t(", an ", ", to ")}{people(x.heads.to)}{/if}{#if x.heads.cc?.length}{t(", Kopie an ", ", copy to ")}{people(x.heads.cc)}{/if}{#if x.place}, {x.place}{/if}</small>
         </div>
       </div>{/if}
       {#if x.back}

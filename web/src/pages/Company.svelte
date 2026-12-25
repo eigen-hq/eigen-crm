@@ -11,7 +11,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, moods, open as isOpen, stages, stage, type Company, type Deal, type Fact } from "../api";
+  import { api, hour, moods, open as isOpen, stages, stage, type Company, type Deal, type Fact } from "../api";
   import Amount from "../parts/Amount.svelte";
   import Around from "../parts/Around.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
@@ -140,7 +140,7 @@
         {#if v.ahead.length}
           <section class="card">
             <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
-            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {time(m.at)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
+            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
           </section>
         {/if}
         {#if v.deals.length}

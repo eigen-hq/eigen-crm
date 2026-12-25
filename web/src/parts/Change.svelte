@@ -4,7 +4,7 @@
   import { Doing, local, t, tell, utc } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { tick, type Snippet } from "svelte";
-  import { api, type Moment } from "../api";
+  import { api, dayOnly, type Moment } from "../api";
 
   let { m, changed, children }: { m: Moment; changed?: () => void; /** What else one does with it, before the two. */ children?: Snippet } = $props();
   let how = $state<"" | "move" | "off">(""), known = $state(false), box = $state<HTMLElement>();
@@ -31,7 +31,7 @@
 <div class="change" bind:this={box}>
   {#if how === "move"}
     <form class="acts" onsubmit={(e) => (e.preventDefault(), void change({ start: utc(new FormData(e.currentTarget).get("at") as string) }))}>
-      <input class="in" style:width="230px" type="datetime-local" name="at" required value={local(m.at)} aria-label={t("Neue Zeit", "New time")} />
+      <input class="in" style:width="230px" type="datetime-local" name="at" required value={dayOnly(m) ? `${m.at.slice(0, 10)}T09:00` : local(m.at)} aria-label={t("Neue Zeit", "New time")} />
       <button class="b p" disabled={doing.now}>{t("Verschieben", "Move it")}</button>
       <button type="button" class="b q" onclick={() => ask("")}>{t("Doch nicht", "Rather not")}</button>
     </form>

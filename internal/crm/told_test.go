@@ -399,4 +399,24 @@ func TestTomorrowOnOneCard(t *testing.T) {
 	if len(b.waiting(stepTomorrow, "")) != 0 {
 		t.Error("the day is here, and its card still says tomorrow")
 	}
+	// Told with its day alone it stands there all day, and what was prepared for yesterday goes by itself.
+	x := do[Company](b, "createCompany", map[string]any{"name": "Nur der Tag"})
+	day := func(n int) int64 {
+		m := b.row("moment", store.Set{"company_id": x.ID, "kind": "meeting", "dir": "both", "at": b.day(1) + "T00:00:00.000Z", "title": "Ohne Uhrzeit", "by_sub": "ida"})
+		if err := b.brief(b.rule(), one{m}); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := b.DB.Exec(t.Context(), `UPDATE moment SET at=? WHERE id=?`, b.day(n)+"T00:00:00.000Z", m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	past, now := day(-2), day(0)
+	b.must(b.meetings)
+	if len(b.waiting(stepBrief, "ref=?", ref("moment", past))) != 0 || len(b.waiting(stepBrief, "ref=?", ref("moment", now))) != 1 {
+		t.Error("yesterday's card stays, or today's went")
+	}
+	if ahead := do[Whole](b, "getCompany", map[string]any{"id": x.ID}).Ahead; len(ahead) != 1 || ahead[0].ID != now {
+		t.Errorf("%+v", ahead)
+	}
 }

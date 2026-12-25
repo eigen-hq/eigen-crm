@@ -300,7 +300,7 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 		return err
 	})
 	read(func() error {
-		w.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.at>? AND m.state<>'off' ORDER BY m.at LIMIT 5`, id, now)
+		w.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND (m.at>? OR m.at=? AND m.kind='meeting' AND m.end_at='') AND m.state<>'off' ORDER BY m.at LIMIT 5`, id, now, c.day(0)+"T00:00:00.000Z")
 		return err
 	})
 	read(func() error {
