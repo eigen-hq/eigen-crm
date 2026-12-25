@@ -207,7 +207,7 @@
     {#if now}
       <div class="desk">
         <div class="side">
-        <nav bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
+          <nav bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
             {@const x = row(c)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} tabindex={c === now ? 0 : -1} onclick={() => (picked = c.proposal.id)}>
@@ -218,8 +218,8 @@
           {#if cards.length > 1}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
         </nav>
           <div class="more">
-            {#if v.later}<button class="b q" onclick={() => (putoff = true)}><Icon name="clock" size={14} />{t(`${v.later} für später`, `${v.later} for later`)}</button>{/if}
-            {#if mine.length > 1 && !every}<Menu label={t("Den ganzen Tag verschieben", "Put off the whole day")} class="b q" items={days}>{t("Heute nicht", "Not today")}<Icon name="caret" size={12} /></Menu>{/if}
+            {@render waits(v.later, "b q")}
+            {#if mine.length > 1 && !every}<Menu label={t("Heute nicht: den ganzen Tag verschieben", "Not today: put off the whole day")} class="b q" items={days}>{t("Heute nicht", "Not today")}<Icon name="caret" size={12} /></Menu>{/if}
           </div>
           {#if doing.fault}<Fault fault={doing.fault} small />{/if}
         </div>
@@ -239,7 +239,7 @@
       {@render summary(v)}
     {:else if !v.reading.first}
       {#if v.boxes && !v.reading.companies}<section class="card"><Empty mood="hello" title={t("In den Mails der letzten drei Monate war niemand dabei, dem ihr etwas verkauft.", "Nobody you sell to has written in the last three months.")} text={t("Vielleicht schreibt ihr mit Kunden von einem anderen Postfach, oder ihr habt sie schon in einer Liste.", "Maybe you write to customers from another mailbox, or you already have them in a list.")}><a class="b p" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><a class="b" href="/settings#mail">{t("Anderes Postfach verbinden", "Connect another mailbox")}</a></Empty></section>
-      {:else if v.boxes}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
+      {:else if v.boxes}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{@render waits(v.later, "b")}{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
     {/if}
 
     {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Jetzt fehlt mir noch ein Postfach.", "Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I can see who is waiting for you and what you promised, and lay out the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>{/if}
@@ -277,6 +277,9 @@
     </div>
   </div>
 {/if}
+{#snippet waits(n: number | undefined, look: string)}
+  {#if n}<button class={look} onclick={() => (putoff = true)}><Icon name="clock" size={14} />{t(`${n} für später`, `${n} for later`)}</button>{/if}
+{/snippet}
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
 {#if putoff}<PutOff onclose={() => (putoff = false)} />{/if}
 

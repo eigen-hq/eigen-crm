@@ -39,13 +39,27 @@ test("not now puts it off, and no asks why", async ({ page }) => {
   await page.getByRole("button", { name: /^Stadtbäckerei Harms Rolf/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Morgen wieder" }).click();
-  await expect(page.getByText("1 für später zurückgelegt")).toBeVisible();
+  await page.getByRole("button", { name: "1 für später" }).click();
+  await expect(page.getByRole("dialog", { name: "Für später zurückgelegt" }).getByText(/Harms/).first()).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Kanzlei Brandis/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Brauche ich nicht" }).click();
   await page.getByRole("textbox", { name: "Warum nicht?" }).fill("Ich rufe lieber an");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /^Kanzlei Brandis/ })).toBeHidden();
+});
+
+test("a whole day is put off, and comes back with one press", async ({ page }) => {
+  await page.goto("/");
+  const ready = page.getByRole("navigation", { name: "Was bereitliegt" }).getByRole("button");
+  await expect(ready.first()).toBeVisible();
+  const before = await ready.count();
+  await page.getByRole("button", { name: /^Heute nicht/ }).click();
+  await page.getByRole("menuitem", { name: "Alles auf morgen" }).click();
+  await expect.poll(() => ready.count()).toBeLessThan(before);
+  await page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" }).click();
+  await expect(ready).toHaveCount(before);
 });
 
 test("what one tells it is kept, read and followed up", async ({ page }) => {
