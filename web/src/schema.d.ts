@@ -775,7 +775,7 @@ export interface paths {
         put?: never;
         /**
          * See a company
-         * @description Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. By number, name, domain or a mail address there.
+         * @description Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. Their invoices, offers and requests in the other apps: getAround. By number, name, domain or a mail address there.
          */
         post: operations["getCompany"];
         delete?: never;

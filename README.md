@@ -59,7 +59,7 @@ The name is a working title. In the code it is only `crm`.
   Today, with who that is and an answer ready to send. Advertising stays out, without a puzzle to solve.
   Your website has a form of its own, and it sends mails? They count as enquiries too.
 - **Comes along.** On the phone's home screen it also opens without a network, with your day, your
-  meetings of today and tomorrow and everything about whom you meet. Speak as long as you like, or give
+  meetings of today and tomorrow and everything about whom you meet. Speak for up to an hour, or give
   it the recording your phone made. What you tell it there, how a
   meeting went included, waits on the phone and reaches it later, with the time you said it. What you
   began to type is still there when you come back.
