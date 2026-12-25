@@ -242,10 +242,10 @@ func once(ctx context.Context, r request, pdf io.Reader, alone bool) (answer, er
 		return answer{}, fmt.Errorf("read the PDF: %w", err)
 	}
 	a, came := collect(out)
+	late := under.Err() != nil
 	if !a.Last {
-		cancel() // it hangs, or says more than anybody wants to hear
+		cancel() // it may say more than anybody wants to hear
 	}
-	late := under.Err() != nil && !came
 	err = cmd.Wait()
 	if ctx.Err() != nil {
 		return answer{}, ctx.Err() // whoever asked is gone
