@@ -8,8 +8,13 @@
   import Asked from "./cards/Asked.svelte";
   import Booked from "./cards/Booked.svelte";
   import Door from "./cards/Door.svelte";
+  import After from "./cards/After.svelte";
+  import Brief from "./cards/Brief.svelte";
+  import HandOver from "./cards/HandOver.svelte";
   import Mail from "./cards/Mail.svelte";
   import Step from "./cards/Step.svelte";
+  import { ideas } from "./ideas";
+  import CallAsk from "./parts/CallAsk.svelte";
   import Shell from "./Shell.svelte";
   import Companies from "./pages/Companies.svelte";
   import Company from "./pages/Company.svelte";
@@ -21,16 +26,20 @@
   import Settings from "./pages/Settings.svelte";
   import Today from "./pages/Today.svelte";
 
+  const heard = { de: "Notiert. Den Rest lese ich heraus.", en: "Noted. I read the rest from it." };
   cards({
     sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true },
     call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone" },
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
-    brief: { card: Step, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar" },
     enquiry: { card: Asked, yes: { de: "Ist beantwortet", en: "It is answered" }, did: { de: "Notiert.", en: "Noted." }, icon: "globe" },
     booked: { card: Booked, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "calendar" },
     changeAppointment: { card: Booked, yes: { de: "Ja, ändern", en: "Yes, change it" }, did: { de: "Die Mail dazu ist unterwegs.", en: "The mail about it is on its way." }, icon: "calendar" },
     door: { card: Door, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Du findest die Seite in den Einstellungen.", en: "You find the page in the settings." }, icon: "globe" },
+    brief: { card: Brief, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar", fixed: true },
+    after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => !!x.said?.trim() || !!x.off },
+    evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
+    handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
   });
   // Where the things live that an answer names.
   things((ref) => {
@@ -54,7 +63,7 @@
           title="CRM"
           {me}
           {find}
-          ideas={[t("Wer wartet gerade auf uns?", "Who is waiting for us right now?"), t("Ich habe gerade mit Jan telefoniert, er will …", "I just spoke with Jan, he wants …"), t("Schreib Nadine, dass wir Montag kommen", "Write Nadine that we come on Monday"), t("Was wissen wir über Hotel Astra?", "What do we know about Hotel Astra?"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here, I will add it")]}
+          ideas={ideas(at.path)}
           areas={[
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
             { href: "/deals", label: "Pipeline", icon: "card" },
@@ -75,6 +84,7 @@
           {:else if /^\/(moments|people)\/\d+$/.test(at.path)}<Lead />
           {:else}<div class="page"><Empty mood="think" title={t("Diese Seite gibt es nicht.", "There is no such page.")}><a class="b p" href="/">{t("Zu Heute", "To Today")}</a></Empty></div>{/if}
         </Frame>
+        <CallAsk />
       {/snippet}
     </Shell>
   {/snippet}

@@ -16,6 +16,7 @@ export default defineConfig({
     { name: "first", testMatch: "first.spec.ts", use: { baseURL: `http://localhost:${port + 2}` } },
     { name: "away", testMatch: "away.spec.ts", use: { baseURL: `http://localhost:${port + 3}` } },
     { name: "outside", testMatch: "outside.spec.ts", use: { baseURL: `http://localhost:${port + 4}` } },
+    { name: "days", testMatch: "days.spec.ts", use: { baseURL: `http://localhost:${port + 5}` } },
   ],
-  webServer: ["", "", "-empty", "", ""].map((flag, i) => ({ command: `go run . demo ${flag} -port ${port + i}`, url: `http://localhost:${port + i}/healthz`, reuseExistingServer: false })),
+  webServer: ["", "", "-empty", "", "", ""].map((flag, i) => ({ command: `go run . demo ${flag} -port ${port + i}`, url: `http://localhost:${port + i}/healthz`, reuseExistingServer: false })),
 });

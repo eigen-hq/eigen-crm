@@ -1,0 +1,187 @@
+<script lang="ts">
+  // Two minutes before a meeting, on a phone, on the way there: when and
+  // where, who comes, what was said last, what is owed on either side, and
+  // what to come away with.
+  import { ago, data, day, daysTo, t, time, type CardProps } from "@cell/app";
+  import Avatar from "@cell/app/Avatar.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
+  import { api, kinds } from "../api";
+  import MomentSheet from "../parts/MomentSheet.svelte";
+  import Phone from "../parts/Phone.svelte";
+  import Promise from "../parts/Promise.svelte";
+
+  let { p, input, done }: CardProps = $props();
+  // svelte-ignore state_referenced_locally
+  const all = data(() => api.getMeeting({ id: input.momentId }), ["moment", "person", "promise", "fact"]);
+  const v = $derived(all.value), m = $derived(v?.meeting);
+  const points = $derived((input.points ?? []) as string[]);
+  let moment = $state(0), now = $state(Date.now());
+  $effect(() => {
+    const i = setInterval(() => (now = Date.now()), 30_000);
+    return () => clearInterval(i);
+  });
+  const mins = $derived(m ? Math.round((new Date(m.at).getTime() - now) / 60_000) : 0);
+  const soon = $derived(mins > 0 && mins < 100 ? t(`in ${mins} Minuten`, `in ${mins} minutes`) : mins <= 0 && mins > -60 ? t("läuft gerade", "going on now") : daysTo(m?.at ?? "") === 0 ? t("heute", "today") : day(m?.at ?? ""));
+  const join = $derived(!!v?.way?.includes("://"));
+  // Each phone opens its own map; a desk gets the free one.
+  const way = $derived.by(() => {
+    if (!v?.way || join) return v?.way ?? "";
+    const q = encodeURIComponent(v.way);
+    return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? `https://maps.apple.com/?daddr=${q}` : /Android/.test(navigator.userAgent) ? `geo:0,0?q=${q}` : `https://www.openstreetmap.org/search?query=${q}`;
+  });
+</script>
+
+{#if v && m}
+  <div class="top">
+    <p class="at"><b>{time(m.at)}</b><span>{soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
+    {#if way && !done}<a class="b" href={way} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
+    {#if v.phone && !done && mins < 180}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
+  </div>
+  {#if points.length}
+    <section>
+      <h3>{t("Was du heute mitnehmen solltest", "What to come away with")}</h3>
+      <ol>{#each points as x, i (i)}<li><span class="nr" aria-hidden="true">{i + 1}</span><span>{x}</span></li>{/each}</ol>
+    </section>
+  {/if}
+  {#if v.guests.length}
+    <section>
+      <h3>{v.sure ? t("Wer kommt", "Who comes") : t("Wen du dort kennst", "Whom you know there")}</h3>
+      <div class="who">
+        {#each v.guests as g (g.id)}
+          <div class="g">
+            <Avatar name={g.name} size={36} />
+            <p><b>{g.name}</b>{#if g.role}<small>{g.role}</small>{/if}{#if g.know}<span class="t2">{g.know}</span>{:else if g.new}<span class="t2">{t("Ihr kennt euch noch nicht.", "You have not met yet.")}</span>{/if}</p>
+            {#if g.phone}<Phone class="b round" phone={g.phone} companyId={m.companyId!} company={m.company ?? ""} who={g.name} label={t(`${g.name} anrufen`, `Call ${g.name}`)}><Icon name="phone" size={16} /></Phone>{/if}
+          </div>
+        {/each}
+      </div>
+    </section>
+  {/if}
+  {#if v.last}
+    <section>
+      <h3>{t("Zuletzt", "Last time")}</h3>
+      <button class="last" onclick={() => (moment = v.last!.id)}><Icon name={kinds[v.last.kind].icon} size={16} /><span>{v.last.gist || v.last.title}<small>{ago(v.last.at)}</small></span></button>
+    </section>
+  {/if}
+  {#if v.ours.length || v.theirs.length}
+    <div class="owe">
+      {#each [[v.ours, t("Das schulden wir ihnen", "What we owe them")], [v.theirs, t("Das schulden sie uns", "What they owe us")]] as const as [list, title] (title)}
+        {#if list.length}<section><h3>{title}</h3><div class="rows">{#each list as x (x.id)}<Promise p={x} open={(id) => (moment = id)} />{/each}</div></section>{/if}
+      {/each}
+    </div>
+  {/if}
+{:else if !all.fault}<div class="wait" style:height="180px"></div>
+{:else if points.length}<ol>{#each points as x, i (i)}<li><span class="nr">{i + 1}</span><span>{x}</span></li>{/each}</ol>{/if}
+{#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
+
+<style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .at {
+    display: flex;
+    flex: 1 1 200px;
+    align-items: center;
+    gap: 14px;
+  }
+  .at b {
+    font-size: var(--t-num, 32px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--tr-t);
+    line-height: 1.1;
+  }
+  .at span {
+    display: grid;
+    line-height: 1.35;
+  }
+  small {
+    color: var(--mute);
+    font-size: var(--t-sm);
+  }
+  section {
+    display: grid;
+    gap: 10px;
+  }
+  h3 {
+    color: var(--mute);
+    font-size: var(--t-sm);
+    font-weight: 500;
+  }
+  ol {
+    display: grid;
+    gap: 8px;
+    max-width: 62ch;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    line-height: 1.5;
+  }
+  .nr {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--field);
+    color: var(--t2);
+    font-size: var(--t-cap);
+    font-variant-numeric: tabular-nums;
+  }
+  .who {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 14px;
+  }
+  .g {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .g p {
+    flex: 1;
+    display: grid;
+    min-width: 0;
+    line-height: 1.4;
+  }
+  .g b {
+    font-weight: 500;
+  }
+  .g :global(.b.round) {
+    width: 44px;
+    height: 44px;
+  }
+  .last {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 66ch;
+    margin: -6px -10px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    text-align: left;
+    line-height: 1.5;
+  }
+  .last:hover {
+    background: var(--tint-ink);
+  }
+  .last :global(svg) {
+    margin-top: 4px;
+    color: var(--mute);
+  }
+  .last small {
+    display: block;
+  }
+  .owe {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 14px 24px;
+  }
+</style>

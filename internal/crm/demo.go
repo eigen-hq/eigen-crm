@@ -19,6 +19,8 @@ import (
 var demoPeople = []who.Person{
 	{Sub: "ida", Name: "Ida Brandt", Username: "ida", Email: "ida@morgenrot.example", Admin: true},
 	{Sub: "jonas", Name: "Jonas Keller", Username: "jonas", Email: "jonas@morgenrot.example"},
+	{Sub: "mara", Name: "Mara Wendt", Username: "mara", Email: "mara@morgenrot.example"},
+	{Sub: "ben", Name: "Ben Arslan", Username: "ben", Email: "ben@morgenrot.example"},
 }
 
 type told struct {
@@ -31,6 +33,7 @@ type told struct {
 	gist          string
 	minutes       int
 	place, thread string
+	in            int // minutes from now instead of days and clock, on the quarter hour
 }
 
 type demoFact struct {
@@ -52,7 +55,9 @@ type demoCompany struct {
 	company store.Set
 	people  []store.Set // with mail
 	deal    store.Set
-	since   int // days the deal is at its stage
+	since   int         // days the deal is at its stage
+	by      string      // whose customers they are; empty: Ida's
+	steps   []demoStage // how the deal got there
 	told    []told
 	facts   []demoFact
 	promise []demoPromise
@@ -109,16 +114,25 @@ func demo(ctx context.Context, k *app.Kit) error {
 	if err := c.demoOutside(ctx, box); err != nil {
 		return err
 	}
+	if err := c.demoTeam(ctx, at); err != nil {
+		return err
+	}
 	return c.demoRest(ctx, at)
 }
 
 func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int, string) time.Time, lately time.Time) error {
 	var ids demoIDs
 	name, _ := d.company["name"].(string)
+	me := demoPeople[0]
+	for _, p := range demoPeople {
+		if p.Sub == d.by {
+			me = p
+		}
+	}
 	err := c.DB.Do(when(act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Taken in from your mail"), lately.Add(-9*time.Minute)), func(ctx context.Context, _ *store.Tx) error {
 		d.company["at"], d.company["standing_at"], d.company["source"] = store.Time(at(-80, "09:00")), store.Now(), "mail"
 		if d.company["owner"] == nil {
-			d.company["owner"] = "ida"
+			d.company["owner"] = me.Sub
 		}
 		var err error
 		if ids.company, err = c.DB.Insert(ctx, "company", d.company); err != nil {
@@ -141,10 +155,13 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 			n, _ := p["name"].(string)
 			ids.people, mails = append(ids.people, id), append(mails, mail.Who{Name: n, Address: m})
 		}
-		ida := mail.Who{Name: "Ida Brandt", Address: "ida@morgenrot.example"}
+		ida := mail.Who{Name: me.Name, Address: me.Email}
 		add := func(t told, n int) (int64, error) {
-			when := at(t.days, t.clock)
-			s := store.Set{"company_id": ids.company, "kind": string(t.kind), "dir": t.dir, "at": store.Time(when), "title": t.title, "text": t.body, "gist": t.gist, "place": t.place, "by_sub": "ida"}
+			when := at(t.days, or(t.clock, "12:00"))
+			if t.in != 0 {
+				when = time.Now().Add(time.Duration(t.in) * time.Minute).Round(15 * time.Minute)
+			}
+			s := store.Set{"company_id": ids.company, "kind": string(t.kind), "dir": t.dir, "at": store.Time(when), "title": t.title, "text": t.body, "gist": t.gist, "place": t.place, "by_sub": me.Sub}
 			if t.minutes > 0 {
 				s["end_at"] = store.Time(when.Add(time.Duration(t.minutes) * time.Minute))
 			}
@@ -172,7 +189,7 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 			return id, nil
 		}
 		for i, day := range d.hum {
-			dir, body, gist := "them", "Moin Frau Brandt,\n\nbitte wieder wie gewohnt. Danke!", "Bestellt wie gewohnt nach"
+			dir, body, gist := "them", "Moin,\n\nbitte wieder wie gewohnt. Danke!", "Bestellt wie gewohnt nach"
 			if i%2 == 1 {
 				dir, body, gist = "us", "Moin,\n\nist notiert und geht am Montag raus.", "Bestellung bestätigt, geht am Montag raus"
 			}
@@ -197,8 +214,14 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 		store.Note(ctx, ref("company", ids.company), name)
 		if d.deal != nil {
 			d.deal["company_id"], d.deal["at"], d.deal["stage_at"] = ids.company, store.Time(at(-60, "09:00")), store.Time(at(-d.since, "11:00"))
-			if _, err := c.DB.Insert(ctx, "deal", d.deal); err != nil {
+			deal, err := c.DB.Insert(ctx, "deal", d.deal)
+			if err != nil {
 				return err
+			}
+			for _, s := range d.steps {
+				if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_step VALUES (?,?,?)`, deal, store.Time(at(-s.days, "10:00")), string(s.stage)); err != nil {
+					return err
+				}
 			}
 		}
 		for _, f := range d.facts {
@@ -213,7 +236,7 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 		for _, p := range d.promise {
 			s := store.Set{"company_id": ids.company, "ours": p.ours, "text": p.text, "due": c.day(p.days), "quote": p.quote, "moment_id": ids.told[p.n], "at": store.Now()}
 			if p.ours {
-				s["owner"] = "ida"
+				s["owner"] = me.Sub
 			}
 			if p.kept {
 				s["state"], s["done_at"] = string(Kept), store.Now()
@@ -234,6 +257,7 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 		if p.Ref == "" {
 			p.Ref = ref("company", ids.company)
 		}
+		p.For, _ = d.company["owner"].(string)
 		_, err := c.Desk.Propose(ctx, *p)
 		return err
 	})

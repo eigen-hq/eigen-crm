@@ -71,7 +71,7 @@ type EnquiryPage struct {
 
 func (c *CRM) enquiryPage(ctx context.Context) (EnquiryPage, error) {
 	h, at := c.house(ctx), c.address("/ask")
-	p := EnquiryPage{On: c.setting(ctx, "enquiries") != "off", URL: at, Form: at + "/form", For: c.whose(ctx, ""), Website: h.Website, Privacy: h.Privacy, Imprint: h.Imprint}
+	p := EnquiryPage{On: c.setting(ctx, "enquiries") != "off", URL: at, Form: at + "/form", For: c.taker(ctx, ""), Website: h.Website, Privacy: h.Privacy, Imprint: h.Imprint}
 	de := c.Lang() == "de"
 	p.Frame = `<iframe src="` + at + `" title="` + map[bool]string{true: "Anfrage", false: "Enquiry"}[de] + `" width="100%" height="720" style="border:0" loading="lazy"></iframe>`
 	p.HTML = formOf(at+"/form", h.Website, de)
@@ -429,7 +429,7 @@ func (c *CRM) sortOut(ctx context.Context, in one) error {
 			// No customer, so no entry. Their words stay in the enquiry and go with it.
 			raw, _ := json.Marshal(inquired{EnquiryID: e.ID})
 			from := or(tame(e.Name, 60), or(e.Mail, e.Phone))
-			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: "enquiry/" + itoa(int(e.ID)), For: c.whose(ctx, ""), Rank: 3, Why: a.Want,
+			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: "enquiry/" + itoa(int(e.ID)), For: c.taker(ctx, ""), Rank: 3, Why: a.Want,
 				Title: words.T{De: "Nachricht von " + from, En: "Message from " + from}.In(c.Lang())})
 			return err
 		})
@@ -464,7 +464,7 @@ func (c *CRM) takeIn(ctx context.Context, e Enquiry, a asked) error {
 		if err := c.outdated(ctx, x.ID); err != nil {
 			return err
 		}
-		moment, err := c.heard(ctx, x.ID, person, e, a, "ask:"+itoa(int(e.ID)), "")
+		moment, err := c.keepWords(ctx, x.ID, person, e, a, "ask:"+itoa(int(e.ID)), "")
 		if err != nil {
 			return err
 		}
@@ -474,7 +474,7 @@ func (c *CRM) takeIn(ctx context.Context, e Enquiry, a asked) error {
 		}
 		raw, _ := json.Marshal(inquired{x.ID, moment, e.ID, ""})
 		from := or(tame(e.Name, 60), or(e.Mail, e.Phone))
-		if _, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: ref("company", x.ID), For: c.whose(ctx, x.Owner), Rank: 5, Why: a.Want,
+		if _, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: ref("company", x.ID), For: c.taker(ctx, x.Owner), Rank: 5, Why: a.Want,
 			Title: words.T{De: "Anfrage von " + from, En: "Enquiry from " + from}.In(c.Lang())}); err != nil {
 			return err
 		}
@@ -483,8 +483,8 @@ func (c *CRM) takeIn(ctx context.Context, e Enquiry, a asked) error {
 	})
 }
 
-// heard keeps the words of somebody from outside.
-func (c *CRM) heard(ctx context.Context, company, person int64, e Enquiry, a asked, source, thread string) (int64, error) {
+// keepWords keeps the words of somebody from outside.
+func (c *CRM) keepWords(ctx context.Context, company, person int64, e Enquiry, a asked, source, thread string) (int64, error) {
 	foot := noConsent.In(c.Lang())
 	if e.Phone != "" {
 		foot = words.T{De: "Telefon: ", En: "Phone: "}.In(c.Lang()) + e.Phone + "\n" + foot

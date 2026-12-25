@@ -64,7 +64,7 @@ func (c *CRM) demoAsks(ctx context.Context, h Hours, at time.Time) error {
 			return err
 		}
 		store.Note(ctx, ref("company", company), "Yogahaus Winterhude")
-		moment, err := c.heard(ctx, company, person, Enquiry{At: store.Time(at), Name: "Wiebke Thomsen", Mail: "wiebke@yogahaus-winterhude.example", Text: words}, asked{Topic: "Filterkaffee für das Yogahaus", Want: "Filterkaffee fürs neue Studio in Winterhude, etwa 12 Kilo im Monat, vorher probieren."}, "ask:"+itoa(int(n)), "")
+		moment, err := c.keepWords(ctx, company, person, Enquiry{At: store.Time(at), Name: "Wiebke Thomsen", Mail: "wiebke@yogahaus-winterhude.example", Text: words}, asked{Topic: "Filterkaffee für das Yogahaus", Want: "Filterkaffee fürs neue Studio in Winterhude, etwa 12 Kilo im Monat, vorher probieren."}, "ask:"+itoa(int(n)), "")
 		if err != nil {
 			return err
 		}
@@ -120,7 +120,7 @@ func (c *CRM) demoBooked(ctx context.Context, h Hours, box int64, at time.Time) 
 		if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_booked (moment_id,sub,hash,secret,uid,mail,lang,zone,at) VALUES (?,'ida',?,?,?,'aylin@nordlicht-film.example','de','Europe/Berlin',?)`, meet, hashOf(token), sealed, uid, store.Time(at)); err != nil {
 			return err
 		}
-		said, err := c.heard(ctx, k.Company, k.Person, Enquiry{At: store.Time(at), Name: "Aylin Demir", Mail: "aylin@nordlicht-film.example", Phone: phone, Text: words}, asked{Topic: "Worum es beim Termin geht", Want: "Kaffee samt Maschine für zwei Drehtage im Januar, 60 Leute."}, "booked:"+uid, "ics:"+uid)
+		said, err := c.keepWords(ctx, k.Company, k.Person, Enquiry{At: store.Time(at), Name: "Aylin Demir", Mail: "aylin@nordlicht-film.example", Phone: phone, Text: words}, asked{Topic: "Worum es beim Termin geht", Want: "Kaffee samt Maschine für zwei Drehtage im Januar, 60 Leute."}, "booked:"+uid, "ics:"+uid)
 		if err != nil {
 			return err
 		}

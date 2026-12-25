@@ -579,7 +579,7 @@ func (c *CRM) book(ctx context.Context, h Hours, p who.Person, lang string, in b
 		}
 		if text != "" {
 			// It belongs to the appointment and waits for no answer.
-			if _, err := c.heard(ctx, x.ID, person, Enquiry{Name: name, Mail: address, Phone: phone, Text: text}, asked{Topic: words.T{De: "Worum es beim Termin geht", En: "What the appointment is about"}.In(c.Lang())}, "booked:"+uid, "ics:"+uid); err != nil {
+			if _, err := c.keepWords(ctx, x.ID, person, Enquiry{Name: name, Mail: address, Phone: phone, Text: text}, asked{Topic: words.T{De: "Worum es beim Termin geht", En: "What the appointment is about"}.In(c.Lang())}, "booked:"+uid, "ics:"+uid); err != nil {
 				return err
 			}
 		}

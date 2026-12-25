@@ -60,7 +60,8 @@ func App(ui fs.FS, version string) app.App {
 		Features: func(ctx context.Context, k *app.Kit) map[string]any {
 			n, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM company`)
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
-			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != ""}
+			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
+				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang)}}
 		},
 		Short: short, Waiting: waiting, Calendar: agenda,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
@@ -80,6 +81,8 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 		s.Yes, s.No = words.T{De: "Erledigt", En: "Done"}, words.T{De: "Nicht nötig", En: "Not needed"}
 	case stepEnquiry:
 		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
+	case stepAfter, stepEvening: // told here, in a field
+		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
 	case stepBrief, stepBooked, stepDoor:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
@@ -120,6 +123,11 @@ func (c *CRM) setup() error {
 	c.forgetting()
 	c.sharing()
 	c.outside()
+	c.teaming()
+	c.meetingsDay()
+	c.calling()
+	c.keepingInTouch()
+	c.standing()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them

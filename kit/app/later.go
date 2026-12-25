@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -120,7 +121,8 @@ func moment(pressed, device string, now time.Time) (time.Time, error) {
 	return at.UTC(), nil
 }
 
-// tellLater adds to getMe which operations may wait, and what people call them.
+// tellLater adds to getMe which operations may wait, and what people call them: their title, unless
+// the app's Features name them under "later" ("Calls" reads better there than "Noted a call").
 func (k *Kit) tellLater() {
 	more := k.App.Features
 	k.App.Features = func(ctx context.Context, k *Kit) map[string]any {
@@ -128,9 +130,10 @@ func (k *Kit) tellLater() {
 		if more != nil {
 			maps.Copy(out, more(ctx, k))
 		}
+		own, _ := out["later"].(map[string]string)
 		for _, o := range k.R.All() {
 			if o.Later && (o.Name != sayLater || k.AI.Ready()) {
-				names[o.Name] = o.Title.In(who.From(ctx).Lang)
+				names[o.Name] = cmp.Or(own[o.Name], o.Title.In(who.From(ctx).Lang))
 			}
 		}
 		out["later"] = names

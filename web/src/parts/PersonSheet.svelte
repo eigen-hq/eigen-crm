@@ -9,6 +9,7 @@
   import { data } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Person } from "../api";
+  import Phone from "./Phone.svelte";
 
   let { id = 0, company, onclose }: { id?: number; company: number; onclose: () => void } = $props();
   const p = data(async () => (id ? await api.getPerson({ id }) : undefined), ["person", "address", "fact"]);
@@ -69,7 +70,7 @@
       {#if x.role}<p class="lead">{x.role}</p>{/if}
       <div class="rows">
         {#each x.mails as m (m)}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/each}
-        {#if x.phone}<a class="row" href="tel:{x.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={16} /><span class="mid">{x.phone}</span><small>{t("Anrufen", "Call")}</small></a>{/if}
+        {#if x.phone}<Phone class="row" phone={x.phone} companyId={company} company={x.name} who={x.name} after={onclose}><Icon name="phone" size={16} /><span class="mid">{x.phone}</span><small>{t("Anrufen", "Call")}</small></Phone>{/if}
       </div>
       {#if x.about}<p>{x.about}</p>{/if}
       {#if p.value?.facts.length}<dl>{#each p.value.facts as q (q.id)}<dt>{q.key}</dt><dd title={q.quote}>{q.value}</dd>{/each}</dl>{/if}

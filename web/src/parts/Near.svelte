@@ -27,6 +27,15 @@
     const k = 0.42 + (i * 0.58) / (rings.length - 1);
     return { x: reach * k, y: (H - 40) * k };
   };
+  // The arcs' names, those that have room: the closest and the furthest first, the ones between where they fit.
+  const names = $derived.by(() => {
+    const last = rings.length - 1, out: { name: string; x: number; w: number }[] = [];
+    for (const i of [0, last, ...rings.keys()].filter((i, k, all) => all.indexOf(i) === k)) {
+      const name = rings[i]!.name, w = name.length * 6.2 + 8, x = Math.min(W / 2 + rad(i).x, W + 14 - w / 2);
+      if (out.every((o) => Math.abs(o.x - x) > (o.w + w) / 2)) out.push({ name, x, w });
+    }
+    return out;
+  });
   const most = $derived(Math.max(1, ...companies.map(yearly)));
   type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; named: boolean };
   const placed = $derived.by(() => {
@@ -60,7 +69,7 @@
       <path d="M{W / 2 - q.x} {H - 22}A{q.x} {q.y} 0 0 1 {W / 2 + q.x} {H - 22}" style:--o={0.6 - i * 0.13} />
     {/each}
   </svg>
-  {#each rings as g, i (i)}<span class="lb" style:left="{W / 2 + rad(i).x}px" style:top="{H - 16}px">{g.name}</span>{/each}
+  {#each names as g (g.name)}<span class="lb" style:left="{g.x}px" style:top="{H - 16}px">{g.name}</span>{/each}
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
   {#each placed as { c, size, left, top, i, k, named } (c.id)}
     <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">

@@ -1,0 +1,78 @@
+// The days of those who talk to customers: one in the field with a phone, one
+// who calls from the office, and the boss who asks how things stand.
+import { audit } from "@cell/ui/a11y";
+import { expect, type Page, test } from "@playwright/test";
+
+test.describe.configure({ mode: "serial" });
+const as = (page: Page, who: string) => page.request.post(`/auth/as/${who}`);
+const undo = (page: Page) => page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" });
+
+test.describe("in the field", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the next meeting is ready, and how the last one went takes one field", async ({ page }) => {
+    await as(page, "mara");
+    expect(await audit(page, { name: "field", path: "/" }, { phone: true, lang: "de" })).toEqual([]);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^In \d+ Minuten bist du bei Hotel Lotsenkoje\.$/);
+    const brief = page.getByRole("article", { name: "Dein Termin mit Hotel Lotsenkoje" });
+    await expect(brief.getByRole("link", { name: "Weg dorthin" })).toHaveAttribute("href", /Bernhard-Nocht/);
+    await expect(brief.getByText("Kenji Sato")).toBeVisible();
+    await expect(brief.getByText("Zahlen vom letzten Jahr schicken")).toBeVisible();
+
+    await page.getByRole("button", { name: /Café Pontonblick/ }).first().click();
+    const after = page.getByRole("article", { name: "Wie war’s bei Café Pontonblick?" });
+    await expect(after.getByRole("button", { name: "Merken" })).toBeDisabled();
+    await after.getByRole("textbox").fill("Ada will in Altona 20 Kilo im Monat. Ich schicke ihr bis Freitag ein Angebot.");
+    await after.getByRole("button", { name: "Merken" }).click();
+    await expect(after).toBeHidden();
+    await page.goto("/promises");
+    await expect(page.getByText("Ich schicke ihr bis Freitag ein Angebot")).toBeVisible();
+  });
+});
+
+test("a call nobody answers comes back by itself", async ({ page }) => {
+  await as(page, "ben");
+  await page.addInitScript(() => addEventListener("click", (e) => (e.target as Element).closest('a[href^="tel:"]') && e.preventDefault(), true)); // nothing here can dial
+  await page.goto("/");
+  await page.getByRole("link", { name: "+49 40 5550 721" }).click();
+  const ask = page.getByRole("region", { name: "Anruf bei Uwe Wellenkamp" });
+  await page.reload(); // the phone took the screen, and the browser let the page go
+  await ask.getByRole("button", { name: "Niemand da" }).click();
+  await expect(page.getByText(/liegt der Anruf wieder bereit/)).toBeVisible();
+  await expect(ask).toBeHidden();
+  await expect(page.getByRole("article", { name: "Uwe Wellenkamp anrufen" })).toBeHidden();
+  await undo(page).click();
+  await expect(page.getByRole("button", { name: /Druckerei Wellenkamp/ })).toBeVisible();
+});
+
+test("a colleague's customers go to another for a while, and back by undo", async ({ page }) => {
+  await as(page, "ida");
+  expect(await audit(page, { name: "stand-in", path: "/companies" }, { scope: "[role=dialog]", lang: "de", open: (p) => p.getByRole("button", { name: "Vertretung für Mara Wendt" }).click() })).toEqual([]);
+  const sheet = page.getByRole("dialog", { name: "Wer vertritt Mara?" });
+  await sheet.getByRole("radio", { name: /Ben Arslan/ }).click();
+  await sheet.getByLabel("Letzter Tag").fill(new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10));
+  await sheet.getByRole("button", { name: "Übergeben" }).click();
+  await expect(page.getByText(/^Ben vertritt bis/)).toBeVisible();
+  await as(page, "ben");
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Hotel Lotsenkoje/ }).first()).toBeVisible();
+  await as(page, "ida");
+  await page.goto("/companies");
+  await page.getByRole("button", { name: "Wieder da" }).click();
+  await expect(page.getByText(/^Ben vertritt bis/)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Vertretung für Mara Wendt" })).toBeVisible();
+});
+
+test("how do we stand: a range, the deals behind it, and why one was lost", async ({ page }) => {
+  await as(page, "ida");
+  await page.goto("/deals");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^[\d.]+\s€ bis [\d.]+\s€ im Jahr kommen wahrscheinlich dazu\.$/);
+  await page.getByRole("button", { name: /^Mehr zu Kanzlei Brandis/ }).click();
+  await page.getByRole("menuitem", { name: "Nicht geworden" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Preis", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  const lost = page.locator("section").filter({ has: page.getByRole("heading", { name: "Diesmal nicht, und warum" }) });
+  await lost.getByRole("button", { name: /^Preis/ }).click();
+  await expect(lost.getByRole("link", { name: /Kanzlei Brandis/ })).toBeVisible();
+  await expect(page.getByText("der Preis je Kilo ist uns zu hoch")).toBeVisible();
+});

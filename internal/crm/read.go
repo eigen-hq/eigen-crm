@@ -98,6 +98,9 @@ type learned struct {
 		Per     string  `json:"per" jsonschema:"once, month or year"`
 		CloseOn string  `json:"closeOn" jsonschema:"the day they mean to decide, 2026-01-31, or empty"`
 		Why     string  `json:"why" jsonschema:"why this stage, in one sentence"`
+		Reason  string  `json:"reason" jsonschema:"only for won and lost: what decided it, in one to three words that would fit other deals too"`
+		Quote   string  `json:"quote" jsonschema:"the sentence that says so"`
+		N       int     `json:"n" jsonschema:"the text it stands in"`
 	} `json:"deal"`
 	Standing string `json:"standing"`
 	Mood     string `json:"mood" jsonschema:"good, fine, unsure or upset: how they feel about us, by their words"`
@@ -137,7 +140,7 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	for _, q := range asked {
 		t.WriteString("Standing question " + strconv.FormatInt(q.ID, 10) + " (key: " + q.Short + "): " + q.Text + "\n")
 	}
-	t.WriteString("\n\nNew texts, oldest first:\n")
+	t.WriteString(c.usedReasons(ctx) + "\n\nNew texts, oldest first:\n")
 	seen := map[string]bool{} // the same signature says nothing new
 	for i, m := range fresh {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 9000) + "\n")
@@ -151,6 +154,9 @@ func (c *CRM) read(ctx context.Context, in one) error {
 		return err
 	}
 	ctx = act(auto(ctx), "read", "Gelesen und verstanden", "Read and understood")
+	if err := c.whose(ctx, x); err != nil {
+		return err
+	}
 	for i := range l.Facts {
 		for _, q := range asked {
 			if l.Facts[i].Asked == q.ID {
@@ -398,6 +404,9 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 			}
 		}
 		if err := c.dealFrom(ctx, x, l); err != nil {
+			return err
+		}
+		if err := c.because(ctx, x, at(l.Deal.N), l); err != nil {
 			return err
 		}
 		for _, m := range fresh {

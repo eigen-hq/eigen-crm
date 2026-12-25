@@ -170,6 +170,7 @@ func (in companyIn) set() store.Set {
 type findIn struct {
 	Q     string `json:"q,omitempty" jsonschema:"part of a name, domain, city, or of a person's name or address there; empty: all, the latest contact first"`
 	Stage Stage  `json:"stage,omitempty" jsonschema:"only those whose deal is at this stage"`
+	Owner string `json:"owner,omitempty" jsonschema:"only those this colleague looks after (sub from listPeople, or me)"`
 	Limit int    `json:"limit,omitempty" jsonschema:"at most this many, 50 when left out"`
 }
 
@@ -193,12 +194,15 @@ func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
 	if in.Limit <= 0 || in.Limit > 500 {
 		in.Limit = 50
 	}
+	if in.Owner == "me" {
+		in.Owner = me(ctx)
+	}
 	like := "%" + strings.NewReplacer("%", "", "_", "").Replace(strings.TrimSpace(in.Q)) + "%"
 	const where = `WHERE (?1='%%' OR c.name LIKE ?1 OR c.domain LIKE ?1 OR c.city LIKE ?1 OR c.about LIKE ?1 OR EXISTS (SELECT 1 FROM person p LEFT JOIN address a ON a.person_id=p.id WHERE p.company_id=c.id AND (p.name LIKE ?1 OR a.mail LIKE ?1)))
-		AND (?2='' OR d.stage=?2) `
+		AND (?2='' OR d.stage=?2) AND (?4='' OR c.owner=?4) `
 	var out Companies
 	var err error
-	if out.Companies, err = store.All[Company](ctx, c.DB, companyCols+where+`ORDER BY (c.name LIKE replace(?1,'%','')||'%' AND ?1<>'%%') DESC, coalesce(l.at, c.at) DESC LIMIT ?3`, like, string(in.Stage), in.Limit); err != nil {
+	if out.Companies, err = store.All[Company](ctx, c.DB, companyCols+where+`ORDER BY (c.name LIKE replace(?1,'%','')||'%' AND ?1<>'%%') DESC, coalesce(l.at, c.at) DESC LIMIT ?3`, like, string(in.Stage), in.Limit, in.Owner); err != nil {
 		return out, err
 	}
 	for i := range out.Companies {
@@ -206,7 +210,7 @@ func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
 		x.Warmth = warmth(x.LastAt, x.Stage)
 	}
 	if out.Total = len(out.Companies); out.Total == in.Limit {
-		n, err := store.All[Company](ctx, c.DB, companyCols+where, like, string(in.Stage))
+		n, err := store.All[Company](ctx, c.DB, companyCols+where, like, string(in.Stage), 0, in.Owner)
 		if err != nil {
 			return out, err
 		}
@@ -234,6 +238,7 @@ type Whole struct {
 	Facts    []Fact    `json:"facts" jsonschema:"what we know, each with the sentence that proves it"`
 	Promises []Promise `json:"promises" jsonschema:"open ones first"`
 	Weeks    []Week    `json:"weeks" jsonschema:"the last 26 weeks"`
+	Rhythm   Rhythm    `json:"rhythm" jsonschema:"how often you usually talk, and whether it has gone quiet"`
 	Reading  bool      `json:"reading" jsonschema:"new things are being read right now"`
 	Contact  Contact   `json:"contact" jsonschema:"how one may approach them"`
 }
@@ -294,6 +299,7 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 		return err
 	})
 	read(func() error { w.Weeks, err = c.weeks(ctx, id); return err })
+	read(func() error { w.Rhythm, err = c.rhythm(ctx, id); return err })
 	read(func() error { w.Contact, err = c.contact(ctx, w.Company, w.People); return err })
 	if err != nil {
 		return w, err

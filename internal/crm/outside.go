@@ -118,10 +118,14 @@ func (c *CRM) tidy(ctx context.Context) error {
 	return err
 }
 
-// whose is who gets what comes in for a customer: whoever looks after them, else whoever takes what is new.
-func (c *CRM) whose(ctx context.Context, owner string) string {
+// taker is who gets what comes in for a customer: whoever looks after them, else whoever takes what
+// is new, or stands in for them.
+func (c *CRM) taker(ctx context.Context, owner string) string {
 	for _, sub := range []string{owner, c.setting(ctx, "enquiries.for")} {
 		if sub != "" {
+			if h, ok := c.standIn(ctx, sub); ok {
+				sub = h.To
+			}
 			if _, err := c.Auth.Active(ctx, sub); err == nil {
 				return sub
 			}
@@ -156,7 +160,7 @@ func (c *CRM) comeIn(ctx context.Context, g guest) (company, person int64, err e
 	if is := c.known(ctx, key(g.mail)); is == "other" || is == "private" { // a supplier, say: their mail stays out all the same
 		d = ""
 	}
-	s := store.Set{"name": or(g.company, or(domain(g.mail), or(g.name, or(g.mail, g.phone)))), "domain": d, "about": g.about, "sole": g.sole || domain(g.mail) == "" && g.company == "", "source": "website", "owner": c.whose(ctx, "")}
+	s := store.Set{"name": or(g.company, or(domain(g.mail), or(g.name, or(g.mail, g.phone)))), "domain": d, "about": g.about, "sole": g.sole || domain(g.mail) == "" && g.company == "", "source": "website", "owner": c.taker(ctx, "")}
 	if company, err = c.newCompany(ctx, s); err != nil {
 		return 0, 0, err
 	}

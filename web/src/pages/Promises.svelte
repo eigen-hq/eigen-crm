@@ -8,7 +8,8 @@
   import Promise from "../parts/Promise.svelte";
   const all = data(() => api.listPromises(), ["promise"]);
   const list = $derived(all.value?.promises ?? []);
-  const late = $derived(list.filter((p) => p.ours && p.due && daysTo(p.due) < 0));
+  // What is overdue comes first, whoever owes it: ours in the headline, theirs when we are not late ourselves.
+  const late = $derived(list.filter((p) => p.ours && p.due && daysTo(p.due) < 0)), owed = $derived(list.filter((p) => !p.ours && p.due && daysTo(p.due) < 0));
   const soon = $derived(list.filter((p) => p.ours && p.due && daysTo(p.due) >= 0 && daysTo(p.due) <= 2));
   let moment = $state(0);
 </script>
@@ -18,7 +19,7 @@
   {:else if !all.value}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="280px"></div>
   {:else}
     <header class="head">
-      <h1 class="headline">{late.length ? (late.length === 1 ? t("Eine Zusage ist überfällig.", "One promise is overdue.") : t(`${Num(late.length)} Zusagen sind überfällig.`, `${Num(late.length)} promises are overdue.`)) : soon.length ? (soon.length === 1 ? t("Eine Zusage wird bald fällig.", "One promise is due soon.") : t(`${Num(soon.length)} Zusagen werden bald fällig.`, `${Num(soon.length)} promises are due soon.`)) : t("Ihr haltet Wort.", "You keep your word.")}</h1>
+      <h1 class="headline">{late.length ? (late.length === 1 ? t("Eine Zusage ist überfällig.", "One promise is overdue.") : t(`${Num(late.length)} Zusagen sind überfällig.`, `${Num(late.length)} promises are overdue.`)) : owed.length ? (owed.length === 1 ? t(`${owed[0]!.company} ist uns noch etwas schuldig.`, `${owed[0]!.company} still owes us something.`) : t(`${Num(owed.length)} Zusagen an uns sind überfällig.`, `${Num(owed.length)} promises to us are overdue.`)) : soon.length ? (soon.length === 1 ? t("Eine Zusage wird bald fällig.", "One promise is due soon.") : t(`${Num(soon.length)} Zusagen werden bald fällig.`, `${Num(soon.length)} promises are due soon.`)) : t("Ihr haltet Wort.", "You keep your word.")}</h1>
       <p class="lead">{t("Ich lese sie aus Mails, Telefonaten und Terminen und hake sie ab, sobald ich sehe, dass sie erledigt sind.", "I read them from mail, calls and meetings, and tick them off as soon as I see they are done.")}</p>
     </header>
     {#if !list.length}<section class="card"><Empty mood="happy" title={t("Nichts offen.", "Nothing open.")} /></section>{/if}

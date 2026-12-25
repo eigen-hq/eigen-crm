@@ -1,13 +1,15 @@
 <script lang="ts">
   // One deal, to put right. The AI moves it along by itself; what a person
   // sets here stays as they said.
-  import { Doing, say, t, tell } from "@cell/app";
+  import { data, Doing, say, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, stages, type Deal } from "../api";
   let { deal, company, onclose }: { deal?: Deal; company: number; onclose: () => void } = $props();
   // svelte-ignore state_referenced_locally
-  let f = $state({ title: deal?.title ?? "", stage: deal?.stage ?? ("talking" as Deal["stage"]), amount: deal?.amount ? String(deal.amount / 100) : "", per: deal?.per ?? ("once" as Deal["per"]), closeOn: deal?.closeOn ?? "", restUntil: deal?.restUntil ?? "", why: deal?.why ?? "" });
+  let f = $state({ title: deal?.title ?? "", stage: deal?.stage ?? ("talking" as Deal["stage"]), amount: deal?.amount ? String(deal.amount / 100) : "", per: deal?.per ?? ("once" as Deal["per"]), closeOn: deal?.closeOn ?? "", restUntil: deal?.restUntil ?? "", why: deal?.why ?? "", reason: deal?.reason ?? "" });
+  // What decided the others: to pick from once this one is lost.
+  const usual = data(async () => (f.stage === "lost" ? (await api.getOutlook()).usual : []), []);
   const doing = new Doing();
   const cents = (s: string) => {
     // 1.188,50 and 1188.50 mean the same.
@@ -16,7 +18,7 @@
   };
   const save = () =>
     doing.do(async () => {
-      const x = { title: f.title, stage: f.stage, amount: cents(f.amount), per: f.per, closeOn: f.closeOn, restUntil: f.restUntil, why: f.why };
+      const x = { title: f.title, stage: f.stage, amount: cents(f.amount), per: f.per, closeOn: f.closeOn, restUntil: f.restUntil, why: f.why, ...(f.stage === "lost" || f.stage === "won" ? { reason: f.reason } : {}) };
       await (deal ? api.updateDeal({ id: deal.id, ...x }) : api.createDeal({ companyId: company, ...x }));
       onclose();
       tell(t("Gespeichert.", "Saved."), { undo: true });
@@ -35,7 +37,12 @@
       <label class="field"><span>{t("Entscheidung bis", "Decision by")}</span><input type="date" bind:value={f.closeOn} /></label>
       <label class="field"><span>{t("Ruht bis", "Rests until")}</span><input type="date" bind:value={f.restUntil} /></label>
     </div>
-    <label class="field"><span>{f.stage === "lost" ? t("Woran lag es?", "What decided it?") : t("Warum steht es dort?", "Why does it stand there?")}</span><textarea bind:value={f.why}></textarea></label>
+    {#if f.stage === "lost"}
+      <div class="field"><span>{t("Woran lag es?", "What decided it?")}</span>
+        <div class="chips" role="radiogroup" aria-label={t("Woran lag es?", "What decided it?")}>{#each [...new Set([f.reason, ...(usual.value ?? [])].filter(Boolean))] as r (r)}<button type="button" class="b" class:p={f.reason === r} role="radio" aria-checked={f.reason === r} onclick={() => (f.reason = f.reason === r ? "" : r)}>{r}</button>{/each}</div>
+      </div>
+    {/if}
+    <label class="field"><span>{f.stage === "lost" ? t("Mehr dazu", "More about it") : t("Warum steht es dort?", "Why does it stand there?")}</span><textarea bind:value={f.why}></textarea></label>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}<button class="b p l" form="deal" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}

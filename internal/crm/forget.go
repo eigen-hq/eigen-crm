@@ -102,7 +102,8 @@ func (c *CRM) forgetting() {
 			if rows["address"], err = store.All[int64](ctx, c.DB, `SELECT a.id FROM address a JOIN person p ON p.id=a.person_id WHERE p.company_id=?`, x.ID); err != nil {
 				return Done{}, err
 			}
-			if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?1 OR kind=?2 AND (instr(why, '(#'||?1||')')>0 OR instr(title||' '||why, ?3)>0)`, ref("company", x.ID), app.Report, x.Name); err != nil {
+			if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?1 OR kind=?2 AND (instr(why, '(#'||?1||')')>0 OR instr(title||' '||why, ?3)>0)
+				OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?4) OR kind=?5 AND instr(input, ?6)>0`, ref("company", x.ID), app.Report, x.Name, x.ID, stepEvening, `"companyId":`+fmt.Sprint(x.ID)+`,`); err != nil {
 				return Done{}, err
 			}
 			if rows["alias"], err = store.All[int64](ctx, c.DB, `SELECT id FROM alias WHERE company_id=?`, x.ID); err != nil {
@@ -176,7 +177,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 		Text string `json:"text"`
 	}
 	// What a standing order found can name anyone.
-	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?) OR kind=?`, ref("company", p.CompanyID), ref("person", p.ID), app.Report)
+	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?) OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?) OR kind IN (?,?)`, ref("company", p.CompanyID), ref("person", p.ID), p.CompanyID, app.Report, stepEvening)
 	if err != nil {
 		return err
 	}
@@ -185,7 +186,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 			rows["proposal"] = append(rows["proposal"], s.ID)
 		}
 	}
-	for table, words := range map[string][]string{"company": {"standing", "mood_why"}, "deal": {"title", "why"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
+	for table, words := range map[string][]string{"company": {"standing", "mood_why"}, "deal": {"title", "why", "reason", "reason_quote"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
 		at := "company_id"
 		if table == "company" {
 			at = "id"
@@ -240,6 +241,16 @@ func (c *CRM) gone(ctx context.Context, moments []int64) (map[string][]int64, er
 				return nil, err
 			}
 			rows[t] = append(rows[t], ids...)
+		}
+		if ds, err := store.All[int64](ctx, c.DB, `SELECT id FROM deal WHERE reason_moment=?`, id); err != nil {
+			return nil, err
+		} else if len(ds) > 0 { // the sentence that says why goes with it
+			if _, _, err := c.DB.Exec(ctx, `UPDATE deal SET reason_quote='', reason_moment=NULL WHERE reason_moment=?`, id); err != nil {
+				return nil, err
+			}
+			if err := c.DB.Silence(ctx, map[string][]int64{"deal": ds}); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return rows, nil
