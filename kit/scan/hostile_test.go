@@ -108,8 +108,7 @@ func inContainer(t *testing.T, r request, pdf []byte, alone bool) (a answer, cam
 	}
 	ctx, stop := context.WithTimeout(t.Context(), time.Minute)
 	defer stop()
-	// The app is built without C, its tests are not: their threads would set aside 8 MB each of the reader's share.
-	c := exec.CommandContext(ctx, "sh", "-c", `ulimit -s 512; exec "$0" "$1"`, self, Command)
+	c := exec.CommandContext(ctx, self, Command)
 	c.Env, c.Stdin = []string{"PDF_CACHE=" + CacheDir, "GODEBUG=" + plain}, io.MultiReader(&in, bytes.NewReader(pdf))
 	said := &start{}
 	c.Stderr = said

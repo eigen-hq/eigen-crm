@@ -445,7 +445,7 @@ func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company
 		case "draft":
 			t.State = said(ctx, "Entwurf eines Angebots, noch nicht gesendet", "Draft offer, not sent yet")
 			if deal != nil {
-				a.Says = append(a.Says, Saying{Kind: "offer", URL: link, Text: said(ctx, "Euer Angebot liegt noch als Entwurf in "+app.Title+" und wartet darauf, dass es jemand abschickt.", "Your offer is still a draft in "+app.Title+", waiting for somebody to send it.")})
+				a.Says = append(a.Says, Saying{Kind: "offer", URL: link, Text: said(ctx, "Euer Angebot"+inQuotes(" „", p.Title, "“")+" liegt noch als Entwurf in "+app.Title+" und wartet darauf, dass es jemand abschickt.", "Your offer"+inQuotes(" “", p.Title, "”")+" is still a draft in "+app.Title+", waiting for somebody to send it.")})
 			}
 		case "sent":
 			t.State = what + said(ctx, ", gesendet am "+c.dayOf(ctx, or(p.SentAt, p.Day)), ", sent on "+c.dayOf(ctx, or(p.SentAt, p.Day)))
@@ -655,4 +655,12 @@ func exact(cents int64) json.Number {
 		s = "0" + s
 	}
 	return json.Number(s[:len(s)-2] + "." + s[len(s)-2:])
+}
+
+// inQuotes is a name in its marks, or nothing where there is none.
+func inQuotes(open, name, end string) string {
+	if name == "" {
+		return ""
+	}
+	return open + name + end
 }

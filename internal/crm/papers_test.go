@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -15,15 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/scan"
 )
 
-func TestMain(m *testing.M) {
-	if len(os.Args) > 1 && os.Args[1] == scan.Command { // the program reads a PDF in a process of its own
-		if err := scan.Main(os.Stdin, os.Stdout); err != nil {
-			os.Exit(1)
-		}
-		return
-	}
-	os.Exit(m.Run())
-}
+func TestMain(m *testing.M) { scan.Test(m) }
 
 func with(m mail.Mail, files ...mail.Attachment) mail.Mail {
 	m.Files = files

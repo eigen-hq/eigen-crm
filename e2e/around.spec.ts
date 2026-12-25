@@ -31,7 +31,7 @@ test("one yes writes the offer, and it lies there to be checked and sent", async
   await expect(await there).toHaveURL(/\/example\/erp\/to\/document\/\d+$/);
   await page.goto("/companies/14");
   await expect(page.getByRole("link", { name: /Entwurf eines Angebots, noch nicht gesendet\s*537,50/ })).toBeVisible();
-  await expect(page.getByRole("note")).toContainText("Euer Angebot liegt noch als Entwurf in Eigen ERP");
+  await expect(page.getByRole("note")).toContainText(/Euer Angebot „.+“ liegt noch als Entwurf in Eigen ERP/);
 });
 
 test("a web address is enough for a new company", async ({ page }) => {
