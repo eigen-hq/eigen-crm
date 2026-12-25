@@ -1,7 +1,7 @@
 <script lang="ts">
   // What the AI goes by, whose mail it reads, and what it may do alone: every part with how it stands in
   // one line, and one of them open. On a phone the parts are the page, and one opens in their place.
-  import { ago, at, call, data, Doing, install, lang, signOut, t, tell, there, titled, when, type Me } from "@cell/app";
+  import { ago, at, call, data, Doing, install, lang, list, signOut, t, tell, there, titled, when, type Me } from "@cell/app";
   import Calendar from "@cell/app/Calendar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Install from "@cell/app/Install.svelte";
@@ -15,6 +15,7 @@
   import { MediaQuery } from "svelte/reactivity";
   import { api, some, type Settings } from "../api";
   import { inWords } from "../parts/hours";
+  import Feeds from "../parts/Feeds.svelte";
   import Mailboxes from "../parts/Mailboxes.svelte";
   import MyTimes from "../parts/MyTimes.svelte";
   import Papers from "../parts/Papers.svelte";
@@ -37,7 +38,7 @@
 
   // How each part stands, from where the part itself has it.
   const boxes = data(() => api.listMailboxes(), ["mailbox", "x_box"]), shelf = data(() => api.listPapers(), ["paper", "edition"]);
-  const door = data(() => api.getEnquiryPage(), ["kit_setting", "x_enquiry"]), times = data(() => api.getMeetingLink(), ["hours"]);
+  const door = data(() => api.getEnquiryPage(), ["kit_setting", "x_enquiry"]), times = data(() => api.getMeetingLink(), ["hours", "x_feed"]);
   const orders = data(() => call<{ routines: { paused: boolean; next?: string }[] }>("listRoutines"), ["routine"]);
   const own = data(() => call<{ there: boolean }>("getCalendarAddress"), ["x_calendar"]);
   type Part = { id: string; icon: IconName; name: string; /** In one line. */ is: string; /** Somebody has to do something here. */ need?: boolean };
@@ -47,6 +48,12 @@
     if (bad) return { is: t(`In ${bad.address} komme ich nicht hinein`, `I cannot get into ${bad.address}`), need: true };
     if (l.some((b) => b.state === "first")) return { is: t("Ich lese gerade die letzten drei Monate", "Reading the last three months") };
     return { is: some(l.length, t("Postfach", "mailbox"), t("Postfächer", "mailboxes")) + (last ? t(`, zuletzt ${ago(last)}`, `, last looked ${ago(last)}`) : "") };
+  });
+  const calendar = $derived.by((): Pick<Part, "is" | "need"> => {
+    const l = times.value?.calendars ?? [], bad = l.find((f) => f.fault);
+    if (bad) return { is: t(`In ${bad.name} komme ich nicht hinein`, `I cannot get into ${bad.name}`), need: true };
+    if (l.length) return { is: t(`Ich lese in ${list(l.map((f) => f.name))} mit`, `I read along in ${list(l.map((f) => f.name))}`) };
+    return { is: own.value?.there ? t("Liest hier mit", "Reads along here") : t("Noch nicht verbunden", "Not connected yet") };
   });
   const runs = $derived((orders.value?.routines ?? []).filter((r) => !r.paused)), next = $derived(runs.map((r) => r.next ?? "").filter(Boolean).sort()[0]);
   const tones = { light: t("Hell", "Light"), dark: t("Dunkel", "Dark"), system: t("Wie der Computer", "Like the computer") };
@@ -66,7 +73,7 @@
     ]],
     [t("Du", "You"), [
       { id: "me", icon: "user", name: t("Unterschrift", "Signature"), is: v?.signature?.split("\n").filter(Boolean).join(", ") || t("Noch keine", "None yet") },
-      { id: "calendar", icon: "calendar", name: t("Dein Kalender", "Your calendar"), is: own.value?.there ? t("Liest mit", "Reads along") : t("Noch nicht verbunden", "Not connected yet") },
+      { id: "calendar", icon: "calendar", name: t("Dein Kalender", "Your calendar"), ...calendar },
       { id: "look", icon: "palette", name: t("Aussehen und Sprache", "Look and language"), is: `${tones[theme.mode]}, ${lang === "de" ? "Deutsch" : "English"}` },
       { id: "privacy", icon: "shield", name: t("Datenschutz", "Privacy"), is: t("Was hier über dich steht, und wie lange was bleibt", "What is here about you, and how long things stay") },
       ...(!there && (install.offer || install.phone) ? [{ id: "install", icon: "phone" as IconName, name: install.phone ? t("Startbildschirm", "Home screen") : t("Eigenes Programm", "App of its own"), is: t("Noch nicht hinzugefügt", "Not added yet") }] : []),
@@ -112,7 +119,8 @@
         </nav>
         <div class="open">
           {#if !open}<div class="wait" style:height="320px"></div>
-          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} alone={!!alone} />
+          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
+            <Feeds />
           {:else if open.id === "privacy"}<Privacy alone={!!alone} />
           {:else if open.id === "install"}<Install alone={!!alone} />
           {:else}
@@ -213,7 +221,9 @@
     margin-top: var(--s5);
   }
   .open {
-    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
   }
   /* A link to one part leaves the headline where it is. */
   .open :global(.card) {

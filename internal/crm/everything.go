@@ -325,6 +325,11 @@ func (c *CRM) oneOfUs(ctx context.Context, sub string) (app.Somebody, error) {
 		}), err); err != nil {
 		return s, err
 	}
+	feeds, err := store.All[Feed](ctx, c.DB, feedCols+`WHERE sub=? ORDER BY id`, sub)
+	if err := add(w("Kalender, die du verbunden hast", "Calendars you connected"), []words.T{w("Name", "Name"), w("Bei", "At"), w("Zuletzt gelesen", "Last read")},
+		lines(feeds, func(f Feed) []any { return []any{f.Name, f.Host, val(f.Read)} }), err); err != nil {
+		return s, err
+	}
 	type mine struct{ Name, City string }
 	firms, err := store.All[mine](ctx, c.DB, `SELECT name, city FROM company WHERE owner=? ORDER BY name`, sub)
 	if err := add(w("Kunden, um die du dich kümmerst", "Customers you look after"), []words.T{w("Firma", "Company"), w("Ort", "Town")},

@@ -42,6 +42,9 @@ The name is a working title. In the code it is only `crm`.
   (`internal/crm/manylaw.go`), and nobody is watched opening it.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
+- **Reads your calendar along.** Dates at Google, Outlook or Apple? Paste its secret address once. Nobody
+  books a time that is taken, and a meeting there with a customer is prepared like one from here. Of
+  everything else it keeps only when you have no time.
 - **Stands beside you in the field.** Before a meeting: who comes, what was said, what is owed, what to
   reach. After it, one field to say how it went. Tap a number to call; when nobody picks up, the call
   comes back by itself at another time of day.
@@ -59,7 +62,7 @@ The name is a working title. In the code it is only `crm`.
   Today, with who that is and an answer ready to send. Advertising stays out, without a puzzle to solve.
   Your website has a form of its own, and it sends mails? They count as enquiries too.
 - **Comes along.** On the phone's home screen it also opens without a network, with your day, your
-  meetings of today and tomorrow and everything about whom you meet. Speak as long as you like, or give
+  meetings of today and tomorrow and everything about whom you meet. Speak for up to an hour, or give
   it the recording your phone made. What you tell it there, how a
   meeting went included, waits on the phone and reaches it later, with the time you said it. What you
   began to type is still there when you come back.

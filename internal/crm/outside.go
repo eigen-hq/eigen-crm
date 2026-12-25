@@ -140,10 +140,13 @@ func (c *CRM) tidy(ctx context.Context) error {
 }
 
 // tidyLeft takes along what only somebody needed who left a month ago: the password of their mailbox, what
-// stood below their mails, and when they took meetings.
+// stood below their mails, and when they took meetings. Their own calendar goes at once.
 func (c *CRM) tidyLeft(ctx context.Context) error {
 	const left = `(SELECT sub FROM kit_person WHERE gone=1 AND gone_at<?)`
 	if _, _, err := c.DB.Exec(ctx, `UPDATE x_box SET secret='' WHERE secret<>'' AND mailbox_id IN (SELECT id FROM mailbox WHERE kind<>'shared' AND sub IN `+left+`)`, ago(30)); err != nil {
+		return err
+	}
+	if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_feed WHERE sub IN (SELECT sub FROM kit_person WHERE gone=1)`); err != nil {
 		return err
 	}
 	if _, _, err := c.DB.Exec(ctx, `DELETE FROM kit_setting WHERE key IN (SELECT 'signature.'||sub FROM kit_person WHERE sub IN `+left+`)`, ago(30)); err != nil {

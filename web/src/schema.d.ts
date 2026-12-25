@@ -224,6 +224,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/connectCalendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a calendar
+         * @description Connects a calendar this person keeps at Google, Outlook, Apple or elsewhere, by its secret address (iCalendar). Its times are no longer offered on their booking page, and meetings with customers in it are prepared. Not for an AI: the address opens the calendar like a password, so the person pastes it themselves, in the settings under Calendar
+         */
+        post: operations["connectCalendar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectCellMailbox": {
         parameters: {
             query?: never;
@@ -338,6 +358,26 @@ export interface paths {
          * @description Says no to a prepared step, with the reason if the person gave one.
          */
         post: operations["declineProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/disconnectCalendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disconnect a calendar
+         * @description Stops reading one of this person's calendars from elsewhere (its number is in getMeetingLink under calendars). Meetings with customers that came from it stay.
+         */
+        post: operations["disconnectCalendar"];
         delete?: never;
         options?: never;
         head?: never;
@@ -775,7 +815,7 @@ export interface paths {
         put?: never;
         /**
          * See a company
-         * @description Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. By number, name, domain or a mail address there.
+         * @description Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. Their invoices, offers and requests in the other apps: getAround. By number, name, domain or a mail address there.
          */
         post: operations["getCompany"];
         delete?: never;
@@ -3378,6 +3418,55 @@ export interface operations {
             };
         };
     };
+    connectCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the secret address, https:// or webcal://, most often ending in .ics */
+                    address: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        /** @description what the calendar calls itself */
+                        name: string;
+                        /** @description where it is kept */
+                        host: string;
+                        /** @description when it was last read */
+                        readAt: string;
+                        triedAt: string;
+                        /** @description meetings with customers to come that were taken over from it */
+                        ahead: number;
+                        /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
+                        fault?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     connectCellMailbox: {
         parameters: {
             query?: never;
@@ -3898,6 +3987,43 @@ export interface operations {
                         at: string;
                         decidedBy?: string;
                         decidedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    disconnectCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
@@ -6857,6 +6983,21 @@ export interface operations {
                         place: string;
                         /** @description the next free times, in UTC */
                         next: string[];
+                        /** @description calendars at Google, Outlook, Apple and the like whose times are not offered; empty: only meetings here and in the cell's apps count */
+                        calendars: {
+                            id: number;
+                            /** @description what the calendar calls itself */
+                            name: string;
+                            /** @description where it is kept */
+                            host: string;
+                            /** @description when it was last read */
+                            readAt: string;
+                            triedAt: string;
+                            /** @description meetings with customers to come that were taken over from it */
+                            ahead: number;
+                            /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
+                            fault?: string;
+                        }[];
                         /** @description an invitation goes to the customer's calendar; false: this person has no mailbox connected */
                         mail: boolean;
                     };
@@ -8591,6 +8732,8 @@ export interface operations {
                             };
                             /** @description the colleague it waits for, by name */
                             whose?: string;
+                            /** @description for a call: whom, and on which number */
+                            dial?: string;
                         }[];
                         /** @description how many were put off */
                         later: number;
@@ -12284,6 +12427,21 @@ export interface operations {
                         place: string;
                         /** @description the next free times, in UTC */
                         next: string[];
+                        /** @description calendars at Google, Outlook, Apple and the like whose times are not offered; empty: only meetings here and in the cell's apps count */
+                        calendars: {
+                            id: number;
+                            /** @description what the calendar calls itself */
+                            name: string;
+                            /** @description where it is kept */
+                            host: string;
+                            /** @description when it was last read */
+                            readAt: string;
+                            triedAt: string;
+                            /** @description meetings with customers to come that were taken over from it */
+                            ahead: number;
+                            /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
+                            fault?: string;
+                        }[];
                         /** @description an invitation goes to the customer's calendar; false: this person has no mailbox connected */
                         mail: boolean;
                     };

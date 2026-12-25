@@ -171,6 +171,30 @@ type Card struct {
 	Company  *Company      `json:"company,omitempty"`
 	Meeting  *Moment       `json:"meeting,omitempty" jsonschema:"the meeting it is about"`
 	Whose    string        `json:"whose,omitempty" jsonschema:"the colleague it waits for, by name"`
+	Dial     string        `json:"dial,omitempty" jsonschema:"for a call: whom, and on which number"`
+}
+
+// dial is whom to call at a company and on which number: whoever the step names, else whom we were last in touch with.
+func (c *CRM) dial(ctx context.Context, x Company, title string) string {
+	people, err := c.peopleOf(ctx, x.ID)
+	if err != nil {
+		return ""
+	}
+	first := ""
+	for _, p := range still(people) {
+		ws := strings.Fields(p.Name)
+		if p.Call == "" || len(ws) == 0 {
+			continue
+		}
+		if strings.Contains(title, ws[len(ws)-1]) {
+			return p.Name + ", " + p.Call
+		}
+		first = or(first, p.Name+", "+p.Call)
+	}
+	if first == "" && x.Phone != "" {
+		return x.Name + ", " + x.Phone
+	}
+	return first
 }
 
 // Lately is what the AI did since yesterday morning.
@@ -229,6 +253,9 @@ func (c *CRM) today() {
 				if id != 0 {
 					if x, err := c.company(ctx, id); err == nil {
 						k.Company = &x
+						if p.Kind == stepCall && !who.From(ctx).Via.Hand() {
+							k.Dial = c.dial(ctx, x, p.Title)
+						}
 					}
 				}
 				t.Cards = append(t.Cards, k)

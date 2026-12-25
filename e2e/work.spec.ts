@@ -288,3 +288,13 @@ test("a sender who was left out is taken in", async ({ page }) => {
   await page.getByRole("searchbox").fill("Kantine Elbufer");
   await expect(page.getByRole("link", { name: /Kantine Elbufer/ })).toBeVisible();
 });
+
+test("what changes while a page is still loading is not missed", async ({ page }) => {
+  await page.route("**/api/live", async (r) => (await new Promise((go) => setTimeout(go, 1500)), await r.continue()));
+  await page.goto("/promises");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("load");
+  await page.waitForTimeout(300); // what the page shows is there, and nobody listens yet
+  expect((await page.request.post("/api/addPromise", { data: { companyId: 1, text: "Muster nach Blankenese bringen", due: "2030-01-02", ours: true } })).ok()).toBe(true);
+  await expect(page.getByText("Muster nach Blankenese bringen")).toBeVisible();
+});

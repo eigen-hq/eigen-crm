@@ -11,6 +11,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/auth"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/mail"
+	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 )
@@ -230,4 +231,30 @@ func demoHours(ask string, has map[string]bool, result func(string) (string, boo
 		next = " Der nächste freie Termin ist " + dated(store.Parse(l.Next[0]).In(demoNow().Location()), "de") + "."
 	}
 	return say("Erledigt. Über deinen Link kann man dich jetzt nur noch dann buchen." + next + " Was schon ausgemacht ist, bleibt."), true
+}
+
+// demoCalendar is what stands at any address of a calendar in the example: a week with a dentist, a day off and
+// a customer, as Google writes it.
+func demoCalendar(_ context.Context, address string) ([]byte, error) {
+	if !strings.HasSuffix(address, ".ics") {
+		return nil, site.ErrPage
+	}
+	zone, _ := time.LoadLocation("Europe/Berlin")
+	now := time.Now().In(zone)
+	day := func(n int) time.Time { // the next working days
+		d := now
+		for n > 0 {
+			if d = d.AddDate(0, 0, 1); d.Weekday() != time.Saturday && d.Weekday() != time.Sunday {
+				n--
+			}
+		}
+		return d
+	}
+	at := func(d time.Time, h, m int) string {
+		return time.Date(d.Year(), d.Month(), d.Day(), h, m, 0, 0, zone).UTC().Format("20060102T150405Z")
+	}
+	return []byte("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\nX-WR-CALNAME:Ida privat\r\n" +
+		"BEGIN:VEVENT\r\nUID:zahnarzt@google.example\r\nDTSTART:" + at(day(1), 10, 0) + "\r\nDTEND:" + at(day(1), 11, 30) + "\r\nSUMMARY:Zahnarzt\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:frei@google.example\r\nDTSTART;VALUE=DATE:" + day(6).Format("20060102") + "\r\nSUMMARY:Urlaub\r\nEND:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\nUID:astra@google.example\r\nDTSTART:" + at(day(2), 15, 0) + "\r\nDTEND:" + at(day(2), 16, 0) + "\r\nSUMMARY:Verkostung im Frühstücksraum\r\nLOCATION:Hotel Astra\\, Hamburg\r\nORGANIZER:mailto:ida@morgenrot.example\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:m.sommer@hotel-astra.example\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"), nil
 }

@@ -141,3 +141,24 @@ func TestAFoundCustomerCanBeReached(t *testing.T) {
 		}
 	}
 }
+
+// Whoever asks their assistant for the day hears whom to call on which number.
+func TestACallNamesItsNumber(t *testing.T) {
+	b := start(t, true)
+	day, no := b.asks("getToday", map[string]any{"team": true})
+	if no != "" {
+		t.Fatal(no)
+	}
+	calls := 0
+	for _, x := range day["cards"].([]any) {
+		if c := x.(map[string]any); strings.HasSuffix(c["title"].(string), "anrufen") {
+			calls++
+			if d, _ := c["dial"].(string); !strings.Contains(d, ", +49") {
+				t.Errorf("%s: %q", c["title"], d)
+			}
+		}
+	}
+	if calls == 0 {
+		t.Error("no call in the example")
+	}
+}

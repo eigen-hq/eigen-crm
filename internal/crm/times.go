@@ -133,10 +133,21 @@ type heardOf struct {
 	spans []span
 }
 
-// elsewhere asks the calendars this person has in other apps of the cell. Any app counts that offers
+// elsewhere is when this person has something on outside the CRM: in other apps of the cell, and in the
+// calendars they connected.
+func (c *CRM) elsewhere(ctx context.Context, p who.Person, days int, fresh time.Duration) []span {
+	var here, there []span
+	var wg sync.WaitGroup
+	wg.Go(func() { here = c.inApps(ctx, p, days, fresh) })
+	wg.Go(func() { there = c.inFeeds(ctx, p.Sub, fresh) })
+	wg.Wait()
+	return append(slices.Clone(here), there...)
+}
+
+// inApps asks the calendars this person has in other apps of the cell. Any app counts that offers
 // a tool which reads what is on between two days. Without one, or when it does not answer in time,
 // the CRM's own meetings decide.
-func (c *CRM) elsewhere(ctx context.Context, p who.Person, days int, fresh time.Duration) []span {
+func (c *CRM) inApps(ctx context.Context, p who.Person, days int, fresh time.Duration) []span {
 	if c.tools == nil {
 		return nil
 	}

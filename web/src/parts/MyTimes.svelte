@@ -11,7 +11,7 @@
   import Hours from "./Hours.svelte";
   import Peek from "./Peek.svelte";
 
-  const it = data(() => api.getMeetingLink(), ["hours", "moment", "mailbox"]);
+  const it = data(() => api.getMeetingLink(), ["hours", "moment", "mailbox", "x_feed"]);
   const v = $derived(it.value);
   let code = $state(false), wish = $state("");
   let place = $derived(v?.place ?? "");
@@ -54,6 +54,8 @@
       {#if away.length}{t(`Weg: ${list(away)}.`, `Away: ${list(away)}.`)}{/if}
       {v.next?.[0] ? t(`Als Nächstes frei: ${when(v.next[0])}.`, `Next free: ${when(v.next[0])}.`) : t("Gerade ist nichts frei.", "Nothing is free right now.")}
     </p>
+    {#if !v.calendars?.length}<p class="t2 small">{t("Ich kenne nur Termine von hier. Stehen andere bei Google, Outlook oder Apple, kann jemand eine Zeit buchen, die vergeben ist.", "I only know dates from here. If others are at Google, Outlook or Apple, somebody can book a time that is taken.")} <a class="lk" href="/settings#calendar">{t("Kalender verbinden", "Connect your calendar")}</a></p>
+    {:else}<p class="t2 small">{t(`Was in ${list(v.calendars.map((f) => f.name))} steht, halte ich frei.`, `I keep free what is in ${list(v.calendars.map((f) => f.name))}.`)}{#if v.calendars.some((f) => f.fault)} {t("Gerade komme ich dort nicht hinein.", "Right now I cannot get in there.")} <a class="lk" href="/settings#calendar">{t("Nachsehen", "Have a look")}</a>{/if}</p>{/if}
     <form class="ask" onsubmit={ask}>
       <input class="in" bind:value={wish} placeholder={t("Nur dienstags und donnerstags nachmittags", "Only Tuesdays and Thursdays in the afternoon")} aria-label={t("Was soll an deinen Zeiten anders sein?", "What should be different about your times?")} />
       <button class="b l" disabled={!wish.trim() || talk.busy}><Icon name="ai" size={14} />{t("Ändern", "Change it")}</button>
