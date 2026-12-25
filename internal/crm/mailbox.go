@@ -190,7 +190,7 @@ func (c *CRM) mailboxes() {
 			}
 			b := &mail.Box{User: in.Address, Address: in.Address, Name: in.Name, Password: in.Password}
 			if in.IMAP != nil && in.SMTP != nil {
-				b.IMAP, b.SMTP = *in.IMAP, *in.SMTP
+				b.IMAP, b.SMTP = mail.Named(ctx, *in.IMAP, *in.SMTP)
 			} else {
 				var err error
 				if b.IMAP, b.SMTP, err = mail.Find(ctx, in.Address); err != nil {

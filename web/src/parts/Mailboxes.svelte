@@ -9,7 +9,7 @@
   const all = data(() => api.listMailboxes(), ["mailbox", "x_box"]);
   const v = $derived(all.value);
   let other = $state(false), address = $state(""), password = $state(""), servers = $state(false);
-  let imap = $state({ host: "", port: 993 }), smtp = $state({ host: "", port: 465 });
+  let imap = $state(""), smtp = $state("");
   const doing = new Doing();
   const own = (address: string) => doing.do(async () => void (await api.connectCellMailbox({ address })), true);
   // One of the cell needs no password: its person is signed in, or it is shared with us.
@@ -25,11 +25,12 @@
   const connect = () =>
     doing.do(async () => {
       try {
-        await api.connectMailbox({ address, password, ...(servers ? { imap: { ...imap, tls: imap.port === 993 ? "on" : "starttls" }, smtp: { ...smtp, tls: smtp.port === 465 ? "on" : "starttls" } } : {}) } as Parameters<typeof api.connectMailbox>[0]);
+        await api.connectMailbox({ address, password, ...(servers ? { imap: { host: imap, port: 0, tls: "" }, smtp: { host: smtp, port: 0, tls: "" } } : {}) });
         address = password = "";
         other = false;
       } catch (e) {
-        if ((e as { code?: string }).code === "no-servers") servers = true;
+        // Not found by itself, or it is not where one would look: then someone says where.
+        if (["mailbox-unknown", "mailbox-away"].includes((e as { code?: string }).code ?? "")) servers = true;
         throw e;
       }
     }, true);
@@ -56,8 +57,8 @@
         <label class="field"><span>{t("Passwort", "Password")}</span><input type="password" required autocomplete="off" bind:value={password} /></label>
         <p class="wide mute small">{t("Bei Google, Apple und einigen anderen brauchst du ein App-Passwort. Du legst es dort in den Sicherheitseinstellungen an. Es liegt hier verschlüsselt, und keine KI bekommt es zu sehen.", "With Google, Apple and some others you need an app password. You create it there in the security settings. It is kept encrypted here, and no AI gets to see it.")}</p>
         {#if servers}
-          <label class="field"><span>{t("Server für eingehende Mail (IMAP)", "Server for incoming mail (IMAP)")}</span><input required bind:value={imap.host} /></label>
-          <label class="field"><span>{t("Server für ausgehende Mail (SMTP)", "Server for outgoing mail (SMTP)")}</span><input required bind:value={smtp.host} /></label>
+          <label class="field"><span>{t("Server für eingehende Mail (IMAP)", "Server for incoming mail (IMAP)")}</span><input required bind:value={imap} placeholder="imap.example.com" /></label>
+          <label class="field"><span>{t("Server für ausgehende Mail (SMTP)", "Server for outgoing mail (SMTP)")}</span><input required bind:value={smtp} placeholder="smtp.example.com" /></label>
         {/if}
         <div class="acts wide"><button class="b p l" disabled={doing.now}>{doing.now ? t("Ich probiere es aus …", "Trying it out …") : t("Verbinden", "Connect")}</button>{#if other}<button type="button" class="b l" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</div>
       </form>

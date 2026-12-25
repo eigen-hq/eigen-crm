@@ -3,6 +3,7 @@ package mail
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -67,6 +68,15 @@ func Gone(address string) *fault.Fault {
 	return fault.New(410, "mailbox-gone",
 		"Das Postfach "+address+" gibt es nicht mehr. | Es wurde in der Plattform gelöscht, oder der Zugang dazu ist weg. Was von dort schon hier ist, bleibt. | Leg es in der Plattform wieder an, oder trenn es hier.",
 		"The mailbox "+address+" is no longer there. | It was deleted in the platform, or the access to it is gone. What came from there stays here. | Create it in the platform again, or disconnect it here.")
+}
+
+// noPasswords says that this provider lets no program in with a password. Microsoft switched it off for
+// every mailbox in 2022 and brings it back for nobody, app passwords included
+// (learn.microsoft.com, Deprecation of Basic authentication in Exchange Online).
+func noPasswords(domain string) *fault.Fault {
+	return fault.New(409, "mailbox-no-passwords",
+		"In die Postfächer von "+domain+" komme ich mit einem Passwort nicht hinein. | Sie liegen bei Microsoft, und Microsoft lässt andere Programme mit Passwort nicht mehr zu, auch nicht mit einem App-Passwort. | Eure Zelle kann die Postfächer zu sich holen, mit allen Mails: In der Console unter „Bring your company over“. Danach verbindest du sie hier mit einem Klick.",
+		"A password does not get me into the mailboxes of "+domain+". | They are at Microsoft, and Microsoft no longer lets other programs in with a password, an app password included. | Your cell can bring the mailboxes over, with all their mail: in the console under \"Bring your company over\". After that you connect them here with one click.")
 }
 
 func unreachable(host string, err error) *fault.Fault {
@@ -461,19 +471,22 @@ func Find(ctx context.Context, address string) (in, out Server, err error) {
 		return in, out, nil
 	}
 	if a, b, ok := autoconfig(ctx, "https://autoconfig."+domain+"/mail/config-v1.1.xml?emailaddress="+address); ok {
+		if strings.HasSuffix(strings.ToLower(a.Host), ".office365.com") {
+			return in, out, noPasswords(domain)
+		}
 		return a, b, nil
 	}
 	hosts := []string{domain, "mail." + domain, "imap." + domain}
 	if mx, err := net.DefaultResolver.LookupMX(ctx, domain); err == nil && len(mx) > 0 {
 		h := strings.ToLower(strings.TrimSuffix(mx[0].Host, "."))
 		// The big hosts take mail for a domain under one name and hand it out under another.
-		for suffix, own := range map[string]string{".google.com": "gmail.com", ".googlemail.com": "gmail.com", ".outlook.com": "office365.com", ".icloud.com": "mail.me.com"} {
+		for suffix, own := range map[string]string{".google.com": "gmail.com", ".googlemail.com": "gmail.com", ".outlook.com": "", ".icloud.com": "mail.me.com"} {
 			if strings.HasSuffix(h, suffix) {
 				if own == "mail.me.com" {
 					return Server{"imap.mail.me.com", 993, "tls"}, Server{"smtp.mail.me.com", 587, "starttls"}, nil
 				}
-				if own == "office365.com" {
-					return Server{"outlook.office365.com", 993, "tls"}, Server{"smtp.office365.com", 587, "starttls"}, nil
+				if own == "" {
+					return in, out, noPasswords(domain)
 				}
 				return Server{"imap." + own, 993, "tls"}, Server{"smtp." + own, 465, "tls"}, nil
 			}
@@ -513,6 +526,36 @@ func Find(ctx context.Context, address string) (in, out Server, err error) {
 			"I cannot find the mail server of "+domain+" by myself. | The provider does not name it anywhere. | Tell me the addresses for IMAP and SMTP; the provider's help has them.")
 	}
 	return in, out, nil
+}
+
+// Named fills in what somebody left out who only knows the names of the servers, or wrote one with its
+// port. A password never crosses the internet in the open: what is not encrypted from the first byte
+// changes over before anyone signs in.
+func Named(ctx context.Context, in, out Server) (Server, Server) {
+	for _, s := range []*Server{&in, &out} {
+		s.Host = strings.TrimSpace(s.Host)
+		if h, p, err := net.SplitHostPort(s.Host); err == nil {
+			s.Host = h
+			s.Port, _ = strconv.Atoi(p)
+		}
+	}
+	in.Port = cmp.Or(in.Port, 993)
+	if out.Port == 0 {
+		out.Port = 587
+		d := tls.Dialer{NetDialer: &net.Dialer{Timeout: 5 * time.Second}, Config: &tls.Config{ServerName: out.Host}}
+		if c, err := d.DialContext(ctx, "tcp", net.JoinHostPort(out.Host, "465")); err == nil {
+			c.Close()
+			out.Port = 465
+		}
+	}
+	in.TLS, out.TLS = "tls", "tls"
+	if in.Port == 143 {
+		in.TLS = "starttls"
+	}
+	if out.Port == 587 || out.Port == 25 {
+		out.TLS = "starttls"
+	}
+	return in, out
 }
 
 func autoconfig(ctx context.Context, url string) (in, out Server, ok bool) {
