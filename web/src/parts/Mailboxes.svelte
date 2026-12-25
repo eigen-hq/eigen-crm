@@ -59,7 +59,7 @@
         <div>
           <b>{b.address}</b><small>{says(b)}</small>
           {#if !first && b.kind === "other" && (b.everyone || b.sub === me)}
-            <small>{b.everyone ? t("Alle hier schreiben daraus.", "Everyone here writes from it.") : t("Nur du schreibst daraus.", "Only you write from it.")}{#if b.sub === me}{" "}<button class="lk" disabled={doing.now} onclick={() => share(b.id, !b.everyone)}>{b.everyone ? t("Nur ich", "Only me") : t("Alle hier", "Everyone here")}</button>{/if}</small>
+            <small>{b.everyone ? t("Alle hier schreiben daraus.", "Everyone here writes from it.") : t("Nur du schreibst daraus.", "Only you write from it.")}{#if b.sub === me}{" "}<button class="lk" disabled={doing.now} onclick={() => share(b.id, !b.everyone)}>{b.everyone ? t("Nur für mich", "Keep it to myself") : t("Für alle öffnen", "Open it to everyone")}</button>{/if}</small>
           {/if}
         </div>
         {#if b.state === "trouble"}<button class="b" disabled={doing.now} onclick={() => again(b)}>{t("Neu verbinden", "Connect again")}</button>{/if}
