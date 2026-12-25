@@ -91,7 +91,7 @@ func (d *DB) Erase(ctx context.Context, g Gone) (Went, error) {
 	if err != nil {
 		return Went{}, err
 	}
-	d.After(ctx, func() { d.scrub(context.WithoutCancel(ctx), beside(d.Path)) })
+	d.After(ctx, func(ctx context.Context) { d.scrub(ctx, beside(d.Path)) })
 	return w, nil
 }
 
@@ -100,7 +100,7 @@ func (d *DB) Silence(ctx context.Context, rows map[string][]int64) error {
 	if err := d.forgetting(ctx, func(ctx context.Context, tx *Tx) error { return silence(ctx, tx, rows) }); err != nil {
 		return err
 	}
-	d.After(ctx, func() { d.scrub(context.WithoutCancel(ctx), beside(d.Path)) })
+	d.After(ctx, func(ctx context.Context) { d.scrub(ctx, beside(d.Path)) })
 	return nil
 }
 

@@ -150,10 +150,15 @@ func TestEraseReachesTheCopies(t *testing.T) {
 func TestAfterRunsOnceItIsThrough(t *testing.T) {
 	d := open(t)
 	n := 0
-	d.After(t.Context(), func() { n++ })
+	d.After(t.Context(), func(context.Context) { n++ })
 	err := d.Do(t.Context(), func(ctx context.Context, _ *Tx) error {
 		return d.Do(ctx, func(ctx context.Context, _ *Tx) error {
-			d.After(ctx, func() { n += 10 })
+			d.After(ctx, func(ctx context.Context) {
+				if _, _, err := d.Exec(ctx, `UPDATE kit_now SET forget=0`); err != nil {
+					t.Error("what follows cannot write:", err)
+				}
+				n += 10
+			})
 			if n != 1 {
 				t.Error("too early")
 			}
@@ -164,7 +169,7 @@ func TestAfterRunsOnceItIsThrough(t *testing.T) {
 		t.Fatal(n, err)
 	}
 	_ = d.Do(t.Context(), func(ctx context.Context, _ *Tx) error {
-		d.After(ctx, func() { n = -1 })
+		d.After(ctx, func(context.Context) { n = -1 })
 		return context.Canceled
 	})
 	if n != 11 {

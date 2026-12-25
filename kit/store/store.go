@@ -226,17 +226,18 @@ type txKey struct{}
 // Tx is a transaction that reads and writes.
 type Tx struct {
 	*sql.Tx
-	after []func()
+	after []func(ctx context.Context)
 }
 
 // After runs f once what was written under this context is there for good: when its transaction is
-// through, or now where it is in none. When the transaction fails, f never runs.
-func (d *DB) After(ctx context.Context, f func()) {
+// through, or now where it is in none. When the transaction fails, f never runs. The context f gets is
+// in no transaction and goes on when the caller hangs up.
+func (d *DB) After(ctx context.Context, f func(ctx context.Context)) {
 	if tx, ok := ctx.Value(txKey{}).(*Tx); ok {
 		tx.after = append(tx.after, f)
 		return
 	}
-	f()
+	f(context.WithoutCancel(ctx))
 }
 
 // Do runs f in one transaction and logs what it changed. Called inside
@@ -300,7 +301,7 @@ func (d *DB) Do(ctx context.Context, f func(ctx context.Context, tx *Tx) error) 
 		a.id = id
 	}
 	for _, f := range tx.after {
-		f()
+		f(context.WithoutCancel(ctx))
 	}
 	if len(tables) > 0 {
 		d.mu.Lock()
