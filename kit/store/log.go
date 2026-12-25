@@ -457,12 +457,16 @@ func (d *DB) back(ctx context.Context, tx *Tx, c Change) (bool, error) {
 	sort.Strings(names)
 	switch c.Kind {
 	case "i":
-		r, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %q WHERE rowid=?`, c.Table), c.Row)
-		if err != nil {
+		// An app may keep such a row and set it aside with a trigger, as a bill that came in. That counts too.
+		var before, after int64
+		if err := tx.QueryRowContext(ctx, `SELECT total_changes()`).Scan(&before); err != nil {
 			return false, err
 		}
-		n, _ := r.RowsAffected()
-		return n > 0, nil
+		if _, err := tx.ExecContext(ctx, fmt.Sprintf(`DELETE FROM %q WHERE rowid=?`, c.Table), c.Row); err != nil {
+			return false, err
+		}
+		err := tx.QueryRowContext(ctx, `SELECT total_changes()`).Scan(&after)
+		return after > before, err
 	case "u":
 		done := false
 		for _, k := range names {
