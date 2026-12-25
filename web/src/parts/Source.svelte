@@ -20,7 +20,7 @@
     padding: 0;
     border: 0;
     background: none;
-    font-size: var(--t-sm);
+    font-size: min(var(--t-sm), 1em);
     white-space: nowrap;
   }
   /* The thumb gets more room than the eye sees. */

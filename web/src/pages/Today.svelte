@@ -39,7 +39,7 @@
   // meeting that is about to begin, once. One that comes back by undo opens again.
   let place = 0, before: number[] = [];
   const gone = new Set<number>(), led = new Set<number>();
-  $effect(() => {
+  $effect.pre(() => {
     const ids = cards.map((c) => c.proposal.id);
     for (const id of before) if (!ids.includes(id)) gone.add(id);
     before = ids;
@@ -112,7 +112,10 @@
       if (held) card.focus({ preventScroll: true });
       // On a phone the list is a strip: the open one stays in sight.
       const row = rows?.querySelector<HTMLElement>(".on");
-      if (row && rows) rows.scrollLeft = Math.min(row.offsetLeft - 16, Math.max(rows.scrollLeft, row.offsetLeft + row.offsetWidth + 16 - rows.clientWidth));
+      if (row && rows) {
+        const a = row.getBoundingClientRect(), b = rows.getBoundingClientRect();
+        rows.scrollLeft += Math.min(a.left - b.left - 16, Math.max(0, a.right - b.right + 16));
+      }
     }
     last = id;
   });

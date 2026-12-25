@@ -55,6 +55,7 @@
     font-weight: 600;
   }
   .toast .lk {
+    flex: none;
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
