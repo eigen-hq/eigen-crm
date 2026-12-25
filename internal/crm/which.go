@@ -396,7 +396,23 @@ func (t *counts) top(n int) []Counted {
 	return t.all[:min(len(t.all), n)]
 }
 
+// filters are worked out once for as long as nothing changes.
 func (x *index) filters() Filters {
+	x.once.Do(func() { x.has = x.countAll() })
+	return x.has
+}
+
+// own is the clean name of a detail several companies have; empty: it is a loose remark.
+func (x *index) own(key string) (string, int) {
+	f := table.Fold(cleanKey(key))
+	i := slices.IndexFunc(x.filters().Details, func(d OwnDetail) bool { return table.Fold(d.Key) == f })
+	if i < 0 {
+		return "", i
+	}
+	return x.has.Details[i].Key, i
+}
+
+func (x *index) countAll() Filters {
 	var towns, trades counts
 	keys, values := counts{}, map[string]*counts{}
 	for _, k := range x.all {

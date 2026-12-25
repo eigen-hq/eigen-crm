@@ -34,6 +34,7 @@ type Fact struct {
 	URL        string `json:"url,omitempty"`
 	By         string `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague who said it; empty: read by the AI"`
 	At         string `json:"at"`
+	Own        bool   `json:"own,omitempty" db:"-" jsonschema:"one of our own details, such as a segment: several companies have it, so one can filter by it"`
 }
 
 const factCols = `SELECT f.id, f.company_id, f.person_id, coalesce(p.name,'') AS person, f.question_id, f.key, f.value, f.quote, f.moment_id, k.id AS file_id, coalesce(k.name,'') AS file, f.url, f.by_sub, f.at FROM fact f LEFT JOIN person p ON p.id=f.person_id LEFT JOIN kit_file k ON k.id=f.file_id `

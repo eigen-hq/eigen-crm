@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -354,11 +355,38 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 	if len(w.Moments) > 30 {
 		w.Moments, w.More = w.Moments[:30], true
 	}
+	if err := c.ownFirst(ctx, w.Facts); err != nil {
+		return w, err
+	}
 	for i := range w.Moments {
 		w.Moments[i].Text = "" // one line each here; the whole text is one step away
 	}
 	w.Reading, err = store.One[bool](ctx, c.DB, `SELECT EXISTS (SELECT 1 FROM kit_job WHERE kind='read' AND key=? AND state IN ('waiting','running'))`, ref("company", id))
 	return w, err
+}
+
+// ownFirst puts the details of our own before what was read in between, and calls each by its clean name.
+func (c *CRM) ownFirst(ctx context.Context, facts []Fact) error {
+	x, err := c.everyone(ctx)
+	if err != nil {
+		return err
+	}
+	at := map[int64]int{}
+	for i := range facts {
+		f := &facts[i]
+		if name, n := x.own(f.Key); name != "" && f.PersonID == nil && f.Quote == "" {
+			f.Key, f.Own, at[f.ID] = name, true, n+1
+		} else {
+			f.Key = cleanKey(f.Key)
+		}
+	}
+	slices.SortStableFunc(facts, func(a, b Fact) int {
+		if a.Own != b.Own {
+			return map[bool]int{true: -1, false: 1}[a.Own]
+		}
+		return at[a.ID] - at[b.ID]
+	})
+	return nil
 }
 
 func (c *CRM) weeks(ctx context.Context, id int64) ([]Week, error) {

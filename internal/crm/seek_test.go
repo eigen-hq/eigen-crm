@@ -10,6 +10,7 @@ import (
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/table"
 	"github.com/eigen-hq/eigen-kit/who"
 )
@@ -284,5 +285,39 @@ func TestSomebodyNew(t *testing.T) {
 	}
 	if f := refused(b, "createCompany", map[string]any{"name": "Holm", "website": "tischlerei-holm.example"}); f != "company-exists" {
 		t.Error(f)
+	}
+}
+
+// What is special about us stands first at a company, and what was put in comes out again.
+func TestOwnDetailsGoOutAgain(t *testing.T) {
+	b := start(t, false)
+	for i, n := range []string{"Astra", "Bork", "Cordes", "Dahl"} {
+		id := b.row("company", store.Set{"name": n, "source": "mail", "at": store.Now()})
+		p := b.row("person", store.Set{"company_id": id, "name": "Kim " + n, "at": store.Now()})
+		if i < 3 {
+			b.row("fact", store.Set{"company_id": id, "key": "Organization - Machines", "value": itoa(i + 2), "at": store.Now()})
+		}
+		b.row("fact", store.Set{"company_id": id, "key": "Bedarf " + n, "value": "20 kg", "quote": "Wir brauchen 20 Kilo.", "at": store.Now()})
+		b.row("moment", store.Set{"company_id": id, "kind": "note", "dir": "none", "at": store.Now(), "title": "Notiz", "text": "Mag keinen Tee."})
+		if n == "Astra" {
+			b.row("person", store.Set{"company_id": id, "name": "Alt Weg", "left_on": b.day(-3), "at": store.Now()})
+			b.row("fact", store.Set{"company_id": id, "person_id": p, "key": "Geburtstag", "value": "3. Mai", "at": store.Now()})
+		}
+	}
+	w := do[Whole](b, "getCompany", map[string]any{"id": "Astra"})
+	if f := w.Facts[0]; f.Key != "Machines" || !f.Own || w.Facts[1].Own {
+		t.Errorf("%+v", w.Facts)
+	}
+	s := do[table.Sheet](b, "exportCustomers", map[string]any{"history": true})
+	at := slices.Index(s.Head, "Machines")
+	if at < 0 || at != len(s.Head)-1 || len(s.Rows) != 4 || s.Rows[0][slices.Index(s.Head, "Quelle")] != "Aus euren Mails" {
+		t.Fatalf("%v %v", s.Head, s.Rows)
+	}
+	out, err := b.exportCustomers(ida(t.Context(), who.Page), outIn{History: true})
+	if err != nil || out.Rows[0][at] != int64(2) || out.Rows[3][at] != nil || len(out.More) != 2 || len(out.More[0].Rows) != 4 || len(out.More[1].Rows) != 8 {
+		t.Fatalf("%v %+v", err, out)
+	}
+	if out, err = b.exportCustomers(ida(t.Context(), who.Page), outIn{By: byPerson}); err != nil || len(out.Rows) != 4 || len(out.More) != 0 {
+		t.Fatalf("whoever left gets no card: %v %+v", err, out)
 	}
 }

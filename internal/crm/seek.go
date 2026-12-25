@@ -62,8 +62,10 @@ type findable struct {
 type detail struct{ key, value string }
 
 type index struct {
-	all []findable
-	at  map[int64]int
+	all  []findable
+	at   map[int64]int
+	once sync.Once
+	has  Filters
 }
 
 // seeker keeps the index until something in it changes.

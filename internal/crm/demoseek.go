@@ -48,3 +48,19 @@ func (c *CRM) demoLeftOut(ctx context.Context, at func(int, string) time.Time) e
 	}
 	return nil
 }
+
+// demoDetails are details of the example's own, as they came with its old customer list.
+func (c *CRM) demoDetails(ctx context.Context) error {
+	for _, d := range [][3]string{{"Alster Digital GmbH", "Dienstag", "A"}, {"Café Lindgrün", "Dienstag", "A"}, {"Hotel Lotsenkoje", "Montag", "A"}, {"Praxis Dr. Vogt", "Donnerstag", "B"}, {"Druckerei Wellenkamp", "Donnerstag", "B"}, {"Backstube Flutlicht", "Montag", "B"}, {"Steuerbüro Vossgrund", "Donnerstag", "B"}} {
+		id, err := store.One[int64](ctx, c.DB, `SELECT id FROM company WHERE name=?`, d[0])
+		if err != nil {
+			return err
+		}
+		for i, key := range []string{"Liefertag", "Preisgruppe"} {
+			if _, err := c.DB.Insert(ctx, "fact", store.Set{"company_id": id, "key": key, "value": d[i+1], "by_sub": "jonas", "at": store.Now()}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
