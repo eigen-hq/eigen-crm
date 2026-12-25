@@ -94,7 +94,9 @@ func (c *CRM) mannerOf(ctx context.Context, p Person, x Company) (manner, error)
 		out.Way = waySie
 	}
 	if out.Hello == "" || speaksEnglish(out.Hello) != (out.Way == wayEn) {
-		out.Hello = greet(out.Way, p.Name)
+		if out.Hello = greet(out.Way, p.Name); p.Name == x.Name && !x.Sole { // nobody is known there, only the company's address
+			out.Hello = greet(out.Way, "")
+		}
 	}
 	return out, nil
 }

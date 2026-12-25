@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Note what happened
-         * @description Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. Facts, promises and the next step are then read from it by themselves: do not add those again.
+         * @description Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. A mail or chat somebody pastes or forwards is a note, with its day in at and who wrote it in text. Facts, promises and the next step are then read from it by themselves, a few seconds later (getUnderstood): do not add those again.
          */
         post: operations["addMoment"];
         delete?: never;
@@ -295,7 +295,7 @@ export interface paths {
         put?: never;
         /**
          * Add a deal
-         * @description Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already.
+         * @description Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already. If they buy already and only the amount changes, use updateDeal: a second deal counts on top.
          */
         post: operations["createDeal"];
         delete?: never;
@@ -995,7 +995,7 @@ export interface paths {
         put?: never;
         /**
          * See how business stands
-         * @description How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum.
+         * @description How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes.
          */
         post: operations["getOutlook"];
         delete?: never;
@@ -2820,7 +2820,7 @@ export interface operations {
                     ours: boolean;
                     /** @description what, as a short sentence without a subject: send the sample */
                     text: string;
-                    /** @description the day it is due, 2026-01-31 */
+                    /** @description the day it is due, 2026-01-31. An hour is not kept: it lies on Today from the morning */
                     due?: string;
                     /** @description the colleague who takes care of it: a name or me */
                     owner?: string;
@@ -3534,6 +3534,8 @@ export interface operations {
                     mail?: string;
                     /** @description who one talks to there. A single customer needs none: it is them */
                     person?: string;
+                    /** @description one of this name is here, and this is really another one */
+                    another?: boolean;
                 };
             };
         };
@@ -3639,10 +3641,10 @@ export interface operations {
                      * @enum {null|string}
                      */
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost" | null;
-                    /** @description in cents; 0: not known */
-                    amount?: null | number;
+                    /** @description in cents, 80000, or with the currency, 800 €; 0: not known. Always together with per */
+                    amount?: null | number | string;
                     /**
-                     * @description what the amount is per
+                     * @description what the amount is for: once, month or year. Said for a quarter or for several years: work out the year and tell the person
                      * @enum {null|string}
                      */
                     per?: "once" | "month" | "year" | null;
@@ -3745,6 +3747,8 @@ export interface operations {
                         leftWhy?: string;
                         /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                         gone?: string[];
+                        /** @description what this customer has already: is the new one really another? */
+                        besides?: string[];
                     };
                 };
             };
@@ -4259,14 +4263,14 @@ export interface operations {
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                     /** @description a colleague's name or me: those they look after; nobody: those without anyone */
                     owner?: string;
-                    /** @description their town, or the beginning of their postcode; with commas: any of these */
+                    /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
                     city?: string;
                     /** @description one of getFilters; with commas: any of these */
                     industry?: string;
-                    /** @description at least this much a year, in cents: 1.000 € a month is 1200000. It is what was agreed, not what was invoiced */
-                    amountFrom?: number;
-                    /** @description at most this much a year, in cents */
-                    amountTo?: number;
+                    /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
+                    amountFrom?: number | string;
+                    /** @description at most this much a year, in cents or with the currency */
+                    amountTo?: number | string;
                     /** @description no contact from this day on */
                     lastBefore?: string;
                     /** @description some contact on or after this day */
@@ -4538,14 +4542,14 @@ export interface operations {
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                     /** @description a colleague's name or me: those they look after; nobody: those without anyone */
                     owner?: string;
-                    /** @description their town, or the beginning of their postcode; with commas: any of these */
+                    /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
                     city?: string;
                     /** @description one of getFilters; with commas: any of these */
                     industry?: string;
-                    /** @description at least this much a year, in cents: 1.000 € a month is 1200000. It is what was agreed, not what was invoiced */
-                    amountFrom?: number;
-                    /** @description at most this much a year, in cents */
-                    amountTo?: number;
+                    /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
+                    amountFrom?: number | string;
+                    /** @description at most this much a year, in cents or with the currency */
+                    amountTo?: number | string;
                     /** @description no contact from this day on */
                     lastBefore?: string;
                     /** @description some contact on or after this day */
@@ -4725,14 +4729,14 @@ export interface operations {
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                             /** @description a colleague's name or me: those they look after; nobody: those without anyone */
                             owner?: string;
-                            /** @description their town, or the beginning of their postcode; with commas: any of these */
+                            /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
                             city?: string;
                             /** @description one of getFilters; with commas: any of these */
                             industry?: string;
-                            /** @description at least this much a year, in cents: 1.000 € a month is 1200000. It is what was agreed, not what was invoiced */
-                            amountFrom?: number;
-                            /** @description at most this much a year, in cents */
-                            amountTo?: number;
+                            /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
+                            amountFrom?: number | string;
+                            /** @description at most this much a year, in cents or with the currency */
+                            amountTo?: number | string;
                             /** @description no contact from this day on */
                             lastBefore?: string;
                             /** @description some contact on or after this day */
@@ -5540,6 +5544,8 @@ export interface operations {
                             leftWhy?: string;
                             /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                             gone?: string[];
+                            /** @description what this customer has already: is the new one really another? */
+                            besides?: string[];
                         }[];
                         /** @description meetings to come */
                         ahead: {
@@ -7088,6 +7094,8 @@ export interface operations {
                             of: number;
                             /** @description how long a deal usually stays at this stage */
                             days: number;
+                            /** @description days is counted from their own deals; absent: what is usual elsewhere */
+                            paced?: boolean;
                         }[];
                         /** @description this month and the next five */
                         coming: {
@@ -7208,6 +7216,8 @@ export interface operations {
                                 leftWhy?: string;
                                 /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                                 gone?: string[];
+                                /** @description what this customer has already: is the new one really another? */
+                                besides?: string[];
                             };
                             /** @description at this stage */
                             days: number;
@@ -7288,6 +7298,8 @@ export interface operations {
                                 leftWhy?: string;
                                 /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                                 gone?: string[];
+                                /** @description what this customer has already: is the new one really another? */
+                                besides?: string[];
                             };
                             /** @enum {string} */
                             what: "won" | "lost" | "on" | "slipped" | "amount" | "new";
@@ -7427,6 +7439,8 @@ export interface operations {
                                 leftWhy?: string;
                                 /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                                 gone?: string[];
+                                /** @description what this customer has already: is the new one really another? */
+                                besides?: string[];
                             }[];
                         }[];
                         /** @description lost lately and nobody has said why */
@@ -7501,6 +7515,8 @@ export interface operations {
                             leftWhy?: string;
                             /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                             gone?: string[];
+                            /** @description what this customer has already: is the new one really another? */
+                            besides?: string[];
                         }[];
                         /** @description how those who bought came to us, and how many are still there: what they pay first */
                         sources: {
@@ -7590,6 +7606,8 @@ export interface operations {
                             leftWhy?: string;
                             /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                             gone?: string[];
+                            /** @description what this customer has already: is the new one really another? */
+                            besides?: string[];
                         }[];
                     };
                 };
@@ -7789,6 +7807,8 @@ export interface operations {
                             leftWhy?: string;
                             /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                             gone?: string[];
+                            /** @description what this customer has already: is the new one really another? */
+                            besides?: string[];
                         }[];
                         /** @description the last ten */
                         moments: {
@@ -8765,6 +8785,8 @@ export interface operations {
                                 leftWhy?: string;
                                 /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                                 gone?: string[];
+                                /** @description what this customer has already: is the new one really another? */
+                                besides?: string[];
                             }[];
                         };
                         reading: {
@@ -9422,6 +9444,8 @@ export interface operations {
                             leftWhy?: string;
                             /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                             gone?: string[];
+                            /** @description what this customer has already: is the new one really another? */
+                            besides?: string[];
                         }[];
                         /** @description what the open ones among them would bring if all of them came */
                         open: {
@@ -9616,6 +9640,8 @@ export interface operations {
                             undoOf?: number;
                             /** @description the act that took it back */
                             undone?: number;
+                            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
+                            left?: boolean;
                             /** @description why it cannot be undone */
                             lasting?: string;
                             /** @description the operation that takes it back instead of undo */
@@ -11377,14 +11403,14 @@ export interface operations {
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                     /** @description a colleague's name or me: those they look after; nobody: those without anyone */
                     owner?: string;
-                    /** @description their town, or the beginning of their postcode; with commas: any of these */
+                    /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
                     city?: string;
                     /** @description one of getFilters; with commas: any of these */
                     industry?: string;
-                    /** @description at least this much a year, in cents: 1.000 € a month is 1200000. It is what was agreed, not what was invoiced */
-                    amountFrom?: number;
-                    /** @description at most this much a year, in cents */
-                    amountTo?: number;
+                    /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
+                    amountFrom?: number | string;
+                    /** @description at most this much a year, in cents or with the currency */
+                    amountTo?: number | string;
                     /** @description no contact from this day on */
                     lastBefore?: string;
                     /** @description some contact on or after this day */
@@ -11638,6 +11664,8 @@ export interface operations {
                         owners: {
                             name: string;
                             companies: number;
+                            /** @description the list has only letters for them, such as JK, and to is who here has these. Ask whether that is right */
+                            guess?: boolean;
                             /** @description a colleague's name, all or nobody */
                             to: string;
                             /** @description all: among whom */
@@ -12483,7 +12511,7 @@ export interface operations {
                     /** @description which of our mailboxes sends it; left out: the one that fits */
                     from?: string;
                     /**
-                     * @description only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it sells nothing, such as something they asked for
+                     * @description only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it offers and sells nothing, such as something they asked for. A discount, a sample or an invitation to try is advertising
                      * @enum {string}
                      */
                     basis?: "answer" | "customer" | "consent" | "no-ad";
@@ -12719,8 +12747,8 @@ export interface operations {
                     goals: {
                         /** @description whose goal: a colleague's name or me; empty: of all of them together */
                         owner?: string;
-                        /** @description in cents; 0 takes the goal away */
-                        amount: number;
+                        /** @description in cents, 5000000, or with the currency, 50.000 €; 0 takes the goal away */
+                        amount: number | string;
                     }[];
                 };
             };
@@ -13376,14 +13404,14 @@ export interface operations {
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                             /** @description a colleague's name or me: those they look after; nobody: those without anyone */
                             owner?: string;
-                            /** @description their town, or the beginning of their postcode; with commas: any of these */
+                            /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
                             city?: string;
                             /** @description one of getFilters; with commas: any of these */
                             industry?: string;
-                            /** @description at least this much a year, in cents: 1.000 € a month is 1200000. It is what was agreed, not what was invoiced */
-                            amountFrom?: number;
-                            /** @description at most this much a year, in cents */
-                            amountTo?: number;
+                            /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
+                            amountFrom?: number | string;
+                            /** @description at most this much a year, in cents or with the currency */
+                            amountTo?: number | string;
                             /** @description no contact from this day on */
                             lastBefore?: string;
                             /** @description some contact on or after this day */
@@ -13603,10 +13631,10 @@ export interface operations {
                      * @enum {null|string}
                      */
                     stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost" | null;
-                    /** @description in cents; 0: not known */
-                    amount?: null | number;
+                    /** @description in cents, 80000, or with the currency, 800 €; 0: not known. Always together with per */
+                    amount?: null | number | string;
                     /**
-                     * @description what the amount is per
+                     * @description what the amount is for: once, month or year. Said for a quarter or for several years: work out the year and tell the person
                      * @enum {null|string}
                      */
                     per?: "once" | "month" | "year" | null;
@@ -13709,6 +13737,8 @@ export interface operations {
                         leftWhy?: string;
                         /** @description prepared steps that went with it, because they were to win this deal: tell the person */
                         gone?: string[];
+                        /** @description what this customer has already: is the new one really another? */
+                        besides?: string[];
                     };
                 };
             };
@@ -14322,8 +14352,8 @@ export interface operations {
                          * @enum {string}
                          */
                         unit?: "piece" | "hour" | "day" | "month" | "year" | "flat" | "kg" | "l" | "m" | "m2" | "m3" | "km" | "kwh" | "person";
-                        /** @description for one, without tax, in cents; left out: not known, never guess it */
-                        price?: number;
+                        /** @description for one, without tax: in cents, 1250, or with the currency, 12,50 €; left out: not known, never guess it */
+                        price?: number | string;
                         /** @description the sentence of theirs or ours that says how much */
                         quote?: string;
                     }[];

@@ -68,8 +68,8 @@ func daysOf(q string, zone *time.Location) (from, to time.Time, ok bool) {
 
 func (c *CRM) goals() {
 	type single struct {
-		Owner  op.Mate `json:"owner,omitempty" jsonschema:"whose goal: a colleague's name or me; empty: of all of them together"`
-		Amount int64   `json:"amount" jsonschema:"in cents; 0 takes the goal away"`
+		Owner  op.Mate  `json:"owner,omitempty" jsonschema:"whose goal: a colleague's name or me; empty: of all of them together"`
+		Amount op.Cents `json:"amount" jsonschema:"in cents, 5000000, or with the currency, 50.000 €; 0 takes the goal away"`
 	}
 	type set struct {
 		Quarter string   `json:"quarter,omitempty" jsonschema:"2027-Q1; the running one when left out"`
@@ -306,6 +306,52 @@ func (c *CRM) foresee(ctx context.Context) error {
 	return c.report(ctx, before, b.deals, last, *expect(next))
 }
 
+// ended says how the goal of a quarter came out that is over with this month, and asks for the next one. Nothing in the middle of one.
+func (c *CRM) ended(ctx context.Context, month string, deals []Deal) (words.T, error) {
+	in, _ := time.ParseInLocation("2006-01", month, c.Config.Zone)
+	q, now := quarter(in), quarter(in.AddDate(0, 1, 0))
+	if q == now {
+		return words.T{}, nil
+	}
+	gs, err := c.aims(ctx, q)
+	if err != nil || len(gs) == 0 {
+		return words.T{}, err
+	}
+	next, err := c.aims(ctx, now)
+	if err != nil {
+		return words.T{}, err
+	}
+	from, to, _ := daysOf(q, c.Config.Zone)
+	say := func(lang string) string {
+		t := func(de, en string) string { return words.T{De: de, En: en}.In(lang) }
+		s := "\n\n**" + t("Euer Ziel für das Quartal", "Your goal for the quarter") + "**\n"
+		for _, g := range gs {
+			whose, ds := t("Alle zusammen", "All together"), deals
+			if g.Owner != "" {
+				whose, ds = c.somebody(ctx, g.Owner), whom{op.Whose(g.Owner)}.of(ctx, deals)
+			}
+			var won int64
+			for _, d := range ds {
+				if at := store.Parse(d.StageAt); d.Stage == Won && !at.Before(from) && at.Before(to) {
+					won += d.worth().of(g.Per)
+				}
+			}
+			per := map[bool]string{true: "", false: t(" im Jahr", " a year")}[g.Per == Once]
+			line := t(" gewonnen von ", " won of ") + money0(g.Amount, lang) + per
+			if won >= g.Amount {
+				line += t(", geschafft", ", reached")
+			}
+			s += "\n- " + whose + ": " + money0(won, lang) + line
+		}
+		if len(next) == 0 {
+			s += "\n\n" + t("Für das neue Quartal steht noch kein Ziel. Sag mir eins, zum Beispiel: „Bis Ende des Quartals wollen wir "+money0(gs[0].Amount, lang)+"“, und ich rechne mit.",
+				"There is no goal for the new quarter yet. Tell me one, such as: “By the end of the quarter we want "+money0(gs[0].Amount, lang)+"”, and I keep count.")
+		}
+		return s
+	}
+	return words.T{De: say("de"), En: say("en")}, nil
+}
+
 // report says what was expected of a month, what came and why it differs, to everyone who runs this.
 func (c *CRM) report(ctx context.Context, month string, deals []Deal, last []foreseen, next Expected) error {
 	r := Report{Month: month, Said: *expect(last), Next: next}
@@ -345,6 +391,10 @@ func (c *CRM) report(ctx context.Context, month string, deals []Deal, last []for
 			open = append(open, name)
 		}
 	}
+	goal, err := c.ended(ctx, month, deals)
+	if err != nil {
+		return err
+	}
 	first, _ := time.Parse("2006-01", month)
 	name := words.T{De: monthsDe[first.Month()-1], En: first.Month().String()}
 	say := func(lang string) string {
@@ -368,6 +418,7 @@ func (c *CRM) report(ctx context.Context, month string, deals []Deal, last []for
 		group(t("Gekommen, ohne dass wir damit gerechnet hatten", "Came although we had not counted on it"), more)
 		group(t("Noch nicht entschieden", "Not decided yet"), open)
 		group(t("Abgesagt", "Lost"), lost)
+		b.WriteString(goal.In(lang))
 		if r.Next.Year.High+r.Next.Once.High == 0 {
 			b.WriteString("\n\n" + t("Für diesen Monat steht noch keine Entscheidung an.", "No decision is due in this month yet."))
 		} else {
@@ -413,9 +464,9 @@ func (k Expected) says(lang string) string {
 	case k.Once.High == 0:
 		return from(k.Year) + t(" im Jahr", " a year")
 	case k.Year.High == 0:
-		return t("einmalig ", "") + from(k.Once) + t("", " one time")
+		return once(from(k.Once), lang)
 	}
-	return from(k.Year) + t(" im Jahr und einmalig ", " a year and ") + from(k.Once) + t("", " one time")
+	return from(k.Year) + t(" im Jahr und ", " a year and ") + once(from(k.Once), lang)
 }
 
 func (w Worth) says(lang string) string {
@@ -456,4 +507,12 @@ func euros1(amount *int64, per Per) string {
 	}
 	unit := map[Per]words.T{Monthly: {De: " im Monat", En: " a month"}, Yearly: {De: " im Jahr", En: " a year"}, Once: {De: " einmalig", En: " one time"}}[per]
 	return words.T{De: money0(*amount, "de") + unit.De, En: money0(*amount, "en") + unit.En}.Both()
+}
+
+// once is an amount that comes one time. An empty half of words.T stands for the other language, so it is no T.
+func once(amount, lang string) string {
+	if lang == "de" {
+		return "einmalig " + amount
+	}
+	return amount + " one time"
 }

@@ -23,10 +23,10 @@ type Which struct {
 	Only       Only     `json:"only,omitempty" jsonschema:"customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all"`
 	Stage      Stage    `json:"stage,omitempty" jsonschema:"their most important deal is at this stage"`
 	Owner      op.Whose `json:"owner,omitempty" jsonschema:"a colleague's name or me: those they look after; nobody: those without anyone"`
-	City       string   `json:"city,omitempty" jsonschema:"their town, or the beginning of their postcode; with commas: any of these"`
+	City       string   `json:"city,omitempty" jsonschema:"their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes"`
 	Industry   string   `json:"industry,omitempty" jsonschema:"one of getFilters; with commas: any of these"`
-	AmountFrom int64    `json:"amountFrom,omitempty" jsonschema:"at least this much a year, in cents: 1.000 € a month is 1200000. It is what was agreed, not what was invoiced"`
-	AmountTo   int64    `json:"amountTo,omitempty" jsonschema:"at most this much a year, in cents"`
+	AmountFrom op.Cents `json:"amountFrom,omitempty" jsonschema:"at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced"`
+	AmountTo   op.Cents `json:"amountTo,omitempty" jsonschema:"at most this much a year, in cents or with the currency"`
 	LastBefore op.Day   `json:"lastBefore,omitempty" jsonschema:"no contact from this day on"`
 	LastAfter  op.Day   `json:"lastAfter,omitempty" jsonschema:"some contact on or after this day"`
 	Details    []Detail `json:"details,omitempty" jsonschema:"details of our own, from getFilters"`
@@ -272,7 +272,7 @@ func (c *CRM) says(ctx context.Context, w Which) []Condition {
 	if w.Industry != "" {
 		add("industry", "Branche "+w.Industry, "Industry "+w.Industry)
 	}
-	switch from, to := inYear(ctx, w.AmountFrom), inYear(ctx, w.AmountTo); {
+	switch from, to := inYear(ctx, int64(w.AmountFrom)), inYear(ctx, int64(w.AmountTo)); {
 	case w.AmountFrom > 0 && w.AmountTo > 0:
 		add("amount", from+" bis "+to, from+" to "+to)
 	case w.AmountFrom > 0:

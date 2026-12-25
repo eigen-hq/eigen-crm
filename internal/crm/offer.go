@@ -29,11 +29,11 @@ var units = []Unit{"piece", "hour", "day", "month", "year", "flat", "kg", "l", "
 
 // Item is one line of an offer.
 type Item struct {
-	Title string  `json:"title" jsonschema:"what it is, as it stands on the offer"`
-	Qty   float64 `json:"qty" jsonschema:"how many; 0: nobody said, the person fills it in"`
-	Unit  Unit    `json:"unit,omitempty" jsonschema:"piece when left out"`
-	Price int64   `json:"price,omitempty" jsonschema:"for one, without tax, in cents; left out: not known, never guess it"`
-	Quote string  `json:"quote,omitempty" jsonschema:"the sentence of theirs or ours that says how much"`
+	Title string   `json:"title" jsonschema:"what it is, as it stands on the offer"`
+	Qty   float64  `json:"qty" jsonschema:"how many; 0: nobody said, the person fills it in"`
+	Unit  Unit     `json:"unit,omitempty" jsonschema:"piece when left out"`
+	Price op.Cents `json:"price,omitempty" jsonschema:"for one, without tax: in cents, 1250, or with the currency, 12,50 €; left out: not known, never guess it"`
+	Quote string   `json:"quote,omitempty" jsonschema:"the sentence of theirs or ours that says how much"`
 }
 
 type offerIn struct {
@@ -96,7 +96,7 @@ func (c *CRM) writeOffer(ctx context.Context, in offerIn) (Written, error) {
 	lines := []map[string]any{}
 	total := int64(0)
 	for _, l := range in.Lines {
-		lines = append(lines, map[string]any{"title": strings.TrimSpace(l.Title), "qty": l.Qty, "unit": or(string(l.Unit), "piece"), "price": exact(l.Price)})
+		lines = append(lines, map[string]any{"title": strings.TrimSpace(l.Title), "qty": l.Qty, "unit": or(string(l.Unit), "piece"), "price": exact(int64(l.Price))})
 		total += cents(l.Qty * float64(l.Price) / 100)
 	}
 	draft := map[string]any{"kind": "quote", "title": or(strings.TrimSpace(in.Title), d.Title), "lines": lines}
@@ -243,7 +243,7 @@ func (c *CRM) offerFrom(ctx context.Context, x Company, s step, texts []Moment) 
 			y.Qty, y.Quote = l.Qty, strings.TrimSpace(l.Quote)
 		}
 		if l.Price > 0 && proven(l.PriceQuote, ours.String()) && says(l.PriceQuote, l.Price) {
-			y.Price = cents(l.Price)
+			y.Price = op.Cents(cents(l.Price))
 		}
 		in.Lines = append(in.Lines, y)
 	}

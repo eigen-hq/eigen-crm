@@ -57,6 +57,7 @@ type firm struct {
 	not    *entry // a person said it is another one
 	why    string
 	taker  string  // the colleague who looks after them from now on
+	named  bool    // the list says so by name
 	book   bool    // from somebody's address book
 	id     int64   // in the CRM, once they are in
 	did    []int64 // what was still to be done here, and the list says it is
@@ -206,7 +207,7 @@ type choices struct {
 }
 
 var (
-	total    = regexp.MustCompile(`(?i)^(?:gesamt(?:summe|anzahl|ergebnis)?|summe|zwischensumme|total|grand total|sum|anzahl|ergebnis)\b`)
+	total    = regexp.MustCompile(`(?i)^(?:gesamt(?:summe|anzahl|ergebnis)?|summe|zwischensumme|total|grand total|sum|anzahl|ergebnis|durchschnitt|mittelwert|average|mean)\b`)
 	when0    = regexp.MustCompile(`(?m)(?:^|[;|]\s*)(\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}|\d{4}-\d{2}-\d{2})\s*[:,–-]?\s+`)
 	inside   = regexp.MustCompile(`\d{1,2}\.\s?\d{1,2}\.\s?\d{2,4}|\d{4}-\d{2}-\d{2}`)
 	letters  = regexp.MustCompile(`\p{L}{3,}`)
@@ -217,6 +218,28 @@ var (
 	andWord  = regexp.MustCompile(`\s(?:u\.|und|and)\s`)
 	breaks   = regexp.MustCompile(`(?i)<(?:br|/p|/div|/li|/h\d)\b[^>]*>`)
 )
+
+// forWhom is whom a second line of a name speaks of: z. Hd. Frau Sommer.
+var forWhom = regexp.MustCompile(`(?i)^(?:z\.?\s?h(?:d|\.\s?d)\b\.?|zu händen|attn\b\.?:?|att\b\.?:?|c/o)\s*(?:von\s+)?(\S.*)$`)
+
+// seconds are what stands under Name 2 and Name 3, as bookkeeping has them. The company is under Name 1.
+func seconds(cols []col, r table.Row) (out []string) {
+	for _, is := range []Is{isFirmName, isName} {
+		n := 0
+		for _, c := range cols {
+			if g := table.Fold(c.name); c.is == is && (strings.HasSuffix(g, "2") || strings.HasSuffix(g, "3")) {
+				n++
+			}
+		}
+		if all := r.All(string(is)); n > 0 && len(all) > 1 {
+			for _, v := range all[1:] {
+				out = append(out, strings.Join(strings.Fields(v), " "))
+			}
+			return out
+		}
+	}
+	return nil
+}
 
 // today is the last day that is no future, as days are written.
 func today() string { return time.Now().Format(time.DateOnly) }
@@ -277,6 +300,18 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 				name = n
 			}
 		}
+		for _, v := range seconds(x.cols, r) {
+			switch g := forWhom.FindStringSubmatch(v); {
+			case contact == "" && g != nil:
+				contact = g[1]
+			case contact == "" && isHuman(v):
+				contact = v
+			case formed("x "+v) && bare("x "+v) == "x": // the rest of a long name
+				name += " " + v
+			default:
+				f.facts = append(f.facts, known{key: said1(o.lang, "Zusatz", "Addition"), value: v, quote: v})
+			}
+		}
 		if s := or(get(isNumber), or(name, or(contact, or(get(isLast), get(isCity))))); total.MatchString(s) && len(r.All(string(isMail))) == 0 {
 			leave = append(leave, left{why: "total", at: at, said: strings.TrimSpace(s + " " + strings.TrimPrefix(name, s))})
 			continue
@@ -293,6 +328,9 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 			land = f.set["country"]
 		}
 		mails := lower(append(r.All(string(isMail)), r.All(string(isHomeMail))...))
+		if len(mails) == 0 { // Renate Dietzel (r.dietzel@dietzel.example)
+			mails = lower(addrIn.FindAllString(contact, -1))
+		}
 		mails = slices.DeleteFunc(mails, func(m string) bool { return strings.Count(m, "@") != 1 })
 		// The website is theirs, unless it is a page at one of the big ones.
 		site := first1(r.All(string(isWeb)))
@@ -330,8 +368,8 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 			}
 		}
 		// Whom the row's addresses and numbers belong to.
-		if len(people) == 0 && (name == "" || len(mails) > 0 && domain(mails[0]) == "") {
-			// Nobody is named. At a big provider the address itself is all one knows them by.
+		if len(people) == 0 && (name == "" || len(mails) > 0) {
+			// Nobody is named: the address is the company's own, and somebody stands for it.
 			switch {
 			case name != "":
 				people = []*human{{line: r.Line, name: name, stands: true}}
@@ -353,9 +391,6 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 		}
 		if len(people) == 0 || people[0].stands {
 			f.set["phone"] = or(f.set["phone"], or(first1(tel), first1(own)))
-			if len(people) == 0 && len(mails) > 0 {
-				f.facts = append(f.facts, known{key: "Mail", value: mails[0], quote: names[isMail] + ": " + mails[0]})
-			}
 		} else if t := first1(tel); f.set["phone"] == "" && strings.HasSuffix(t, "-0") {
 			f.set["phone"] = t
 		}
@@ -876,10 +911,10 @@ func gather(in []*firm) (out []*firm, leave []left) {
 			}
 		}
 		if g == nil && r.domain != "" {
-			if x := dom[r.domain]; x != nil && (r.guessed || x.guessed || related(x.name, r.name)) {
+			if x := dom[r.domain]; x != nil && (r.guessed || x.guessed || related(x.name, r.name) && x.oneHouse(r)) {
 				g = x
 			} else if x != nil {
-				r.domain = "" // two houses share it: the first one keeps it
+				r.domain = "" // two houses share it, as branches and towns do: the first one keeps it
 			}
 		}
 		if g == nil && r.sole {
@@ -962,6 +997,11 @@ func (f *firm) fits(r *firm) bool {
 		return true
 	}
 	return near(f.set["zip"], f.set["city"], r.set["zip"], r.set["city"]) && !apart(f.where(), r.where())
+}
+
+// oneHouse says whether nothing speaks against two with one website being the same: neither their numbers nor where they are.
+func (f *firm) oneHouse(r *firm) bool {
+	return (f.number == "" || r.number == "" || f.number == r.number) && near(f.set["zip"], f.set["city"], r.set["zip"], r.set["city"]) && !apart(f.where(), r.where())
 }
 
 // where is what keeps two of the same name apart.
@@ -1273,8 +1313,8 @@ func (c *CRM) compare(ctx context.Context, all []*firm, o choices) error {
 			if f.set["vat"] != "" {
 				find(vat[f.set["vat"]], "vat")
 			}
-			if f.domain != "" {
-				find(dom[f.domain], "domain")
+			if e := dom[f.domain]; f.domain != "" && e != nil && (f.guessed || f.sole || near(f.set["zip"], f.set["city"], e.Zip, e.City) && !apart(f.where(), [2]string{e.Street, dial(e.Phone, e.Country)})) {
+				find(e, "domain")
 			}
 			for _, p := range f.people {
 				for _, m := range p.mails {
@@ -1537,6 +1577,14 @@ func colName(n int) string {
 		s = string(rune('A'+(n-1)%26)) + s
 	}
 	return s
+}
+
+// coded says whether a list names a colleague by letters alone, such as JK. That may be somebody else.
+func coded(team []who.Person, said string) bool {
+	f := table.Fold(said)
+	return len(f) == 2 && colleague(team, said) != "" && !slices.ContainsFunc(team, func(p who.Person) bool {
+		return slices.ContainsFunc(append(strings.Fields(p.Name), p.Username), func(w string) bool { return table.Fold(w) == f })
+	})
 }
 
 // colleague finds who of us a list means: by name, first or last name, initials or address.

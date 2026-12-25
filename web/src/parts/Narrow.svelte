@@ -18,7 +18,7 @@
     ...[[1, 30], [3, 91], [6, 182], [12, 365]].map(([m, d]) => ({ value: `before ${day(d!)}`, label: m === 1 ? t("länger als einen Monat her", "more than a month ago") : m === 12 ? t("länger als ein Jahr her", "more than a year ago") : t(`länger als ${m} Monate her`, `more than ${m} months ago`) })),
   ];
   const last = $derived(which.lastBefore ? `before ${which.lastBefore}` : which.lastAfter ? `after ${which.lastAfter}` : "");
-  const euros = (n: number) => money(n).replace(/[.,]00(?=\D*$)/, "");
+  const euros = (n: number | string) => money(Number(n)).replace(/[.,]00(?=\D*$)/, "");
   const sum = $derived(which.amountFrom && which.amountTo ? t(`${euros(which.amountFrom)} bis ${euros(which.amountTo)} im Jahr`, `${euros(which.amountFrom)} to ${euros(which.amountTo)} a year`) : which.amountTo ? t(`bis ${euros(which.amountTo)} im Jahr`, `up to ${euros(which.amountTo)} a year`) : t(`ab ${euros(which.amountFrom ?? 0)} im Jahr`, `from ${euros(which.amountFrom ?? 0)} a year`));
   const own = $derived((has.value?.details ?? []).filter((d) => d.values.length).slice(0, 8));
   const at = (key: string) => which.details?.find((d) => d.key === key)?.value ?? "";

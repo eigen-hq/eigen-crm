@@ -286,7 +286,7 @@ func TestAComplaintComesFirst(t *testing.T) {
 	// Somebody talked to them: what else is to be done is on again.
 	by[Called](b, "ben", "logCall", map[string]any{"companyId": x.ID, "who": "Uwe Wellenkamp", "reached": true})
 	w := do[Whole](b, "getCompany", map[string]any{"id": x.ID})
-	if why, _ := b.reasons(t.Context(), x, w, Around{Upset: from(-time.Hour)}); len(why) > 0 && strings.Contains(why[0], "It comes first") {
+	if why := texts(b.reasons(t.Context(), x, w, Around{Upset: from(-time.Hour)})); len(why) > 0 && strings.Contains(why[0], "It comes first") {
 		t.Errorf("%q", why)
 	}
 }
@@ -333,7 +333,7 @@ func TestNothingToDoIsTrue(t *testing.T) {
 	do[Deal](b, "updateDeal", map[string]any{"id": d, "restUntil": b.day(90)})
 	time.Sleep(2 * time.Millisecond)
 	b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": store.Now(), "title": "Doch früher", "text": "Geht es auch schon nächste Woche?"})
-	if why, _ := b.reasons(t.Context(), x, do[Whole](b, "getCompany", map[string]any{"id": x.ID}), Around{}); len(why) != 1 || !strings.Contains(why[0], "They wrote last") {
+	if why := texts(b.reasons(t.Context(), x, do[Whole](b, "getCompany", map[string]any{"id": x.ID}), Around{})); len(why) != 1 || !strings.Contains(why[0], "They wrote last") {
 		t.Errorf("%q", why)
 	}
 }

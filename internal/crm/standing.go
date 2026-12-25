@@ -24,6 +24,7 @@ type Chance struct {
 	Learned bool  `json:"learned" jsonschema:"counted from their own closed deals; false: a usual value, until enough are closed"`
 	Of      int   `json:"of" jsonschema:"how many closed deals had got this far"`
 	Days    int   `json:"days" jsonschema:"how long a deal usually stays at this stage"`
+	Paced   bool  `json:"paced,omitempty" jsonschema:"days is counted from their own deals; absent: what is usual elsewhere"`
 }
 
 // Range is what may come, in cents: in eight of ten cases it lies between low and high.
@@ -178,7 +179,7 @@ var usualChances = map[Stage][2]int{Found: {5, 30}, Contacted: {10, 21}, Talking
 
 func (c *CRM) standing() {
 	op.Add(c.R, op.Op{Name: "getOutlook", Kind: op.Read, Brief: briefOutlook, Title: words.T{De: "Ansehen, wie es steht", En: "See how business stands"},
-		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum."},
+		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes."},
 		func(ctx context.Context, in whom) (Outlook, error) { return c.outlook(ctx, in) })
 	c.goals()
 }
@@ -280,6 +281,12 @@ func (c *CRM) outlook(ctx context.Context, in whom) (Outlook, error) {
 	return o, err
 }
 
+// listed says whether a win only says that somebody is a customer, as a plain list of customers does: nobody knows of
+// a deal that was won, so nothing is learned from it.
+func (d Deal) listed(path []stepped) bool {
+	return d.Stage == Won && d.Amount == nil && !slices.ContainsFunc(path, func(s stepped) bool { return s.Stage != Won && s.Stage != Lost })
+}
+
 // chances counts, for each stage, how many of the closed deals that stood there or went past it were won. Deals of the last
 // two years count. Somebody who wrote first was never merely found: they say nothing about those nobody has spoken to yet.
 // Whoever has been silent for twice as long as usual counts as not won: most of what is lost is never said.
@@ -288,6 +295,9 @@ func chances(deals []Deal, path map[int64][]stepped, now time.Time) []Chance {
 	for _, d := range deals {
 		p := path[d.ID]
 		far[d.ID] = -1
+		if d.listed(p) {
+			continue
+		}
 		for i, s := range p {
 			if s.Stage != Won && s.Stage != Lost {
 				far[d.ID] = max(far[d.ID], s.Stage.rank())
@@ -302,16 +312,22 @@ func chances(deals []Deal, path map[int64][]stepped, now time.Time) []Chance {
 		if began[d.ID] = far[d.ID]; len(p) > 0 {
 			began[d.ID] = min(far[d.ID], p[0].Stage.rank())
 		}
+		if (d.Stage == Won || d.Stage == Lost) && (len(p) == 0 || p[0].At == "" || p[0].Stage == Won || p[0].Stage == Lost) {
+			began[d.ID] = min(far[d.ID], Contacted.rank()) // nobody saw the way it went: it went through the stages before all the same
+		}
 	}
 	usual := func(s Stage) Chance {
 		k := Chance{Stage: s, Percent: usualChances[s][0], Days: usualChances[s][1]}
 		if ds := days[s]; len(ds) >= paceFrom {
 			slices.Sort(ds)
-			k.Days = max(3, ds[len(ds)/2])
+			k.Days, k.Paced = max(3, ds[len(ds)/2]), true
 		}
 		return k
 	}
 	for _, d := range deals {
+		if d.listed(path[d.ID]) {
+			continue
+		}
 		switch d.Stage {
 		case Won, Lost:
 			if d.since().Before(now.AddDate(-2, 0, 0)) {
@@ -673,6 +689,9 @@ func (c *CRM) sources(ctx context.Context, o *Outlook, deals []Deal) error {
 			continue
 		}
 		k := strings.ToLower(came[d.CompanyID])
+		if k == "" && d.listed(nil) && d.Amount == nil && d.StageAt == "" { // a customer of a list: neither when nor how they came is known
+			continue
+		}
 		i, ok := at[k]
 		if !ok {
 			i = len(o.Sources)

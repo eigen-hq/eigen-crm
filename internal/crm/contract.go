@@ -61,6 +61,9 @@ func addMonths(t time.Time, n int) string {
 // ahead of the last day for notice somebody talks with them: so many days.
 const talkAhead = 42
 
+// soonEnds is how many days before it the talk goes before everything else.
+const soonEnds = 14
+
 // contracts looks each morning at what ends: it goes on where that was agreed, and where somebody has to talk with
 // them the call lies on the desk in time. Once for each end, and once more when it has passed.
 func (c *CRM) contracts(ctx context.Context) error {
@@ -104,9 +107,12 @@ func (c *CRM) contracts(ctx context.Context) error {
 			return err
 		}
 		if n == 0 {
-			if err := c.renewal(ctx, d, by); err != nil {
-				return err
-			}
+			err = c.renewal(ctx, d, by)
+		} else if d.Runs && by <= c.day(soonEnds) { // it has been lying there, and now it presses
+			_, _, err = c.DB.Exec(ctx, `UPDATE proposal SET rank=5 WHERE ref=? AND state='open' AND kind IN (?,?) AND rank<5`, ref("deal", d.ID), stepCall, stepTask)
+		}
+		if err != nil {
+			return err
 		}
 	}
 	return nil
@@ -163,7 +169,7 @@ func (c *CRM) renewal(ctx context.Context, d Deal, by string) error {
 		p.Why = both("„"+d.Title+"“ läuft bis "+endDe+" und verlängert sich nicht von selbst."+more[0], "“"+d.Title+"” runs until "+endEn+" and does not go on by itself."+more[1])
 		p.Without = both("Nach dem "+endDe+" zählt es nicht mehr mit, und sie sehen sich vielleicht anderswo um.", "After "+endEn+" it no longer counts, and they may look elsewhere.")
 	}
-	if left := store.Parse(by).Sub(time.Now()); d.Runs && left < 14*24*time.Hour {
+	if d.Runs && by <= c.day(soonEnds) {
 		p.Rank = 5
 	}
 	in.Points = append(in.Points, both("Frag zuerst, wie zufrieden sie sind.", "Ask first how happy they are."))
@@ -292,7 +298,24 @@ func (c *CRM) resting() {
 		})
 }
 
-// silent offers to put aside what has been silent for long, all of one colleague in one card and not more than once a month.
+// givesUp ends what they promised and nobody waits for any more: a month after its day, or three without one.
+func (c *CRM) givesUp(ctx context.Context) error {
+	ps, err := store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.state='open' AND NOT p.ours AND (p.due<>'' AND p.due<? OR p.due='' AND p.at<?) LIMIT 500`, c.day(-30), ago(90))
+	if err != nil || len(ps) == 0 {
+		return err
+	}
+	return c.DB.Do(act(auto(ctx), "givesUp", "Alte Zusagen von Kunden abgelegt", "Put old promises of customers aside"), func(ctx context.Context, _ *store.Tx) error {
+		for _, p := range ps {
+			if err := c.DB.Update(ctx, "promise", p.ID, store.Set{"state": string(Dropped), "done_at": store.Now()}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// silent offers to put aside what has been silent for long, all of one colleague in one card. The card grows with what
+// falls silent; a no holds for a month.
 func (c *CRM) silent(ctx context.Context) error {
 	b, err := c.ledger(ctx)
 	if err != nil {
@@ -307,12 +330,14 @@ func (c *CRM) silent(ctx context.Context) error {
 	}
 	for sub, ds := range of {
 		at := "silent/" + or(sub, "all")
-		n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND (state IN ('open','later') OR at>=?)`, at, ago(30))
+		type lies struct {
+			ID    int64  `json:"id"`
+			State string `json:"state"`
+			IDs   string `json:"ids"`
+		}
+		old, err := store.All[lies](ctx, c.DB, `SELECT id, state, coalesce(json_extract(input,'$.ids'),'') AS ids FROM proposal WHERE ref=? AND (state IN ('open','later') OR state IN ('no','done') AND decided_at>=?) ORDER BY id DESC`, at, ago(30))
 		if err != nil {
 			return err
-		}
-		if n > 0 || len(ds) < 3 {
-			continue
 		}
 		ids := []int64{}
 		var sum Worth
@@ -321,11 +346,22 @@ func (c *CRM) silent(ctx context.Context) error {
 			sum.add(d.worth())
 		}
 		slices.Sort(ids)
+		if len(old) > 0 && (old[0].State != "open" || old[0].IDs == js(ids)) {
+			continue
+		}
+		if err := c.Desk.Drop(ctx, at, ""); err != nil {
+			return err
+		}
 		in, _ := json.Marshal(map[string]any{"ids": ids})
 		_, err = c.Desk.Propose(act(ctx, "prepare", "Stille Geschäfte gesammelt", "Collected silent deals"), desk.Proposal{Op: "closeDeals", Kind: "closeDeals", Input: in, Ref: at, For: sub, Rank: 2,
 			Title:   words.T{De: itoa(len(ds)) + " Geschäfte ablegen, die lange still sind", En: "Put " + itoa(len(ds)) + " deals aside that have been silent for long"}.Both(),
 			Why:     words.T{De: "Bei ihnen kam seit mindestens drei Monaten nichts mehr. Im Ausblick zählen sie kaum noch, und zwischen den anderen stehen sie im Weg.", En: "Nothing has come from them for at least three months. In the outlook they hardly count any more, and among the others they are in the way."}.Both(),
 			Without: words.T{De: "Sie bleiben stehen, zwischen denen, bei denen etwas geht.", En: "They stay where they are, between those where something moves."}.Both()})
+		for _, d := range ds { // one question about them is enough
+			if err == nil {
+				_, err = c.settled(ctx, d.CompanyID)
+			}
+		}
 		if err != nil {
 			return err
 		}

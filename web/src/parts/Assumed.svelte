@@ -10,6 +10,11 @@
   const here = $derived((team.value?.people ?? []).filter((m) => !m.gone).map((m) => m.name));
   const hand = (name: string, to: string) => set({ owners: p.owners.map((o) => ({ name: o.name, to: o.name === name ? to : o.to })) });
   const per = $derived(p.per);
+  // Whom letters such as JK fit, as it was before anybody chose.
+  const codes: Record<string, string> = $state({});
+  $effect(() => {
+    for (const o of p.owners) if (o.guess) codes[o.name] ??= o.to;
+  });
 </script>
 
 <section class="card stack">
@@ -20,7 +25,7 @@
   {#each p.owners as o, i (o.name)}
     <div class="q wide">
       <span><b id="own{i}">{t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name}`, `${some(o.companies, "customer", "customers")} of ${o.name}`)}</b>
-        <small>{t(`${first(o.name)} ist hier nicht dabei.`, `${first(o.name)} is not here.`)} {o.to === "all" ? t(`Ich verteile sie gleichmäßig auf ${list(o.over.map(first))}.`, `I spread them evenly across ${list(o.over.map(first))}.`) : o.to === "nobody" ? t("Sie bleiben erst einmal ohne jemanden, der sich kümmert.", "For now, nobody looks after them.") : t(`${first(o.to)} übernimmt sie.`, `${first(o.to)} takes them over.`)}</small></span>
+        <small>{o.guess ? t(`Das Kürzel passt zu ${codes[o.name] ?? o.to}. Falls jemand anderes gemeint ist, wähl hier.`, `The letters fit ${codes[o.name] ?? o.to}. If somebody else is meant, choose here.`) : t(`${first(o.name)} ist hier nicht dabei.`, `${first(o.name)} is not here.`)} {o.guess && o.to === codes[o.name] ? "" : o.to === "all" ? t(`Ich verteile sie gleichmäßig auf ${list(o.over.map(first))}.`, `I spread them evenly across ${list(o.over.map(first))}.`) : o.to === "nobody" ? t("Sie bleiben erst einmal ohne jemanden, der sich kümmert.", "For now, nobody looks after them.") : t(`${first(o.to)} übernimmt sie.`, `${first(o.to)} takes them over.`)}</small></span>
       <select aria-labelledby="own{i}" class="in" disabled={busy} value={o.to} onchange={(e) => hand(o.name, e.currentTarget.value)}>
         {#if o.over.length > 1 || o.to === "all"}<option value="all">{t("Gleichmäßig verteilen", "Spread evenly")}</option>{/if}
         {#each [...new Set([...here, ...(["all", "nobody"].includes(o.to) ? [] : [o.to])])] as m (m)}<option value={m}>{m}</option>{/each}

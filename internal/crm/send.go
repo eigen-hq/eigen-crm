@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -44,7 +45,7 @@ type mailIn struct {
 	MeetingID int64    `json:"meetingId,omitempty" jsonschema:"this mail tells them that a meeting (moment) has moved or is called off: the invitation they have changes along"`
 	PromiseID int64    `json:"promiseId,omitempty" jsonschema:"the promise of ours this mail keeps"`
 	From      string   `json:"from,omitempty" jsonschema:"which of our mailboxes sends it; left out: the one that fits"`
-	Basis     Basis    `json:"basis,omitempty" jsonschema:"only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it sells nothing, such as something they asked for"`
+	Basis     Basis    `json:"basis,omitempty" jsonschema:"only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it offers and sells nothing, such as something they asked for. A discount, a sample or an invitation to try is advertising"`
 }
 
 // Sent is a mail on its way.
@@ -309,13 +310,18 @@ func first(text string) string {
 	return strings.Join(strings.Fields(text), " ")
 }
 
+// advertises finds what makes a mail advertising, whatever it is called: advertising is everything that is to help
+// sell something, also an invitation to try it for free (Directive 2006/114/EC, Article 2 (a); BGH, 10 July 2018,
+// VI ZR 225/17). An AI that says no-ad about such a mail is not believed; a person who sends it decides themselves.
+var advertises = regexp.MustCompile(`(?i)\b(?:rabatt\w*|gutschein\w*|sonderpreis\w*|sonderangebot\w*|aktionspreis\w*|einführungspreis\w*|kennenlernangebot\w*|probelieferung\w*|gratis\w*|prozent (?:auf|günstiger)|(?:kostenlos|unverbindlich)\w* (?:\pL+ )?(?:probe\w*|muster\w*|test\w*|kennenlern\w*|beratung\w*)|discount\w*|vouchers?|special offer|free (?:trial|sample|demo)s?|% off)\b`)
+
 // mayWrite refuses a mail to anyone who said no, and a first one that needs a consent nobody has noted.
 func (c *CRM) mayWrite(ctx context.Context, x Company, in mailIn, answers *Moment) error {
 	all := append(slices.Clone(in.To), in.Cc...)
 	if err := c.unwanted(ctx, all, answers); err != nil {
 		return err
 	}
-	if answers != nil && answers.Dir != "us" && answers.Dir != "none" || in.Basis == NoAd {
+	if answers != nil && answers.Dir != "us" && answers.Dir != "none" || in.Basis == NoAd && (who.From(ctx).Via.Hand() || !advertises.MatchString(in.Subject+"\n"+in.Text)) {
 		return nil
 	}
 	// Someone at another company is written to as that company, whoever the mail is filed under.

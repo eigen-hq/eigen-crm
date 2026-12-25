@@ -200,6 +200,9 @@ func (c *CRM) keeper(ctx context.Context, x Company) string {
 	return x.Owner
 }
 
+// ownerFixed marks who looks after a company as said by a person.
+const ownerFixed = `fixed=(SELECT json_group_array(value) FROM (SELECT value FROM json_each(fixed) UNION SELECT 'owner'))`
+
 // whose finds who looks after a company: whoever wrote and spoke with them
 // most in the last year, else whose mailbox they wrote to. What a person set
 // stays, and nobody loses a customer to a colleague who did only as much.
@@ -522,7 +525,7 @@ func (c *CRM) giveSome(ctx context.Context, h *Handover, to, which string, args 
 	const mine = `owner=?2 AND 'company/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`
 	const among = `company_id IN (SELECT id FROM company WHERE ` + mine + `)`
 	// Whoever a person names stays: mail read later does not change it.
-	const fix = `fixed=(SELECT json_group_array(value) FROM (SELECT value FROM json_each(fixed) UNION SELECT 'owner'))`
+	const fix = ownerFixed
 	// The companies go last: by them the rest is found, also when several share them.
 	for _, q := range []string{
 		`INSERT INTO handed (handover_id,ref) SELECT ?1,'promise/'||id FROM promise WHERE state='open' AND ours AND owner=?2 AND ` + among,

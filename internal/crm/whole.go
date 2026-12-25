@@ -139,6 +139,7 @@ type OwnerIn struct {
 type GoneOut struct {
 	Name      string   `json:"name"`
 	Companies int      `json:"companies"`
+	Guess     bool     `json:"guess,omitempty" jsonschema:"the list has only letters for them, such as JK, and to is who here has these. Ask whether that is right"`
 	To        string   `json:"to" jsonschema:"a colleague's name, all or nobody"`
 	Over      []string `json:"over" jsonschema:"all: among whom"`
 }
@@ -151,9 +152,17 @@ const (
 // hand gives every company to somebody. Whoever is not here any more, their customers go evenly to the
 // colleagues the list names: they know the work. Without one, whoever takes the list in takes them too.
 func (s *source) hand(in []OwnerIn, me string) {
-	here, gone := map[string]int{}, map[string]int{}
+	here, gone, codes := map[string]int{}, map[string]int{}, map[string]string{}
 	for _, f := range s.firms {
 		f.taker = colleague(s.team, f.owner)
+		if f.taker != "" && coded(s.team, f.owner) { // it may be somebody who has left: it is said, and can be changed
+			codes[f.owner] = f.taker
+			if f.taker = ""; f.is == nil || f.is.Owner == "" {
+				gone[f.owner]++
+			}
+			continue
+		}
+		f.named = f.taker != ""
 		switch {
 		case f.taker != "":
 			here[f.taker]++
@@ -172,6 +181,8 @@ func (s *source) hand(in []OwnerIn, me string) {
 	for _, name := range topOf(gone, len(gone)) {
 		g := GoneOut{Name: name, Companies: gone[name], Over: teamNames(over)}
 		switch {
+		case codes[name] != "":
+			to[name], g.Guess = codes[name], true
 		case len(over) > 1:
 			to[name], g.To = toAll, toAll
 		case len(over) == 1:

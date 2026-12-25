@@ -163,8 +163,16 @@ func (c *CRM) took(ctx context.Context, m *Moment, what string, ref int64) error
 	if m == nil || what != "read" && ref == 0 {
 		return nil
 	}
-	_, _, err := c.DB.Exec(ctx, `INSERT INTO x_taken (moment_id, what, ref, at) VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET at=excluded.at`, m.ID, what, ref, store.Now())
+	_, _, err := c.DB.Exec(ctx, `INSERT INTO x_taken (moment_id, what, ref, at, act) VALUES (?,?,?,?,(SELECT act FROM kit_now)) ON CONFLICT DO UPDATE SET at=excluded.at, act=excluded.act`, m.ID, what, ref, store.Now())
 	return err
+}
+
+// rests are the readings of these moments alone: when a note is taken back, what it said goes too.
+func (c *CRM) rests(ctx context.Context, table string, rows []int64) ([]int64, error) {
+	if table != "moment" || len(rows) > 500 { // of a list nothing is read right away
+		return nil, nil
+	}
+	return store.All[int64](ctx, c.DB, `SELECT DISTINCT act FROM x_taken t WHERE moment_id IN (`+those(rows)+`) AND act<>0 AND NOT EXISTS (SELECT 1 FROM x_taken o WHERE o.act=t.act AND o.moment_id NOT IN (`+those(rows)+`)) ORDER BY act`)
 }
 
 // Learnt is one thing read out of what somebody told.

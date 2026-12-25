@@ -304,12 +304,16 @@ func (c *CRM) enquire(ctx context.Context, lang string, in ask) (thanks, error) 
 	case address == "" && phone == "":
 		return thanks{}, fault.New(400, "reach", "Wie kommt die Antwort an? | Das sieht weder nach einer Mailadresse noch nach einer Telefonnummer aus. | Eines von beiden genügt.", "Where should we reply? | This does not look like an email address or a phone number. | One of the two is enough.")
 	}
-	t := c.thank(ctx, thanks{To: or(address, phone), Phone: address == ""})
+	return c.thank(ctx, thanks{To: or(address, phone), Phone: address == ""}), c.keepAsk(ctx, in, address, phone, lang, time.Now())
+}
+
+// keepAsk keeps what somebody asked until it is read, and what is no enquiry apart from it.
+func (c *CRM) keepAsk(ctx context.Context, in ask, address, phone, lang string, at time.Time) error {
 	plain := strings.ToLower(strings.Join(strings.Fields(in.Text), " "))
 	words, same := hashOf(plain), hashOf(plain, address, phone)
 	why := ""
 	err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM x_enquiry WHERE same=? AND at>?`, same, ago(1)); err != nil || n > 0 {
+		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM x_enquiry WHERE same=? AND at>?`, same, store.Time(at.AddDate(0, 0, -1))); err != nil || n > 0 {
 			return err // pressed twice
 		}
 		type seen struct{ Words, Hour int }
@@ -319,14 +323,14 @@ func (c *CRM) enquire(ctx context.Context, lang string, in ask) (thanks, error) 
 		}
 		why = in.obvious(n.Words, n.Hour)
 		state := map[bool]string{true: "new", false: "out"}[why == ""]
-		id, _, err := c.DB.Exec(ctx, `INSERT INTO x_enquiry (state,why,name,mail,phone,text,lang,words,same,at) VALUES (?,?,?,?,?,?,?,?,?,?)`, state, why, in.Name, address, phone, in.Text, lang, words, same, store.Now())
+		id, _, err := c.DB.Exec(ctx, `INSERT INTO x_enquiry (state,why,name,mail,phone,text,lang,words,same,at) VALUES (?,?,?,?,?,?,?,?,?,?)`, state, why, in.Name, address, phone, in.Text, lang, words, same, store.Time(at))
 		if err != nil || state != "new" {
 			return err
 		}
 		return c.Jobs.Add(ctx, "enquiry", itoa(int(id)), one{id}, time.Time{})
 	})
 	c.DB.Tell("x_enquiry")
-	return t, err
+	return err
 }
 
 var markup = regexp.MustCompile(`(?i)\[(url|link)|<a\s|href=`)

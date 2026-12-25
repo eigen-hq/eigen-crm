@@ -45,3 +45,38 @@ test("a web address is enough for a new company", async ({ page }) => {
   await page.getByRole("button", { name: "Von ihrer Webseite ergänzt" }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "kranich-games.example" })).toBeVisible();
 });
+
+// The way home from a customer is longer than what a speech model takes at once.
+test("a long talk is written down to the end", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const audio = new AudioContext(), tone = audio.createOscillator(), to = audio.createMediaStreamDestination();
+      tone.connect(to);
+      tone.start();
+      return to.stream;
+    };
+  });
+  await page.route("**/api/getMe", async (r) => {
+    const res = await r.fetch(), me = await res.json();
+    delete me.more.said;
+    await r.fulfill({ json: { ...me, speech: true } });
+  });
+  const said = ["Wir waren uns schnell einig.", "Sie nehmen zwei Mühlen.", "Am Freitag rufe ich an."];
+  let n = 0;
+  await page.route("**/api/hear", (r) => (n++ === 1 ? r.fulfill({ status: 503, json: { error: "Ich kann gerade nicht zuhören.", code: "speech-away" } }) : r.fulfill({ json: { text: said[n - 1] } })));
+  await page.clock.install();
+  await page.goto("/");
+  const line = page.getByRole("combobox").or(page.getByRole("textbox")).last();
+  await page.getByRole("button", { name: "Sprechen" }).click();
+  await expect(page.getByRole("button", { name: "Fertig gesprochen" })).toBeVisible();
+  for (let i = 1; i < 3; i++) {
+    await page.waitForTimeout(700); // the recorder runs on its own clock
+    await page.clock.fastForward("05:01");
+    await expect.poll(() => n).toBe(i);
+  }
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Fertig gesprochen" }).click();
+  // What could not be heard goes along as a recording, and the rest stands there.
+  await expect(line).toHaveValue(`${said[0]} ${said[2]}`);
+  await expect(page.getByText("Aufnahme.webm")).toBeVisible();
+});
