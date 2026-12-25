@@ -125,13 +125,19 @@ func TestReadingAMailbox(t *testing.T) {
 		t.Fatalf("%+v %+v", w.People, w.Facts)
 	}
 	put("INBOX", "From: Ben Roth <ben@kunde.example>\nTo: ida@morgenrot.example\nSubject: Re: Kaffee\nDate: "+day+"\nMessage-ID: <3@k>\nReferences: <1@m> <2@k>\n\nGeht es ab Montag?\n")
+	// Somebody writes as us, and somebody else from the next century.
+	put("INBOX", "Authentication-Results: mx.morgenrot.example; dmarc=fail header.from=morgenrot.example\nFrom: Ida Brandt <ida@morgenrot.example>\nTo: Ben Roth <ben@kunde.example>\nSubject: Rabatt\nDate: "+day+"\nMessage-ID: <4@x>\n\nWir geben dir 50 Prozent.\n")
+	put("INBOX", "From: Ben Roth <ben@kunde.example>\nTo: ida@morgenrot.example\nSubject: Re: Kaffee\nDate: Fri, 1 Jan 2100 10:00:00 +0000\nMessage-ID: <5@k>\nReferences: <1@m> <2@k>\n\nBis dann.\n")
 	for range 2 {
 		if err := b.look(ctx, box.ID); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if n := count(b, `moment`); n != 3 {
-		t.Fatalf("%d of 3 mails", n)
+	if n := count(b, `moment`); n != 4 {
+		t.Fatalf("%d of 4 mails", n)
+	}
+	if count(b, `moment WHERE source='mail:4@x'`) != 0 || count(b, `moment WHERE source='mail:5@k' AND at<='`+store.Now()+`'`) != 1 {
+		t.Fatal("a mail in our name that is not ours, or one from the future that stays the newest")
 	}
 	if n := count(b, `x_box WHERE state='on' AND fault='' AND through<>''`); n != 1 {
 		t.Fatal("the mailbox does not say it works, or its first look never ends")
