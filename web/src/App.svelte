@@ -19,7 +19,7 @@
   import Today from "./pages/Today.svelte";
 
   cards({
-    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail" },
+    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true },
     call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone" },
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
@@ -29,7 +29,7 @@
   things((ref) => {
     const [what, id] = ref.split("/");
     if (!id) return;
-    return { company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", proposal: "/" }[what!];
+    return { company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail" }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);

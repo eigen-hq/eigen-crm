@@ -312,8 +312,13 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 }
 
 // outdated takes prepared steps off the desk that a new mail of theirs overtook.
+// What someone said yes to for later does not leave now: it is back with the reason.
 func (c *CRM) outdated(ctx context.Context, company int64) error {
-	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), ref("company", company), stepBrief)
+	if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), ref("company", company), stepBrief); err != nil {
+		return err
+	}
+	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not left yet."}.In(c.Lang())
+	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='open', until='', why=trim(why||' '||?) WHERE state='timed' AND ref=?`, said, ref("company", company))
 	return err
 }
 
@@ -347,7 +352,7 @@ func (c *CRM) morning(ctx context.Context) error {
 	}
 	for _, id := range ids {
 		// A step that waits already stays as it is.
-		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND state='open' AND kind<>?`, ref("company", id), stepBrief); n > 0 {
+		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND state IN ('open','timed') AND kind<>?`, ref("company", id), stepBrief); n > 0 {
 			continue
 		}
 		if err := c.Jobs.Add(ctx, "next", ref("company", id), nextIn{ID: id}, time.Time{}); err != nil {

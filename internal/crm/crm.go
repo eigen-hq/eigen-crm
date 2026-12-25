@@ -15,6 +15,7 @@ import (
 
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -51,8 +52,34 @@ func App(ui fs.FS, version string) app.App {
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
 			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != ""}
 		},
+		Short: short, Waiting: waiting,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
 	}
+}
+
+// short is how a card looks in the platform, beside those of the other apps.
+// A mail one reads before it goes, so that one opens here.
+func short(_ context.Context, p desk.Proposal) app.Short {
+	s := app.Short{Urgent: p.Rank >= 5}
+	switch p.Kind {
+	case stepTask:
+		s.Yes, s.No = words.T{De: "Erledigt", En: "Done"}, words.T{De: "Nicht nötig", En: "Not needed"}
+	case stepBrief:
+		s.Yes = words.T{De: "Alles klar", En: "Got it"}
+	}
+	return s
+}
+
+// waiting is what needs the person and is no card: a mailbox the CRM cannot get into any more.
+func waiting(ctx context.Context, k *app.Kit) ([]app.Waiting, error) {
+	bs, err := store.All[Mailbox](ctx, k.DB, boxCols+`WHERE b.sub=? AND x.state='trouble'`, me(ctx))
+	var out []app.Waiting
+	for _, b := range bs {
+		out = append(out, app.Waiting{Ref: ref("mailbox", b.ID), Urgent: true, At: b.LookedAt,
+			Title: words.T{De: "Neu verbinden: " + b.Address, En: "Connect again: " + b.Address}.In(who.From(ctx).Lang),
+			Why:   or(b.Fault, words.T{De: "Neue Mails kommen gerade nicht im CRM an. Was schon da ist, bleibt.", En: "New mail does not reach the CRM right now. What is already there stays."}.In(who.From(ctx).Lang))})
+	}
+	return out, err
 }
 
 func (c *CRM) setup() error {
@@ -78,6 +105,7 @@ func (c *CRM) setup() error {
 	c.sharing()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
+	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them
 	return nil
 }
 

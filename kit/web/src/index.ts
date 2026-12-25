@@ -11,6 +11,6 @@ export { pathOf, prose, things } from "./prose.ts";
 export { alive, moves } from "./alive.ts";
 export { dialog } from "./dialog.ts";
 export { more } from "./more.ts";
-export type { Me } from "./me.svelte.ts";
+export { here, team, type Colleague, type Me } from "./me.svelte.ts";
 export type { Area, Mood } from "./Frame.svelte";
 export type { Hit } from "./Line.svelte";
