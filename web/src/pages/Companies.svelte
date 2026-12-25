@@ -24,7 +24,9 @@
 
   // What was picked and taken off, and what stands in the field. They are in the address too: whoever
   // opens a company and comes back finds the same ones.
-  let f = $state.raw<Which>({ ...fromQuery(at.query), text: undefined }), q = $state(at.query.get("text") ?? "");
+  // A phone system opens /companies?phone=<number> when somebody calls. A plus in an address reads as a blank.
+  let rings = at.query.get("phone")?.replace(/^ (?=\d)/, "+") ?? "";
+  let f = $state.raw<Which>({ ...fromQuery(at.query), text: undefined }), q = $state(rings || (at.query.get("text") ?? ""));
   let add = $state<string>(), out = $state(false), left = $state(false), more = $state(false), most = $state(60);
   const word = $derived(q.trim());
   const part = $derived<Which>({ ...f, text: word || undefined });
@@ -52,6 +54,13 @@
   const who = data(async () => (word.length > 1 ? await api.findPeople({ text: word }) : { people: [] as Person[], near: false }), ["person"]);
   const people = $derived(word && !all.value?.which && !who.value?.near ? (who.value?.people ?? []).slice(0, called ? 5 : 3) : []);
 
+  // Whoever calls is there at once, when it can only be one of them.
+  $effect(() => {
+    if (!rings || !who.value || all.value?.of !== part) return;
+    rings = "";
+    const at = new Set([...people.map((p) => p.companyId), ...list.map((x) => x.id)]);
+    if (at.size === 1 && !who.value.near && !all.value.near) void go(`/companies/${[...at][0]}${people.length === 1 ? `?p=${people[0]!.id}` : ""}`, true);
+  });
   $effect(() => {
     void part;
     untrack(() => (most = 60));

@@ -29,7 +29,8 @@ The name is a working title. In the code it is only `crm`.
   somebody wrote. Or a sentence: "customers in Hamburg above €1,000 a month nobody spoke
   to since October" becomes a list, one message to all of them, or a spreadsheet, always of the same ones.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
-  way of writing a phone number finds who called.
+  way of writing a phone number finds who called, and a phone system that opens `/companies?phone=<number>`
+  shows the customer before you pick up.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
   went quiet, a meeting is tomorrow. Nothing leaves without a yes, and a yes can be taken back for ten
   seconds. Ill, or too much for one day? All of it moves in one go, and comes back in one go.
