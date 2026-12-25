@@ -57,6 +57,18 @@ be decided from title and reason alone (without a word for the yes they open the
 app, as a letter to a customer should), `App.Waiting` adds what is no card.
 `/to/proposal/12` opens that one card in every app, decided or not.
 
+**Standing orders.** "Every Monday at 8, tell me who has gone quiet": a person
+says it to the agent (`addRoutine`), and from then on the agent does it by
+itself, as that person, in a talk of theirs. What it finds is a card of kind
+`app.Report` only they see; a newer one takes the place of an unread one, and
+nothing worth saying means no card. What leaves the house waits for a yes as
+always. Times are the company's. After the app was down a missed run comes once,
+or not at all when it is more than 12 hours late; when the model is away it is
+tried again that day, and then the card says so. Every app has them by itself,
+its settings page shows them with `<Routines>`. A run may only do what the
+person's own talk may; in other apps it needs a sign-in of theirs that still
+holds, and says so if there is none.
+
 **Everything is logged and undone.** Triggers in the database write down every
 change with the operation, the person and the way it came in. Nobody has to
 think of it. `undo` takes back any act; an operation that must not be taken
@@ -72,7 +84,7 @@ deletes a person's data for good: the entry stays, its content goes.
 | `op` | the table of operations: `op.Add(k.R, op.Op{…}, func(ctx, in) (out, error))` |
 | `desk` | proposals: a prepared operation that waits for a yes (`k.Desk.Propose`) |
 | `store` | SQLite with migrations, `All`, `One`, `Insert`, `Update`, `Delete`, `Do` (transaction), log and undo |
-| `agent` | the app's agent: talks with a person (`say`), works by itself (`Agent.Work`) |
+| `agent` | the app's agent: talks with a person (`say`), works by itself (`Agent.Work`), carries out standing orders (`addRoutine`) |
 | `ai` | the cell's models: `Chat`, `ai.Ask[T]` (an answer in a fixed shape), files and pictures, `Hear` |
 | `jobs` | work in the background: `jobs.Handle`, `Add`, `Every`, `Daily` |
 | `files` | files by their SHA-256, unchanged for good; the pages of a PDF as pictures: `Sizes`, `Page` (kept beside the files, at most 200 MB, gone with `Forget`); `files.Words`: what an Excel, Word or PowerPoint file, contacts or a text say, for a model |

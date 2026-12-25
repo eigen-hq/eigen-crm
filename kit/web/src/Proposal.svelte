@@ -19,6 +19,8 @@
   let patch = $state.raw<Record<string, any>>({});
   const input = $derived({ ...p.input, ...patch });
   const over = $derived(p.state !== "open" && p.state !== "failed");
+  // What a standing order found: there to read and to ask on about, nothing is carried out.
+  const report = $derived(p.kind === "report");
   const doing = new Doing();
   // What stands in place of the buttons while one says more: why not, who else, when.
   let more = $state<"" | "no" | "hand" | "time">(""), reason = $state(""), colleagues = $state.raw<Colleague[]>([]);
@@ -64,9 +66,16 @@
       tell(reason.trim() ? t("Gut, das merke ich mir.", "All right, I will keep that in mind.") : t("Gut, dann nicht.", "All right, then not."), { undo: true });
       again?.();
     });
+  const ask = () => (p.talk ? (talk.focus++, void talk.show(p.talk)) : talk.begin({ ref: `proposal/${p.id}`, label: p.title, ask: t("Was möchtest du wissen?", "What would you like to know?") }));
+  const retry = () =>
+    doing.do(async () => {
+      await call("runRoutine", { id: Number(p.ref?.split("/")[1]) });
+      tell(t("Ich mache mich gleich daran.", "I am on it."));
+      again?.();
+    }, true);
   const settled = $derived(
     p.state === "done"
-      ? t("Erledigt", "Done")
+      ? report ? t("Gelesen", "Read") : t("Erledigt", "Done")
       : p.state === "no"
         ? t("Abgelehnt", "Declined")
         : p.state === "later"
@@ -90,20 +99,23 @@
   <header>
     <div class="h">
       {@render lead?.()}
-      <h3>{p.title}</h3>
+      <div>
+        <h3>{p.title}</h3>
+        {#if report && input.when}<p class="from"><a href="/settings#routines">{input.when.replace(/^./, (c: string) => c.toUpperCase())}</a>{t(`, Stand ${day(p.at)}`, `, as of ${day(p.at)}`)}</p>{/if}
+      </div>
     </div>
     {#if over}<span class="tag"><Icon name={p.state === "done" ? "check" : p.state === "later" || p.state === "timed" ? "clock" : "x"} size={12} />{settled}</span>
     {:else if theirs}<span class="tag">{t(`Liegt bei ${first(theirs)}`, `With ${first(theirs)}`)}</span>{/if}
   </header>
   {#if p.why || p.without}
-    <div class="why">
+    <div class="why" class:report>
       {#if p.why}<Prose text={p.why} />{/if}
       {#if p.without && !over}<p class="without">{t("Wenn nicht: ", "If not: ")}{p.without}</p>{/if}
     </div>
   {/if}
   {#if look.card}
     <look.card {p} {input} change={(x) => (patch = { ...patch, ...x })} done={over} />
-  {:else if plain.length}
+  {:else if plain.length && !report}
     <dl>{#each plain as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
   {/if}
   {#if doing.fault}<Fault fault={doing.fault} small />{:else if went}<Fault fault={went} small />{/if}
@@ -111,6 +123,16 @@
     <div class="acts">
       <button class="b" disabled={doing.now} onclick={() => yes()}>{t("Doch gleich", "Do it now")}</button>
       <button class="b q" disabled={doing.now} onclick={back}>{t("Doch noch nicht", "Not yet after all")}</button>
+    </div>
+  {:else if report && !over}
+    <div class="acts">
+      {#if input.failed}
+        <button class="b p l" disabled={doing.now} onclick={retry}>{t("Noch einmal versuchen", "Try once more")}</button>
+        <button class="b l" disabled={doing.now} onclick={() => yes()}>{say(look.yes!)}</button>
+      {:else}
+        <button class="b p l" disabled={doing.now} onclick={() => yes()}>{say(look.yes!)}</button>
+        <button class="b l" onclick={ask}><Icon name="chat" size={14} />{t("Nachfragen", "Ask about it")}</button>
+      {/if}
     </div>
   {:else if !over}
     {#if more === "no"}
@@ -190,6 +212,18 @@
   .why {
     color: var(--t2);
     line-height: 1.5;
+  }
+  .report {
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  .from {
+    margin-top: 2px;
+    color: var(--mute);
+    font-size: var(--t-sm);
+  }
+  .from a:hover {
+    color: var(--ink);
   }
   .without {
     margin-top: 4px;
