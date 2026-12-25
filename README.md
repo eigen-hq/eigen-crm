@@ -43,6 +43,8 @@ The name is a working title. In the code it is only `crm`.
   (`internal/crm/manylaw.go`), and nobody is watched opening it.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
+- **Answers info@ together.** A mailbox like info@ or sales@ belongs to everybody: whoever writes to a
+  customer from there writes from the company, and nothing gets lost when somebody is away or has left.
 - **Reads your calendar along.** Dates at Google, Outlook or Apple? Paste its secret address once. Nobody
   books a time that is taken, and a meeting there with a customer is prepared like one from here. Of
   everything else it keeps only when you have no time.

@@ -283,7 +283,7 @@ func TestWhoLeftTakesTheirSecretsAlong(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, kind := range []string{"other", "shared"} {
-			id, err := b.DB.Insert(ctx, "mailbox", store.Set{"kind": kind, "address": sub + "." + kind + "@firm.test", "sub": sub, "since": store.Now(), "at": store.Now()})
+			id, err := b.DB.Insert(ctx, "mailbox", store.Set{"kind": kind, "everyone": kind == "shared", "address": sub + "." + kind + "@firm.test", "sub": sub, "since": store.Now(), "at": store.Now()})
 			if err != nil {
 				t.Fatal(err)
 			}
