@@ -353,7 +353,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 		for _, w := range words {
 			q := `SELECT id, ` + w + ` AS text FROM ` + table + ` WHERE ` + at + `=? AND ` + w + `<>''`
 			if table == "moment" && w == "text" {
-				q += ` AND (source IS NULL OR source LIKE 'list:%') AND state<>'sent'` // our own notes, not letters
+				q += ` AND (source IS NULL OR source LIKE 'list:%' OR source LIKE 'card:%') AND state<>'sent'` // our own notes, not letters
 			}
 			all, err := store.All[step](ctx, c.DB, q, p.CompanyID)
 			if err != nil {

@@ -149,6 +149,9 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 			add(3, "They promised: "+p.Text+", it was due "+p.Due+" and nothing came.")
 		}
 	}
+	if p := c.unfinished(ctx, x, w); p != nil {
+		add(4, "In our own old list stands: „"+p.Quote+"“. As far as we know nobody has done it yet: propose a day for it. (Open promise "+itoa(int(p.ID))+")")
+	}
 	if tried, _ := c.tries(ctx, x.ID); len(tried) >= enough {
 		add(4, "We called "+itoa(len(tried))+" times and nobody picked up, last on "+day(tried[len(tried)-1])+". Another call is not the way: write a few lines, or a letter where a mail is not allowed.")
 	}
@@ -330,6 +333,9 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 		p.For = c.taker(ctx, x.Owner)
 	}
 	mine := Doable{CompanyID: x.ID, Points: s.Points, Text: s.Text, Phone: x.Phone, Address: strings.TrimSpace(x.Name + "\n" + x.Street + "\n" + x.Zip + " " + x.City)}
+	if q := c.unfinished(ctx, x, w); q != nil && rank == 4 {
+		mine.PromiseID = q.ID
+	}
 	var people []Person
 	people = append(people, w.People...)
 	if len(s.To) > 0 {
@@ -472,7 +478,8 @@ func (c *CRM) morning(ctx context.Context) error {
 	if err := c.quietOnes(ctx); err != nil {
 		return err
 	}
-	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)`, c.day(1))
+	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)
+		OR id IN (SELECT p.company_id FROM promise p JOIN moment m ON m.id=p.moment_id WHERE p.state='open' AND p.ours AND p.due='' AND m.source LIKE 'list:%')`, c.day(1))
 	if err != nil {
 		return err
 	}
@@ -552,6 +559,11 @@ func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 	}
 	in.Said = strings.TrimSpace(in.Said)
 	m := store.Set{"company_id": x.ID, "at": store.Now(), "title": p.Title, "by_sub": me(ctx), "text": in.Said}
+	if in.PromiseID != 0 {
+		if err := c.DB.Update(ctx, "promise", in.PromiseID, store.Set{"state": string(Kept), "done_at": store.Now()}); err != nil {
+			return err
+		}
+	}
 	switch p.Kind {
 	case stepCall:
 		_, err := c.spoke(ctx, x, in.Who, in.Said, time.Now())
@@ -561,11 +573,6 @@ func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 	case stepEnquiry:
 		m["kind"], m["dir"], m["title"] = string(Message), "us", words.T{De: "Anfrage beantwortet", En: "Answered the enquiry"}.In(c.Lang())
 	case stepTask:
-		if in.PromiseID != 0 {
-			if err := c.DB.Update(ctx, "promise", in.PromiseID, store.Set{"state": string(Kept), "done_at": store.Now()}); err != nil {
-				return err
-			}
-		}
 		if in.Said == "" {
 			return nil
 		}

@@ -2,7 +2,7 @@
 import type { T } from "@cell/app";
 import type { Preview } from "./api";
 
-type Is = Preview["columns"][number]["is"];
+type Is = Preview["files"][number]["columns"][number]["is"];
 export const kinds: { name: T; of: [Is, T][] }[] = [
   {
     name: { de: "Firma", en: "Company" },
@@ -14,12 +14,13 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["size", { de: "Wie viele dort arbeiten", en: "How many work there" }],
       ["about", { de: "Was sie machen", en: "What they do" }],
       ["number", { de: "Kundennummer", en: "Customer number" }],
+      ["privateOrFirm", { de: "Privat oder Firma", en: "Private or company" }],
       ["status", { de: "Kunde, Interessent oder Lieferant", en: "Customer, prospect or supplier" }],
       ["since", { de: "Kunde seit", en: "Customer since" }],
-      ["owner", { de: "Wer sich bei uns kümmert", en: "Who of us looks after them" }],
-      ["source", { de: "Wie sie zu uns kamen", en: "How they came to us" }],
-      ["vat", { de: "USt-IdNr.", en: "VAT id" }],
-      ["billingMail", { de: "Mail für Rechnungen", en: "Mail for invoices" }],
+      ["owner", { de: "Wer sich bei uns kümmert", en: "Who looks after them here" }],
+      ["source", { de: "Wie sie zu uns kamen", en: "How they found us" }],
+      ["vat", { de: "USt-IdNr.", en: "VAT ID" }],
+      ["billingMail", { de: "Mail für Rechnungen", en: "Email for invoices" }],
     ],
   },
   {
@@ -34,18 +35,18 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["title", { de: "Titel", en: "Title" }],
       ["role", { de: "Aufgabe", en: "Role" }],
       ["department", { de: "Abteilung", en: "Department" }],
-      ["mail", { de: "Mail", en: "Mail" }],
+      ["mail", { de: "Mail", en: "Email" }],
       ["phone", { de: "Telefon", en: "Phone" }],
       ["mobile", { de: "Mobil", en: "Mobile" }],
       ["language", { de: "Sprache", en: "Language" }],
       ["homePhone", { de: "Telefon privat", en: "Phone at home" }],
-      ["homeMail", { de: "Mail privat", en: "Private mail" }],
+      ["homeMail", { de: "Mail privat", en: "Private email" }],
     ],
   },
   {
     name: { de: "Adresse", en: "Address" },
     of: [
-      ["address", { de: "Ganze Adresse", en: "Whole address" }],
+      ["address", { de: "Ganze Adresse", en: "Full address" }],
       ["street", { de: "Straße", en: "Street" }],
       ["house", { de: "Hausnummer", en: "House number" }],
       ["zip", { de: "Postleitzahl", en: "Postal code" }],
@@ -62,6 +63,10 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["note", { de: "Notiz", en: "Note" }],
       ["noteDay", { de: "Tag der Notiz", en: "Day of the note" }],
       ["lastContact", { de: "Letzter Kontakt", en: "Last contact" }],
+      ["subject", { de: "Aktivität: worum es ging", en: "Activity: what it was about" }],
+      ["activity", { de: "Aktivität: Anruf, Termin oder Aufgabe", en: "Activity: call, meeting or task" }],
+      ["done", { de: "Aktivität: erledigt oder offen", en: "Activity: done or open" }],
+      ["aboutDeal", { de: "Zu welchem Geschäft es gehört", en: "Which deal it belongs to" }],
     ],
   },
   {
@@ -70,11 +75,17 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["deal", { de: "Worum es geht", en: "What it is about" }],
       ["amount", { de: "Betrag", en: "Amount" }],
       ["per", { de: "Einmalig, monatlich oder jährlich", en: "Once, monthly or yearly" }],
-      ["stage", { de: "Wie weit es ist", en: "How far it is" }],
+      ["stage", { de: "Wie weit es ist", en: "How far it has got" }],
       ["outcome", { de: "Gewonnen oder verloren", en: "Won or lost" }],
       ["closeOn", { de: "Wann sie entscheiden", en: "When they decide" }],
       ["wonOn", { de: "Wann es entschieden wurde", en: "When it was decided" }],
       ["whyLost", { de: "Warum es nichts wurde", en: "Why it came to nothing" }],
+      ["createdOn", { de: "Wann es begann", en: "When it began" }],
+      ["stageSince", { de: "Seit wann es so weit ist", en: "Since when it is that far" }],
+      ["runsUntil", { de: "Bis wann der Vertrag läuft", en: "Until when the contract runs" }],
+      ["notice", { de: "Kündigungsfrist", en: "Notice period" }],
+      ["dealNumber", { de: "Nummer im alten CRM", en: "Number in the old CRM" }],
+      ["currency", { de: "Währung", en: "Currency" }],
     ],
   },
   {

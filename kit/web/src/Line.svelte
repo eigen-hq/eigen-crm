@@ -30,8 +30,8 @@
   }: {
     ideas: string[];
     find?: (q: string) => Promise<Hit[]>;
-    /** What the app does with a file by itself, such as taking in a list: it stands above the line, and a click takes the file there. */
-    offer?: (file: Uploaded) => Hit | undefined;
+    /** What the app does with a file by itself, such as taking in a list: it stands above the line, and a click takes the file there. Files that belong together lead to one page, and that is one offer. */
+    offer?: (file: Uploaded, all: Uploaded[]) => Hit | undefined;
     speech?: boolean;
     model?: boolean;
   } = $props();
@@ -56,7 +56,8 @@
     const i = setInterval(() => turn++, 5200);
     return () => clearInterval(i);
   });
-  const offers = $derived(offer ? talk.files.flatMap((f) => ("id" in f && offer(f)) || []) : []);
+  const given = $derived(talk.files.filter((f): f is Uploaded => "id" in f));
+  const offers = $derived([...new Map(given.flatMap((f) => offer?.(f, given) ?? []).map((h) => [h.href, h])).values()]);
   const hits = $derived([...offers, ...named]);
   $effect(() => {
     if (offers.length) announce(t(`Vorschlag: ${offers[0]!.title}, mit den Pfeiltasten auswählen`, `Suggestion: ${offers[0]!.title}, pick with the arrow keys`));

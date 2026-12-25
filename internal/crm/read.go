@@ -182,6 +182,7 @@ func (c *CRM) read(ctx context.Context, in one) error {
 			return err
 		}
 	}
+	aged(fresh, &l)
 	if fresh, err = c.aside(ctx, x, fresh, l.Aside); err != nil {
 		return err
 	}

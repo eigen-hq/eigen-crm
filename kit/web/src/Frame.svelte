@@ -47,7 +47,7 @@
     ideas: string[];
     find?: (q: string) => Promise<Hit[]>;
     /** What the app does by itself with a file given to the line. */
-    offer?: (file: Uploaded) => Hit | undefined;
+    offer?: (file: Uploaded, all: Uploaded[]) => Hit | undefined;
     on?: (a: Area) => boolean;
     children: Snippet;
   } = $props();

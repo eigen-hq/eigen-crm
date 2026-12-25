@@ -1,7 +1,10 @@
 package crm
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
+	"html"
 	"regexp"
 	"slices"
 	"strings"
@@ -17,9 +20,15 @@ import (
 // CRM knows of them already. All of it by rules, in memory, at once: a list
 // of thousands is there before one has read the first line.
 
+// spotted is where something stands: which file, and which line of it.
+type spotted struct {
+	file int64
+	line int
+}
+
 // firm is a company as a list says it, from one row or several.
 type firm struct {
-	lines    []int
+	lines    []spotted
 	name     string
 	guessed  bool // the name is only its domain
 	domain   string
@@ -33,9 +42,13 @@ type firm struct {
 	people   []*human
 	deals    []bid
 	notes    []jot
+	todo     []task
 	facts    []known
-	loose    []no // a no to advertising, and nobody in the row who said it
-	won      bool // they have bought before, and nothing here says so yet
+	loose    []no   // a no to advertising, and nobody in the row who said it
+	won      bool   // they have bought before, and nothing here says so yet
+	of       string // nobody is named, only the deal it was about
+	pick     bool   // of an address book: the entry says that they want something from us
+	asks     bool   // of an address book: a firm, and nothing says that it is a customer
 
 	is     *entry // the company in the CRM
 	how    string // by what one knows it
@@ -43,6 +56,10 @@ type firm struct {
 	unsure *entry // perhaps this one
 	not    *entry // a person said it is another one
 	why    string
+	taker  string  // the colleague who looks after them from now on
+	book   bool    // from somebody's address book
+	id     int64   // in the CRM, once they are in
+	did    []int64 // what was still to be done here, and the list says it is
 
 	byLast map[string][]*human
 	byMail map[string]*human
@@ -66,17 +83,46 @@ type human struct {
 }
 
 type no struct{ at, how string }
+
+// bid is a deal as a list says it.
 type bid struct {
-	title, why, closeOn, since string
-	stage                      Stage
-	amount                     *int64
-	per                        Per
-	old                        bool // it is there already
+	no, title, why, reason, closeOn string
+	since                           string // decided on this day, or at its stage since then
+	stage, far                      Stage  // far: how far it had got before it was decided
+	amount                          *int64
+	per                             Per
+	ends, notice                    string
+
+	is      *dealThere // the one that is there already
+	set     store.Set  // what the list says newer than what stands there
+	claimed bool       // nobody spoke of a deal, only that they are a customer
+	id      int64
 }
+
+// jot is a note, or something that was done with them.
 type jot struct {
 	day, text string
+	due       string // the day it was to be done
 	of        *human
+	title, by string
+	kind      Kind
+	dir       string
 }
+
+// task is something still to be done.
+type task struct {
+	day, text, by string
+	of            *human
+}
+
+// line is what was done in one go: the subject, and what was written to it.
+func (j jot) line() string {
+	if j.title == "" || j.text == "" {
+		return j.title + j.text
+	}
+	return strings.TrimSuffix(j.title, ".") + ". " + j.text
+}
+
 type known struct {
 	key, value, quote string
 	of                *human
@@ -107,6 +153,22 @@ type entry struct {
 	people []*someone
 }
 
+// dealThere is a deal the CRM has.
+type dealThere struct {
+	ID      int64  `json:"id"`
+	Company int64  `json:"company" db:"company_id"`
+	Title   string `json:"title"`
+	Stage   string `json:"stage"`
+	Amount  *int64 `json:"amount"`
+	Per     string `json:"per"`
+	CloseOn string `json:"closeOn" db:"close_on"`
+	Reason  string `json:"reason"`
+	Ext     string `json:"ext"`
+	Was     string `json:"was" db:"ext_was"`
+
+	taken bool // one of the list is it
+}
+
 type someone struct {
 	ID       int64  `json:"id"`
 	Company  int64  `json:"company" db:"company_id"`
@@ -123,17 +185,19 @@ type someone struct {
 // left is a row that stays out, and why.
 type left struct {
 	why  string
-	line int
+	at   spotted
 	said string
+	bids []bid // that go with it
 }
 
 // how a list is to be read, where a person decided it.
 type choices struct {
-	customers bool // whoever it does not say otherwise of has bought from us
-	alone     bool // people without a company too
-	book      bool // an address book: a name alone is a person's
-	skip      map[int]bool
-	same      map[int]int64 // the company a row is about; 0: a new one
+	customers bool  // whoever it does not say otherwise of has bought from us
+	alone     *bool // people without a company too; nil: only not from an address book
+	skip      map[spotted]bool
+	take      map[spotted]bool  // of an address book: these come in too
+	same      map[spotted]int64 // the company a row is about; 0: a new one
+	per       PerIn             // what amounts are per where the list does not say: once, month, year or name
 	ours      map[string]bool
 	name      string
 	lang      string
@@ -146,13 +210,20 @@ var (
 	letters  = regexp.MustCompile(`\p{L}{3,}`)
 	socials  = strings.Fields("facebook.com instagram.com linkedin.com xing.com google.com youtube.com ebay.de etsy.com amazon.de gelbeseiten.de jameda.de wikipedia.org linktr.ee x.com twitter.com tiktok.com")
 	numbered = regexp.MustCompile(`\s*\(\d{6,}\)$`) // HubSpot: Hotel Astra (123456789)
+	asked0   = regexp.MustCompile(`(?i)^(?:anfrage|angebot|interesse|inquiry|enquiry|quote|offer)\b|\b(?:nix|nichts|nicht)\s+(?:daraus\s+)?geworden|\bleider\s+(?:nein|abgesagt)|\bcame to nothing\b`)
+	tagged   = regexp.MustCompile(`(?i)<(?:/?(?:p|br|div|ul|ol|li|b|i|u|strong|em|a|span|h\d)\b[^>]*)>`)
+	andWord  = regexp.MustCompile(`\s(?:u\.|und|and)\s`)
+	breaks   = regexp.MustCompile(`(?i)<(?:br|/p|/div|/li|/h\d)\b[^>]*>`)
 )
 
+// today is the last day that is no future, as days are written.
+func today() string { return time.Now().Format(time.DateOnly) }
+
 // rows makes a company of every row. What names nobody stays out.
-func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
+func rows(x *sheet, o choices) (out []*firm, leave []left) {
 	kept := []col{}
 	double := false
-	for _, c := range cols {
+	for _, c := range x.cols {
 		if c.is == isKept {
 			kept = append(kept, c)
 		}
@@ -162,22 +233,31 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 		}
 	}
 	names := map[Is]string{}
-	for _, c := range cols {
+	for _, c := range x.cols {
 		if names[c.is] == "" {
 			names[c.is] = or(c.name, colName(c.n))
 		}
 	}
-	wideZip := false
-	for _, r := range l.Rows[:min(len(l.Rows), 500)] {
+	wideZip, past := false, history(x.cols)
+	var called []string
+	for _, r := range x.list.Rows[:min(len(x.list.Rows), 500)] {
 		wideZip = wideZip || len(r.Text(string(isZip))) == 5
+		called = append(called, r.Text(string(isFirmName)), r.Text(string(isContact)), r.Text(string(isName)))
 	}
-	for _, r := range l.Rows {
+	reversed := turned(called)
+	for _, r := range x.list.Rows {
 		get := func(is Is) string { return strings.Join(strings.Fields(r.Text(string(is))), " ") }
-		if o.skip[r.Line] {
-			leave = append(leave, left{"asked", r.Line, or(get(isFirmName), or(get(isName), get(isLast)))})
+		at := spotted{x.fileID, r.Line}
+		out1 := func(why, said string) {
+			gone := &firm{name: said, set: map[string]string{}}
+			gone.bids(r, names, o, x)
+			leave = append(leave, left{why: why, at: at, said: said, bids: gone.deals})
+		}
+		if o.skip[at] && !x.book {
+			out1("asked", or(get(isFirmName), or(get(isName), get(isLast))))
 			continue
 		}
-		f := &firm{lines: []int{r.Line}, set: map[string]string{}}
+		f := &firm{lines: []spotted{at}, book: x.book, set: map[string]string{}}
 		name, contact := numbered.ReplaceAllString(get(isFirmName), ""), r.Text(string(isContact))
 		if a, b, ok := strings.Cut(name, ";"); ok && strings.TrimSpace(b) != "" { // several, HubSpot
 			name = numbered.ReplaceAllString(strings.TrimSpace(a), "")
@@ -187,7 +267,7 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 		} else if n := get(isName); n != "" {
 			switch {
 			case get(isLast)+get(isFirst) != "": // the same once more
-			case name != "" && contact == "", name == "" && o.book:
+			case name != "" && contact == "", name == "" && x.book:
 				contact = r.Text(string(isName))
 			case name == "" && contact == "" && isHuman(n) && !slices.Contains([]string{"firma", "company"}, table.Fold(get(isGreeting))):
 				contact = r.Text(string(isName))
@@ -196,7 +276,7 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 			}
 		}
 		if s := or(get(isNumber), or(name, or(contact, or(get(isLast), get(isCity))))); total.MatchString(s) && len(r.All(string(isMail))) == 0 {
-			leave = append(leave, left{"total", r.Line, strings.TrimSpace(s + " " + name)})
+			leave = append(leave, left{why: "total", at: at, said: strings.TrimSpace(s + " " + strings.TrimPrefix(name, s))})
 			continue
 		}
 		if !strings.ContainsFunc(name, unicode.IsLetter) { // a number is nobody's name
@@ -206,7 +286,6 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 			name = strings.TrimSpace(name[len(a):])
 		}
 		land := country(get(isCountry))
-		people := folk(r, contact, land)
 		f.address(r, land, wideZip)
 		if f.set["country"] != "" {
 			land = f.set["country"]
@@ -231,13 +310,15 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 			}
 		}
 		if f.domain == "ours" || o.ours[f.domain] {
-			leave = append(leave, left{"us", r.Line, or(name, or(contact, first1(mails)))})
+			out1("us", or(name, or(contact, first1(mails))))
 			continue
 		}
+		var people []*human
+		name, contact, people = f.who(r, name, contact, reversed, len(mails) > 0 && f.domain == "")
 		var tel, own []string
 		for _, is := range []Is{isPhone, isFirmTel, isMobile, isHomeTel} {
 			for _, p := range r.All(string(is)) {
-				if p = tidy(p, land); mobile(p, land) || is == isMobile && len(own) == 0 {
+				if p = tidy(p, land); mobile(p, land) || is == isMobile && len(own) == 0 && !landline(p, land) {
 					own = append(own, p)
 				} else if is == isFirmTel {
 					f.set["phone"] = or(f.set["phone"], p)
@@ -279,24 +360,29 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 		// A person alone is a customer of their own, unless their address says where they work.
 		f.name = name
 		if f.name == "" {
-			if len(people) == 0 {
-				if some := r.Text(string(isDeal)); some != "" {
-					leave = append(leave, left{"dealAlone", r.Line, some})
-				} else {
-					leave = append(leave, left{"empty", r.Line, or(get(isNumber), or(get(isPhone), get(isCity)))})
-				}
+			switch {
+			case len(people) == 0 && get(isOf) != "":
+				f.of = get(isOf) // whose deal it was says who it was with
+			case len(people) == 0 && get(isDeal) != "":
+				out1("dealAlone", get(isDeal))
 				continue
-			}
-			if f.domain != "" {
+			case len(people) == 0:
+				out1("empty", or(get(isNumber), or(get(isPhone), or(get(isCity), or(get(isSubject), cut(get(isNote), 60))))))
+				continue
+			case f.domain != "":
 				f.name, f.guessed = f.domain, true
-			} else {
+			default:
 				f.name, f.sole = people[0].name, true
-				f.home(r)
 			}
-		} else if len(people) > 0 && !people[0].stands && sameHuman(f.name, people[0].name) && !isFirm(f.name) {
-			f.sole, f.name = true, people[0].name
-		} else if len(people) == 0 && isHuman(f.name) && !formed(f.name) {
-			f.sole = true
+		}
+		if x.book && f.sole {
+			people = f.fromBook(people)
+		} else if o.skip[at] {
+			out1("asked", f.name)
+			continue
+		}
+		if f.sole {
+			f.home(r)
 		}
 		f.people = people
 		var one *human
@@ -311,27 +397,40 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 		}
 		for _, c := range kept {
 			if v := strings.TrimSpace(r.Text("keep:" + itoa(c.n))); v != "" {
-				k := or(c.name, colName(c.n))
-				f.facts = append(f.facts, known{key: cut(k, 60), value: cut(v, 400), quote: cut(k+": "+v, 460), of: one})
+				k := upper(or(c.name, colName(c.n)))
+				f.facts = append(f.facts, known{key: cut(k, 60), value: cut(c.written(v, o.lang), 400), quote: cut(k+": "+v, 460), of: one})
 			}
+		}
+		if v := get(isSole); v != "" && sideOf(v) == "" {
+			f.facts = append(f.facts, known{key: names[isSole], value: v, quote: names[isSole] + ": " + v})
 		}
 		f.owner, f.customer = get(isOwner), kindOf(get(isStatus))
 		if yes, ok := table.YesOrNo(get(isStatus)); ok {
 			f.customer = map[bool]string{true: "customer", false: "prospect"}[yes]
 		}
 		f.since, _ = r.Day(string(isSince))
-		if f.last, _ = r.Day(string(isLastDay)); f.last > time.Now().Format(time.DateOnly) {
+		if f.last, _ = r.Day(string(isLastDay)); f.last > today() {
 			f.last = ""
 		}
 		if f.since != "" && f.customer == "" {
 			f.customer = "customer"
 		}
+		if f.customer == "" && slices.ContainsFunc(f.facts, func(k known) bool { return asked0.MatchString(k.value) }) {
+			f.customer = "prospect" // the list is of customers, and this one only asked
+		}
 		if f.customer == "supplier" {
-			leave = append(leave, left{"supplier", r.Line, f.name})
+			out1("supplier", f.name)
 			continue
 		}
-		f.jots(r, one)
-		f.bids(r, names)
+		if past {
+			f.done(r, one, names)
+		} else {
+			f.jots(r, one, x.about == aboutNotes)
+			f.bids(r, names, o, x)
+		}
+		if past || x.about == aboutNotes {
+			f.owner = "" // who did it, not who looks after them
+		}
 		f.ads(r, one, names, double, o)
 		for k, v := range f.set {
 			if v == "" {
@@ -343,11 +442,66 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 	return out, leave
 }
 
+// who says whom a row names: the company, and the people there. A customer who buys for themselves is
+// both, and is called the way one calls a person.
+func (f *firm) who(r table.Row, name, contact string, reversed, big bool) (string, string, []*human) {
+	get := func(is Is) string { return strings.Join(strings.Fields(r.Text(string(is))), " ") }
+	side := or(sideOf(get(isSole)), sideOf(get(isStatus)))
+	if name == "" || contact != "" || get(isLast)+get(isFirst) != "" {
+		if reversed && contact != "" {
+			contact = turn(contact)
+		}
+		people := folk(r, contact)
+		if name != "" && len(people) > 0 && side != "firm" && sameHuman(turn(name), people[0].name) && !isFirm(name) {
+			f.sole, name = true, people[0].name
+		} else if name != "" && len(people) == 0 && side != "firm" && (side == "private" || buysAlone(name, big)) {
+			return f.who(r, name, "", reversed, big)
+		}
+		return name, contact, people
+	}
+	if g := addressed.FindStringSubmatch(name); g != nil && side != "private" && (side == "firm" || trades(g[1])) { // Gasthof zur Post, Hr. Obermeier
+		return g[1], g[2], folk(r, g[2])
+	}
+	if side == "firm" || side == "" && !buysAlone(name, big) {
+		return name, "", nil
+	}
+	f.sole = true
+	if g := behind.FindStringSubmatch(name); g != nil {
+		name = g[1]
+		f.notes = append(f.notes, jot{text: g[2]})
+	}
+	if two := twoOf(name); two != nil {
+		var people []*human
+		for _, n := range two {
+			people = append(people, &human{line: r.Line, name: n})
+		}
+		and := " & "
+		if word := andWord.FindString(name); word != "" {
+			and = map[bool]string{true: " and ", false: " und "}[strings.TrimSpace(word) == "and"]
+		}
+		if a := strings.Fields(two[0]); strings.HasSuffix(two[1], " "+a[1]) {
+			return a[0] + and + two[1], "", people
+		}
+		return two[0] + and + two[1], "", people
+	}
+	if g := family.FindString(name); g != "" {
+		name = "Familie " + strings.TrimSpace(name[len(g):])
+		if strings.EqualFold(strings.TrimSpace(g), "family") {
+			name = "Family" + name[len("Familie"):]
+		}
+		return name, "", []*human{{line: r.Line, name: name}}
+	}
+	if people := folk(r, turn(name)); len(people) > 0 {
+		return people[0].name, "", people
+	}
+	return name, "", nil
+}
+
 // keeps says whether an address is one a company without a name in the row is reached by.
 func (p *human) keeps() bool { return p.stands && len(p.mails) > 0 && domain(p.mails[0]) == "" }
 
 // folk are the people a row names.
-func folk(r table.Row, contact, land string) (out []*human) {
+func folk(r table.Row, contact string) (out []*human) {
 	get := func(is Is) string { return strings.Join(strings.Fields(r.Text(string(is))), " ") }
 	greeting, title := get(isGreeting), degrees(degree.FindString(get(isTitle)))
 	if !greeted.MatchString(greeting) {
@@ -361,6 +515,9 @@ func folk(r table.Row, contact, land string) (out []*human) {
 	if last, fore := get(isLast), get(isFirst); last != "" || fore != "" {
 		if strings.Contains(last, ",") || fore != "" && strings.Contains(" "+last+" ", " "+fore+" ") { // the whole name stands in one of them
 			fore = ""
+		}
+		if degree.MatchString(fore + " " + last) {
+			title = ""
 		}
 		add(strings.TrimSpace(title + " " + strings.Join(strings.Fields(fore+" "+get(isMiddle)+" "+last), " ")))
 	} else if contact != "" {
@@ -391,7 +548,7 @@ func (f *firm) address(r table.Row, land string, wide bool) {
 	if h := get(isHouse); h != "" && street != "" && !strings.HasSuffix(street, h) {
 		street += " " + h
 	}
-	if whole := r.Text(string(isAddress)); whole != "" {
+	if whole := strings.Join(r.All(string(isAddress)), ", "); whole != "" { // street and town may stand in two of them
 		s, z, c, l := address(whole)
 		if city == "" || zip == "" || street == "" {
 			street, zip, city, land = or(street, s), or(zip, z), or(city, c), or(land, l)
@@ -416,6 +573,38 @@ func (f *firm) address(r table.Row, land string, wide bool) {
 	f.set["street"], f.set["zip"], f.set["city"], f.set["country"] = street, zip, city, land
 }
 
+// work is what an entry of a phone says when it is about a job: Petra Lackner Treppe.
+var work = regexp.MustCompile(`(?i)(?:treppe|regal|küche|kueche|fenster|t[üu]ren?\b|haust[üu]r|schrank|schränke|tisch|möbel|moebel|einbau|umbau|dach|bad\b|badezimmer|heizung|garten|zaun|carport|terrasse|parkett|boden\b|fliesen|maler|elektro|solar|reparatur|montage|baustelle|angebot|auftrag|kunde|kundin|projekt|website|webseite|logo|foto|hochzeit|umzug|versicherung|beratung|büro|buero|verwaltung|kitchen|stairs|shelf|shelves|window|door|roof|repair|customer|client|project|quote|job\b|office)`)
+
+// fromBook reads an entry of an address book: what stands behind a name says what it is about, and
+// whether it is about work. A name nobody is called by is a firm: the Hausverwaltung Reiter comes in, and
+// for the Pizzeria Roma somebody has to say so.
+func (f *firm) fromBook(people []*human) []*human {
+	if len(people) == 0 {
+		return people
+	}
+	p := people[0]
+	ws := strings.Fields(p.name)
+	i := slices.IndexFunc(ws, work.MatchString)
+	if f.pick = i >= 0; i > 1 || i == 1 && isHuman(ws[0]) {
+		f.notes = append(f.notes, jot{text: strings.Join(ws[i:], " "), of: p})
+		f.name = strings.Join(ws[:i], " ")
+		p.name, p.parts = f.name, nameParts(f.name)
+	}
+	if !isFirm(f.name) || isHuman(f.name) {
+		return people
+	}
+	for i := range f.notes {
+		f.notes[i].of = nil
+	}
+	f.sole, f.asks = false, !f.pick
+	f.set["phone"] = or(f.set["phone"], or(p.phone, p.mobile))
+	if len(p.mails) > 0 {
+		f.facts = append(f.facts, known{key: "Mail", value: p.mails[0], quote: p.mails[0]})
+	}
+	return nil
+}
+
 // home fills in where somebody lives who buys for themselves.
 func (f *firm) home(r table.Row) {
 	for col, is := range map[string]Is{"street": isHomeSt, "zip": isHomeZip, "city": isHomeCity} {
@@ -426,10 +615,14 @@ func (f *firm) home(r table.Row) {
 }
 
 // jots are the notes of a row. One that keeps several days in a cell becomes as many.
-func (f *firm) jots(r table.Row, one *human) {
+func (f *firm) jots(r table.Row, one *human, notes bool) {
 	on, _ := r.Day(string(isNoteDay))
+	by := ""
+	if notes {
+		by = strings.Join(strings.Fields(r.Text(string(isOwner))), " ")
+	}
 	for _, n := range r.All(string(isNote)) {
-		n = strings.TrimSpace(strings.ReplaceAll(n, "\r", ""))
+		n = plain(n)
 		if len([]rune(n)) < 2 {
 			continue
 		}
@@ -437,18 +630,18 @@ func (f *firm) jots(r table.Row, one *human) {
 		days := []string{}
 		for _, g := range at {
 			d, ok := table.WritingOf(nil, "de").Day(strings.ReplaceAll(n[g[2]:g[3]], " ", ""))
-			if !ok || d > time.Now().Format(time.DateOnly) {
+			if !ok || d > today() {
 				at = nil
 				break
 			}
 			days = append(days, d)
 		}
 		if len(at) == 0 {
-			f.notes = append(f.notes, jot{on, n, one})
+			f.notes = append(f.notes, jot{day: on, text: n, of: one, by: by})
 			continue
 		}
 		if s := strings.Trim(n[:at[0][0]], " \n;|"); s != "" {
-			f.notes = append(f.notes, jot{on, s, one})
+			f.notes = append(f.notes, jot{day: on, text: s, of: one, by: by})
 		}
 		for i, g := range at {
 			end := len(n)
@@ -456,43 +649,127 @@ func (f *firm) jots(r table.Row, one *human) {
 				end = at[i+1][0]
 			}
 			if s := strings.Trim(n[g[1]:end], " \n;|"); s != "" {
-				f.notes = append(f.notes, jot{days[i], s, one})
+				f.notes = append(f.notes, jot{day: days[i], text: s, of: one, by: by})
 			}
 		}
 	}
 }
 
+// plain is a text without the marks of a web page some programs keep their notes in.
+func plain(s string) string {
+	s = strings.ReplaceAll(s, "\r", "")
+	if tagged.MatchString(s) {
+		s = html.UnescapeString(tagged.ReplaceAllString(breaks.ReplaceAllString(s, "\n"), ""))
+		s = strings.Join(slices.DeleteFunc(strings.Split(strings.ReplaceAll(s, "\u00a0", " "), "\n"), func(l string) bool { return strings.TrimSpace(l) == "" }), "\n")
+	}
+	return strings.TrimSpace(s)
+}
+
+// stale is for how many days something nobody ticked off still counts as to be done.
+const stale = 30
+
+// done is a row of what was done with them, or is to be done. That a call was made does not say that
+// they spoke: it opens no door the law keeps shut (rule.go). A meeting is one with both.
+func (f *firm) done(r table.Row, one *human, names map[Is]string) {
+	get := func(is Is) string { return strings.Join(strings.Fields(r.Text(string(is))), " ") }
+	sort := or(get(isSort), names[isSubject]) // a file of calls says so above them: Call title
+	j := jot{title: get(isSubject), of: one, by: get(isOwner), kind: cmp.Or(sortOf(sort), sortOf(get(isSubject))), dir: "us"}
+	j.day, _ = r.Day(string(isNoteDay))
+	j.due = j.day
+	var texts []string
+	for _, n := range r.All(string(isNote)) {
+		if n = plain(n); n != "" && n != j.title {
+			texts = append(texts, n)
+		}
+	}
+	j.text = strings.Join(texts, "\n")
+	if j.title = or(j.title, get(isSort)); j.title == "" && j.text == "" {
+		return
+	}
+	ended, ok := doneOf(get(isDone))
+	if !ok {
+		ended = j.day == "" || j.day <= today()
+	}
+	switch {
+	case !ended && j.day >= time.Now().AddDate(0, 0, -stale).Format(time.DateOnly):
+		f.todo = append(f.todo, task{j.day, j.line(), j.by, one})
+		return
+	case !ended: // years later nobody waits for it any more
+		j.kind, j.dir = Note, "none"
+	case j.kind == Meeting:
+		j.dir = "both"
+	case j.kind == "" || j.kind == Note:
+		if j.kind = Note; !strings.Contains(table.Fold(sort), "mail") {
+			j.dir = "none"
+		}
+	}
+	if j.day > today() {
+		j.day = ""
+	}
+	f.notes = append(f.notes, j)
+}
+
 // bids is the deal a row speaks of.
-func (f *firm) bids(r table.Row, names map[Is]string) {
+func (f *firm) bids(r table.Row, names map[Is]string, o choices, x *sheet) {
 	get := func(is Is) string { return strings.Join(strings.Fields(r.Text(string(is))), " ") }
 	cents, ok := r.Cents(string(isAmount))
 	stage, outcome := get(isStage), get(isOutcome)
 	if get(isDeal) == "" && !ok && stage == "" {
 		return
 	}
-	b := bid{title: or(get(isDeal), f.name), per: perOf(get(isPer)), stage: stageOf(outcome)}
+	b := bid{title: or(get(isDeal), f.name), per: perOf(get(isPer)), stage: stageOf(outcome), notice: noticeOf(get(isNotice))}
+	if n := get(isDealNo); n != "" {
+		b.no = or(strings.ToLower(x.from), "list") + ":" + n
+	}
+	if get(isPer) == "" {
+		b.per = perBy(o.per, b.title)
+	}
 	if ok && cents > 0 {
 		b.amount = &cents
 	}
+	day := func(is ...Is) string {
+		for _, is := range is {
+			if d, ok := r.Day(string(is)); ok && d <= today() {
+				return d
+			}
+		}
+		return ""
+	}
 	b.closeOn, _ = r.Day(string(isClose))
-	b.since, _ = r.Day(string(isWonDay))
+	b.ends, _ = r.Day(string(isEnds))
 	// Open says only that it is under way; the stage says how far.
-	if s := stageOf(stage); b.stage != Won && b.stage != Lost && s != "" {
-		b.stage = s
+	if b.far = stageOf(stage); b.stage != Won && b.stage != Lost && b.far != "" {
+		b.stage = b.far
 	}
 	if b.stage == "" {
 		b.stage = Talking
 	}
 	if b.stage == Won || b.stage == Lost {
-		b.since = or(b.since, b.closeOn)
-		b.why, b.closeOn = get(isWhyLost), ""
-	} else if stage != "" {
-		b.why = names[isStage] + ": " + stage
+		if b.since = day(isWonDay, isClose); b.far == Won || b.far == Lost {
+			b.far = ""
+		}
+		b.reason, b.closeOn = get(isWhyLost), ""
+	} else {
+		if b.far, b.since = "", day(isMoved, isLastDay, isMade); stage != "" {
+			b.why = names[isStage] + ": " + stage
+		}
 	}
-	if b.since > time.Now().Format(time.DateOnly) {
-		b.since = ""
+	if b.ends != "" {
+		v := said1(o.lang, "läuft bis ", "runs until ") + dayIn(b.ends, o.lang)
+		if n := get(isNotice); n != "" {
+			v += said1(o.lang, ", Kündigungsfrist ", ", notice ") + n
+		}
+		f.facts = append(f.facts, known{key: cut(said1(o.lang, "Vertrag ", "Contract ")+b.title, 60), value: v, quote: names[isEnds] + ": " + b.ends})
 	}
 	f.deals = append(f.deals, b)
+}
+
+// perBy is what an amount is per where the list does not say it.
+func perBy(per PerIn, title string) Per {
+	if per == perName {
+		return map[bool]Per{true: Yearly, false: Once}[recurs.MatchString(title)]
+	}
+	return Per(or(string(per), string(Once)))
 }
 
 // ads reads what a row says about advertising. A no is kept as one, whoever wrote it down and
@@ -520,9 +797,15 @@ func (f *firm) ads(r table.Row, one *human, names map[Is]string, double bool, o 
 	if says == nil && against(yes) {
 		says = &no{how: from(isYesAd, yes)}
 	}
-	for _, n := range f.notes {
-		if s := strings.TrimSpace(objects.FindString(n.text)); s != "" && says == nil {
-			says = &no{at: n.day, how: "„" + cut(s, 200) + "“, " + o.name}
+	// Whoever wrote it down did not ask which column is the right one for it.
+	for _, v := range r.Cells() {
+		if s := strings.TrimSpace(objects.FindString(plain(v))); s != "" && says == nil {
+			says = &no{how: "„" + cut(s, 200) + "“, " + o.name}
+			for _, n := range f.notes {
+				if strings.Contains(n.text, s) {
+					says.at = n.day
+				}
+			}
 		}
 	}
 	if says != nil {
@@ -557,17 +840,28 @@ func (f *firm) ads(r table.Row, one *human, names map[Is]string, double bool, o 
 		one.agreedAt, one.agreedHow = on, how+", "+o.name
 		return
 	}
-	if v := strings.TrimSpace(yes + " " + on); v != "" {
+	if v := strings.TrimSpace(yes + " " + on); v != "" && (yes == "" || agrees(yes)) { // that somebody did not agree is no news
 		f.facts = append(f.facts, known{key: or(names[is], names[isAdDay]), value: v, quote: or(names[is], names[isAdDay]) + ": " + v, of: one})
 	}
 }
 
-// gather puts the rows about one company together. Numbers decide first, then the domain, then the name.
+// gather puts the rows about one company together. Numbers decide first, then the domain, then the
+// name. A row that names only a deal belongs to whom that deal was with.
 func gather(in []*firm) (out []*firm, leave []left) {
+	deal := map[string]*firm{}
 	number, dom, name := map[string]*firm{}, map[string]*firm{}, map[string][]*firm{}
-	self := map[string]*firm{} // people who stand for themselves
+	self := map[string][]*firm{} // people who stand for themselves
 	mails := map[string]*firm{}
 	for _, r := range in {
+		if r.of != "" {
+			if g := deal[table.Fold(r.of)]; g != nil {
+				g.take(r)
+				g.lines = append(g.lines, r.lines...)
+			} else {
+				leave = append(leave, left{why: "nobody", at: r.lines[0], said: r.of})
+			}
+			continue
+		}
 		k := bare(r.name)
 		var g *firm
 		if r.number != "" {
@@ -592,8 +886,10 @@ func gather(in []*firm) (out []*firm, leave []left) {
 			for _, m := range r.mails() {
 				g = or1(g, mails[m])
 			}
-			if x := self[k]; g == nil && x != nil && (x.set["city"] == r.set["city"] || x.set["city"] == "" || r.set["city"] == "") {
-				g = x
+			for _, x := range self[k] {
+				if g == nil && near(x.set["zip"], x.set["city"], r.set["zip"], r.set["city"]) && !apart(x.where(), r.where()) {
+					g = x
+				}
 			}
 		}
 		if g == nil {
@@ -607,7 +903,7 @@ func gather(in []*firm) (out []*firm, leave []left) {
 			out = append(out, g)
 		} else {
 			if !g.take(r) {
-				leave = append(leave, left{"double", r.lines[0], r.name})
+				leave = append(leave, left{why: "double", at: r.lines[0], said: r.name})
 			}
 			g.lines = append(g.lines, r.lines...)
 		}
@@ -617,8 +913,13 @@ func gather(in []*firm) (out []*firm, leave []left) {
 		if g.domain != "" && dom[g.domain] == nil {
 			dom[g.domain] = g
 		}
+		for _, d := range r.deals {
+			deal[table.Fold(d.title)] = or1(deal[table.Fold(d.title)], g)
+		}
 		if k = bare(g.name); g.sole {
-			self[k] = g
+			if !slices.Contains(self[k], g) {
+				self[k] = append(self[k], g)
+			}
 		} else if !g.guessed && !slices.Contains(name[k], g) {
 			name[k] = append(name[k], g)
 		}
@@ -660,7 +961,22 @@ func (f *firm) fits(r *firm) bool {
 	case formed(f.name) && table.Fold(f.name) == table.Fold(r.name):
 		return true
 	}
-	return near(f.set["zip"], f.set["city"], r.set["zip"], r.set["city"])
+	return near(f.set["zip"], f.set["city"], r.set["zip"], r.set["city"]) && !apart(f.where(), r.where())
+}
+
+// where is what keeps two of the same name apart.
+func (f *firm) where() [2]string {
+	tel := f.set["phone"]
+	for _, p := range f.people {
+		tel = or(tel, or(p.phone, p.mobile))
+	}
+	return [2]string{f.set["street"], dial(tel, f.set["country"])}
+}
+
+// apart says whether street and phone speak against two of the same name being one: Müller in one
+// street is not Müller in the next, unless they have the same phone.
+func apart(a, b [2]string) bool {
+	return a[0] != "" && b[0] != "" && house(a[0]) != house(b[0]) && (a[1] == "" || a[1] != b[1])
 }
 
 // near says whether two addresses may be one: nothing speaks against it.
@@ -699,6 +1015,7 @@ func (f *firm) take(r *firm) (news bool) {
 	if f.domain == "" && r.domain != "" {
 		f.domain, news = r.domain, true
 	}
+	f.book, f.pick, f.asks = f.book && r.book, f.pick || r.pick, f.asks && r.asks
 	for k, v := range r.set {
 		if f.set[k] == "" {
 			f.set[k], news = v, true
@@ -718,10 +1035,14 @@ func (f *firm) take(r *firm) (news bool) {
 		is[p], news = q, news || fresh
 	}
 	for _, n := range r.notes {
-		if !slices.ContainsFunc(f.notes, func(o jot) bool { return o.text == n.text && o.day == n.day }) {
+		if !slices.ContainsFunc(f.notes, func(o jot) bool { return o.text == n.text && o.day == n.day && o.title == n.title }) {
 			n.of = is[n.of]
 			f.notes, news = append(f.notes, n), true
 		}
+	}
+	for _, d := range r.todo {
+		d.of = is[d.of]
+		f.todo, news = append(f.todo, d), true
 	}
 	for _, k := range r.facts {
 		same := func(o known) bool { return strings.EqualFold(o.key, k.key) && strings.EqualFold(o.value, k.value) }
@@ -731,8 +1052,11 @@ func (f *firm) take(r *firm) (news bool) {
 		}
 	}
 	for _, d := range r.deals {
-		same := func(o bid) bool {
-			return table.Fold(o.title) == table.Fold(d.title) && o.stage == d.stage && (o.amount == nil) == (d.amount == nil) && (o.amount == nil || *o.amount == *d.amount)
+		same := func(o bid) bool { // two of the same name are two, unless everything about them is the same
+			if o.no != "" && d.no != "" {
+				return o.no == d.no
+			}
+			return table.Fold(o.title) == table.Fold(d.title) && o.stage == d.stage && o.since == d.since && o.closeOn == d.closeOn && (o.amount == nil) == (d.amount == nil) && (o.amount == nil || *o.amount == *d.amount)
 		}
 		if !slices.ContainsFunc(f.deals, same) {
 			f.deals, news = append(f.deals, d), true
@@ -806,6 +1130,13 @@ func sameParts(x, y []string) bool {
 
 // finish settles what only all rows together say.
 func (f *firm) finish() {
+	// Whoever was called or met has heard from us, whatever stage the list gives them.
+	heard := slices.ContainsFunc(f.notes, func(n jot) bool { return n.dir == "us" || n.dir == "both" })
+	for i := range f.deals {
+		if d := &f.deals[i]; d.stage == Found && heard {
+			d.stage = Contacted
+		}
+	}
 	// The number that several of them share is the one at the front desk.
 	n := map[string]int{}
 	for _, p := range f.people {
@@ -816,7 +1147,7 @@ func (f *firm) finish() {
 	// A no without a name holds for everyone there. Where there is nobody, it needs someone to hold for.
 	for _, x := range f.loose {
 		if len(f.people) == 0 {
-			f.people = append(f.people, &human{line: f.lines[0], name: f.name, stands: true})
+			f.people = append(f.people, &human{line: f.lines[0].line, name: f.name, stands: true})
 		}
 		for _, p := range f.people {
 			if p.no == nil {
@@ -882,8 +1213,8 @@ func (c *CRM) compare(ctx context.Context, all []*firm, o choices) error {
 			}
 		}
 	}
-	number, facts, deals, texts := map[string]*entry{}, map[string]string{}, map[string]bool{}, map[string]bool{}
-	won := map[int64]bool{}
+	number, facts, texts, todo := map[string]*entry{}, map[string]string{}, map[string]bool{}, map[string]pair{}
+	won, deals, byNo := map[int64]bool{}, map[string][]*dealThere{}, map[string]*dealThere{}
 	get(`SELECT company_id AS id, domain AS k, '' AS v FROM alias`, func(x pair) { dom[x.K] = or1(dom[x.K], id[x.ID]) })
 	get(`SELECT person_id AS id, mail AS k, '' AS v FROM address`, func(x pair) { mail[x.K] = x.ID })
 	get(`SELECT company_id AS id, key AS k, value AS v FROM fact WHERE old=0`, func(x pair) {
@@ -892,13 +1223,28 @@ func (c *CRM) compare(ctx context.Context, all []*firm, o choices) error {
 			number[x.V] = id[x.ID]
 		}
 	})
-	get(`SELECT company_id AS id, title AS k, stage AS v FROM deal`, func(x pair) {
-		deals[ref("company", x.ID)+table.Fold(x.K)] = true
-		won[x.ID] = won[x.ID] || x.V == string(Won)
+	get(`SELECT company_id AS id, source AS k, '' AS v FROM moment WHERE company_id IS NOT NULL AND (source LIKE 'list:%' OR source LIKE 'card:%')`, func(x pair) {
+		if p := strings.Split(x.K, ":"); len(p) == 4 {
+			texts[ref("company", x.ID)+p[2]] = true
+		}
 	})
-	get(`SELECT company_id AS id, text AS k, substr(at,1,10) AS v FROM moment WHERE kind='note' AND source LIKE 'list:%'`, func(x pair) { texts[ref("company", x.ID)+x.K] = true })
+	// What stands on a day as still to be done has its company and its words; which one it is, its number.
+	get(`SELECT id, 'company/'||company_id||due||text AS k, state AS v FROM promise WHERE moment_id IS NULL`, func(x pair) { todo[x.K] = x })
 	if err != nil {
 		return err
+	}
+	there, err := store.All[dealThere](ctx, c.DB, `SELECT id, company_id, title, stage, amount, per, close_on, reason, ext, ext_was FROM deal ORDER BY id`)
+	if err != nil {
+		return err
+	}
+	for i := range there {
+		d := &there[i]
+		k := ref("company", d.Company) + table.Fold(d.Title)
+		deals[k] = append(deals[k], d)
+		won[d.Company] = won[d.Company] || d.Stage == string(Won)
+		if d.Ext != "" {
+			byNo[d.Ext] = d
+		}
 	}
 	for _, f := range all {
 		find := func(e *entry, how string) {
@@ -918,6 +1264,11 @@ func (c *CRM) compare(ctx context.Context, all []*firm, o choices) error {
 			b := bare(f.name)
 			if f.number != "" {
 				find(number[f.number], "number")
+			}
+			for _, d := range f.deals {
+				if x := byNo[d.no]; x != nil && !strings.HasPrefix(d.no, "list:") {
+					find(id[x.Company], "deal") // whatever they are called here by now
+				}
 			}
 			if f.set["vat"] != "" {
 				find(vat[f.set["vat"]], "vat")
@@ -1001,12 +1352,103 @@ func (c *CRM) compare(ctx context.Context, all []*firm, o choices) error {
 			_, had := facts[at+strings.ToLower(f.facts[i].key)]
 			f.facts[i].old = had
 		}
-		for i := range f.deals {
-			f.deals[i].old = deals[at+table.Fold(f.deals[i].title)]
+		f.dealsHere(at, byNo, deals)
+		f.did = nil
+		for _, n := range f.notes {
+			if x := todo[at+n.due+n.line()]; n.kind != "" && x.V == string(Open) {
+				f.did = append(f.did, x.ID)
+			}
 		}
-		f.notes = slices.DeleteFunc(f.notes, func(n jot) bool { return texts[at+n.text] })
+		f.notes = slices.DeleteFunc(f.notes, func(n jot) bool { return texts[at+n.mark()] })
+		f.todo = slices.DeleteFunc(f.todo, func(t task) bool { return todo[at+t.day+t.text].ID != 0 })
 	}
 	return nil
+}
+
+// mark is by what one knows a note again.
+func (j jot) mark() string { return mark(j.day + j.title + j.text) }
+
+// dealsHere finds the deals of a list among those of the company: by their number in the program they
+// come from, or else by their name, as many as there are of it.
+func (f *firm) dealsHere(at string, byNo map[string]*dealThere, all map[string][]*dealThere) {
+	n := map[string]int{}
+	for _, d := range f.deals {
+		n[table.Fold(d.title)]++
+	}
+	for i := range f.deals {
+		d := &f.deals[i]
+		d.is, d.set = nil, nil
+		sure := true
+		x := byNo[d.no]
+		if x != nil && strings.HasPrefix(d.no, "list:") && x.Company != f.is.ID {
+			x = nil // a number of their own making is one only at one customer
+		}
+		if k := table.Fold(d.title); x == nil {
+			same := all[at+k]
+			sure = n[k] == 1 && len(same) == 1
+			for _, y := range same {
+				if x == nil && !y.taken && (y.Ext == "" || d.no == "") {
+					x = y
+				}
+			}
+		}
+		if x != nil {
+			x.taken = true
+			d.is, d.id = x, x.ID
+			if d.set = d.newer(x); !sure {
+				d.set = nil
+			}
+		}
+	}
+}
+
+// says is a deal in the columns a newer list may change.
+func (b bid) says() map[string]string {
+	amount := ""
+	if b.amount != nil {
+		amount = itoa(int(*b.amount))
+	}
+	return map[string]string{"title": b.title, "stage": string(b.stage), "amount": amount, "per": string(b.per), "close_on": b.closeOn, "reason": b.reason}
+}
+
+// newer is what a list says that it did not say the last time, where nobody has changed it here since.
+func (b bid) newer(x *dealThere) store.Set {
+	was, set, said := map[string]string{}, store.Set{}, b.says()
+	if json.Unmarshal([]byte(x.Was), &was) != nil {
+		set["ext"], set["ext_was"] = b.no, js(said) // from today on one knows
+		return set
+	}
+	is := bid{title: x.Title, stage: Stage(x.Stage), amount: x.Amount, per: Per(x.Per), closeOn: x.CloseOn, reason: x.Reason}.says()
+	for k, v := range said {
+		if v != was[k] && is[k] == was[k] && v != is[k] {
+			if set[k] = v; k == "amount" {
+				set[k] = b.amount
+			}
+		}
+	}
+	if said["stage"] != is["stage"] && set["stage"] == nil { // it stands elsewhere here, and so do its days
+		delete(set, "close_on")
+		delete(set, "reason")
+	}
+	if set["stage"] != nil {
+		if set["stage_at"], set["why"] = "", b.why; b.since != "" {
+			set["stage_at"] = noon(b.since)
+		}
+	}
+	if len(set) > 0 || js(said) != x.Was {
+		set["ext_was"] = js(said)
+	}
+	return set
+}
+
+// moved says whether a deal that is here has gone on in the list.
+func (b bid) moved() bool {
+	for k := range b.set {
+		if k != "ext" && k != "ext_was" {
+			return true
+		}
+	}
+	return false
 }
 
 // knows links a person of the list with the one in the CRM, and works out what is missing there.

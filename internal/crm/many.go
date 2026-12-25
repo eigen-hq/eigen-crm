@@ -547,16 +547,18 @@ func (c *CRM) asPrepared(ctx context.Context, id int64) (Prepared, error) {
 // bonds is what there is between us and every company.
 func (c *CRM) bonds(ctx context.Context) (map[int64]bond, error) {
 	type row struct {
-		ID    int64 `json:"id"`
-		Won   bool  `json:"won"`
-		Talks bool  `json:"talks"`
-		Spoke bool  `json:"spoke"`
+		ID    int64  `json:"id"`
+		Won   bool   `json:"won"`
+		Talks bool   `json:"talks"`
+		Spoke bool   `json:"spoke"`
+		Last  string `json:"last"`
 	}
 	rows, err := store.All[row](ctx, c.DB, `SELECT c.id, EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage='won') AS won, EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage IN ('talking','offer')) AS talks,
-		EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND dir IN ('them','both') AND state<>'off' AND kind<>'enquiry' AND at<=? AND id NOT IN (SELECT moment_id FROM x_booked)) AS spoke FROM company c`, store.Now())
+		EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND dir IN ('them','both') AND state<>'off' AND kind<>'enquiry' AND at<=? AND id NOT IN (SELECT moment_id FROM x_booked)) AS spoke,
+		max(coalesce((SELECT max(at) FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=?),''), coalesce((SELECT max(stage_at) FROM deal WHERE company_id=c.id AND stage='won'),'')) AS last FROM company c`, store.Now(), store.Now())
 	out := map[int64]bond{}
 	for _, r := range rows {
-		out[r.ID] = bond{won: r.Won, talks: r.Talks && r.Spoke, spoke: r.Spoke}
+		out[r.ID] = bond{won: r.Won, talks: r.Talks && r.Spoke, spoke: r.Spoke, last: store.Parse(r.Last)}
 	}
 	return out, err
 }
@@ -573,9 +575,7 @@ func (c *CRM) pick(ctx context.Context, about Topic, xs []Company) ([]Getter, er
 		if err != nil {
 			return nil, err
 		}
-		b := bs[x.ID]
-		b.last = store.Parse(x.LastAt)
-		g := c.oneAt(ctx, about, x, people, b)
+		g := c.oneAt(ctx, about, x, people, bs[x.ID])
 		if n++; g.No != "" {
 			n--
 		} else if n > manyMost {
@@ -660,7 +660,6 @@ func (c *CRM) whoMay(ctx context.Context, m Many) error {
 			return err
 		}
 		b := bs[x.ID]
-		b.last = store.Parse(x.LastAt)
 		about := m.About
 		if g.Text != "" && sells(g.Subject+"\n"+g.Text) != "" {
 			about = strictest(about, TopicOffer)
@@ -788,6 +787,23 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 	}
 	if g := gap.FindString(all); g != "" {
 		w.Look = append(w.Look, said(ctx, "Hier fehlt noch etwas: ", "Something is still missing here: ")+g)
+	}
+	if m.State == "draft" {
+		bs, err := c.bonds(ctx)
+		if err != nil {
+			return w, err
+		}
+		var unsure []string
+		for _, g := range w.To {
+			if b := bs[g.CompanyID]; b.won && b.last.IsZero() {
+				unsure = append(unsure, g.Company)
+			}
+		}
+		if n := len(unsure); n > 0 {
+			some := strings.Join(unsure[:min(n, 3)], ", ")
+			w.Look = append(w.Look, said(ctx, "Bei "+few(n, "einem", "von ihnen")+" weiß ich nicht, wann ihr zuletzt Kontakt hattet: "+some+map[bool]string{true: " und weitere"}[n > 3]+". Wer seit über zwei Jahren nichts von euch gehört hat, sollte heraus.",
+				"With "+few(n, "one", "of them")+" I do not know when you were last in touch: "+some+map[bool]string{true: " and more"}[n > 3]+". Whoever has not heard from you for more than two years should come out."))
+		}
 	}
 	if m.About != TopicNews || slices.ContainsFunc(w.To, func(g Getter) bool { return sells(g.Subject+"\n"+g.Text) != "" }) {
 		w.Hints = map[string]string{}

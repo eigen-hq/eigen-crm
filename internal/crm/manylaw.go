@@ -62,7 +62,7 @@ func sells(text string) string {
 // bond is what there is between us and a company.
 type bond struct {
 	won, talks, spoke bool
-	last              time.Time
+	last              time.Time // the last word or the last sale; zero: nobody knows, as with customers from a list
 }
 
 // lapsed is after how long without a word somebody no longer counts as a customer here.
@@ -70,7 +70,7 @@ const lapsed = 2 * 365 * 24 * time.Hour
 
 // mayGet says why somebody does not get a mail to many; empty: they do.
 func mayGet(about Topic, x Company, p Person, b bond, now time.Time) string {
-	switch asleep := now.Sub(b.last) > lapsed; {
+	switch asleep := !b.last.IsZero() && now.Sub(b.last) > lapsed; {
 	case p.ObjectedAt != "":
 		return "objected"
 	case p.ConsentAt != "":

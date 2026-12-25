@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"testing/fstest"
 
@@ -11,6 +12,7 @@ import (
 var things = Part{Name: "test", FS: fstest.MapFS{"001_things.sql": {Data: []byte(`
 CREATE TABLE firm (id INTEGER PRIMARY KEY, name TEXT NOT NULL, size INTEGER, tags TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE person (id INTEGER PRIMARY KEY, firm INTEGER NOT NULL REFERENCES firm(id), name TEXT NOT NULL);
+CREATE TABLE call (id INTEGER PRIMARY KEY, person INTEGER NOT NULL REFERENCES person(id) ON DELETE CASCADE, title TEXT NOT NULL);
 CREATE TABLE link (a INTEGER NOT NULL, b INTEGER NOT NULL, UNIQUE (a, b));
 CREATE VIRTUAL TABLE x_find USING fts5(title, tokenize='trigram remove_diacritics 1');
 `)}}}
@@ -80,6 +82,79 @@ func TestUndoTakesBackWhatNobodyChangedSince(t *testing.T) {
 	}
 	if n, _ := One[int](t.Context(), d, `SELECT count(*) FROM firm`); n != 1 {
 		t.Fatal("the firm is gone")
+	}
+}
+
+// A list is taken back: what somebody has worked on since stays and is named, and what the app only read
+// out of it goes along. Taken back itself, the undo brings all of it again.
+func TestUndoOfManyKeepsWhatIsMoreByNow(t *testing.T) {
+	d := open(t)
+	d.Derives("read")
+	add := func(ctx context.Context, table string, s Set) int64 {
+		t.Helper()
+		id, err := d.Insert(ctx, table, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	ctx, list := act(t.Context(), "list")
+	firms, people := map[string]int64{}, map[string]int64{}
+	for _, n := range []string{"Called", "Read", "Renamed", "Only listed", "Undone"} {
+		firms[n] = add(ctx, "firm", Set{"name": n})
+		people[n] = add(ctx, "person", Set{"firm": firms[n], "name": "Eva"})
+	}
+	hand, _ := act(t.Context(), "call")
+	add(hand, "call", Set{"person": people["Called"], "title": "Rückruf"})
+	self, _ := act(t.Context(), "read")
+	add(who.As(self, who.Auto), "call", Set{"person": people["Read"], "title": "found in it"})
+	for n, to := range map[string]string{"Renamed": "Renamed by hand", "Undone": "Something else"} {
+		ctx, a := act(t.Context(), "rename")
+		if err := d.Update(ctx, "firm", firms[n], Set{"name": to}); err != nil {
+			t.Fatal(err)
+		}
+		if n == "Undone" {
+			ctx, _ = act(t.Context(), "undo")
+			if _, err := d.Undo(ctx, a.ID()); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	card := add(self, "proposal", Set{"title": "Call them", "ref": fmt.Sprint("firm/", firms["Read"]), "at": Now()})
+	is := func(when, want string) {
+		t.Helper()
+		names, err := All[string](t.Context(), d, `SELECT name FROM firm ORDER BY id`)
+		calls, err2 := One[int](t.Context(), d, `SELECT count(*) FROM call`)
+		state, err3 := One[string](t.Context(), d, `SELECT state FROM proposal WHERE id=?`, card)
+		if got := fmt.Sprintf("%v %d %s", names, calls, state); err != nil || err2 != nil || err3 != nil || got != want {
+			t.Fatalf("%s: %s instead of %s (%v %v %v)", when, got, want, err, err2, err3)
+		}
+	}
+	ctx, u := act(t.Context(), "undo")
+	got, err := d.Undo(ctx, list.ID())
+	if err != nil || fmt.Sprint(got.Stays) != "[Called Renamed by hand]" || got.More != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	is("taken back", "[Called Renamed by hand] 1 gone")
+	ctx, _ = act(t.Context(), "undo")
+	if _, err := d.Undo(ctx, u.ID()); err != nil {
+		t.Fatal(err)
+	}
+	is("here again", "[Called Read Renamed by hand Only listed Undone] 2 open")
+
+	// One thing alone goes with what came to it by itself, until somebody has done something there.
+	for _, byHand := range []bool{false, true} {
+		ctx, one := act(t.Context(), "add")
+		p := add(ctx, "person", Set{"firm": add(ctx, "firm", Set{"name": "Alone"}), "name": "Eva"})
+		mail, _ := act(t.Context(), "mail")
+		add(who.As(mail, who.Auto), "call", Set{"person": p, "title": "wrote"})
+		if byHand {
+			add(hand, "call", Set{"person": p, "title": "Rückruf"})
+		}
+		ctx, _ = act(t.Context(), "undo")
+		if _, err := d.Undo(ctx, one.ID()); (err != nil) != byHand {
+			t.Fatalf("by hand %v: %v", byHand, err)
+		}
 	}
 }
 

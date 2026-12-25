@@ -17,9 +17,10 @@ The name is a working title. In the code it is only `crm`.
 - **Has your papers at hand.** The price list, the certificate, the terms: what goes to customers again
   and again it keeps by itself. When somebody asks for one, the answer has it attached. Give it a new
   version, and it knows who still has the old one.
-- **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, an export of
-  another CRM, the photo of a business card. It works out what each column holds, shows what will come of
-  it and whom it knows already, and one undo takes all of it back. Out again as Excel or CSV.
+- **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, the photo of a
+  business card, or all files of your old CRM at once, with its deals and what was said. It works out what
+  each file and column holds and shows what will come of it. Then it gives you the sums to compare and
+  names whom somebody should call. One undo takes all of it back. Out again as Excel or CSV.
 - **Fills itself.** A name or a web address is enough, or a first mail: it reads the company's own website
   once, the way a guest would, and adds what stands there, each with the page it is from.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any

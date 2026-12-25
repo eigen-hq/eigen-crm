@@ -39,7 +39,9 @@ type DB struct {
 	mu     sync.Mutex
 	heard  []func(Changed)
 	logged map[string]table
-	copy   *time.Timer // makes the copy at rest anew after something was forgotten
+	// derived are the acts that only work out what is already there.
+	derived []string
+	copy    *time.Timer // makes the copy at rest anew after something was forgotten
 }
 
 // Changed is what one write touched, for live pages and the index.
