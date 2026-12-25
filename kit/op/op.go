@@ -543,7 +543,7 @@ func (r *Registry) Run(ctx context.Context, name string, raw json.RawMessage) (o
 	return out, err
 }
 
-func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (any, error) {
+func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (_ any, err error) {
 	o, p := r.ops[name], who.From(ctx)
 	if o == nil {
 		return nil, r.May(ctx, name, raw)
@@ -556,7 +556,7 @@ func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (an
 	}
 	raw, why, instead := takeWhy(o, raw)
 	var v any
-	err := json.Unmarshal(raw, &v)
+	err = json.Unmarshal(raw, &v)
 	if err != nil {
 		return nil, badInput(name, err)
 	}
@@ -619,6 +619,11 @@ func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (an
 	}
 	if o.Kind != Read && store.Current(ctx) == nil {
 		ctx = o.begin(ctx)
+		defer func() {
+			if e := r.DB.Noted(context.WithoutCancel(ctx)); err == nil {
+				err = e
+			}
+		}()
 	}
 	out, err := o.run(ctx, raw)
 	if err != nil {

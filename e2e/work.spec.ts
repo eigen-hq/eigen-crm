@@ -82,7 +82,7 @@ test("a mail asked for in the talk waits for a yes", async ({ page }) => {
   const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
   await line.fill("Schreib Herrn Krüger vom Astra, dass die Schulung am Montag klappt");
   await line.press("Enter");
-  await expect(page.getByText("Die Mail liegt bereit.")).toBeVisible();
+  await expect(page.getByText("Die Mail liegt bereit. Lies sie kurz, dann geht sie mit deinem Ja raus.", { exact: true })).toBeVisible();
   await expect(page.getByRole("article", { name: /Krüger/ }).getByRole("button", { name: "Senden" })).toBeVisible();
 });
 
