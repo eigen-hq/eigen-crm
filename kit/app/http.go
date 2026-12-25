@@ -48,7 +48,7 @@ func (k *Kit) Handler() http.Handler {
 	k.Auth.Handle(mux, k.failPage)
 	mux.HandleFunc("POST /api/{op}", k.signed(k.later(k.run)))
 	mux.HandleFunc("GET /api/openapi.json", k.signed(func(w http.ResponseWriter, r *http.Request) error {
-		return answer(w, k.R.OpenAPI(k.App.Title, k.App.Version))
+		return answer(w, r, k.R.OpenAPI(k.App.Title, k.App.Version))
 	}))
 	mux.HandleFunc("GET /api/live", k.signed(func(w http.ResponseWriter, r *http.Request) error {
 		k.Hub.Serve(w, r, who.From(r.Context()).Sub)
@@ -86,14 +86,14 @@ func (k *Kit) Handler() http.Handler {
 	})
 }
 
-func answer(w http.ResponseWriter, v any) error {
+func answer(w http.ResponseWriter, r *http.Request, v any) error {
 	raw, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	_, _ = w.Write(raw)
+	_, _ = w.Write(words.ReadJSON(raw, langOf(r)))
 	return nil
 }
 
@@ -163,7 +163,7 @@ func (k *Kit) run(w http.ResponseWriter, r *http.Request) error {
 		// What to undo, for the page.
 		w.Header().Set("X-Act", strconv.FormatInt(act.ID(), 10))
 	}
-	return answer(w, out)
+	return answer(w, r, out)
 }
 
 func (k *Kit) exportLog(w http.ResponseWriter, r *http.Request) error {
@@ -188,7 +188,7 @@ func (k *Kit) exportLog(w http.ResponseWriter, r *http.Request) error {
 			}
 			cs, _ := k.DB.Changes(ctx, e.ID)
 			raw, _ := json.Marshal(cs)
-			_ = c.Write([]string{strconv.FormatInt(e.ID, 10), e.At, e.Op, e.Title, e.Note, e.Ref, e.ByName, e.BySub, e.Via, strconv.FormatInt(e.UndoOf, 10), string(raw)})
+			_ = c.Write([]string{strconv.FormatInt(e.ID, 10), e.At, e.Op, e.Title, words.Read(e.Note, p.Lang), e.Ref, e.ByName, e.BySub, e.Via, strconv.FormatInt(e.UndoOf, 10), string(words.ReadJSON(raw, p.Lang))})
 		}
 	}
 }
@@ -207,7 +207,7 @@ func (k *Kit) upload(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return answer(w, out)
+	return answer(w, r, out)
 }
 
 func (k *Kit) download(w http.ResponseWriter, r *http.Request) error {
@@ -233,7 +233,7 @@ func (k *Kit) hear(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return answer(w, map[string]string{"text": text})
+	return answer(w, r, map[string]string{"text": text})
 }
 
 // checkReaders tells Knowledge which of these a person may read here.
@@ -262,7 +262,7 @@ func (k *Kit) checkReaders(w http.ResponseWriter, r *http.Request) {
 	if ids == nil {
 		ids = []string{}
 	}
-	_ = answer(w, map[string]any{"ids": ids})
+	_ = answer(w, r, map[string]any{"ids": ids})
 }
 
 // mcp offers the operations to people's own assistants and to other apps.
@@ -292,6 +292,7 @@ func (k *Kit) mcp() http.Handler {
 					if err != nil {
 						return nil, err
 					}
+					raw = words.ReadJSON(raw, m.p.Lang)
 					res := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(raw)}}}
 					if raw[0] == '{' { // the protocol keeps structured answers to objects
 						res.StructuredContent = json.RawMessage(raw)

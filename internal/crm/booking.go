@@ -757,7 +757,7 @@ func (c *CRM) tellHost(ctx context.Context, sub string, moment int64, what, was 
 	title := map[string]words.T{"booked": {De: " hat einen Termin gebucht", En: " booked a time"}, "moved": {De: " hat den Termin verschoben", En: " moved the appointment"}, "off": {De: " hat den Termin abgesagt", En: " called off the appointment"}}[what]
 	said, _ := store.One[int64](ctx, c.DB, `SELECT id FROM moment WHERE source='booked:'||substr(?,5)`, m.Source)
 	raw, _ := json.Marshal(picked{m.CompanyID, m.ID, what, was, told, said})
-	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBooked, Input: raw, Title: tame(name, 80) + title.In(c.Lang()), Ref: ref("moment", m.ID), For: sub, Rank: 4})
+	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBooked, Input: raw, Title: tame(name, 80) + title.Both(), Ref: ref("moment", m.ID), For: sub, Rank: 4})
 	return err
 }
 

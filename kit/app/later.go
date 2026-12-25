@@ -87,7 +87,7 @@ func (k *Kit) later(next func(http.ResponseWriter, *http.Request) error) func(ht
 		if act.ID() != 0 {
 			w.Header().Set("X-Act", strconv.FormatInt(act.ID(), 10))
 		}
-		return answer(w, out)
+		return answer(w, r, out)
 	}
 }
 

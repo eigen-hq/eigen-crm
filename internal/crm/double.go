@@ -99,7 +99,7 @@ func (c *CRM) double(ctx context.Context, _ none) error {
 	p := ps[0]
 	var why []string
 	for _, s := range p.signs {
-		why = append(why, s.In(c.Lang()))
+		why = append(why, s.Both())
 	}
 	raw, _ := json.Marshal(mergeIn{p.id, p.gone})
 	without := words.T{De: "Mails und Notizen verteilen sich weiter auf zwei Einträge.", En: "Mails and notes keep spreading over two entries."}
@@ -107,7 +107,7 @@ func (c *CRM) double(ctx context.Context, _ none) error {
 		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE kind=? AND state IN ('open','later')`, stepDouble); err != nil || n > 0 {
 			return err // somebody else looked at the same time
 		}
-		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: p.op, Kind: stepDouble, Input: raw, Ref: p.ref(), Rank: 2, Title: p.title, Why: strings.Join(why, ". ") + ".", Without: without.In(c.Lang())})
+		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: p.op, Kind: stepDouble, Input: raw, Ref: p.ref(), Rank: 2, Title: p.title, Why: strings.Join(why, ". ") + ".", Without: without.Both()})
 		return err
 	})
 }
@@ -189,7 +189,7 @@ func (c *CRM) pairs(ctx context.Context) (out []pair, err error) {
 					if a.bare != b.bare {
 						title = words.T{De: "Sind " + a.Name + " und " + b.Name + " dieselbe Firma?", En: "Are " + a.Name + " and " + b.Name + " the same company?"}
 					}
-					out = append(out, pair{"mergeCompanies", a.ID, b.ID, title.In(c.Lang()), signs, score})
+					out = append(out, pair{"mergeCompanies", a.ID, b.ID, title.Both(), signs, score})
 				}
 			}
 		}
@@ -209,7 +209,7 @@ func (c *CRM) pairs(ctx context.Context) (out []pair, err error) {
 				if x.Name != y.Name {
 					title = words.T{De: "Sind " + x.Name + " und " + y.Name + " bei " + e.Name + " derselbe Mensch?", En: "Are " + x.Name + " and " + y.Name + " at " + e.Name + " the same person?"}
 				}
-				out = append(out, pair{"mergePeople", x.ID, y.ID, title.In(c.Lang()), signs, score})
+				out = append(out, pair{"mergePeople", x.ID, y.ID, title.Both(), signs, score})
 			}
 		}
 	}

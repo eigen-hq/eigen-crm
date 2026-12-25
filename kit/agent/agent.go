@@ -515,6 +515,7 @@ func (a *Agent) loop(ctx context.Context, what string, msgs []ai.Msg, tools []ai
 					return err
 				}
 			}
+			text = words.ReadJSON(text, lang)
 			if len(text) > most {
 				text = append(text[:most:most], []byte("… [cut here: ask for less or for the next part]")...)
 			}

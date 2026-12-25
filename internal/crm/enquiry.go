@@ -430,7 +430,7 @@ func (c *CRM) sortOut(ctx context.Context, in one) error {
 			raw, _ := json.Marshal(inquired{EnquiryID: e.ID})
 			from := or(tame(e.Name, 60), or(e.Mail, e.Phone))
 			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: "enquiry/" + itoa(int(e.ID)), For: c.taker(ctx, ""), Rank: 3, Why: a.Want,
-				Title: words.T{De: "Nachricht von " + from, En: "Message from " + from}.In(c.Lang())})
+				Title: words.T{De: "Nachricht von " + from, En: "Message from " + from}.Both()})
 			return err
 		})
 	}
@@ -475,7 +475,7 @@ func (c *CRM) letEnquiry(ctx context.Context, e Enquiry, a asked) error {
 		raw, _ := json.Marshal(inquired{x.ID, moment, e.ID, ""})
 		from := or(tame(e.Name, 60), or(e.Mail, e.Phone))
 		if _, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEnquiry, Input: raw, Ref: ref("company", x.ID), For: c.taker(ctx, x.Owner), Rank: 5, Why: a.Want,
-			Title: words.T{De: "Anfrage von " + from, En: "Enquiry from " + from}.In(c.Lang())}); err != nil {
+			Title: words.T{De: "Anfrage von " + from, En: "Enquiry from " + from}.Both()}); err != nil {
 			return err
 		}
 		c.now(ctx, x.ID)

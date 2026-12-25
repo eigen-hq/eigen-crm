@@ -209,7 +209,7 @@ func (c *CRM) askAfter(ctx context.Context, m Moment) error {
 		store.Note(ctx, ref("company", m.CompanyID), m.Company)
 		in, _ := json.Marshal(Meets{CompanyID: m.CompanyID, Company: m.Company, MomentID: m.ID, At: m.At})
 		_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepAfter, Input: in, Ref: at, For: c.whoGoes(ctx, m), Rank: 5,
-			Title: words.T{De: "Wie war’s bei " + m.Company + "?", En: "How did it go with " + m.Company + "?"}.In(c.Lang())})
+			Title: words.T{De: "Wie war’s bei " + m.Company + "?", En: "How did it go with " + m.Company + "?"}.Both()})
 		return err
 	})
 }
@@ -245,8 +245,8 @@ func (c *CRM) evening(ctx context.Context) error {
 					return err
 				}
 			}
-			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEvening, Input: in, Ref: "evening/" + sub, For: sub, Rank: 5, Title: title.In(c.Lang()),
-				Why: words.T{De: "Ein Satz je Termin reicht. Danach frage ich nicht mehr.", En: "One sentence for each is enough. I will not ask again."}.In(c.Lang())})
+			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepEvening, Input: in, Ref: "evening/" + sub, For: sub, Rank: 5, Title: title.Both(),
+				Why: words.T{De: "Ein Satz je Termin reicht. Danach frage ich nicht mehr.", En: "One sentence for each is enough. I will not ask again."}.Both()})
 			return err
 		})
 		if err != nil {

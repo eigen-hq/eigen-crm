@@ -425,7 +425,7 @@ func (c *CRM) outdated(ctx context.Context, company int64) error {
 	if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), ref("company", company), stepBrief); err != nil {
 		return err
 	}
-	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not left yet."}.In(c.Lang())
+	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not left yet."}.Both()
 	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='open', until='', why=trim(why||' '||?) WHERE state='timed' AND ref=?`, said, ref("company", company))
 	return err
 }
@@ -523,7 +523,7 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 	ctx = act(auto(ctx), "prepare", "Termin vorbereitet", "Prepared a meeting")
 	store.Note(ctx, ref("company", x.ID), x.Name)
 	raw, _ := json.Marshal(Doable{CompanyID: x.ID, Points: b.Points, MomentID: m.ID, Address: m.Place})
-	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBrief, Input: raw, Title: words.T{De: "Dein Termin mit " + x.Name, En: "Your meeting with " + x.Name}.In(c.Lang()), Why: b.Aim, Ref: ref("moment", m.ID), For: c.whoGoes(ctx, m), Rank: 4})
+	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBrief, Input: raw, Title: words.T{De: "Dein Termin mit " + x.Name, En: "Your meeting with " + x.Name}.Both(), Why: b.Aim, Ref: ref("moment", m.ID), For: c.whoGoes(ctx, m), Rank: 4})
 	return err
 }
 

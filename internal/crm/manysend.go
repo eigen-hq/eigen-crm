@@ -433,7 +433,7 @@ func (c *CRM) wait(ctx context.Context, m Many, f *fault.Fault) error {
 }
 
 func (c *CRM) pause(ctx context.Context, m Many, until time.Time, f *fault.Fault) error {
-	if err := c.DB.Update(ctx, "many", m.ID, store.Set{"waits": m.Waits + 1, "fault": js(Halt{Said: f.Say(c.Lang()), Until: store.Time(until)})}); err != nil {
+	if err := c.DB.Update(ctx, "many", m.ID, store.Set{"waits": m.Waits + 1, "fault": js(Halt{Said: f.Both(), Until: store.Time(until)})}); err != nil {
 		return err
 	}
 	return jobs.Again{At: until}
@@ -441,7 +441,7 @@ func (c *CRM) pause(ctx context.Context, m Many, until time.Time, f *fault.Fault
 
 // hold stops until somebody says that it goes on, and says why, once.
 func (c *CRM) hold(ctx context.Context, m Many, f *fault.Fault) error {
-	s := f.Say(c.Lang())
+	s := f.Both()
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		if err := c.DB.Update(ctx, "many", m.ID, store.Set{"state": "held", "fault": js(Halt{Said: s})}); err != nil {
 			return err
@@ -452,8 +452,8 @@ func (c *CRM) hold(ctx context.Context, m Many, f *fault.Fault) error {
 		}
 		in, _ := json.Marshal(goIn{ID: m.ID, Seen: m.Version})
 		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendToMany", Kind: heldMany, Input: in, Ref: ref("many", m.ID), For: m.By, Rank: 100,
-			Title: words.T{De: "Steht still: " + m.Title, En: "Stands still: " + m.Title}.In(c.Lang()), Why: strings.Join(strings.Fields(s.Error+" "+s.Detail+" "+s.Next), " "),
-			Without: words.T{De: itoa(n.Left) + " bekommen die Mail dann nicht.", En: itoa(n.Left) + " will not get the mail then."}.In(c.Lang())})
+			Title: words.T{De: "Steht still: " + m.Title, En: "Stands still: " + m.Title}.Both(), Why: strings.Join(strings.Fields(s.Error+" "+s.Detail+" "+s.Next), " "),
+			Without: words.T{De: itoa(n.Left) + " bekommen die Mail dann nicht.", En: itoa(n.Left) + " will not get the mail then."}.Both()})
 		return err
 	})
 }
@@ -489,7 +489,7 @@ func (c *CRM) sumUp(ctx context.Context, in one) error {
 	ctx = act(ctx, "prepare", "Zusammengefasst, was aus der Rundmail wurde", "Summed up what came of the message")
 	store.Note(ctx, ref("many", m.ID), m.Title)
 	raw, _ := json.Marshal(manyID{m.ID})
-	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepMany, Input: raw, Ref: ref("many", m.ID), For: m.By, Rank: 1, Title: m.Title, Why: m.Count.says().In(c.Lang())})
+	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepMany, Input: raw, Ref: ref("many", m.ID), For: m.By, Rank: 1, Title: m.Title, Why: m.Count.says().Both()})
 	return err
 }
 

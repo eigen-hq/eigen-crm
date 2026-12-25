@@ -104,7 +104,7 @@ func Visit[I, O any](k *Kit, mux *http.ServeMux, d Door, f func(ctx context.Cont
 			return f(ctx, Visitor{r.WithContext(ctx), lang}, in)
 		}()
 		if err == nil {
-			err = answer(w, op.Tidy(out))
+			err = answer(w, r, op.Tidy(out))
 		}
 		if err != nil {
 			k.sorry(w, r, err)

@@ -480,7 +480,7 @@ func calendar(id string, m Meet, h Heads, n change) []byte {
 // cameBack lays a mail that could not go out on the desk again, with the reason.
 func (c *CRM) cameBack(ctx context.Context, m Moment, l leaving, f *fault.Fault) error {
 	c.Log.Error("a mail did not go out", "moment", m.ID, "error", f)
-	why := f.Say(c.Lang())
+	why := f.Both()
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		if _, _, err := c.DB.Exec(ctx, `DELETE FROM moment WHERE source=?`, "ics:"+strings.TrimPrefix(m.Source, "mail:")); err != nil {
 			return err
@@ -490,7 +490,7 @@ func (c *CRM) cameBack(ctx context.Context, m Moment, l leaving, f *fault.Fault)
 		}
 		in, _ := json.Marshal(l.In)
 		_, err := c.Desk.Propose(ctx, desk.Proposal{Op: "sendMail", Kind: "sendMail", Input: in, Ref: ref("company", m.CompanyID), For: m.By, Rank: 100,
-			Title: words.T{De: "Diese Mail an " + m.Company + " ging nicht hinaus", En: "This mail to " + m.Company + " did not go out"}.In(c.Lang()), Why: strings.TrimSpace(why.Error + " " + why.Detail + " " + why.Next)})
+			Title: words.T{De: "Diese Mail an " + m.Company + " ging nicht hinaus", En: "This mail to " + m.Company + " did not go out"}.Both(), Why: strings.TrimSpace(why.Error + " " + why.Detail + " " + why.Next)})
 		return err
 	})
 }

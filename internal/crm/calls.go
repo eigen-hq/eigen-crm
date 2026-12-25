@@ -143,7 +143,7 @@ func (c *CRM) missed(ctx context.Context, x Company, whom string, at time.Time) 
 		d := Doable{CompanyID: x.ID, Who: whom, Phone: c.phoneOf(ctx, x, whom), Points: []string{}, Missed: tried}
 		in, _ := json.Marshal(d)
 		_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepCall, Input: in, Ref: at0, For: or(me(ctx), c.keeper(ctx, x)), Rank: 3, State: "later", Until: out.Again,
-			Title: words.T{De: or(whom, x.Name) + " noch einmal anrufen", En: "Call " + or(whom, x.Name) + " again"}.In(c.Lang())})
+			Title: words.T{De: or(whom, x.Name) + " noch einmal anrufen", En: "Call " + or(whom, x.Name) + " again"}.Both()})
 		return out, err
 	}
 	var in map[string]any

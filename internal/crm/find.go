@@ -312,7 +312,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 			}
 			var f *fault.Fault
 			if errors.As(err, &f) && f.Status < 500 {
-				y := f.Say(c.Lang())
+				y := f.Both()
 				return stop(strings.TrimSpace(y.Error + " " + y.Next))
 			}
 			return err

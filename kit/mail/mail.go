@@ -47,6 +47,8 @@ type Box struct {
 	// Address and Name are the sender's.
 	Address string `json:"address"`
 	Name    string `json:"name"`
+	// Answers is where answers go when a mail does not say so, for an address that takes no mail itself.
+	Answers func(ctx context.Context) []Who `json:"-"`
 	// Root is the folder a shared mailbox lies under, such as "Shared Folders/contact@example.com".
 	Root string `json:"root,omitempty"`
 	// Config replaces the TLS settings, for tests.
@@ -369,6 +371,9 @@ func (x *Conn) Wait(ctx context.Context, folder string, d time.Duration) error {
 
 // Send hands a mail to the mailbox's server and lays a copy into the sent folder, if the server does not.
 func (b *Box) Send(ctx context.Context, m Out) ([]byte, error) {
+	if len(m.ReplyTo) == 0 && b.Answers != nil {
+		m.ReplyTo = b.Answers(ctx)
+	}
 	raw, to, err := m.Build(b)
 	if err != nil {
 		return nil, err

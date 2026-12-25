@@ -24,6 +24,8 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // Client reaches the models. The zero URL means there is none yet.
@@ -236,6 +238,7 @@ func (c *Client) Chat(ctx context.Context, r Req) (Msg, error) {
 	if err != nil {
 		return Msg{}, err
 	}
+	b = words.ReadJSON(b, who.From(ctx).Lang)
 	for try := 0; ; try++ {
 		m, again, err := c.ask(ctx, b, r)
 		if err == nil {
@@ -268,6 +271,7 @@ func (c *Client) Chat(ctx context.Context, r Req) (Msg, error) {
 				if b, err = json.Marshal(body); err != nil {
 					return Msg{}, err
 				}
+				b = words.ReadJSON(b, who.From(ctx).Lang)
 				continue
 			}
 		}

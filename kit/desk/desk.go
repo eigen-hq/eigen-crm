@@ -344,7 +344,7 @@ func (d *Desk) Propose(ctx context.Context, p Proposal) (Proposal, error) {
 					p.First = cmp.Or(o.First, o.ID)
 				}
 				if o.State == "timed" { // someone counts on it
-					p.Why = strings.TrimSpace(p.Why + " " + d.instead(ctx))
+					p.Why = strings.TrimSpace(p.Why + " " + instead)
 				}
 			}
 		}
@@ -361,9 +361,7 @@ func (d *Desk) Drop(ctx context.Context, ref, kind string) error {
 	return err
 }
 
-func (d *Desk) instead(ctx context.Context) string {
-	return words.T{De: "Euer Ja für später galt der Fassung davor. Die ist nicht mehr unterwegs.", En: "Your yes for later was to the version before. That one is no longer on its way."}.In(who.From(ctx).Lang)
-}
+var instead = words.T{De: "Euer Ja für später galt der Fassung davor. Die ist nicht mehr unterwegs.", En: "Your yes for later was to the version before. That one is no longer on its way."}.Both()
 
 // Wake brings back what was put off and is due, and does what was agreed for
 // now. The app's clock calls it.
@@ -398,6 +396,6 @@ func (d *Desk) late(ctx context.Context, p Proposal) error {
 		}
 	}
 	slog.Warn("agreed for later", "proposal", p.ID, "error", err)
-	said, _ := json.Marshal(fault.Of(err).Say(cmp.Or(me.Lang, who.From(ctx).Lang)))
+	said, _ := json.Marshal(fault.Of(err).Both())
 	return d.r.DB.Update(ctx, "proposal", p.ID, store.Set{"state": "failed", "until": "", "result": string(said)})
 }

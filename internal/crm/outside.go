@@ -123,8 +123,8 @@ func (c *CRM) tidy(ctx context.Context) error {
 		return err
 	}
 	_, err := c.Desk.Propose(act(ctx, "prepare", "Vorschlag gemacht", "Made a suggestion"), desk.Proposal{Kind: stepDoor, Rank: 1,
-		Title: words.T{De: "Anfragen von eurer Webseite direkt hierher", En: "Enquiries from your website, right here"}.In(c.Lang()),
-		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your page for enquiries is ready. Whoever writes there is here seconds later, with an answer ready to send."}.In(c.Lang())})
+		Title: words.T{De: "Anfragen von eurer Webseite direkt hierher", En: "Enquiries from your website, right here"}.Both(),
+		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your page for enquiries is ready. Whoever writes there is here seconds later, with an answer ready to send."}.Both()})
 	return err
 }
 

@@ -457,10 +457,10 @@ func (c *CRM) successor(ctx context.Context, gone string, people []who.Person) (
 	}
 	in, _ := json.Marshal(handIn{From: gone, To: best.Sub})
 	return desk.Proposal{Op: "handOver", Kind: "handOver", Input: in, For: admin.Sub, Rank: 5,
-		Title: words.T{De: "Wer übernimmt die Kunden von " + name + "?", En: "Who takes over the customers of " + name + "?"}.In(c.Lang()),
+		Title: words.T{De: "Wer übernimmt die Kunden von " + name + "?", En: "Who takes over the customers of " + name + "?"}.Both(),
 		Why: words.T{De: "Das Konto ist gesperrt oder gelöscht, und " + few(n, "eine Firma hat", "Firmen haben") + " jetzt niemanden, der sich kümmert. ",
-			En: "The account is locked or gone, and nobody looks after " + itoa(n) + " of your companies now. "}.In(c.Lang()) + why.In(c.Lang()),
-		Without: words.T{De: "Was dort ansteht, sieht jeder und fühlt sich niemand zuständig.", En: "Everyone sees what comes up there, and nobody feels it is theirs."}.In(c.Lang())}, true, nil
+			En: "The account is locked or gone, and nobody looks after " + itoa(n) + " of your companies now. "}.Both() + why.Both(),
+		Without: words.T{De: "Was dort ansteht, sieht jeder und fühlt sich niemand zuständig.", En: "Everyone sees what comes up there, and nobody feels it is theirs."}.Both()}, true, nil
 }
 
 // few writes a small number with its word: eine Firma, 4 Firmen.

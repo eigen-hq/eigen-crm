@@ -396,7 +396,7 @@ func (c *CRM) count(ctx context.Context, id int64, n int) error {
 // Where nobody gets in, it takes a person: that is tried less and less often, and twice a day at last.
 func (c *CRM) trouble(ctx context.Context, id int64, err error) error {
 	f := fault.Of(err)
-	s := f.Say(c.Lang())
+	s := f.Both()
 	ctx = context.WithoutCancel(ctx)
 	if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM mailbox WHERE id=?`, id); n == 0 {
 		return nil // disconnected meanwhile

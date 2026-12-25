@@ -45,6 +45,10 @@ type App struct {
 	Setup func(k *Kit) error
 	// Prompt tells the agent what the app is about.
 	Prompt func(ctx context.Context, k *Kit) string
+	// Answers is where people reach the company, such as the address on its invoices: mail from the app's own
+	// address (Cell.Post) says so, because that address takes none. Without it answers go to whoever sent the
+	// mail, if they have an address at the same domain.
+	Answers func(ctx context.Context, k *Kit) mail.Who
 	// WorksWith are the catalog names of the apps whose tools the agent uses, as in access.appTools of
 	// cell.yaml. While one of them is not connected, the agent says so instead of that there is nothing.
 	WorksWith []string
@@ -240,6 +244,7 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	if h := env("SMTP_HOST", ""); h != "" {
 		k.Cell.Post = &mail.Box{SMTP: mail.Server{Host: h, Port: number("SMTP_PORT", 2525), TLS: env("SMTP_TLS", "none")}, User: env("SMTP_USER", ""), Password: env("SMTP_PASSWORD", ""), Address: env("MAIL_FROM", env("SMTP_USER", "")), Name: a.Title,
 			IMAP: mail.Server{Host: env("SHARED_IMAP_HOST", ""), Port: number("SHARED_IMAP_PORT", 993), TLS: "tls"}}
+		k.Cell.Post.Answers = func(ctx context.Context) []mail.Who { return k.answers(ctx) }
 	}
 	k.Agent = &agent.Agent{R: k.R, AI: k.AI, Hub: k.Hub, Files: k.Files, App: a.Title, Company: func() string { return k.Company(context.Background()) }, Zone: k.Jobs.Zone, Base: ctx, Cell: k.Cell, WorksWith: a.WorksWith,
 		Prompt: func(ctx context.Context) string {
@@ -323,4 +328,21 @@ func serve(ctx context.Context, a App, log *slog.Logger, demo bool, dir, port st
 	defer cancel()
 	_ = s.Shutdown(end)
 	return err
+}
+
+// answers is where an answer to a mail from the app's own address goes.
+func (k *Kit) answers(ctx context.Context) []mail.Who {
+	own := k.Cell.Post.Address
+	if k.App.Answers != nil {
+		if w := k.App.Answers(ctx, k); w.Address != "" && !strings.EqualFold(w.Address, own) {
+			return []mail.Who{w}
+		}
+	}
+	// Somebody's address outside the company is theirs alone, and stays inside.
+	p := who.From(ctx)
+	_, theirs, ok := strings.Cut(p.Email, "@")
+	if _, ours, _ := strings.Cut(own, "@"); !ok || !strings.EqualFold(theirs, ours) || strings.EqualFold(p.Email, own) {
+		return nil
+	}
+	return []mail.Who{{Name: p.Name, Address: p.Email}}
 }
