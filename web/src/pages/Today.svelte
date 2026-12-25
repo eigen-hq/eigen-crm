@@ -14,6 +14,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { api, Num, some, stage, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
+  import First from "../parts/First.svelte";
   import ManyGoing from "../parts/ManyGoing.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Promise from "../parts/Promise.svelte";
@@ -51,6 +52,7 @@
   const rush = $derived(!every && (mins !== undefined || ["after", "evening"].includes(cards[0]?.proposal.kind ?? "")));
   const headline = $derived.by(() => {
     const top = cards[0];
+    if (!top && v?.boxes && !v.reading.companies) return t("Noch habe ich keinen Kunden gefunden.", "I have not found a customer yet.");
     if (!top) return v?.ahead.length ? t("Alles erledigt. Als Nächstes kommt ein Termin.", "All done. Next is a meeting.") : t("Alles erledigt.", "All done.");
     const p = top.proposal, m = top.meeting;
     // The clock comes first: a meeting about to begin, one that is just over.
@@ -101,7 +103,8 @@
 {:else if !v.settled || (!v.boxes && !v.reading.companies)}<Welcome {me} today={v} />
 {:else}
   <div class="page">
-    <header class="head">
+    {#if v.reading.first}<First f={v.reading.first} name={first(me.person.name)} again={today.again} />
+    {:else}<header class="head">
       <div class="hi">
         <p class="eyebrow">{greeting(first(me.person.name))}</p>
         {#if v.team && (v.others || every)}
@@ -115,12 +118,13 @@
       <div class="did" class:rush>
         <Mascot mood={v.reading.now ? "think" : won.length ? "happy" : "neutral"} size={32} ring />
         <p class="lead">
-          {#if v.reading.now}{t(`Ich lese gerade eure Mails: ${some(v.reading.companies, "Firma", "Firmen")} und ${some(v.reading.people, "Mensch", "Menschen")} bisher.`, `I am reading your mail: ${some(v.reading.companies, "company", "companies")} and ${some(v.reading.people, "person", "people")} so far.`)}
+          {#if v.reading.list}{t(`Ich lese gerade, was in eurer Liste steht: noch ${some(v.reading.list, "Kunde", "Kunden")}. Du kannst zumachen, ich mache allein weiter.`, `I am reading what your list says: ${some(v.reading.list, "customer", "customers")} to go. You can close this, I will carry on by myself.`)}
+          {:else if v.reading.now}{t("Ich lese gerade, was neu ist.", "I am reading what is new.")} {did}
           {:else}{did}{/if}
           {#each won as d (d.id)}{" "}<a class="lk" href="/companies/{d.companyId}">{d.company}</a> {t("ist gewonnen, Glückwunsch.", "is won, congratulations.")}{/each}
         </p>
       </div>
-    </header>
+    </header>{/if}
 
     {#each v.troubles as b (b.id)}
       <section class="card need">
@@ -155,8 +159,9 @@
           </section>
         {/key}
       </div>
-    {:else}
+    {:else if !v.reading.first}
       {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Eure Kunden sind da. Jetzt fehlt mir noch ein Postfach.", "Your customers are here. Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I see who waits for you and what you promised, and put the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>
+      {:else if !v.reading.companies}<section class="card"><Empty mood="hello" title={t("In den Mails der letzten drei Monate war niemand dabei, dem ihr etwas verkauft.", "Nobody you sell to has written in the last three months.")} text={t("Vielleicht schreibt ihr mit Kunden von einem anderen Postfach, oder ihr habt sie schon in einer Liste.", "Maybe you write with customers from another mailbox, or you already have them in a list.")}><a class="b p" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><a class="b" href="/settings#mail">{t("Anderes Postfach verbinden", "Connect another mailbox")}</a></Empty></section>
       {:else}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
     {/if}
 
@@ -186,10 +191,10 @@
           <div class="rows">{#each v.theirs as p (p.id)}<Promise {p} company open={(id) => (moment = id)} />{/each}</div>
         </section>
       {/if}
-      <section class="card">
+      {#if !v.reading.first}<section class="card">
         <h2 class="ct"><Icon name="ai" />{t("Was ich zuletzt gemacht habe", "What I did lately")}<a class="lk end" href="/settings/log">{t("Alles", "All of it")}</a></h2>
         <Log via="auto" limit={5} tables={["moment", "company", "deal", "fact"]} brief />
-      </section>
+      </section>{/if}
     </div>
   </div>
 {/if}

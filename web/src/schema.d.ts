@@ -6924,6 +6924,33 @@ export interface operations {
                             people: number;
                             /** @description companies still to be read */
                             left: number;
+                            /** @description companies whose notes from a list are still to be read */
+                            list?: number;
+                            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
+                            first?: {
+                                /** @description mails are still being looked at; after that they are sorted and read */
+                                looking: boolean;
+                                /** @description looked at in it so far */
+                                mails: number;
+                                /** @description addresses not yet sorted into customer or not */
+                                senders: number;
+                                /** @description addresses that are no customers: their mail was not taken in */
+                                out: number;
+                                /** @description companies found in it so far */
+                                found: number;
+                                /** @description the companies found last, newest first */
+                                newest: {
+                                    id: number;
+                                    name: string;
+                                    domain: string;
+                                    /** @description what they do or where things stand; empty until its mails are read */
+                                    about: string;
+                                }[];
+                                /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
+                                minutes?: number;
+                                /** @description why it is not getting on right now; it tries again by itself */
+                                fault?: string;
+                            };
                         };
                         /** @description connected mailboxes */
                         boxes: number;
@@ -7607,6 +7634,33 @@ export interface operations {
                             people: number;
                             /** @description companies still to be read */
                             left: number;
+                            /** @description companies whose notes from a list are still to be read */
+                            list?: number;
+                            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
+                            first?: {
+                                /** @description mails are still being looked at; after that they are sorted and read */
+                                looking: boolean;
+                                /** @description looked at in it so far */
+                                mails: number;
+                                /** @description addresses not yet sorted into customer or not */
+                                senders: number;
+                                /** @description addresses that are no customers: their mail was not taken in */
+                                out: number;
+                                /** @description companies found in it so far */
+                                found: number;
+                                /** @description the companies found last, newest first */
+                                newest: {
+                                    id: number;
+                                    name: string;
+                                    domain: string;
+                                    /** @description what they do or where things stand; empty until its mails are read */
+                                    about: string;
+                                }[];
+                                /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
+                                minutes?: number;
+                                /** @description why it is not getting on right now; it tries again by itself */
+                                fault?: string;
+                            };
                         };
                     };
                 };
