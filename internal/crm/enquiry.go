@@ -224,7 +224,12 @@ func (c *CRM) enquiryDoors(mux *http.ServeMux) {
 	mux.HandleFunc("GET /ask/form", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/ask", http.StatusFound) })
 	log := words.T{De: "Anfrage über die Webseite", En: "Enquiry through the website"}
 	app.Visit(c.Kit, mux, app.Door{At: "POST /ask/api/new", PerMinute: 5, Title: log, Most: 32 << 10}, func(ctx context.Context, v app.Visitor, in ask) (thanks, error) { return c.enquire(ctx, v.Lang, in) })
-	app.Visit(c.Kit, mux, app.Door{At: "GET /ask/api/thanks", PerMinute: 30}, func(ctx context.Context, _ app.Visitor, _ none) (thanks, error) { return c.thank(ctx, thanks{}), nil })
+	app.Visit(c.Kit, mux, app.Door{At: "GET /ask/api/thanks", PerMinute: 30}, func(ctx context.Context, _ app.Visitor, _ none) (thanks, error) {
+		if c.setting(ctx, "enquiries") == "off" {
+			return thanks{}, noEnquiries
+		}
+		return c.thank(ctx, thanks{}), nil
+	})
 	app.Form(c.Kit, app.Door{At: "POST /ask/form", PerMinute: 5, Title: log, Most: 32 << 10}, front, func(ctx context.Context, v app.Visitor, in url.Values) (string, error) {
 		a, next := formed(in)
 		t, err := c.enquire(ctx, v.Lang, a)
@@ -283,6 +288,8 @@ func formed(in url.Values) (a ask, next string) {
 
 const mostWords = 4000
 
+var noEnquiries = fault.New(410, "closed", "Hier kommen gerade keine Anfragen an. | | Die Kontaktdaten stehen auf der Website.", "Enquiries do not arrive here right now. | | The website says how to get in touch.")
+
 func hashOf(s ...string) string {
 	h := sha256.Sum256([]byte(strings.Join(s, "\x00")))
 	return hex.EncodeToString(h[:])
@@ -292,13 +299,13 @@ func hashOf(s ...string) string {
 // learns nothing, and a person thrown out by mistake is found again in the list.
 func (c *CRM) enquire(ctx context.Context, lang string, in ask) (thanks, error) {
 	if c.setting(ctx, "enquiries") == "off" {
-		return thanks{}, fault.New(410, "closed", "Hier kommen gerade keine Anfragen an. | | Die Kontaktdaten stehen auf der Website.", "Enquiries do not arrive here right now. | | The website says how to get in touch.")
+		return thanks{}, noEnquiries
 	}
 	in.Text, in.Name = strings.TrimSpace(in.Text), cut(strings.Join(strings.Fields(in.Name), " "), 120)
 	address, phone := reachable(in.Reach)
 	switch {
 	case in.Text == "":
-		return thanks{}, fault.New(400, "text", "Worum geht es? | | Ein Satz genügt.", "What is it about? | | One sentence is enough.")
+		return thanks{}, fault.New(400, "text", "Hier fehlt noch, worum es geht. | | Ein Satz genügt.", "What it is about is still missing here. | | One sentence is enough.")
 	case len([]rune(in.Text)) > mostWords:
 		return thanks{}, fault.New(400, "text", "Das ist etwas zu lang. | Hier passen 4.000 Zeichen hinein. | Das Wichtigste genügt, alles Weitere klärt sich danach.", "This is a little too long. | There is room for 4,000 characters. | The main point is enough, the rest comes after.")
 	case address == "" && phone == "":

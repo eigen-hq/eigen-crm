@@ -44,6 +44,7 @@ export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
   note: { icon: "write", name: { de: "Notiz", en: "Note" } },
   message: { icon: "chat", name: { de: "Nachricht", en: "Message" } },
   letter: { icon: "book", name: { de: "Brief", en: "Letter" } },
+  enquiry: { icon: "globe", name: { de: "Anfrage", en: "Enquiry" } },
 };
 
 export const moods: Record<string, T> = {
