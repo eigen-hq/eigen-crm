@@ -90,8 +90,9 @@ agent later (`sayLater`), with the time it was said.
 worker that opens the page without a network. An app gives its icons (`npm run
 icons`, see [the page's half](web/README.md)) and may list `App.Shortcuts`. A
 new release takes over the next time someone goes to another page. The device
-keeps the page and `getMe`, no other answer, so `App.Features` holds nothing of
-the business.
+keeps the page and `getMe`, so `App.Features` holds nothing of the business, and
+what the page names itself with `keep` (see [the page's half](web/README.md)):
+only for who is signed in, and gone when they sign out.
 
 ## Packages
 
