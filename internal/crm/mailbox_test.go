@@ -141,7 +141,7 @@ func TestReadingAMailbox(t *testing.T) {
 	if n := count(b, `x_enquiry WHERE mail='mara@tanzwerk.example' AND name='Mara Lindholm' AND text='Was kosten 25 Kilo?'`); n != 1 {
 		t.Fatalf("what somebody wrote into the website's form is an enquiry: %d", n)
 	}
-	if n := count(b, `moment`); n != 4 {
+	if n := count(b, `moment WHERE kind='mail'`); n != 4 { // the enquiry is read at the same time
 		t.Fatalf("%d of 4 mails", n)
 	}
 	if count(b, `moment WHERE source='mail:4@x'`) != 0 || count(b, `moment WHERE source='mail:5@k' AND at<='`+store.Now()+`'`) != 1 {
