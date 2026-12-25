@@ -14,6 +14,8 @@
   import Near from "../parts/Near.svelte";
   import Team from "../parts/Team.svelte";
   import TableSheet from "../parts/TableSheet.svelte";
+  import type { Part } from "../parts/WriteMany.svelte";
+  import WriteManySheet from "../parts/WriteManySheet.svelte";
 
   let q = $state(""), only = $state<"" | "mine" | "customers" | "open" | "quiet">(""), whose = $state(""), add = $state(false), out = $state(false), most = $state(60);
   const word = $derived(q.trim());
@@ -40,6 +42,10 @@
   // What one looks for stands below the picture: it comes up as one types.
   let box = $state<HTMLElement>();
   const up = () => box?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  // One message to those one is looking at.
+  let write = $state.raw<{ title: string; part: Part }>();
+  const theirs = $derived(all.value?.total ?? 0);
+  const toThese = () => (write = { title: t(`An ${some(theirs, "Firma", "Firmen")} schreiben`, `Write to ${some(theirs, "company", "companies")}`), part: word || only || whose ? { ...part } : { all: true } });
   const v = $derived(c.value), heard = $derived(v ? v.total - v.never : 0);
 </script>
 
@@ -61,6 +67,7 @@
         {#if heard}{t(`${some(v.total, "Firma", "Firmen")}, ${num(v.customers)} davon kaufen bei euch.`, `${some(v.total, "company", "companies")}, ${num(v.customers)} of them buy from you.`)}
         {:else if v.customers}{v.customers === v.total ? t("Sie kaufen bei euch.", "They buy from you.") : t(`${num(v.customers)} davon kaufen bei euch.`, `${num(v.customers)} of them buy from you.`)}{/if}
         {#if v.never && (!heard || v.never > 9)}{heard ? t(`Von ${num(v.never)} weiß ich nicht, wann ihr zuletzt gesprochen habt.`, `For ${num(v.never)} I do not know when you last spoke.`) : t("Wann ihr zuletzt gesprochen habt, lese ich aus euren Mails.", "When you last spoke I read from your mail.")}{#if !heard && boxes.value && !boxes.value.mailboxes.length}{" "}<a class="lk" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a>{/if}{/if}
+        {#if v.quiet > 1}<button class="lk" onclick={() => (write = { title: t(`An ${num(v.quiet)} Firmen schreiben`, `Write to ${num(v.quiet)} companies`), part: { only: "quiet" } })}>{t(`An die ${v.quiet < 13 ? Num(v.quiet).toLowerCase() : num(v.quiet)} Stillen schreiben`, `Write to the ${num(v.quiet)} quiet ones`)}</button>{/if}
       </p>
     </header>
     {#if heard}<section class="card"><h2 class="ct"><Icon name="team" />{t("Wie nah sie gerade sind", "How close they are right now")}</h2><Near of={v.rings} /></section>{/if}
@@ -73,6 +80,7 @@
           {#each [["", t("Alle", "All")], ...(here.me?.team ? [["mine", t("Meine", "Mine")] as const] : []), ["customers", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (k)}<button role="radio" aria-checked={only === k && !word && !whose} onclick={() => ((only = k), (whose = ""), (q = ""))}>{l}</button>{/each}
         </div>
         <span class="end acts">
+          {#if theirs > 1 && !called}<button class="b" onclick={toThese}><Icon name="mail" size={14} />{t("Diesen schreiben", "Write to these")}</button>{/if}
           <button class="b round" aria-label={t("Als Tabelle mitnehmen", "Take it along as a table")} title={t("Als Tabelle mitnehmen", "Take it along as a table")} onclick={() => (out = true)}><span class="down"><Icon name="up" size={16} /></span></button>
           <Menu label={t("Dazu", "Add")} items={[{ label: t("Liste hereinholen", "Bring in a list"), hint: t("Excel, Kontakte, Exporte", "Excel, contacts, exports"), press: () => void go("/list") }, { label: t("Visitenkarte oder Signatur", "Business card or signature"), hint: t("Ein Foto oder der Text", "A photo or the text"), press: () => void go("/list") }, { label: t("Firma eintragen", "Add a company"), press: () => (add = true) }]}><Icon name="plus" size={16} /></Menu>
         </span>
@@ -98,6 +106,7 @@
   {/if}
 </div>
 {#if add}<CompanySheet onclose={() => (add = false)} />{/if}
+{#if write}<WriteManySheet {...write} onclose={() => (write = undefined)} />{/if}
 {#if out}<TableSheet {part} onclose={() => (out = false)} />{/if}
 
 <style>

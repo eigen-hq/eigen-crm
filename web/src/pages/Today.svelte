@@ -14,6 +14,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { api, Num, some, stage, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
+  import ManyGoing from "../parts/ManyGoing.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Promise from "../parts/Promise.svelte";
   import Welcome from "./Welcome.svelte";
@@ -22,6 +23,7 @@
   let every = $state(false); // everybody's desk, not only one's own
   const today = data(() => api.getToday({ team: every || undefined }), ["proposal", "moment", "promise", "deal", "company", "mailbox", "handover", "kit_setting", "x_box"]);
   const v = $derived(today.value);
+  const many = data(() => api.listMany(), ["many", "many_to"]);
   let picked = $state(0), moment = $state(0);
   const cards = $derived(v?.cards ?? []);
   const at = $derived(Math.max(0, cards.findIndex((c) => c.proposal.id === picked)));
@@ -74,6 +76,7 @@
     const p = c.proposal;
     if (p.kind === "report") return { name: p.title, sub: t("Dein fester Auftrag", "Your standing order"), icon: "clock" };
     if (p.kind === "double") return { name: p.title, sub: t("Zusammenlegen?", "Put together?"), icon: "files" };
+    if (p.kind === "sendToMany" || p.kind === "manyDone") return { name: p.title.replace(/^[^:]*: /, ""), sub: p.kind === "manyDone" ? t("Was daraus wurde", "What came of it") : p.title.split(":")[0]!, icon: "mail" };
     if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
     if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
     return { name: c.company?.name ?? p.title, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
@@ -124,6 +127,8 @@
         <Fault fault={{ message: t(`Ich komme nicht mehr in ${b.address}.`, `I cannot get into ${b.address} any more.`), code: "mailbox", detail: b.fault || t("Neue Mails sehe ich deshalb gerade nicht. Was schon da ist, bleibt.", "So I do not see new mail right now. What is already here stays."), next: "", raw: "" }}><a class="b p" href="/settings#mail">{t("Neu verbinden", "Connect again")}</a></Fault>
       </section>
     {/each}
+
+    {#each many.value?.many.filter((m) => m.state === "going") ?? [] as m (m.id)}<section class="card"><ManyGoing {m} link again={many.again} /></section>{/each}
 
     {#if now}
       <div class="desk">

@@ -27,7 +27,7 @@
       <button onclick={() => open(m.id)}>
         <span class="ic"><Icon name={kinds[m.kind].icon} size={14} /></span>
         <span class="tx">
-          <small>{who(m)}{#if m.state === "leaving"}{t(", geht gleich raus", ", leaves in a moment")}{/if}{#if m.back}<em>{t(", kam nicht an", ", did not arrive")}</em>{/if}{#if !m.read && m.dir === "them"}{t(", lese ich gerade", ", reading it now")}{/if}</small>
+          <small>{who(m)}{#if m.many}{t(", an viele", ", to many")}{/if}{#if m.state === "leaving"}{t(", geht gleich raus", ", leaves in a moment")}{/if}{#if m.back}<em>{t(", kam nicht an", ", did not arrive")}</em>{/if}{#if !m.read && m.dir === "them"}{t(", lese ich gerade", ", reading it now")}{/if}</small>
           <span>{m.gist || m.title || say(kinds[m.kind].name)}</span>
         </span>
         {#if m.files.length}<Icon name="clip" size={12} />{/if}
