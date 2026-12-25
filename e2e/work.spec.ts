@@ -21,7 +21,7 @@ test("a prepared mail goes out with one yes and comes back with undo", async ({ 
 
 test("not now puts it off, and no asks why", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^Stadtbäckerei Harms/ }).click();
+  await page.getByRole("button", { name: /^Stadtbäckerei Harms Rolf/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Morgen wieder" }).click();
   await expect(page.getByText("1 für später zurückgelegt")).toBeVisible();
