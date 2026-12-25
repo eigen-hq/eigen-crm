@@ -23,7 +23,7 @@
     const n = Number(s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", "."));
     return Number.isFinite(n) ? n : 0;
   };
-  const show = (n: number, digits = 0) => new Intl.NumberFormat(document.documentElement.lang || undefined, { minimumFractionDigits: digits, maximumFractionDigits: 2, useGrouping: false }).format(n);
+  const show = (n: number, digits = 0) => new Intl.NumberFormat(t("de-DE", "en-GB"), { minimumFractionDigits: digits, maximumFractionDigits: 2, useGrouping: false }).format(n);
 </script>
 
 <Mind company={input.companyId} />
