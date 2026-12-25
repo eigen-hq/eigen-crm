@@ -55,6 +55,7 @@ func (k *Kit) Handler() http.Handler {
 		return nil
 	}))
 	mux.HandleFunc("GET /api/log.csv", k.signed(k.exportLog))
+	mux.HandleFunc("GET /api/table/{file}", k.signed(k.sendTable))
 	mux.HandleFunc("POST /api/files", k.signed(k.upload))
 	mux.HandleFunc("GET /api/files/{id}", k.signed(k.download))
 	mux.HandleFunc("GET /api/files/{id}/pages", k.signed(k.pages))

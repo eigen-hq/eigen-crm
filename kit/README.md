@@ -59,7 +59,8 @@ deletes a person's data for good: the entry stays, its content goes.
 | `agent` | the app's agent: talks with a person (`say`), works by itself (`Agent.Work`) |
 | `ai` | the cell's models: `Chat`, `ai.Ask[T]` (an answer in a fixed shape), files and pictures, `Hear` |
 | `jobs` | work in the background: `jobs.Handle`, `Add`, `Every`, `Daily` |
-| `files` | files by their SHA-256, unchanged for good; the pages of a PDF as pictures: `Sizes`, `Page` (kept beside the files, at most 200 MB, gone with `Forget`) |
+| `files` | files by their SHA-256, unchanged for good; the pages of a PDF as pictures: `Sizes`, `Page` (kept beside the files, at most 200 MB, gone with `Forget`); `files.Words`: what an Excel, Word or PowerPoint file, contacts or a text say, for a model |
+| `table` | lists people have, read and written: Excel, CSV, copied rows, contacts from a phone, see [Lists](#lists) |
 | `mail` | any mailbox over IMAP and SMTP: read, send, take apart |
 | `cell` | the platform: `Call` (its API), `Use` (other apps' tools), `Search` (the web), `Teach` (Knowledge), `Mail` |
 | `site` | web pages: `site.Read` (the internet only), `site.Ours(k.Config.URL, address).Read` (the company's own website, which may run in the same cell); `site.Icon`: the picture a website gives itself; `site.Shared`: a mail provider's domain |
@@ -94,6 +95,45 @@ All of them need a sign-in, and `App.MayFile` decides about a file each time.
 - Errors are faults: `fault.New(status, code, "Was | Warum | Was hilft", "What | Why | What helps")`.
 - Changes go through `k.DB.Insert`, `Update`, `Delete` or `Exec`. `store.Note(ctx, "company/12", "Müller GmbH")` names what it was about.
 - Work that needs time goes into a job. An operation answers at once.
+
+## Lists
+
+People come from another program with a list, and want theirs out again. The
+app says which columns it wants and what lists call them. Rules do the rest, no
+model:
+
+```go
+var columns = table.Columns{
+	{Field: "name", Names: []string{"Firma", "Company", "Name"}},
+	{Field: "person", Names: []string{"Vorname", "First name", "Nachname", "Last name"}, Join: " "},
+	{Field: "email", Names: []string{"Email"}, Kind: table.Mail},
+	{Field: "since", Names: []string{"Kunde seit", "Customer since"}, Kind: table.Day},
+}
+
+t, ok, err := table.Open(file.Name, data) // or table.Text(pasted); ok is false for what is no list
+list := t.Read(columns, me.Lang)
+for _, row := range list.Rows {
+	since, ok := row.Day("since") // also Text, All, Number, Cents, YesNo
+}
+```
+
+- Capitals, accents, signs, numbers and units in a name do not matter: "Email"
+  is also E-Mail-Adresse, E-Mail 2 and E-mail 1 - Value. Two fields that share a
+  word need the whole name: Google calls a street "Address 1 - Street", so a
+  field for it lists "Address street".
+- A column decides together how its numbers and days are written. Show the person
+  what is left: `row.Unclear` are values nobody could read, `list.Notes` say how
+  something was read that could mean something else, `list.Strange` are columns
+  nothing understood, `list.Others` further sheets with such a list.
+- More than 20,000 rows, or a workbook that unpacks to more than 64 MB (32 MB of
+  shared texts), is a fault, never a list cut short. Columns after the 400th are
+  left out.
+
+An operation of kind `read` that answers a `table.Sheet` is a download as well:
+`GET /api/table/exportCompanies.xlsx?in={"q":"Bau"}`, or `.csv`, as the person
+who is signed in. An AI calls the same operation and reads the rows. Cells are
+texts, numbers, bools, `table.Amount` (cents), `table.Date` and `time.Time`. A
+text that begins like a formula stays a text.
 
 ## Tables
 

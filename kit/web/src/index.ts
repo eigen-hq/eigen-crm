@@ -1,6 +1,6 @@
 import "./tone.ts";
 export * from "./words.ts";
-export { asFault, call, Fault, fileURL, hear, lastAct, ops, upload, type Ops, type Uploaded } from "./api.ts";
+export { asFault, call, download, Fault, fileURL, hear, lastAct, ops, tableURL, upload, type Ops, type Uploaded } from "./api.ts";
 export { data, onChange, onTalk, type Data } from "./data.svelte.ts";
 export { at, go, links } from "./router.svelte.ts";
 export { cards, type CardProps, type Proposal } from "./cards.svelte.ts";

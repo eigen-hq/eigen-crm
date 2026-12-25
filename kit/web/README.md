@@ -42,6 +42,8 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" } } });
 | `Fault`, `Empty`, `Toasts` (`tell`, `wrong`) | what did not work, what is empty, news with undo |
 | `view(file, others?)` | a file over the page: PDF, picture, text; anything else is offered as a download |
 | `Avatar` | someone by their letters; with `web` (a website, domain or mail address) a company by its logo, if it has a good one |
+| `Drop` | give a list: a file dropped anywhere, chosen or pasted, or copied rows; `read` gets `{ file }` or `{ words }`, what it throws is shown |
+| `download`, `tableURL` | an operation that answers a table, as Excel or CSV: `download("exportCompanies", { q })` |
 | `Sheet`, `Menu`, `Prose`, `Log`, `Look` | the rest |
 | `app.css` | `.page`, `.headline`, `.card`, `.row`, `.field`, `.seg`, `.sw`, `.tag`, `.wait` |
 
