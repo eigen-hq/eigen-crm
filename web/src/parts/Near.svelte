@@ -15,6 +15,8 @@
   pen.font = `${12 * em}px ${getComputedStyle(document.body).fontFamily}`;
   /** Half the room a name takes. */
   const half = (name: string) => Math.min(176 * em, pen.measureText(name).width + 6) / 2;
+  /** Where the middle of a name stands: over or under its company, as far as the card's edge lets it. */
+  const middle = (left: number, name: string) => Math.min(Math.max(left, half(name) - 12), W + 12 - half(name));
   const small = $derived(W < 620);
   const H = $derived(small ? Math.round(W * 0.66) : Math.min(300, Math.round(W * 0.42)));
   const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : Infinity);
@@ -40,7 +42,7 @@
   /** How far the arcs are apart, so that nobody hides behind somebody of the next one. */
   const gap = $derived(((H - 40) * 0.58) / (rings.length - 1));
   const most = $derived(Math.max(1, ...heard.map(yearly)));
-  type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; /** Its name stands there: below it, or above. */ named: "" | "below" | "above" };
+  type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; /** Its name stands there: below it, or above. */ named: "" | "below" | "above"; /** As much of it as has room. */ name: string };
   const placed = $derived.by(() => {
     const out: Spot[] = [], taken: { l: number; r: number; t: number; b: number }[] = [];
     rings.forEach((ring, i) => {
@@ -51,7 +53,7 @@
         // Spread over the arc, each arc a little turned, so nobody hides behind another.
         const a = Math.PI + (Math.PI - wide) / 2 + (wide * (k + 0.5 + (n > 1 ? (i % 2 ? 0.16 : -0.16) : (i % 2 ? 0.2 : -0.22)))) / n;
         const least = small ? 24 : 30, size = least + Math.sqrt(yearly(c) / most) * Math.max(4, Math.min(small ? 40 : 56, gap * 0.86) - least);
-        out.push({ c, size, left: W / 2 + Math.cos(a) * x, top: H - 22 + Math.sin(a) * y, i, k, named: "" });
+        out.push({ c, size, left: W / 2 + Math.cos(a) * x, top: H - 22 + Math.sin(a) * y, i, k, named: "", name: c.name });
       });
     });
     // A name shows where it has room, first of those who have gone quiet, then of those worth most; the others say it when pointed at.
@@ -60,18 +62,22 @@
     const first = [...out].sort((a, b) => Number(quiet(b.c)) - Number(quiet(a.c)) || yearly(b.c) - yearly(a.c)), still = out.filter((s) => quiet(s.c)).length;
     first.forEach((s, n) => {
       if (small && n >= Math.min(still, 5) + 3) return;
-      const w = half(s.c.name), h = 18 * em, mid = Math.min(Math.max(s.left, w), W - w);
-      const at = (named: "below" | "above") => {
+      const h = 18 * em;
+      const at = (named: "below" | "above", name: string) => {
+        const w = half(name), mid = middle(s.left, name);
         const top = named === "below" ? s.top + s.size / 2 + 5 : s.top - s.size / 2 - 5 - h;
         return { l: mid - w, r: mid + w, t: top, b: top + h };
       };
-      const free = (["below", "above"] as const).find((n) => {
-        const box = at(n);
-        return box.t > -6 && box.b < H - 20 && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
-      });
-      // Few have gone quiet: then each of them is called by name, whatever else stands there.
-      s.named = free ?? (quiet(s.c) && still <= 3 ? "below" : "");
-      if (s.named) taken.push(at(s.named));
+      // Few have gone quiet: then each of them is called by name, by the beginning of it where the whole has no room.
+      const must = quiet(s.c) && still <= 3, parts = s.c.name.split(" ");
+      const free = (must ? parts.map((_, n) => parts.slice(0, parts.length - n).join(" ")) : [s.c.name])
+        .flatMap((name) => (["below", "above"] as const).map((named) => ({ name, named })))
+        .find(({ name, named }) => {
+          const box = at(named, name);
+          return box.t > -6 && box.b < H - 20 && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
+        });
+      Object.assign(s, free ?? { named: must ? "below" : "" });
+      if (s.named) taken.push(at(s.named, s.name));
     });
     return out;
   });
@@ -99,9 +105,9 @@
   </svg>
   {#each names as g, i (g.name)}<span class="lb" style:--i={i} style:left="{g.x}px" style:top="{H - 16}px">{g.name}{#if g.more && !small}<br />{g.more}{/if}</span>{/each}
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
-  {#each placed as { c, size, left, top, i, k, named } (c.id)}
+  {#each placed as { c, size, left, top, i, k, named, name } (c.id)}
     <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} class:quiet={marks && quiet(c)} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
-      <span data-i={[...c.name][0]}></span><small class:named={!!named} class:above={named === "above"} style:--by="{Math.min(Math.max(left, half(c.name)), W - half(c.name)) - left}px">{c.name}</small>
+      <span data-i={[...c.name][0]}></span><small class:named={!!named} class:above={named === "above"} style:--by="{middle(left, name) - left}px">{name}</small>
     </a>
   {/each}
 </div>

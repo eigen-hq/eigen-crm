@@ -29,7 +29,7 @@
   </header>
   <section class="card">
     <form onsubmit={(e) => (e.preventDefault(), go())}>
-      <input class="in" bind:value={ask} placeholder={t("Was nutzen sie heute dafür?", "What do they use for it today?")} aria-label={t("Deine Frage", "Your question")} />
+      <input class="in" bind:value={ask} placeholder={t("Was nutzen sie heute?", "What do they use today?")} aria-label={t("Deine Frage", "Your question")} />
       <button class="b p l" disabled={doing.now || !ask.trim()}>{t("Fragen", "Ask")}</button>
     </form>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
