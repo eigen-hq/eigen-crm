@@ -60,6 +60,9 @@ type Company struct {
 	Warmth string `json:"warmth,omitempty" db:"-" jsonschema:"warm, fine, cooling or cold, by the last contact"`
 	// Hit is only there after a search.
 	Hit string `json:"hit,omitempty" db:"-" jsonschema:"where the words you looked for stand, if not in the name or town"`
+	// Mail and URL are for another app and an AI that found a handful.
+	Mail string `json:"mail,omitempty" db:"-" jsonschema:"where to write to them: where invoices go, else whoever there we were last in touch with"`
+	URL  string `json:"url,omitempty" db:"-" jsonschema:"opens them here"`
 }
 
 const companyCols = `SELECT c.id, c.name, c.domain, c.website, c.about, c.industry, c.size, c.street, c.zip, c.city, c.country, c.phone, c.vat, c.billing_mail, c.sole, c.owner,
@@ -223,6 +226,13 @@ func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
 	for i := range out.Companies {
 		out.Companies[i].Hit = w.how[out.Companies[i].ID]
 	}
+	if !who.From(ctx).Via.Hand() && len(out.Companies) <= wholeUntil {
+		for i := range out.Companies {
+			if err := c.reached(ctx, &out.Companies[i]); err != nil {
+				return out, err
+			}
+		}
+	}
 	if w.read {
 		out.Which = &w.Which
 	}
@@ -249,6 +259,27 @@ func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
 		return out, err
 	}
 	return out, nil
+}
+
+// reached adds where to write to a company, and where it opens.
+func (c *CRM) reached(ctx context.Context, x *Company) error {
+	x.Mail, x.URL = x.BillingMail, c.opens("company", x.ID)
+	if x.Mail != "" {
+		return nil
+	}
+	people, err := c.peopleOf(ctx, x.ID)
+	for _, p := range still(people) {
+		if len(p.Mails) > 0 {
+			x.Mail = p.Mails[0]
+			break
+		}
+	}
+	return err
+}
+
+// opens is the address of a thing here.
+func (c *CRM) opens(kind string, id int64) string {
+	return strings.TrimRight(c.Config.URL, "/") + "/to/" + ref(kind, id)
 }
 
 // those are the companies with these numbers, in this order.

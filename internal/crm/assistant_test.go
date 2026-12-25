@@ -121,3 +121,23 @@ func TestAWrongFieldNamesTheRightOnes(t *testing.T) {
 		t.Errorf("%+v", said)
 	}
 }
+
+// Another app that finds a customer here knows where to write to them, and where they open.
+func TestAFoundCustomerCanBeReached(t *testing.T) {
+	b := start(t, false)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Adler Apotheke"})
+	do[Person](b, "createPerson", map[string]any{"companyId": x.ID, "name": "Dana Adler", "mails": []string{"info@adler.example"}})
+	for tool, list := range map[string]string{"findCompanies": "companies", "findPeople": "people"} {
+		got, no := b.asks(tool, map[string]any{"text": "Adler"})
+		if no != "" || len(got[list].([]any)) != 1 {
+			t.Fatalf("%s: %s %v", tool, no, got)
+		}
+		hit := got[list].([]any)[0].(map[string]any)
+		if url, _ := hit["url"].(string); !strings.HasPrefix(url, "http") || !strings.HasSuffix(url, "/to/"+map[string]string{"companies": "company", "people": "person"}[list]+"/1") {
+			t.Errorf("%s opens at %v", tool, hit["url"])
+		}
+		if list == "companies" && hit["mail"] != "info@adler.example" {
+			t.Errorf("no address to write to: %v", hit)
+		}
+	}
+}
