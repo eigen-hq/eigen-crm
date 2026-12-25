@@ -70,7 +70,7 @@
     .mind {
       position: relative;
       gap: 10px;
-      padding: 10px 14px;
+      padding: 8px 14px;
       font-size: var(--t-sm);
     }
     .one button {
@@ -90,6 +90,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .brief a {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 24px;
     }
   }
   a {

@@ -48,7 +48,7 @@
     else if (cards.some((c) => c.proposal.id === picked)) place = at;
     else if (cards.length) {
       const soon = mins !== undefined && !led.has(ids[0]!);
-      if (soon) led.add(ids[0]!);
+      if (soon && picked) led.add(ids[0]!);
       picked = cards[soon ? 0 : Math.min(place, cards.length - 1)]!.proposal.id;
     }
   });

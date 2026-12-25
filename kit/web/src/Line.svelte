@@ -284,7 +284,7 @@
   .line.focused {
     box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--focus);
   }
-  /* Folded into its face: what is beside it is there for the keyboard, and comes back with it. */
+  /* Folded into its face: its field is there for the keyboard, and with it the rest comes back. */
   .folded {
     width: 56px;
     overflow: hidden;
@@ -292,9 +292,12 @@
   .folded.right {
     margin-left: auto;
   }
-  .folded .in1 > :not(.face) {
+  .folded .box {
     opacity: 0;
     pointer-events: none;
+  }
+  .folded .in1 > :not(.face, .box) {
+    visibility: hidden;
   }
   .off {
     visibility: hidden;

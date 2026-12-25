@@ -284,12 +284,12 @@ button.row:hover,
   padding: 3px;
   border-radius: var(--r-pill);
   background: var(--field);
-  overflow-x: auto;
+  overflow: auto hidden;
   scrollbar-width: none;
 }
 .seg > button {
   flex: none;
-  height: 30px;
+  min-height: 30px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--r-pill);

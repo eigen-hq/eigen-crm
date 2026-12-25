@@ -164,6 +164,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    min-height: 24px;
+    margin-block: -4px;
     padding: 0;
     border: 0;
     background: none;

@@ -74,6 +74,7 @@
     line-height: 1.4;
   }
   .says {
+    min-height: 24px;
     padding: 0;
     border: 0;
     background: none;
