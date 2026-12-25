@@ -125,7 +125,7 @@ func (c *CRM) papers() {
 	op.Add(c.R, op.Op{Name: "keepPaper", Kind: op.Write, Title: words.T{De: "Zu den Unterlagen gelegt", En: "Kept with our documents"},
 		About: "Keeps a file as one of our own papers, for every answer that needs it (\"this is our new price list\"). It takes the place of the paper with the same name; the earlier version is remembered with everyone who got it. Never something about one customer, such as an offer or an invoice."},
 		func(ctx context.Context, in keep) (Shelved, error) {
-			f, data, err := c.Files.Read(ctx, in.FileID)
+			f, data, err := c.brought(ctx, in.FileID)
 			if err != nil {
 				return Shelved{}, err
 			}
@@ -190,7 +190,7 @@ func (c *CRM) papers() {
 			n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment m, json_each(m.files) f WHERE m.dir='them' AND m.files<>'[]' AND json_extract(f.value,'$.id')=?`, in.FileID)
 			return err != nil || n > 0
 		}), op.Card(func(ctx context.Context, in keep) (string, string) {
-			f, err := c.Files.Get(ctx, in.FileID)
+			f, err := c.File(ctx, in.FileID)
 			if err != nil {
 				return "", ""
 			}

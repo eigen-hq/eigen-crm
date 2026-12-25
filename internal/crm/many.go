@@ -184,7 +184,7 @@ func (c *CRM) enclosed(ctx context.Context, ids []int64) ([]Attached, error) {
 	fs, err := c.attached(ctx, slices.Compact(slices.Sorted(slices.Values(ids))))
 	var size int64
 	for _, x := range fs {
-		f, err := c.Files.Get(ctx, x.ID)
+		f, err := c.File(ctx, x.ID)
 		if err != nil {
 			return nil, err
 		}

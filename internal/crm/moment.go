@@ -128,7 +128,7 @@ type momentIn struct {
 func (c *CRM) attached(ctx context.Context, ids []int64) ([]Attached, error) {
 	out := []Attached{}
 	for _, id := range ids {
-		f, err := c.Files.Get(ctx, id)
+		f, err := c.File(ctx, id)
 		if err != nil {
 			return nil, err
 		}

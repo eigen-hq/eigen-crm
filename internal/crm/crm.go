@@ -18,6 +18,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/files"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -87,7 +88,8 @@ func App(ui fs.FS, version string) app.App {
 			return out
 		},
 		Short: short, Waiting: waiting, Calendar: agenda,
-		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
+		MayFile: func(ctx context.Context, f files.File) error { return c.mayFile(ctx, f) },
+		Demo:    demo, DemoPeople: demoPeople, DemoModel: demoModel,
 		Shortcuts: []app.Shortcut{
 			{Name: words.T{De: "Erzählen, was war", En: "Tell what happened"}, URL: "/?say"},
 			{Name: words.T{De: "Kunden", En: "Customers"}, URL: "/companies"},

@@ -16,6 +16,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/files"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -36,6 +37,7 @@ func start(t *testing.T, example bool) *bench {
 	a := App(fstest.MapFS{"index.html": {Data: []byte("page")}}, "test")
 	a.Setup = func(k *app.Kit) error { b.CRM = &CRM{Kit: k}; return b.setup() }
 	a.Public, a.House = func(_ *app.Kit, mux *http.ServeMux) { b.doors(mux) }, func(ctx context.Context, _ *app.Kit) app.House { return b.house(ctx) }
+	a.MayFile = func(ctx context.Context, f files.File) error { return b.mayFile(ctx, f) }
 	a.DemoModel = func(*app.Kit) http.RoundTripper {
 		return &scripted{form: func(f map[string]bool, system, text string) any {
 			if b.form != nil {

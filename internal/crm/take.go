@@ -153,7 +153,7 @@ func (c *CRM) given(ctx context.Context, in listIn) (*source, error) {
 			return s, err
 		}
 		if x.name = said(ctx, "von Hand eingetragen", "added by hand"); in.FileID != 0 {
-			if f, err := c.Files.Get(ctx, in.FileID); err == nil {
+			if f, err := c.File(ctx, in.FileID); err == nil {
 				s.name, x.fileID, x.mime, x.name = f.Name, f.ID, f.Mime, f.Name
 			}
 		}
@@ -236,7 +236,7 @@ func (c *CRM) unfold(ctx context.Context, team []who.Person, in fileIn, text str
 	var data []byte
 	switch {
 	case in.FileID != 0:
-		f, b, err := c.Files.Read(ctx, in.FileID)
+		f, b, err := c.brought(ctx, in.FileID)
 		if err != nil {
 			return x, nil, err
 		}
