@@ -25,6 +25,7 @@ const (
 	Note    Kind = "note"
 	Message Kind = "message" // a chat or social network
 	Letter  Kind = "letter"
+	Asked   Kind = "enquiry" // left on our website
 )
 
 // Heads is who a mail is from and to.
@@ -39,6 +40,9 @@ type Attached struct {
 	ID   int64  `json:"id,omitempty" jsonschema:"to open it; 0: only its name is kept"`
 	Name string `json:"name"`
 	Mime string `json:"mime"`
+	// Both only where one moment is looked at in full.
+	Words  string `json:"words,omitempty" jsonschema:"what stands in it"`
+	Unread string `json:"unread,omitempty" jsonschema:"why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once"`
 }
 
 // Back is what became of a mail of ours that did not arrive.
@@ -67,13 +71,17 @@ type Moment struct {
 	Back      *Back      `json:"back,omitempty" db:"back,json" jsonschema:"a mail of ours that did not arrive: nobody there has read it"`
 	Read      bool       `json:"read" jsonschema:"the AI has read it"`
 	By        string     `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague it was with"`
+	EnquiryID int64      `json:"enquiryId,omitempty" db:"enquiry_id" jsonschema:"the enquiry of the website it came from"`
+	Booked    bool       `json:"booked,omitempty" jsonschema:"the customer picked this time through a link: only changeAppointment moves it"`
+	Many      int64      `json:"many,omitempty" jsonschema:"the message to many (getMany) this mail was part of"`
 	Source    string     `json:"-" db:"source"`
 	Thread    string     `json:"-" db:"thread"`
 	MailboxID *int64     `json:"-" db:"mailbox_id"`
+	Words     []Words    `json:"-" db:"-"` // what stands in its files, once they were opened
 }
 
-const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
-  coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
+const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' AND m.files NOT LIKE '%"id":%' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
+  CASE WHEN m.source LIKE 'ask:%' THEN CAST(substr(m.source,5) AS INTEGER) ELSE 0 END AS enquiry_id, m.id IN (SELECT moment_id FROM x_booked) AS booked, CASE WHEN m.thread LIKE 'many:%' THEN CAST(substr(m.thread,6) AS INTEGER) ELSE 0 END AS many, coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
 
 // Moments is a stretch of them.
 type Moments struct {
@@ -110,7 +118,7 @@ func (c *CRM) attached(ctx context.Context, ids []int64) ([]Attached, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, Attached{f.ID, f.Name, f.Mime})
+		out = append(out, Attached{ID: f.ID, Name: f.Name, Mime: f.Mime})
 	}
 	return out, nil
 }
@@ -168,8 +176,8 @@ func (c *CRM) moments() {
 					return Moment{}, fault.Bad("Wann war das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag, zum Beispiel gestern.", "When was that? | I did not understand the day. | Name a day, such as yesterday.")
 				}
 			}
-			if in.Kind == Mail {
-				return Moment{}, fault.Bad("Mails kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail comes in by itself. | | For something someone told you, use a note.")
+			if in.Kind == Mail || in.Kind == Asked {
+				return Moment{}, fault.Bad("Mails und Anfragen der Webseite kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail and enquiries of the website come in by themselves. | | For something someone told you, use a note.")
 			}
 			dir := map[Kind]string{Call: "both", Meeting: "both", Note: "none", Message: "them", Letter: "us"}[in.Kind]
 			if in.Dir == "us" || in.Dir == "them" {
@@ -201,7 +209,7 @@ func (c *CRM) moments() {
 			if err != nil {
 				return Moment{}, err
 			}
-			if !at.After(time.Now()) && strings.TrimSpace(in.Text) != "" {
+			if !at.After(time.Now()) && (strings.TrimSpace(in.Text) != "" || len(files) > 0) {
 				c.now(ctx, x.ID)
 			}
 			return c.moment(ctx, id)
@@ -210,8 +218,16 @@ func (c *CRM) moments() {
 		ID int64 `json:"id" jsonschema:"the moment's number"`
 	}
 	op.Add(c.R, op.Op{Name: "getMoment", Kind: op.Read, Title: words.T{De: "Eintrag ansehen", En: "See an entry"},
-		About: "One mail, call, meeting or note in full."},
-		func(ctx context.Context, in momentID) (Moment, error) { return c.moment(ctx, in.ID) })
+		About: "One mail, call, meeting or note in full, with what stands in the files that came with it."},
+		func(ctx context.Context, in momentID) (Moment, error) {
+			m, err := c.moment(ctx, in.ID)
+			if err != nil {
+				return m, err
+			}
+			ms := []Moment{m}
+			err = c.filled(ctx, ms, wordsAsked)
+			return ms[0], err
+		})
 	type update struct {
 		ID    int64   `json:"id"`
 		At    *string `json:"at,omitempty"`
@@ -228,8 +244,12 @@ func (c *CRM) moments() {
 			if err != nil {
 				return m, err
 			}
-			if m.Kind == Mail {
+			if m.Kind == Mail || m.Kind == Asked {
 				return m, fault.New(409, "mail-stays", "Eine Mail bleibt, wie sie geschrieben wurde. | | Halt eine Notiz dazu fest, oder nimm sie ganz heraus.", "A mail stays as it was written. | | Add a note about it, or take it out.")
+			}
+			if (in.At != nil || in.EndAt != nil || in.Off != nil) && c.wasBooked(ctx, m.ID) {
+				return m, fault.New(409, "booked", "Diesen Termin hat sich jemand über deinen Terminlink ausgesucht. | Von einer Änderung hier hört er nichts. | Verschieb ihn oder sag ihn so ab, dass die Einladung mitgeht.",
+					"Somebody picked this time through your link. | They hear nothing of a change made here. | Move it or call it off in a way that tells them.").Then("changeAppointment")
 			}
 			s := store.Set{}
 			for col, v := range map[string]*string{"at": in.At, "end_at": in.EndAt} {
@@ -268,7 +288,7 @@ func (c *CRM) moments() {
 		Limit     int    `json:"limit,omitempty" jsonschema:"30 when left out"`
 	}
 	op.Add(c.R, op.Op{Name: "listMoments", Kind: op.Read, Title: words.T{De: "Gesagtes durchsuchen", En: "Look through what was said"},
-		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear. For questions like who asked about delivery times. With q the text around the words comes along."},
+		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in."},
 		func(ctx context.Context, in list) (Moments, error) {
 			if in.Limit <= 0 || in.Limit > 200 {
 				in.Limit = 30
@@ -287,8 +307,11 @@ func (c *CRM) moments() {
 				args = append(args, `"`+strings.ReplaceAll(w, `"`, `""`)+`"`)
 			}
 			ms, err := store.All[Moment](ctx, c.DB, momentCols+where+` ORDER BY m.at DESC, m.id DESC LIMIT ?`, append(args, in.Limit)...)
+			if err == nil && in.Q != "" {
+				err = c.knownFiles(ctx, ms)
+			}
 			for i := range ms {
-				ms[i].Text, ms[i].Foot = around(ms[i].Text, strings.Fields(in.Q)), ""
+				ms[i].Text, ms[i].Foot = ms[i].where(strings.Fields(in.Q)), ""
 			}
 			return Moments{ms}, err
 		})

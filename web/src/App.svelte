@@ -1,42 +1,97 @@
 <script lang="ts">
-  import { at, cards, t, things } from "@cell/app";
+  import { at, cards, t, tableURL, things, type Uploaded } from "@cell/app";
   import Empty from "@cell/app/Empty.svelte";
   import Frame from "@cell/app/Frame.svelte";
   import type { Hit } from "@cell/app";
   import Start from "@cell/app/Start.svelte";
   import { api } from "./api";
+  import Asked from "./cards/Asked.svelte";
+  import Booked from "./cards/Booked.svelte";
+  import Door from "./cards/Door.svelte";
+  import After from "./cards/After.svelte";
+  import Consent from "./cards/Consent.svelte";
+  import CustomerList from "./cards/List.svelte";
+  import NewData from "./cards/NewData.svelte";
+  import OwnPaper from "./cards/OwnPaper.svelte";
+  import Brief from "./cards/Brief.svelte";
+  import HandOver from "./cards/HandOver.svelte";
+  import Double from "./cards/Double.svelte";
   import Mail from "./cards/Mail.svelte";
+  import Offer from "./cards/Offer.svelte";
+  import ManyDone from "./cards/ManyDone.svelte";
   import Step from "./cards/Step.svelte";
+  import ToMany from "./cards/ToMany.svelte";
+  import { ideas } from "./ideas";
+  import CallAsk from "./parts/CallAsk.svelte";
   import Shell from "./Shell.svelte";
   import Companies from "./pages/Companies.svelte";
   import Company from "./pages/Company.svelte";
   import Deals from "./pages/Deals.svelte";
+  import Elsewhere from "./pages/Elsewhere.svelte";
   import Find from "./pages/Find.svelte";
   import Lead from "./pages/Lead.svelte";
+  import Many from "./pages/Many.svelte";
+  import ManyOne from "./pages/ManyOne.svelte";
   import Promises from "./pages/Promises.svelte";
   import Questions from "./pages/Questions.svelte";
   import Settings from "./pages/Settings.svelte";
+  import Take from "./pages/Take.svelte";
   import Today from "./pages/Today.svelte";
 
+  const heard = { de: "Notiert. Den Rest lese ich heraus.", en: "Noted. I read the rest from it." };
   cards({
-    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true },
+    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length },
+    keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your papers." }, icon: "files" },
+    sendToMany: { card: ToMany, yes: { de: "Senden", en: "Send" }, did: { de: "Es geht los. Die erste geht in zehn Sekunden raus.", en: "Here it goes. The first one leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.hold },
+    manyHeld: { card: ToMany, yes: { de: "Weiter senden", en: "Go on sending" }, did: { de: "Es geht weiter.", en: "It goes on." }, icon: "mail", fixed: true, later: true },
+    manyDone: { card: ManyDone, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "mail", fixed: true },
     call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone" },
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
-    brief: { card: Step, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar" },
+    enquiry: { card: Asked, yes: { de: "Ist beantwortet", en: "It is answered" }, did: { de: "Notiert.", en: "Noted." }, icon: "globe" },
+    booked: { card: Booked, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "calendar" },
+    changeAppointment: { card: Booked, yes: { de: "Ja, ändern", en: "Yes, change it" }, did: { de: "Die Mail dazu ist unterwegs.", en: "The mail about it is on its way." }, icon: "calendar" },
+    door: { card: Door, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Du findest die Seite in den Einstellungen.", en: "You find the page in the settings." }, icon: "globe" },
+    brief: { card: Brief, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar", fixed: true },
+    after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => !!x.said?.trim() || !!x.off },
+    evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
+    writeOffer: { card: Offer, yes: { de: "Angebot schreiben", en: "Write the offer" }, did: { de: "Der Entwurf ist geschrieben.", en: "The draft is written." }, icon: "files", lasting: true, ready: (x) => !!x.lines?.length && x.lines.every((l: { title: string; qty: number }) => l.title.trim() && l.qty > 0), then: (r?: { url?: string }) => void (r?.url && (window.open(r.url, "_blank", "noreferrer"))) },
+    handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
+    double: { card: Double, yes: { de: "Zusammenlegen", en: "Put together" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
+    updateCompany: { card: NewData, yes: { de: "Stimmt, übernehmen", en: "That is right, take it" }, did: { de: "Geändert.", en: "Changed." }, icon: "shop" },
+    noteConsent: { card: Consent, yes: { de: "Stimmt, festhalten", en: "That is right, keep it" }, did: { de: "Festgehalten.", en: "Kept." }, icon: "check", ready: (x) => !!x.how?.trim() },
+    takeInContacts: { card: CustomerList, yes: { de: "Übernehmen", en: "Take them in" }, did: { de: "Übernommen.", en: "Taken in." }, icon: "files" },
   });
   // Where the things live that an answer names.
   things((ref) => {
     const [what, id] = ref.split("/");
     if (!id) return;
-    return { company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail" }[what!];
+    if (what === "table") {
+      const [op, q] = id.split("?");
+      return tableURL(op!, Object.fromEntries(new URLSearchParams(q)));
+    }
+    return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, many: `/many/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
-    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: x.city || x.industry, company: true })), ...p.people.slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
+    // A number nobody has, but it is one of theirs: the office is all one can say.
+    const near = t("eine andere Durchwahl dort", "another extension there");
+    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true, web: x.domain || x.website })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") })),
+      // Found by what was said, or by a word in a file.
+      ...(c.said ?? []).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?m=${x.momentId}`, title: x.company, sub: x.text, company: true }))];
   };
+  // What a file given to the line is good for here, before anyone has to say so.
+  const offer = (f: Uploaded): Hit | undefined =>
+    /\.(xlsx|xls|ods|csv|tsv|vcf)$/i.test(f.name)
+      ? { href: `/list?file=${f.id}`, title: t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I show you what will come of it"), icon: "team" }
+      : f.mime.startsWith("image/")
+        ? { href: `/list?file=${f.id}`, title: t("Visitenkarte eintragen", "Add the business card"), sub: t("Ich lese, wer darauf steht", "I read who is on it"), icon: "team" }
+        : /\.(pdf|docx|pptx)$/i.test(f.name)
+          ? { href: `/settings?file=${f.id}#papers`, title: t("Zu euren Unterlagen legen", "Put it with your papers"), sub: t("Wer danach fragt, bekommt es mit der Antwort", "Whoever asks for it gets it with the answer"), icon: "files" }
+          : undefined;
   const id = $derived(Number(/^\/companies\/(\d+)$/.exec(at.path)?.[1] ?? 0));
-  const customers = $derived(["/companies", "/promises", "/questions"].includes(at.path));
+  const many = $derived(Number(/^\/many\/(\d+)$/.exec(at.path)?.[1] ?? 0));
+  const customers = $derived(["/companies", "/promises", "/questions", "/many"].includes(at.path));
 </script>
 
 <Start>
@@ -47,15 +102,16 @@
           title="CRM"
           {me}
           {find}
-          ideas={[t("Wer wartet gerade auf uns?", "Who is waiting for us right now?"), t("Ich habe gerade mit Jan telefoniert, er will …", "I just spoke with Jan, he wants …"), t("Schreib Nadine, dass wir Montag kommen", "Write Nadine that we come on Monday"), t("Was wissen wir über Hotel Astra?", "What do we know about Hotel Astra?"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here, I will add it")]}
+          ideas={ideas(at.path)}
+          {offer}
           areas={[
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
             { href: "/deals", label: "Pipeline", icon: "card" },
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
             { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
           ]}
-          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions)/.test(at.path) : a.href === at.path)}
-          tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }] : []}
+          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === at.path)}
+          tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : []}
         >
           {#if at.path === "/"}<Today {me} />
           {:else if at.path === "/deals"}<Deals />
@@ -63,11 +119,16 @@
           {:else if id}{#key id}<Company {id} />{/key}
           {:else if at.path === "/promises"}<Promises />
           {:else if at.path === "/questions"}<Questions />
+          {:else if at.path === "/many"}<Many />
+          {:else if many}{#key many}<ManyOne id={many} />{/key}
+          {:else if at.path === "/list"}<Take {me} />
           {:else if at.path === "/find"}<Find />
           {:else if at.path.startsWith("/settings")}<Settings {me} />
+          {:else if me.demo && at.path.startsWith("/example/")}<Elsewhere />
           {:else if /^\/(moments|people)\/\d+$/.test(at.path)}<Lead />
           {:else}<div class="page"><Empty mood="think" title={t("Diese Seite gibt es nicht.", "There is no such page.")}><a class="b p" href="/">{t("Zu Heute", "To Today")}</a></Empty></div>{/if}
         </Frame>
+        <CallAsk />
       {/snippet}
     </Shell>
   {/snippet}

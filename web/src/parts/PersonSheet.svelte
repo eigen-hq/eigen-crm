@@ -9,19 +9,21 @@
   import { data } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Person } from "../api";
+  import Phone from "./Phone.svelte";
+  import ToPhone from "./ToPhone.svelte";
 
   let { id = 0, company, onclose }: { id?: number; company: number; onclose: () => void } = $props();
   const p = data(async () => (id ? await api.getPerson({ id }) : undefined), ["person", "address", "fact"]);
   const x = $derived(p.value?.person);
   // svelte-ignore state_referenced_locally
-  let edit = $state(!id), consent = $state(false), forget = $state(false), how = $state("");
-  let f = $state({ name: "", role: "", mails: "", phone: "", about: "" });
+  let edit = $state(!id), consent = $state(false), phone = $state(false), forget = $state(false), how = $state("");
+  let f = $state({ name: "", role: "", mails: "", phone: "", mobile: "", about: "" });
   const doing = new Doing();
-  const begin = (q: Person) => ((f = { name: q.name, role: q.role ?? "", mails: (q.mails ?? []).join(", "), phone: q.phone ?? "", about: q.about ?? "" }), (edit = true));
+  const begin = (q: Person) => ((f = { name: q.name, role: q.role ?? "", mails: (q.mails ?? []).join(", "), phone: q.phone ?? "", mobile: q.mobile ?? "", about: q.about ?? "" }), (edit = true));
   const save = () =>
     doing.do(async () => {
       const mails = f.mails.split(/[,;\s]+/).filter(Boolean);
-      await (id ? api.updatePerson({ id, name: f.name, role: f.role, mails, phone: f.phone, about: f.about }) : api.createPerson({ companyId: company, name: f.name, role: f.role, mails, phone: f.phone, about: f.about }));
+      await (id ? api.updatePerson({ id, name: f.name, role: f.role, mails, phone: f.phone, mobile: f.mobile, about: f.about }) : api.createPerson({ companyId: company, name: f.name, role: f.role, mails, phone: f.phone, mobile: f.mobile, about: f.about }));
       tell(t("Gespeichert.", "Saved."), { undo: true });
       if (id) edit = false;
       else onclose();
@@ -61,6 +63,7 @@
       <label class="field"><span>{t("Aufgabe", "Role")}</span><input bind:value={f.role} placeholder={t("Leitung Einkauf", "Head of purchasing")} /></label>
       <label class="field"><span>{t("Mail", "Mail")}</span><input bind:value={f.mails} inputmode="email" /></label>
       <label class="field"><span>{t("Telefon", "Phone")}</span><input bind:value={f.phone} inputmode="tel" /></label>
+      <label class="field"><span>{t("Mobil", "Mobile")}</span><input bind:value={f.mobile} inputmode="tel" /></label>
       <label class="field"><span>{t("Gut zu wissen", "Good to know")}</span><textarea bind:value={f.about}></textarea></label>
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     </form>
@@ -68,16 +71,17 @@
     <div class="p">
       {#if x.role}<p class="lead">{x.role}</p>{/if}
       <div class="rows">
-        {#each x.mails as m (m)}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid cut">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/each}
-        {#if x.phone}<a class="row" href="tel:{x.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={16} /><span class="mid">{x.phone}</span><small>{t("Anrufen", "Call")}</small></a>{/if}
+        {#each x.mails as m (m)}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/each}
+        {#each [x.phone, x.mobile].filter((n) => !!n) as n (n)}<Phone class="row" phone={n!} companyId={company} company={x.name} who={x.name} after={onclose}><Icon name="phone" size={16} /><span class="mid">{n}</span><small>{t("Anrufen", "Call")}</small></Phone>{/each}
       </div>
       {#if x.about}<p>{x.about}</p>{/if}
       {#if p.value?.facts.length}<dl>{#each p.value.facts as q (q.id)}<dt>{q.key}</dt><dd title={q.quote}>{q.value}</dd>{/each}</dl>{/if}
       <p class="mute small">
-        {#if x.objectedAt}{t(`Möchte seit ${shortDay(x.objectedAt)} nicht angesprochen werden.`, `Does not want to be approached since ${shortDay(x.objectedAt)}.`)}
+        {#if x.objectedAt}{t(`Möchte seit ${shortDay(x.objectedAt)} nicht angesprochen werden${x.consentHow ? ": " + x.consentHow : "."}`, `Does not want to be approached since ${shortDay(x.objectedAt)}${x.consentHow ? ": " + x.consentHow : "."}`)}
         {:else if x.consentAt}{t(`Hat am ${shortDay(x.consentAt)} zugestimmt, Angebote zu bekommen: ${x.consentHow}`, `Agreed to receive offers on ${shortDay(x.consentAt)}: ${x.consentHow}`)}
         {:else if x.lastAt}{t(`Letzter Kontakt ${ago(x.lastAt)}.`, `Last contact ${ago(x.lastAt)}.`)}{/if}
       </p>
+      {#if phone}<ToPhone {id} />{/if}
       {#if consent}
         <form class="box" onsubmit={(e) => (e.preventDefault(), note(true))}>
           <label class="field"><span>{t("Wann und wie haben sie es gesagt?", "When and how did they say so?")}</span><input required bind:value={how} placeholder={t("Am 3. März auf der Messe, mündlich", "On 3 March at the fair, in person")} /></label>
@@ -98,7 +102,7 @@
   {:else}<div class="wait" style:height="200px"></div>{/if}
   {#snippet foot()}
     {#if edit}<button class="b p l" form="person" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => (id ? (edit = false) : onclose())}>{t("Abbrechen", "Cancel")}</button>
-    {:else if x}<Menu up class="b" label={t("Mehr", "More")} {items}>{t("Mehr", "More")}<Icon name="caret" size={10} /></Menu>{/if}
+    {:else if x}<button class="b" aria-expanded={phone} onclick={() => (phone = !phone)}><Icon name="phone" size={14} />{t("Aufs Handy", "To the phone")}</button><Menu up class="b" label={t("Mehr", "More")} {items}>{t("Mehr", "More")}<Icon name="caret" size={10} /></Menu>{/if}
   {/snippet}
 </Sheet>
 
@@ -106,7 +110,11 @@
   form,
   .p {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+  .mid {
+    overflow-wrap: anywhere;
   }
   small {
     color: var(--mute);

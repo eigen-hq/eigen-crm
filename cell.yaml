@@ -13,7 +13,7 @@ metadata:
 spec:
   title: Eigen CRM
   usedFor: Customers and sales
-  version: '0.1.6'
+  version: '0.2.0'
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -22,6 +22,8 @@ spec:
       env:
         - { name: APP_URL, value: '{{ .access.url }}' }
         - { name: COMPANY_NAME, value: '{{ .cell.company }}' }
+        # What it writes to nobody in particular is in the company's language.
+        - { name: COMPANY_LANG, value: '{{ .cell.language }}' }
         # What locks the passwords of outside mailboxes and people's sign-ins on the disk.
         - name: SECRET_KEY
           valueFrom: { secretKeyRef: { name: '{{ .secrets.key }}', key: password } }
@@ -91,6 +93,8 @@ spec:
     scim:
       path: /scim/v2
       secret: scim
+  # People without an account reach /ask (enquiries, also in a frame on the company's website and from
+  # its own form), /meet (picking a time), /stop (wanting no more advertising), /visit/logo, /assets and /calendar; the app limits them itself.
   access:
     subdomain: crm
     port: 8080

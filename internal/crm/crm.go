@@ -9,13 +9,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/agent"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -33,16 +36,35 @@ type CRM struct {
 	*app.Kit
 	// Leave is how long a mail waits before it goes out, so that undo reaches it.
 	Leave time.Duration
+	// Pace is the pause between two mails of a message to many.
+	Pace time.Duration
 	// web asks a search engine, fetch reads a page.
 	web   func(ctx context.Context, q string, n int) ([]cell.Hit, error)
 	fetch func(ctx context.Context, address string) (page, error)
+	// tools lists what the cell's other apps offer, use calls one of them; nil: there is no other app.
+	tools  func(ctx context.Context) ([]cell.Tool, error)
+	use    func(ctx context.Context, tool string, in, out any) error
+	others calendars
+	// apps lists the cell's other apps for the person in the context, seen is what they said a moment ago.
+	apps func(ctx context.Context) []agent.OtherApp
+	seen glances
+	// post takes the mails of a message to many instead of a mail server; nil: they go out.
+	post func(ctx context.Context, m mail.Out) error
 }
 
 // App describes the product to the kit.
 func App(ui fs.FS, version string) app.App {
+	var c *CRM
 	return app.App{
-		Name: "crm", Title: "CRM", Version: version, Migrations: migrations, UI: ui,
-		Setup: func(k *app.Kit) error { return (&CRM{Kit: k, Leave: 10 * time.Second}).setup() },
+		Name: "crm", Title: "CRM", Version: version, WorksWith: []string{"erp", "service"}, Migrations: migrations, UI: ui,
+		Setup: func(k *app.Kit) error {
+			c = &CRM{Kit: k, Leave: 10 * time.Second, Pace: pace}
+			if k.Demo {
+				c.Pace = 900 * time.Millisecond // so that one sees it move
+			}
+			return c.setup()
+		},
+		Public: func(_ *app.Kit, mux *http.ServeMux) { c.doors(mux) }, House: func(ctx context.Context, _ *app.Kit) app.House { return c.house(ctx) },
 		Prompt: func(ctx context.Context, k *app.Kit) string {
 			c := &CRM{Kit: k}
 			return prompt + "\nAbout us:\n" + c.aboutUs(ctx)
@@ -50,10 +72,15 @@ func App(ui fs.FS, version string) app.App {
 		Features: func(ctx context.Context, k *app.Kit) map[string]any {
 			n, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM company`)
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
-			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != ""}
+			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
+				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang)}}
 		},
-		Short: short, Waiting: waiting,
+		Short: short, Waiting: waiting, Calendar: agenda,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
+		Shortcuts: []app.Shortcut{
+			{Name: words.T{De: "Erzählen, was war", En: "Tell what happened"}, URL: "/?say"},
+			{Name: words.T{De: "Kunden", En: "Customers"}, URL: "/companies"},
+		},
 	}
 }
 
@@ -64,7 +91,11 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 	switch p.Kind {
 	case stepTask:
 		s.Yes, s.No = words.T{De: "Erledigt", En: "Done"}, words.T{De: "Nicht nötig", En: "Not needed"}
-	case stepBrief:
+	case stepEnquiry:
+		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
+	case stepAfter, stepEvening: // told here, in a field
+		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
+	case stepBrief, stepBooked, stepDoor, stepMany:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s
@@ -85,7 +116,7 @@ func waiting(ctx context.Context, k *app.Kit) ([]app.Waiting, error) {
 func (c *CRM) setup() error {
 	op.Enum(c.R, Found, Contacted, Talking, Offer, Won, Lost)
 	op.Enum(c.R, Once, Monthly, Yearly)
-	op.Enum(c.R, Mail, Call, Meeting, Note, Message, Letter)
+	op.Enum(c.R, Mail, Call, Meeting, Note, Message, Letter, Asked)
 	op.Enum(c.R, Open, Kept, Dropped)
 	op.Enum(c.R, Answer, Customer, Consent, NoAd)
 	c.companies()
@@ -94,6 +125,7 @@ func (c *CRM) setup() error {
 	c.moments()
 	c.promises()
 	c.sending()
+	c.toMany()
 	c.mailboxes()
 	c.readings()
 	c.stepping()
@@ -103,6 +135,20 @@ func (c *CRM) setup() error {
 	c.settings()
 	c.forgetting()
 	c.sharing()
+	c.outside()
+	c.teaming()
+	c.meetingsDay()
+	c.calling()
+	c.keepingInTouch()
+	c.standing()
+	c.lists()
+	c.exports()
+	c.circles()
+	c.doubles()
+	c.arounds()
+	c.offering()
+	c.filling()
+	c.papers()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them
@@ -156,7 +202,7 @@ func (c *CRM) change(ctx context.Context, table string, id int64, set store.Set)
 		}
 		var fixed []string
 		_ = json.Unmarshal([]byte(raw), &fixed)
-		if v := who.From(ctx).Via; v == who.Auto || v == who.Rule {
+		if v := who.From(ctx).Via; v == who.Auto || v == who.Rule || v == who.Visitor {
 			for _, f := range fixed {
 				delete(set, f)
 			}

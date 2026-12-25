@@ -126,6 +126,7 @@ var (
 	kilos    = regexp.MustCompile(`(?i)[^.!?\n]*?(\d+)\s*(?:kg|kilo)\b[^.!?\n]*[.!?]?`)
 	pledge   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:ich|wir)\s+(?:schicke|schicken|sende|senden|bringe|bringen|rufe|rufen|melde|melden)\b[^.!?\n]*[.!?]?)`)
 	theirs   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:er|sie|jan|herr \S+|frau \S+)\s+(?:meldet|schickt|ruft|gibt|sagt)\b[^.!?\n]*[.!?]?)`)
+	noAds    = regexp.MustCompile(`(?i)[^.!?\n]*(?:keine werbung|aus dem verteiler|keine angebote mehr|no more advertising)[^.!?\n]*[.!?]?`)
 	days     = map[string]time.Weekday{"montag": 1, "dienstag": 2, "mittwoch": 3, "donnerstag": 4, "freitag": 5, "samstag": 6, "sonntag": 0}
 	machines = []string{"Dalla Corte", "La Marzocco", "Jura", "WMF", "Franke", "Schaerer", "Eversys", "Rancilio", "Siebträger"}
 )
@@ -162,11 +163,28 @@ func after(s, mark string) string {
 }
 
 func demoForm(f map[string]bool, _, text string) any {
+	if v := demoList(f, text); v != nil {
+		return v
+	}
 	switch {
+	case f["aboutQuote"]:
+		return demoSeen(strings.TrimSuffix(after(text, "The pages of "), ":"), text)
+	case f["number"] && len(f) == 1:
+		return demoPick(text)
+	case f["sie"]:
+		return demoWording(text)
+	case f["sentence"]:
+		return demoOnly(text)
+	case f["topic"]:
+		return demoAsked(text)
 	case f["keptIds"]:
 		return demoRead(text)
+	case f["occasion"]:
+		return demoQuiet(text)
 	case f["without"]:
-		return demoStep(text)
+		return demoAlong(text, demoStep(text))
+	case f["called"]:
+		return demoPaper(text)
 	case f["points"]:
 		return map[string]any{"points": []string{"Bring die Sorte mit, die beim letzten Mal am besten ankam.", "Frag, wer am Ende entscheidet und bis wann."}, "aim": "Mit einem festen Termin für die erste Lieferung nach Hause gehen."}
 	case f["queries"]:
@@ -261,6 +279,16 @@ func demoRead(text string) learned {
 			N    int    `json:"n" jsonschema:"the text's number"`
 			Gist string `json:"gist" jsonschema:"what it comes down to, in one line of at most 14 words, starting with what they or we want or say, not with who writes"`
 		}{n, strings.TrimRight(strings.Join(words[:min(14, len(words))], " "), ",;:")})
+		if low := strings.ToLower(body); strings.Contains(low, "befund") || strings.Contains(low, "bewerbe ich mich") {
+			l.Aside = append(l.Aside, n)
+			continue
+		}
+		if q := noAds.FindString(body); q != "" {
+			l.Objections = append(l.Objections, struct {
+				N     int    `json:"n" jsonschema:"the text it stands in"`
+				Quote string `json:"quote"`
+			}{n, q})
+		}
 		if k := kilos.FindStringSubmatch(body); k != nil {
 			f := l.fact("Bedarf", k[1]+" kg im Monat", n, strings.TrimSpace(k[0]))
 			kg, _ := strconv.ParseFloat(k[1], 64)
@@ -290,6 +318,7 @@ func demoRead(text string) learned {
 				}{ours, strings.Trim(p[1], ".! "), dueIn(p[1]), "", n, p[1]})
 			}
 		}
+		demoLost(&l, body, n)
 		if l.Standing == "" {
 			l.Standing = or(first, body)
 		}
@@ -310,6 +339,9 @@ func (l *learned) fact(k, v string, n int, quote string) string {
 }
 
 func demoStep(text string) step {
+	if s, ok := demoEnquiry(text); ok {
+		return s
+	}
 	person, role, _ := strings.Cut(after(text, "\nPerson: "), ",")
 	to := ""
 	for _, w := range strings.Fields(role) {
@@ -321,6 +353,12 @@ func demoStep(text string) step {
 	hello := "Guten Tag,"
 	if len(name) > 0 {
 		hello = "Guten Tag " + person + ","
+	}
+	if s, ok := demoSteps(text, person, to, hello); ok {
+		return s
+	}
+	if s, ok := demoOffer(text, person); ok {
+		return s
 	}
 	want := after(text, "What they want: ")
 	need := after(text, "\nFact: Bedarf: ")
@@ -364,12 +402,13 @@ func demoStep(text string) step {
 var (
 	lookingAt = regexp.MustCompile(`\[They are looking at (company/(\d+))`)
 	aboutCard = regexp.MustCompile(`\[They are looking at proposal/(\d+)`)
+	orders    = regexp.MustCompile(`(?i)^\s*(?:bitte\s+)?(?:schreib|schick|send|mach|zeig|such|finde?|sag|frag|bereite|erinner|änder|lös|leg|gib|fass|ruf|wer|was|wie|wo|wann|welche|warum|hat|haben|ist|sind|kann|kannst|soll|write|send|show|find|tell|make|who|what|when|where|how|is|are|can|did|has)\w*\b`)
 	names     = regexp.MustCompile(`\p{Lu}[\p{L}\d&-]{2,}`)
 	common    = map[string]bool{"Ich": true, "Wer": true, "Was": true, "Wie": true, "Hab": true, "Habe": true, "Schreib": true, "Frau": true, "Herr": true, "Herrn": true, "Mail": true, "Kaffee": true, "Such": true, "Suche": true, "Erinnere": true, "Heute": true, "Morgen": true, "Montag": true, "Dienstag": true, "Mittwoch": true, "Donnerstag": true, "Freitag": true, "Kilo": true, "Monat": true, "Bitte": true, "Danke": true, "Hotel": true, "Der": true, "Die": true, "Das": true, "Wann": true, "Angebot": true, "Sie": true, "Mit": true, "Gerade": true, "Woche": true, "Probepaket": true}
 )
 
 // demoTalk holds a talk: it finds the company meant and does one thing.
-func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
+func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	i := len(msgs) - 1
 	for i > 0 && msgs[i].Role != "user" {
 		i--
@@ -404,6 +443,24 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 		_ = json.Unmarshal([]byte(ran[len(ran)-1].Content), &f)
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
 	}
+	if m, ok := demoToMany(ask, result); ok {
+		return m
+	}
+	if m, ok := demoRoutine(ask, has, result); ok {
+		return m
+	}
+	if m, ok := demoHours(ask, has, result); ok {
+		return m
+	}
+	if m, ok := demoDays(ask, result); ok {
+		return m
+	}
+	if m, ok := demoShelf(ask, msgs[i].Content, result); ok {
+		return m
+	}
+	if m, ok := demoLists(ask, msgs[i].Content, result); ok {
+		return m
+	}
 	switch {
 	case says("wer wartet", "wartet auf", "was steht an", "was ist heute", "was gibt es"):
 		r, ok := result("getToday")
@@ -431,7 +488,9 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 		}
 		return say("Ich suche. Das dauert ein paar Minuten, sie erscheinen nach und nach unter [Neue Kunden](#find). Sag zu jeder Ja oder Nein, daraus lerne ich.")
 	}
-	tells := says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt")
+	// On a company's page a sentence that neither asks nor orders is news about them.
+	tells := says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt") ||
+		page != nil && len(strings.Fields(ask)) > 5 && !strings.Contains(ask, "?") && !orders.MatchString(ask)
 	if card != nil && !tells {
 		n, _ := strconv.ParseInt(card[1], 10, 64)
 		r, ok := result("getProposal")
@@ -443,6 +502,9 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 			Input map[string]any `json:"input"`
 		}
 		_ = json.Unmarshal([]byte(r), &p)
+		if p.Op == "sendToMany" {
+			return demoOther(p.Input, ask, result)
+		}
 		if p.Op != "sendMail" {
 			if _, ok := result("prepareNext"); !ok {
 				return call("prepareNext", map[string]any{"companyId": p.Input["companyId"], "what": ask})
@@ -469,10 +531,12 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 			} `json:"companies"`
 		}
 		_ = json.Unmarshal([]byte(r), &l)
-		if len(l.Companies) == 0 {
+		if len(l.Companies) == 0 && id == 0 {
 			return say("Dazu finde ich hier niemanden. Wie heißt die Firma genau, oder soll ich sie neu anlegen?")
 		}
-		id, name = l.Companies[0].ID, l.Companies[0].Name
+		if len(l.Companies) > 0 {
+			id, name = l.Companies[0].ID, l.Companies[0].Name
+		}
 	} else {
 		for _, w := range names.FindAllString(ask, -1) {
 			if !common[w] {
@@ -553,8 +617,14 @@ func demoWeb(_ context.Context, _ string, _ int) ([]cell.Hit, error) {
 
 func demoFetch(ctx context.Context, address string) (page, error) {
 	d := host(address)
+	if d == demoFerry {
+		return demoHome[num(address == demoHome[1].URL)], nil
+	}
 	if d == "morgenrot.example" {
 		return page{URL: "https://" + d + "/", Title: "Morgenrot", Text: demoAbout}, nil
+	}
+	if p, ok := demoPages[d]; ok {
+		return p, nil
 	}
 	for _, s := range demoSites {
 		if s.domain == d {

@@ -21,7 +21,7 @@ test("a prepared mail goes out with one yes and comes back with undo", async ({ 
 
 test("not now puts it off, and no asks why", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^Alster Digital/ }).click();
+  await page.getByRole("button", { name: /^Stadtbäckerei Harms Rolf/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Morgen wieder" }).click();
   await expect(page.getByText("1 für später zurückgelegt")).toBeVisible();
@@ -38,7 +38,7 @@ test("what one tells it is kept, read and followed up", async ({ page }) => {
   const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
   await line.fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke ihm morgen das Angebot.");
   await line.press("Enter");
-  await expect(page.getByText("Ist festgehalten bei")).toBeVisible();
+  await expect(page.getByText("Ist festgehalten bei").first()).toBeVisible();
   await page.getByRole("link", { name: "Werft 9 Coworking" }).first().click();
   await expect(page).toHaveURL(/companies\/\d+/);
   await expect(page.getByText("40 kg im Monat").first()).toBeVisible();
@@ -63,7 +63,7 @@ test("a found company that fits becomes a call, not a mail", async ({ page }) =>
 });
 
 test("a deal moves by hand and by its menu, and back by undo", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1600 }); // so that nothing scrolls under the pointer
+  await page.setViewportSize({ width: 1440, height: 4200 }); // so that nothing scrolls under the pointer
   await page.goto("/deals");
   const lane = (name: string) => page.getByRole("group", { name, exact: true });
   const deal = page.getByRole("article").filter({ hasText: "Werft 9" });
@@ -101,6 +101,24 @@ test("two entries of one company become one, a person is forgotten for good", as
   expect(await page.getByRole("main").getByText("Krüger").allTextContents()).toEqual([]);
 });
 
+test("a standing order is said, carried out and read", async ({ page }) => {
+  await page.goto("/settings");
+  const orders = page.locator("#routines");
+  await orders.getByRole("textbox", { name: "Was soll ich noch regelmäßig für dich machen?" }).fill("Sag mir am 1. jedes Monats um 9, was offen ist");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Mache ich, am 1. jedes Monats um 9:00.").first()).toBeVisible();
+  const row = orders.getByRole("listitem").filter({ hasText: "Am 1. jedes Monats um 9:00" });
+  await row.getByRole("button", { name: /^Mehr zu/ }).click();
+  await row.getByRole("menuitem", { name: "Jetzt gleich machen" }).click();
+  await expect(row.getByRole("button", { name: "Das habe ich gefunden" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Was offen ist/ }).click();
+  const card = page.getByRole("article", { name: "Was offen ist" });
+  await expect(card.getByText("Am 1. jedes Monats um 9:00")).toBeVisible();
+  await card.getByRole("button", { name: "Gelesen" }).click();
+  await expect(card.getByText("Am 1. jedes Monats um 9:00")).toBeHidden();
+});
+
 test("another app leads to a thing by its ref", async ({ page }) => {
   await page.goto("/to/company/1");
   await expect(page).toHaveURL(/\/companies\/1$/);
@@ -117,7 +135,7 @@ test("a question to all is answered with proof", async ({ page }) => {
 test("a file opens over the page, and the way back closes it", async ({ page }) => {
   const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
   await page.goto("/companies");
-  await page.locator("input[type=file]").setInputFiles([
+  await page.locator("form.line input[type=file]").setInputFiles([
     { name: "Vertrag.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) },
     { name: "Notiz.txt", mimeType: "text/plain", buffer: Buffer.from("Bis Freitag.") },
   ]);
@@ -146,4 +164,22 @@ test("two tabs share one live connection, and one takes over from the other", as
   await b.waitForTimeout(300);
   await b.request.post("/api/createCompany", { data: { name: "Rösterei Übersee" } });
   await expect(b.getByText("Rösterei Übersee").first()).toBeVisible();
+});
+
+test("the own calendar reads along until the address changes", async ({ page, request }) => {
+  // Not by the button: the browser would ask which program takes the calendar, and wait for that.
+  await request.post("/api/getCalendarAddress", { data: { create: true } });
+  await page.goto("/settings");
+  const card = page.locator("#calendar"), link = card.getByRole("link", { name: "Zum Kalender hinzufügen" });
+  const address = async () => (await link.getAttribute("href"))!.replace("webcal:", "http:");
+  const old = await address(), file = await request.get(old);
+  expect(file.headers()["content-type"]).toContain("text/calendar");
+  expect(await file.text()).toContain("BEGIN:VEVENT");
+  await card.getByRole("button", { name: "Neue Adresse" }).click();
+  await card.getByRole("button", { name: "Neue Adresse holen" }).click();
+  await expect.poll(address).not.toBe(old);
+  expect((await request.get(old)).status()).toBe(404);
+  await card.getByRole("button", { name: "Abschalten" }).click();
+  await card.getByRole("button", { name: "Abschalten" }).click();
+  await expect(card.getByRole("button", { name: "Zum Kalender hinzufügen" })).toBeVisible();
 });

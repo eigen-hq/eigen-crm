@@ -11,6 +11,7 @@ import (
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -57,7 +58,7 @@ const companyCols = `SELECT c.id, c.name, c.domain, c.website, c.about, c.indust
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir
   FROM company c
   LEFT JOIN deal d ON d.id = (SELECT id FROM deal WHERE company_id=c.id ORDER BY CASE stage WHEN 'lost' THEN 2 WHEN 'won' THEN 1 ELSE 0 END, coalesce(amount,0) DESC, id DESC LIMIT 1)
-  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
+  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
 
 // warmth is how alive a contact is, by a rule: customers may be quiet longer.
 func warmth(last string, stage Stage) string {
@@ -89,22 +90,10 @@ func (c *CRM) company(ctx context.Context, id int64) (Company, error) {
 	return x, err
 }
 
-// freemail are the providers where an address says nothing about a company.
-var freemail = map[string]bool{}
-
-func init() {
-	for _, d := range strings.Fields(`gmail.com googlemail.com gmx.de gmx.net gmx.at gmx.ch web.de t-online.de freenet.de outlook.com outlook.de hotmail.com hotmail.de live.com live.de msn.com
-		yahoo.com yahoo.de ymail.com icloud.com me.com mac.com aol.com aol.de mail.de mail.com mailbox.org posteo.de posteo.net proton.me protonmail.com pm.me tutanota.com tuta.com tuta.io
-		arcor.de online.de vodafone.de kabelmail.de unitymedia.de o2online.de 1und1.de email.de bluewin.ch hispeed.ch sunrise.ch a1.net aon.at chello.at orange.fr free.fr laposte.net wanadoo.fr
-		libero.it tiscali.it virgilio.it ziggo.nl kpnmail.nl hetnet.nl wp.pl o2.pl onet.pl interia.pl seznam.cz fastmail.com zoho.com hey.com yandex.ru mail.ru qq.com 163.com`) {
-		freemail[d] = true
-	}
-}
-
-// domain is the part of an address that names a company; empty for freemail.
+// domain is the part of an address that names a company; empty at a mail provider.
 func domain(mail string) string {
 	_, d, ok := strings.Cut(strings.ToLower(strings.TrimSpace(mail)), "@")
-	if !ok || freemail[d] {
+	if !ok || site.Shared(d) {
 		return ""
 	}
 	if r, err := publicsuffix.EffectiveTLDPlusOne(d); err == nil {
@@ -114,15 +103,15 @@ func domain(mail string) string {
 }
 
 // host is the domain of a website as people type it.
-func host(site string) string {
-	site = strings.TrimSpace(strings.ToLower(site))
-	if site == "" {
+func host(address string) string {
+	address = strings.TrimSpace(strings.ToLower(address))
+	if address == "" {
 		return ""
 	}
-	if !strings.Contains(site, "://") {
-		site = "https://" + site
+	if !strings.Contains(address, "://") {
+		address = "https://" + address
 	}
-	u, err := url.Parse(site)
+	u, err := url.Parse(address)
 	if err != nil {
 		return ""
 	}
@@ -168,8 +157,10 @@ func (in companyIn) set() store.Set {
 }
 
 type findIn struct {
-	Q     string `json:"q,omitempty" jsonschema:"part of a name, domain, city, or of a person's name or address there; empty: all, the latest contact first"`
+	Q     string `json:"q,omitempty" jsonschema:"part of a name, domain, city, or of a person's name or address there, or a phone number in any writing; empty: all, the latest contact first"`
 	Stage Stage  `json:"stage,omitempty" jsonschema:"only those whose deal is at this stage"`
+	Only  Only   `json:"only,omitempty" jsonschema:"only these; empty: all"`
+	Owner string `json:"owner,omitempty" jsonschema:"only those this colleague looks after (sub from listPeople, or me); nobody: those without anyone"`
 	Limit int    `json:"limit,omitempty" jsonschema:"at most this many, 50 when left out"`
 }
 
@@ -177,6 +168,17 @@ type findIn struct {
 type Companies struct {
 	Companies []Company `json:"companies"`
 	Total     int       `json:"total" jsonschema:"how many there are, also beyond this list"`
+	Near      bool      `json:"near,omitempty" jsonschema:"you looked for a phone number and nobody has it, but it is an extension of these offices"`
+	Said      []Place   `json:"said,omitempty" jsonschema:"other companies, where the words were said or stand in a file they sent"`
+}
+
+// Place is where words stand in what was said with a company.
+type Place struct {
+	CompanyID int64  `json:"companyId"`
+	Company   string `json:"company"`
+	MomentID  int64  `json:"momentId"`
+	At        string `json:"at"`
+	Text      string `json:"text" jsonschema:"the words around them; a file's name stands before them when it is one"`
 }
 
 type companyID struct {
@@ -190,27 +192,41 @@ type companyUpdate struct {
 }
 
 func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
-	if in.Limit <= 0 || in.Limit > 500 {
+	if in.Limit <= 0 || in.Limit > most {
 		in.Limit = 50
 	}
+	if in.Owner == "me" {
+		in.Owner = me(ctx)
+	}
 	like := "%" + strings.NewReplacer("%", "", "_", "").Replace(strings.TrimSpace(in.Q)) + "%"
-	const where = `WHERE (?1='%%' OR c.name LIKE ?1 OR c.domain LIKE ?1 OR c.city LIKE ?1 OR c.about LIKE ?1 OR EXISTS (SELECT 1 FROM person p LEFT JOIN address a ON a.person_id=p.id WHERE p.company_id=c.id AND (p.name LIKE ?1 OR a.mail LIKE ?1)))
-		AND (?2='' OR d.stage=?2) `
+	where := `WHERE (?1='%%' OR c.name LIKE ?1 OR c.domain LIKE ?1 OR c.city LIKE ?1 OR c.about LIKE ?1 OR EXISTS (SELECT 1 FROM person p LEFT JOIN address a ON a.person_id=p.id WHERE p.company_id=c.id AND (p.name LIKE ?1 OR a.mail LIKE ?1)))
+		AND (?2='' OR d.stage=?2) AND (?4='' OR c.owner=?4 OR ?4='nobody' AND c.owner='') ` + in.Only.where()
 	var out Companies
-	var err error
-	if out.Companies, err = store.All[Company](ctx, c.DB, companyCols+where+`ORDER BY (c.name LIKE replace(?1,'%','')||'%' AND ?1<>'%%') DESC, coalesce(l.at, c.at) DESC LIMIT ?3`, like, string(in.Stage), in.Limit); err != nil {
+	cs, near, ok, err := c.callers(ctx, in.Q)
+	if err != nil {
+		return out, err
+	}
+	if ok {
+		like, out.Near = "%%", near
+		ids, _ := whose(cs)
+		where += `AND c.id IN (` + ids + `) `
+	}
+	if out.Companies, err = store.All[Company](ctx, c.DB, companyCols+where+`ORDER BY (c.name LIKE replace(?1,'%','')||'%' AND ?1<>'%%') DESC, coalesce(l.at, c.at) DESC LIMIT ?3`, like, string(in.Stage), in.Limit, in.Owner); err != nil {
 		return out, err
 	}
 	for i := range out.Companies {
 		x := &out.Companies[i]
 		x.Warmth = warmth(x.LastAt, x.Stage)
 	}
-	if out.Total = len(out.Companies); out.Total == in.Limit {
-		n, err := store.All[Company](ctx, c.DB, companyCols+where, like, string(in.Stage))
-		if err != nil {
+	if !ok && in.Stage == "" && in.Only == "" && in.Owner == "" {
+		if out.Said, err = c.saidAt(ctx, in.Q, out.Companies); err != nil {
 			return out, err
 		}
-		out.Total = len(n)
+	}
+	if out.Total = len(out.Companies); out.Total == in.Limit {
+		if out.Total, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM (`+companyCols+where+`)`, like, string(in.Stage), 0, in.Owner); err != nil {
+			return out, err
+		}
 	}
 	return out, nil
 }
@@ -234,8 +250,10 @@ type Whole struct {
 	Facts    []Fact    `json:"facts" jsonschema:"what we know, each with the sentence that proves it"`
 	Promises []Promise `json:"promises" jsonschema:"open ones first"`
 	Weeks    []Week    `json:"weeks" jsonschema:"the last 26 weeks"`
+	Rhythm   Rhythm    `json:"rhythm" jsonschema:"how often you usually talk, and whether it has gone quiet"`
 	Reading  bool      `json:"reading" jsonschema:"new things are being read right now"`
 	Contact  Contact   `json:"contact" jsonschema:"how one may approach them"`
+	Site     *Site     `json:"site,omitempty" jsonschema:"what their website gave; left out: nobody looked yet"`
 }
 
 func (c *CRM) resolve(ctx context.Context, in companyID) (int64, error) {
@@ -294,7 +312,9 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 		return err
 	})
 	read(func() error { w.Weeks, err = c.weeks(ctx, id); return err })
+	read(func() error { w.Rhythm, err = c.rhythm(ctx, id); return err })
 	read(func() error { w.Contact, err = c.contact(ctx, w.Company, w.People); return err })
+	read(func() error { c.opened(ctx, w.Company); w.Site, err = c.siteOf(ctx, w.Company); return err })
 	if err != nil {
 		return w, err
 	}
@@ -317,7 +337,7 @@ func (c *CRM) weeks(ctx context.Context, id int64) ([]Week, error) {
 		At  string `json:"at"`
 		Dir string `json:"dir"`
 	}
-	rows, err := store.All[row](ctx, c.DB, `SELECT at, dir FROM moment WHERE company_id=? AND at>=? AND at<=? AND dir<>'none' AND state<>'off'`, id, store.Time(start), store.Now())
+	rows, err := store.All[row](ctx, c.DB, `SELECT at, dir FROM moment WHERE company_id=? AND at>=? AND at<=? AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%'`, id, store.Time(start), store.Now())
 	out := make([]Week, n)
 	for i := range out {
 		out[i].From = start.AddDate(0, 0, 7*i).Format(time.DateOnly)
@@ -342,13 +362,14 @@ var taken = fault.New(409, "company-exists",
 
 func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Title: words.T{De: "Firmen suchen", En: "Find companies"},
-		About: "Finds companies we know (customers, prospects, partners), by name, domain, city or someone working there. Each comes with its stage, its last contact and where things stand."}, c.find)
+		About: "Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called), and by words that were said or stand in a file they sent (said). Each comes with its stage, its last contact and where things stand."}, c.find)
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, domain or a mail address there."}, c.whole)
 	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Firma angelegt", En: "Added a company"},
-		About: "Adds a company, or a single customer (sole). Look with findCompanies first. Mail with them comes in by itself once the website or domain is known."},
+		About: "Adds a company, or a single customer (sole). Look with findCompanies first. The name is enough, or the web address in its place: what their website says about them is filled in by itself a moment later. Mail with them comes in by itself once the website or domain is known."},
 		func(ctx context.Context, in companyIn) (Company, error) {
 			s := in.set()
+			byAddress(s)
 			if n, _ := s["name"].(string); n == "" {
 				return Company{}, fault.Bad("Wie heißt die Firma? | Ohne Namen finde ich sie später nicht. | Gib ihr einen Namen.", "What is the company called? | Without a name I cannot find it later. | Give it a name.")
 			}
@@ -375,8 +396,24 @@ func (c *CRM) companies() {
 			if err := c.change(ctx, "company", x.ID, s); err != nil {
 				return x, err
 			}
-			return c.company(ctx, x.ID)
-		})
+			y, err := c.company(ctx, x.ID)
+			if err == nil {
+				err = c.moved(ctx, x, y)
+			}
+			return y, err
+		}, op.Asks("Changing where their invoices go", func(ctx context.Context, in companyUpdate) bool {
+			if in.BillingMail == nil {
+				return false
+			}
+			x, err := c.company(ctx, in.ID)
+			return err == nil && !strings.EqualFold(x.BillingMail, strings.TrimSpace(*in.BillingMail))
+		}), op.Card(func(ctx context.Context, in companyUpdate) (string, string) {
+			x, err := c.company(ctx, in.ID)
+			if err != nil {
+				return "", ""
+			}
+			return said(ctx, "Rechnungen an "+x.Name+" gehen woandershin", "Invoices to "+x.Name+" go elsewhere"), ref("company", x.ID)
+		}))
 	type merge struct {
 		ID    int64 `json:"id" jsonschema:"the company that stays"`
 		Other int64 `json:"other" jsonschema:"the company that goes into it"`
@@ -397,7 +434,12 @@ func (c *CRM) companies() {
 					return Done{}, err
 				}
 				store.Note(ctx, ref("company", m.CompanyID), m.Title)
-				return done, c.letGo(ctx, `id=?`, m.ID, func(ctx context.Context) error { return c.DB.Delete(ctx, "moment", m.ID) })
+				return done, c.letGo(ctx, `id=?`, m.ID, func(ctx context.Context) error {
+					if err := c.staysOut(ctx, m); err != nil {
+						return err
+					}
+					return c.DB.Delete(ctx, "moment", m.ID)
+				})
 			}
 			x, err := c.company(ctx, in.CompanyID)
 			if err != nil {
@@ -405,6 +447,9 @@ func (c *CRM) companies() {
 			}
 			store.Note(ctx, "", x.Name)
 			return done, c.letGo(ctx, `company_id=?`, x.ID, func(ctx context.Context) error {
+				if err := c.keepNos(ctx, x.ID); err != nil {
+					return err
+				}
 				for _, k := range c.keysOf(ctx, x) {
 					if _, _, err := c.DB.Exec(ctx, `INSERT INTO judged (key,is_a,at) VALUES (?,'other',?) ON CONFLICT(key) DO UPDATE SET is_a='other'`, k, store.Now()); err != nil {
 						return err
@@ -463,7 +508,7 @@ func (c *CRM) newCompany(ctx context.Context, s store.Set) (id int64, err error)
 			if _, _, err := c.DB.Exec(ctx, `DELETE FROM judged WHERE key=?`, d); err != nil {
 				return err
 			}
-			if site, _ := s["website"].(string); site == "" {
+			if w, _ := s["website"].(string); w == "" {
 				s["website"] = d
 			}
 		}
@@ -477,6 +522,7 @@ func (c *CRM) newCompany(ctx context.Context, s store.Set) (id int64, err error)
 		}
 		n, _ := s["name"].(string)
 		store.Note(ctx, ref("company", id), n)
+		c.lookUp(ctx, id)
 		return nil
 	})
 	return id, err
@@ -496,7 +542,7 @@ func (c *CRM) merge(ctx context.Context, keep, gone int64) (Company, error) {
 	}
 	store.Note(ctx, ref("company", a.ID), a.Name+" + "+b.Name)
 	err = c.DB.Do(ctx, func(ctx context.Context, tx *store.Tx) error {
-		for _, t := range []string{"person", "deal", "moment", "fact", "promise", "prospect"} {
+		for _, t := range []string{"person", "deal", "moment", "fact", "promise", "prospect", "many_to"} {
 			if _, err := tx.ExecContext(ctx, `UPDATE `+t+` SET company_id=? WHERE company_id=?`, a.ID, b.ID); err != nil {
 				return err
 			}
@@ -522,10 +568,15 @@ func (c *CRM) merge(ctx context.Context, keep, gone int64) (Company, error) {
 				fill[col] = v[1]
 			}
 		}
-		if len(fill) == 0 {
-			return nil
+		if !who.From(ctx).Via.Hand() {
+			delete(fill, "billing_mail") // where invoices go a person says
 		}
-		return c.DB.Update(ctx, "company", a.ID, fill)
+		if len(fill) > 0 {
+			if err := c.DB.Update(ctx, "company", a.ID, fill); err != nil {
+				return err
+			}
+		}
+		return c.joined(ctx, a.ID)
 	})
 	if err != nil {
 		return a, err

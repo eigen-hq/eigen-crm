@@ -2,15 +2,16 @@
   // Who is close right now: we stand in the middle, and the longer the last
   // contact lies back, the further out a company stands. Bigger means worth
   // more. The outermost arc is where one loses people.
-  import { ago, t } from "@cell/app";
+  import { ago, num, t } from "@cell/app";
   import Mark from "@cell/ui/Mark.svelte";
-  import { yearly, type Company } from "../api";
-  let { companies }: { companies: Company[] } = $props();
+  import { yearly, type Circle, type Company } from "../api";
+  /** of: everyone by how long ago the last contact was. With many, only those that matter most stand here, and the arc says how many there are. */
+  let { of }: { of: Circle["rings"] } = $props();
   let W = $state(0);
   const small = $derived(W < 620);
   const H = $derived(small ? Math.round(W * 0.8) : Math.min(440, Math.round(W * 0.42)));
   const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : Infinity);
-  const heard = $derived(companies.filter((c) => c.lastAt));
+  const heard = $derived(of.flatMap((r) => r.companies));
   const rings = $derived.by(() => {
     const all = [
       { days: 7, name: t("diese Woche", "this week") },
@@ -27,7 +28,7 @@
     const k = 0.42 + (i * 0.58) / (rings.length - 1);
     return { x: reach * k, y: (H - 40) * k };
   };
-  const most = $derived(Math.max(1, ...companies.map(yearly)));
+  const most = $derived(Math.max(1, ...heard.map(yearly)));
   type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; named: boolean };
   const placed = $derived.by(() => {
     const out: Spot[] = [], taken: { l: number; r: number; t: number; b: number }[] = [];
@@ -51,6 +52,17 @@
     }
     return out;
   });
+  /** How many stand on an arc, where not all of them have room. */
+  const more = $derived(rings.map((_, i) => ((of[i]?.n ?? 0) > placed.filter((s) => s.i === i).length ? num(of[i]!.n) : "")));
+  // The arcs' names, those that have room: the closest and the furthest first, the ones between where they fit.
+  const names = $derived.by(() => {
+    const last = rings.length - 1, out: { name: string; more: string; x: number; w: number }[] = [];
+    for (const i of new Set([0, last, ...rings.keys()])) {
+      const name = rings[i]!.name, w = name.length * 6.2 + 8, x = Math.min(W / 2 + rad(i).x, W + 14 - w / 2);
+      if (out.every((o) => Math.abs(o.x - x) > (o.w + w) / 2)) out.push({ name, more: more[i] ?? "", x, w });
+    }
+    return out;
+  });
 </script>
 
 <div class="near play" bind:clientWidth={W} style:height="{H}px">
@@ -60,7 +72,7 @@
       <path d="M{W / 2 - q.x} {H - 22}A{q.x} {q.y} 0 0 1 {W / 2 + q.x} {H - 22}" style:--o={0.6 - i * 0.13} />
     {/each}
   </svg>
-  {#each rings as g, i (i)}<span class="lb" style:left="{W / 2 + rad(i).x}px" style:top="{H - 16}px">{g.name}</span>{/each}
+  {#each names as g (g.name)}<span class="lb" style:left="{g.x}px" style:top="{H - 16}px">{g.name}{#if g.more && !small}<br />{g.more}{/if}</span>{/each}
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
   {#each placed as { c, size, left, top, i, k, named } (c.id)}
     <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
@@ -68,6 +80,7 @@
     </a>
   {/each}
 </div>
+{#if small && more.some(Boolean)}<p class="key">{t("Von innen nach außen:", "From the inside out:")} {rings.map((g, i) => [g.name, more[i]].filter(Boolean).join(" ")).join(", ")}</p>{/if}
 
 <style>
   .near {
@@ -89,7 +102,14 @@
     translate: -50% 0;
     color: var(--mute);
     font-size: var(--t-cap);
+    line-height: 1.4;
+    text-align: center;
     white-space: nowrap;
+  }
+  .key {
+    color: var(--mute);
+    font-size: var(--t-cap);
+    line-height: 1.5;
   }
   .us {
     position: absolute;

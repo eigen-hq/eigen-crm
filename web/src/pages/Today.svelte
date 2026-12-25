@@ -10,16 +10,20 @@
   import Proposal from "@cell/app/Proposal.svelte";
   import { first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
+  import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, Num, some, stage, type Today } from "../api";
+  import { api, Num, some, stage, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
+  import ManyGoing from "../parts/ManyGoing.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Promise from "../parts/Promise.svelte";
   import Welcome from "./Welcome.svelte";
 
   let { me }: { me: Me } = $props();
-  const today = data(() => api.getToday(), ["proposal", "moment", "promise", "deal", "company", "mailbox", "kit_setting", "x_box"]);
+  let every = $state(false); // everybody's desk, not only one's own
+  const today = data(() => api.getToday({ team: every || undefined }), ["proposal", "moment", "promise", "deal", "company", "mailbox", "handover", "kit_setting", "x_box"]);
   const v = $derived(today.value);
+  const many = data(() => api.listMany(), ["many", "many_to"]);
   let picked = $state(0), moment = $state(0);
   const cards = $derived(v?.cards ?? []);
   const at = $derived(Math.max(0, cards.findIndex((c) => c.proposal.id === picked)));
@@ -38,9 +42,21 @@
     else if (cards.length) picked = cards[Math.min(place, cards.length - 1)]!.proposal.id;
   });
 
+  /** Minutes until the meeting the first card is about, when it begins soon. */
+  const mins = $derived.by(() => {
+    const c = cards[0], n = c?.proposal.kind === "brief" && c.meeting ? Math.round((Date.parse(c.meeting.at) - Date.now()) / 60_000) : NaN;
+    return n < 100 ? n : undefined;
+  });
+  /** The clock presses: on a phone the summary makes room for the card. */
+  const rush = $derived(!every && (mins !== undefined || ["after", "evening"].includes(cards[0]?.proposal.kind ?? "")));
   const headline = $derived.by(() => {
     const top = cards[0];
     if (!top) return v?.ahead.length ? t("Alles erledigt. Als Nächstes kommt ein Termin.", "All done. Next is a meeting.") : t("Alles erledigt.", "All done.");
+    const p = top.proposal, m = top.meeting;
+    // The clock comes first: a meeting about to begin, one that is just over.
+    if (every && v!.others) return t(`${Num(cards.length)} Schritte liegen im Team bereit.`, `${Num(cards.length)} steps are ready in the team.`);
+    if (mins !== undefined) return mins > 0 ? t(`In ${mins} Minuten bist du bei ${m!.company}.`, `In ${mins} minutes you meet ${m!.company}.`) : t(`Du bist gerade bei ${m!.company}.`, `You are with ${m!.company} right now.`);
+    if (p.kind === "after" || p.kind === "evening") return p.title;
     if (top.proposal.kind === "sendMail" && top.company?.lastDir === "them") return t(`${top.company.name} wartet auf deine Antwort.`, `${top.company.name} is waiting for your answer.`);
     return cards.length === 1 ? t("Ein Schritt liegt bereit.", "One step is ready.") : t(`${Num(cards.length)} Schritte liegen bereit.`, `${Num(cards.length)} steps are ready.`);
   });
@@ -55,6 +71,16 @@
     ].filter((x): x is string => !!x);
     return parts.length ? t(`Seit gestern habe ich ${list(parts)}.`, `Since yesterday I have ${list(parts)}.`) : "";
   });
+  // What stands in the row: the company, or what the step is about when it is not about one.
+  const row = (c: Card): { name: string; sub: string; icon?: IconName; web?: string } => {
+    const p = c.proposal;
+    if (p.kind === "report") return { name: p.title, sub: t("Dein fester Auftrag", "Your standing order"), icon: "clock" };
+    if (p.kind === "double") return { name: p.title, sub: t("Zusammenlegen?", "Put together?"), icon: "files" };
+    if (["sendToMany", "manyHeld", "manyDone"].includes(p.kind)) return { name: p.title.replace(/^[^:]*: /, ""), sub: p.kind === "manyDone" ? t("Was daraus wurde", "What came of it") : p.title.split(":")[0]!, icon: "mail" };
+    if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
+    if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
+    return { name: c.company?.name ?? p.title, web: c.company?.domain, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
+  };
   const won = $derived(v?.lately.moved.filter((d) => d.stage === "won") ?? []);
   const keys = (e: KeyboardEvent) => {
     const el = e.target as HTMLElement;
@@ -76,9 +102,17 @@
 {:else}
   <div class="page">
     <header class="head">
-      <p class="eyebrow">{greeting(first(me.person.name))}</p>
+      <div class="hi">
+        <p class="eyebrow">{greeting(first(me.person.name))}</p>
+        {#if v.team && (v.others || every)}
+          <div class="seg" role="radiogroup" aria-label={t("Wessen Schritte?", "Whose steps?")}>
+            <button role="radio" aria-checked={!every} onclick={() => (every = false)}>{t("Meine", "Mine")}</button>
+            <button role="radio" aria-checked={every} onclick={() => (every = true)}>{t("Alle im Team", "All of the team")}</button>
+          </div>
+        {/if}
+      </div>
       <h1 class="headline">{headline}</h1>
-      <div class="did">
+      <div class="did" class:rush>
         <Mascot mood={v.reading.now ? "think" : won.length ? "happy" : "neutral"} size={32} ring />
         <p class="lead">
           {#if v.reading.now}{t(`Ich lese gerade eure Mails: ${some(v.reading.companies, "Firma", "Firmen")} und ${some(v.reading.people, "Mensch", "Menschen")} bisher.`, `I am reading your mail: ${some(v.reading.companies, "company", "companies")} and ${some(v.reading.people, "person", "people")} so far.`)}
@@ -94,13 +128,16 @@
       </section>
     {/each}
 
+    {#each many.value?.many.filter((m) => m.state === "going") ?? [] as m (m.id)}<section class="card"><ManyGoing {m} link again={many.again} /></section>{/each}
+
     {#if now}
       <div class="desk">
         <nav aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
+            {@const x = row(c)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
-              <Avatar name={c.company?.name ?? c.proposal.title} company size={36} />
-              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.title}</small></span>
+              {#if x.icon}<span class="found"><Icon name={x.icon} size={18} /></span>{:else}<Avatar name={x.name} company size={36} web={x.web} />{/if}
+              <span class="mid"><b class="cut">{x.name}</b><small class="cut">{#if every}{c.whose ? t(`Bei ${first(c.whose)}: `, `With ${first(c.whose)}: `) : t("Bei dir: ", "With you: ")}{/if}{x.sub}</small></span>
             </button>
           {/each}
           {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}
@@ -109,7 +146,7 @@
           <section class="card ready">
             {#if now.company}
               <p class="ct">
-                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} /><b>{now.company.name}</b></a>
+                <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} web={now.company.domain} /><b>{now.company.name}</b></a>
                 {#if now.company.stage}<span class="tag stg">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
                 {#if now.company.amount}<span class="end mute">{money(now.company.amount)}{now.company.per === "month" ? t(" im Monat", " a month") : now.company.per === "year" ? t(" im Jahr", " a year") : ""}</span>{/if}
               </p>
@@ -119,7 +156,8 @@
         {/key}
       </div>
     {:else}
-      <section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>
+      {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Eure Kunden sind da. Jetzt fehlt mir noch ein Postfach.", "Your customers are here. Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I see who waits for you and what you promised, and put the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>
+      {:else}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
     {/if}
 
     <div class="grid2">
@@ -158,6 +196,13 @@
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
 
 <style>
+  .hi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
   .did {
     display: flex;
     align-items: flex-start;
@@ -193,6 +238,15 @@
   small {
     color: var(--mute);
     font-size: var(--t-sm);
+  }
+  .found {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--field);
   }
   .later {
     padding: 10px 12px;
@@ -252,6 +306,9 @@
     }
   }
   @media (max-width: 720px) {
+    .rush {
+      display: none;
+    }
     .stg {
       display: none;
     }

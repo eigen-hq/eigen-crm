@@ -14,6 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/jobs"
 	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 //go:embed read.md
@@ -51,7 +52,7 @@ func (c *CRM) fill(ctx context.Context, s string) string {
 
 type learned struct {
 	Company struct {
-		Name     string `json:"name"`
+		Name     string `json:"name" jsonschema:"as the company writes itself, with its legal form, never the name of a person"`
 		About    string `json:"about" jsonschema:"what they do, in one sentence"`
 		Industry string `json:"industry"`
 		Size     string `json:"size" jsonschema:"how many people work there"`
@@ -98,7 +99,15 @@ type learned struct {
 		Per     string  `json:"per" jsonschema:"once, month or year"`
 		CloseOn string  `json:"closeOn" jsonschema:"the day they mean to decide, 2026-01-31, or empty"`
 		Why     string  `json:"why" jsonschema:"why this stage, in one sentence"`
+		Reason  string  `json:"reason" jsonschema:"only for won and lost: what decided it, in one to three words that would fit other deals too"`
+		Quote   string  `json:"quote" jsonschema:"the sentence that says so"`
+		N       int     `json:"n" jsonschema:"the text it stands in"`
 	} `json:"deal"`
+	Objections []struct {
+		N     int    `json:"n" jsonschema:"the text it stands in"`
+		Quote string `json:"quote"`
+	} `json:"objections" jsonschema:"texts of theirs that say they do not want to be written to or called with offers any more"`
+	Aside    []int  `json:"aside" jsonschema:"numbers of texts that have no place in a CRM at all"`
 	Standing string `json:"standing"`
 	Mood     string `json:"mood" jsonschema:"good, fine, unsure or upset: how they feel about us, by their words"`
 	MoodWhy  string `json:"moodWhy" jsonschema:"in a few words"`
@@ -112,12 +121,20 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	if err != nil {
 		return nil // gone meanwhile
 	}
-	fresh, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.text<>'' AND m.state IN ('here','sent') AND m.at<=? AND m.id NOT IN (SELECT moment_id FROM x_read) ORDER BY m.at LIMIT ?`, x.ID, store.Now(), perRound)
+	fresh, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND (m.text<>'' OR m.files LIKE '%"id":%') AND m.state IN ('here','sent') AND m.at<=? AND m.id NOT IN (SELECT moment_id FROM x_read) ORDER BY m.at LIMIT ?`, x.ID, store.Now(), perRound)
 	if err != nil {
 		return err
 	}
 	if len(fresh) == 0 {
 		return c.Jobs.Add(ctx, "next", ref("company", x.ID), one{x.ID}, time.Time{})
+	}
+	// A visitor's words are read by themselves: less may follow from them.
+	stranger, full := fresh[0].Kind == Asked, len(fresh) == perRound
+	if n := slices.IndexFunc(fresh, func(m Moment) bool { return (m.Kind == Asked) != stranger }); n > 0 {
+		fresh, full = fresh[:n], true
+	}
+	if err := c.withFiles(ctx, fresh); err != nil {
+		return err
 	}
 	know, err := c.situation(ctx, x, len(fresh))
 	if err != nil {
@@ -132,13 +149,17 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	for _, q := range asked {
 		t.WriteString("Standing question " + strconv.FormatInt(q.ID, 10) + " (key: " + q.Short + "): " + q.Text + "\n")
 	}
-	t.WriteString("\n\nNew texts, oldest first:\n")
+	t.WriteString(c.usedReasons(ctx) + "\n\nNew texts, oldest first:\n")
 	seen := map[string]bool{} // the same signature says nothing new
+	left := allAsked
 	for i, m := range fresh {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 9000) + "\n")
 		if m.Foot != "" && !seen[m.Foot] {
 			seen[m.Foot] = true
 			t.WriteString("[below it] " + m.Foot + "\n")
+		}
+		for _, w := range m.Words {
+			t.WriteString(w.told(m.Dir, wordsAsked, &left))
 		}
 	}
 	l, err := ai.Ask[learned](ctx, c.AI, ai.Req{What: "read", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, readPrompt)}, {Role: "user", Text: t.String()}}})
@@ -146,6 +167,9 @@ func (c *CRM) read(ctx context.Context, in one) error {
 		return err
 	}
 	ctx = act(auto(ctx), "read", "Gelesen und verstanden", "Read and understood")
+	if err := c.whose(ctx, x); err != nil {
+		return err
+	}
 	for i := range l.Facts {
 		for _, q := range asked {
 			if l.Facts[i].Asked == q.ID {
@@ -153,10 +177,18 @@ func (c *CRM) read(ctx context.Context, in one) error {
 			}
 		}
 	}
+	if stranger {
+		if l, err = c.addsOnly(ctx, x, l); err != nil {
+			return err
+		}
+	}
+	if fresh, err = c.aside(ctx, x, fresh, l.Aside); err != nil {
+		return err
+	}
 	if err := c.learn(ctx, x, fresh, l); err != nil {
 		return err
 	}
-	if len(fresh) == perRound {
+	if full {
 		return c.Jobs.Add(ctx, "read", ref("company", x.ID), in, time.Time{})
 	}
 	return c.Jobs.Add(ctx, "next", ref("company", x.ID), one{x.ID}, time.Time{})
@@ -178,6 +210,8 @@ func (c *CRM) head(m Moment) string {
 		return "Mail " + who + ", " + at + ", " + m.Heads.From.Name + " <" + m.Heads.From.Address + "> to " + strings.Join(to, ", ") + ", subject: " + m.Title + m.Back.told()
 	case Note:
 		return "Our own note, " + at + ". " + m.Title
+	case Asked:
+		return "Left on our website by a visitor, " + at + ", who says to be " + tame(m.Heads.From.Name, 120) + " <" + m.Heads.From.Address + ">. Nobody has checked who it is"
 	}
 	return "Our notes on a " + string(m.Kind) + " with them, " + at + ". " + m.Title
 }
@@ -224,7 +258,7 @@ func (c *CRM) situation(ctx context.Context, x Company, skip int) (string, error
 				mails[i] += " (leads nowhere, a mail to it came back)"
 			}
 		}
-		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+p.Phone, ", "))
+		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+or(p.Phone, p.Mobile), ", "))
 	}
 	for _, d := range w.Deals {
 		a := ""
@@ -298,9 +332,18 @@ func there(v, text string) string {
 func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) error {
 	var said strings.Builder
 	for _, m := range fresh {
+		if m.ID == 0 {
+			continue
+		}
 		said.WriteString(m.Text + "\n" + m.Foot + "\n")
+		for _, w := range m.Words {
+			if m.Dir == "them" {
+				said.WriteString(w.Text + "\n")
+			}
+		}
 	}
 	k := &l.Company
+	k.Name = there(k.Name, said.String())
 	for _, v := range []*string{&k.Street, &k.Zip, &k.City, &k.Phone, &k.VAT} {
 		*v = there(*v, said.String())
 	}
@@ -308,7 +351,7 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		l.People[i].Phone = there(l.People[i].Phone, said.String())
 	}
 	at := func(n int) *Moment {
-		if n < 1 || n > len(fresh) {
+		if n < 1 || n > len(fresh) || fresh[n-1].ID == 0 {
 			return nil
 		}
 		return &fresh[n-1]
@@ -325,14 +368,19 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 				s[col] = strings.TrimSpace(v[1])
 			}
 		}
-		if k.Name != "" && (x.Name == x.Domain || x.Name == "") {
-			s["name"] = k.Name
-		}
-		if err := c.change(ctx, "company", x.ID, s); err != nil {
-			return err
-		}
 		people, err := c.peopleOf(ctx, x.ID)
 		if err != nil {
+			return err
+		}
+		someone := func(n string) bool {
+			return slices.ContainsFunc(people, func(p Person) bool { return strings.EqualFold(p.Name, n) || contains(p.Mails, strings.ToLower(n)) })
+		}
+		if k.Name != "" && !someone(k.Name) && (x.Name == x.Domain || x.Name == "" || someone(x.Name)) {
+			if s["name"] = k.Name; someone(x.Name) {
+				s["sole"] = false // it went by the name of whoever wrote first
+			}
+		}
+		if err := c.change(ctx, "company", x.ID, s); err != nil {
 			return err
 		}
 		for _, p := range l.People {
@@ -357,10 +405,14 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		}
 		for _, f := range l.Facts {
 			m := at(f.N)
-			if m == nil || f.Key == "" || f.Value == "" || !proven(f.Quote, m.Title+"\n"+m.Text+"\n"+m.Foot) {
+			if m == nil || f.Key == "" || f.Value == "" {
 				continue
 			}
-			if err := c.keepFact(ctx, x.ID, named(f.Person), f.Asked, f.Key, f.Value, f.Quote, m.ID, ""); err != nil {
+			file, ok := m.proves(f.Quote)
+			if !ok {
+				continue
+			}
+			if err := c.keepFactIn(ctx, x.ID, named(f.Person), f.Asked, f.Key, f.Value, f.Quote, m.ID, file, ""); err != nil {
 				return err
 			}
 		}
@@ -371,7 +423,11 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		}
 		for _, p := range l.Promises {
 			m := at(p.N)
-			if m == nil || p.Text == "" || !proven(p.Quote, m.Text) {
+			if m == nil || p.Text == "" {
+				continue
+			}
+			file, ok := m.proves(p.Quote)
+			if !ok {
 				continue
 			}
 			if store.Parse(p.Due).IsZero() {
@@ -381,14 +437,28 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 			if p.Ours {
 				owner = m.By
 			}
-			if _, err := c.DB.Insert(ctx, "promise", store.Set{"company_id": x.ID, "person_id": named(p.Person), "moment_id": m.ID, "ours": p.Ours, "text": p.Text, "due": p.Due, "quote": p.Quote, "owner": owner, "at": m.At}); err != nil {
+			if _, err := c.DB.Insert(ctx, "promise", store.Set{"company_id": x.ID, "person_id": named(p.Person), "moment_id": m.ID, "ours": p.Ours, "text": p.Text, "due": p.Due, "quote": p.Quote, "file_id": null(file), "owner": owner, "at": m.At}); err != nil {
 				return err
 			}
 		}
+		for _, o := range l.Objections {
+			if m := at(o.N); m != nil && m.Dir == "them" && proven(o.Quote, m.says()) {
+				if err := c.objects(ctx, x, *m, o.Quote); err != nil {
+					return err
+				}
+			}
+		}
+		sure(fresh, &l)
 		if err := c.dealFrom(ctx, x, l); err != nil {
 			return err
 		}
+		if err := c.because(ctx, x, at(l.Deal.N), l); err != nil {
+			return err
+		}
 		for _, m := range fresh {
+			if m.ID == 0 {
+				continue
+			}
 			if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_read (moment_id) VALUES (?)`, m.ID); err != nil {
 				return err
 			}
@@ -397,8 +467,71 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 	})
 }
 
-// keepFact adds what was learned. What a person said stays, and what they called wrong does not come back.
+// aside takes mails out again that have no place here: someone's private life, their health, an application
+// for a job. They are gone for good, with their files. In the mailbox they stay. What is left of them in the
+// list is an empty place, so that the numbers still fit.
+func (c *CRM) aside(ctx context.Context, x Company, fresh []Moment, which []int) ([]Moment, error) {
+	fresh = slices.Clone(fresh)
+	for _, n := range which {
+		if n < 1 || n > len(fresh) || !strings.HasPrefix(fresh[n-1].Source, "mail:") {
+			continue
+		}
+		m := fresh[n-1]
+		out := act(ctx, "leaveOut", "Private Mail wieder herausgenommen", "Took a private mail out again")
+		store.Note(out, ref("company", x.ID), x.Name)
+		if err := c.DB.Do(out, func(ctx context.Context, _ *store.Tx) error {
+			if err := c.staysOut(ctx, m); err != nil {
+				return err
+			}
+			rows, err := c.gone(ctx, []int64{m.ID})
+			if err != nil {
+				return err
+			}
+			return c.DB.Forget(ctx, rows)
+		}); err != nil {
+			return nil, err
+		}
+		fresh[n-1] = Moment{}
+	}
+	return fresh, nil
+}
+
+// objects notes the no somebody wrote themselves, with their sentence.
+func (c *CRM) objects(ctx context.Context, x Company, m Moment, quote string) error {
+	from := strings.ToLower(m.Heads.From.Address)
+	if from == "" {
+		return nil
+	}
+	id, err := store.One[int64](ctx, c.DB, `SELECT person_id FROM address WHERE mail=?`, from)
+	if err != nil { // a desk such as info@, which is nobody until now
+		if id, err = c.DB.Insert(ctx, "person", store.Set{"company_id": x.ID, "name": or(m.Heads.From.Name, from), "at": store.Now()}); err != nil {
+			return err
+		}
+		if err := c.setMails(ctx, id, []string{from}); err != nil {
+			return err
+		}
+	}
+	p, err := c.person(ctx, id)
+	if err != nil || p.ObjectedAt != "" {
+		return err
+	}
+	return c.object(ctx, p, m.At, words.T{De: "Schrieb selbst: „" + cut(quote, 200) + "“", En: "Wrote: \"" + cut(quote, 200) + "\""}.In(c.Lang()))
+}
+
 func (c *CRM) keepFact(ctx context.Context, company int64, person any, question int64, key, value, quote string, moment int64, url string) error {
+	return c.keepFactIn(ctx, company, person, question, key, value, quote, moment, 0, url)
+}
+
+// null is a number for a column that may be empty.
+func null(id int64) any {
+	if id == 0 {
+		return nil
+	}
+	return id
+}
+
+// keepFactIn adds what was learned; file is the one its sentence stands in. What a person said stays, and what they called wrong does not come back.
+func (c *CRM) keepFactIn(ctx context.Context, company int64, person any, question int64, key, value, quote string, moment, file int64, url string) error {
 	if question != 0 {
 		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM question WHERE id=?`, question); n == 0 {
 			question = 0
@@ -430,7 +563,7 @@ func (c *CRM) keepFact(ctx context.Context, company int64, person any, question 
 	}
 	s := store.Set{"company_id": company, "person_id": person, "key": key, "value": value, "quote": quote, "url": url, "at": store.Now()}
 	if moment != 0 {
-		s["moment_id"] = moment
+		s["moment_id"], s["file_id"] = moment, null(file)
 	}
 	if question != 0 {
 		s["question_id"] = question
@@ -452,6 +585,9 @@ func (c *CRM) meet(ctx context.Context, x Company, people *[]Person, mail, name,
 		s := store.Set{}
 		if name != "" && strings.Contains(p.Name, "@") {
 			s["name"], p.Name = name, name
+		}
+		if p.Mobile != "" && dial(phone, "") == dial(p.Mobile, "") {
+			phone = "" // it is there already, as their own
 		}
 		for col, v := range map[string][2]string{"role": {p.Role, role}, "phone": {p.Phone, phone}, "lang": {p.Lang, strings.ToLower(lang)}} {
 			if v[0] == "" && strings.TrimSpace(v[1]) != "" {

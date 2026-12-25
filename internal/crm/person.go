@@ -22,6 +22,7 @@ type Person struct {
 	Role       string   `json:"role,omitempty"`
 	Mails      []string `json:"mails" db:"mails,json"`
 	Phone      string   `json:"phone,omitempty"`
+	Mobile     string   `json:"mobile,omitempty"`
 	About      string   `json:"about,omitempty"`
 	Lang       string   `json:"lang,omitempty" jsonschema:"the language they write in, two letters"`
 	ConsentAt  string   `json:"consentAt,omitempty" db:"consent_at" jsonschema:"since when they agree to being sent offers"`
@@ -30,9 +31,9 @@ type Person struct {
 	LastAt     string   `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact"`
 }
 
-const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
+const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
   (SELECT json_group_array(mail) FROM (SELECT mail FROM address WHERE person_id=p.id ORDER BY id)) AS mails,
-  coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off'),'') AS last_at
+  coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at
   FROM person p LEFT JOIN company c ON c.id=p.company_id `
 
 func (c *CRM) peopleOf(ctx context.Context, company int64) ([]Person, error) {
@@ -50,6 +51,7 @@ func (c *CRM) person(ctx context.Context, id int64) (Person, error) {
 // People is a list of them.
 type People struct {
 	People []Person `json:"people"`
+	Near   bool     `json:"near,omitempty" jsonschema:"you looked for a phone number and nobody has it, but it is an extension of the office where these work"`
 }
 
 // Known is a person with what one wants to know when they call or write.
@@ -68,6 +70,7 @@ type personIn struct {
 	Role      *string   `json:"role,omitempty"`
 	Mails     *[]string `json:"mails,omitempty" jsonschema:"all their addresses, the usual one first"`
 	Phone     *string   `json:"phone,omitempty"`
+	Mobile    *string   `json:"mobile,omitempty"`
 	About     *string   `json:"about,omitempty" jsonschema:"what is good to know about them, for work"`
 	Lang      *string   `json:"lang,omitempty"`
 }
@@ -78,6 +81,7 @@ func (in personIn) set() store.Set {
 	put(s, "name", text(in.Name))
 	put(s, "role", text(in.Role))
 	put(s, "phone", text(in.Phone))
+	put(s, "mobile", text(in.Mobile))
 	put(s, "about", text(in.About))
 	put(s, "lang", text(in.Lang))
 	return s
@@ -104,6 +108,13 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 	if err != nil || slices.Equal(has, good) {
 		return err
 	}
+	p, err := c.person(ctx, person)
+	if err != nil {
+		return err
+	}
+	if err := c.keepNo(ctx, p.ObjectedAt, slices.DeleteFunc(has, func(m string) bool { return slices.Contains(good, m) })...); err != nil {
+		return err
+	}
 	if _, _, err := c.DB.Exec(ctx, `DELETE FROM address WHERE person_id=?`, person); err != nil {
 		return err
 	}
@@ -112,19 +123,27 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 			return err
 		}
 	}
-	return nil
+	return c.stillNo(ctx, person, good...)
 }
 
 func (c *CRM) people() {
 	type findPeople struct {
-		Q string `json:"q,omitempty" jsonschema:"part of a name, an address or a company's name; empty: the latest contacts"`
+		Q string `json:"q,omitempty" jsonschema:"part of a name, an address or a company's name, or a phone number in any writing; empty: the latest contacts"`
 	}
 	op.Add(c.R, op.Op{Name: "findPeople", Kind: op.Read, Title: words.T{De: "Menschen suchen", En: "Find people"},
-		About: "Finds people at the companies we know, by name, mail address or company. Our own colleagues are in listPeople."},
+		About: "Finds people at the companies we know, by name, mail address, company, or by the phone number of someone who called. The number of a front desk leads to a company: findCompanies. Our own colleagues are in listPeople."},
 		func(ctx context.Context, in findPeople) (People, error) {
+			if cs, near, ok, err := c.callers(ctx, in.Q); ok || err != nil {
+				_, ids := whose(cs)
+				if err != nil || ids == "" {
+					return People{People: []Person{}}, err
+				}
+				ps, err := store.All[Person](ctx, c.DB, personCols+`WHERE p.id IN (`+ids+`) ORDER BY last_at DESC LIMIT 50`)
+				return People{ps, near}, err
+			}
 			like := "%" + strings.NewReplacer("%", "", "_", "").Replace(strings.TrimSpace(in.Q)) + "%"
 			ps, err := store.All[Person](ctx, c.DB, personCols+`WHERE p.name LIKE ?1 OR c.name LIKE ?1 OR EXISTS (SELECT 1 FROM address WHERE person_id=p.id AND mail LIKE ?1) ORDER BY last_at DESC, p.id DESC LIMIT 50`, like)
-			return People{ps}, err
+			return People{People: ps}, err
 		})
 	type personID struct {
 		ID   int64  `json:"id,omitempty" jsonschema:"the person's number: 7 for person/7"`
@@ -225,7 +244,7 @@ func (c *CRM) people() {
 		How string `json:"how" jsonschema:"when and how they said so, such as: asked for our news at the fair on 3 March. This is the proof."`
 	}
 	op.Add(c.R, op.Op{Name: "noteConsent", Kind: op.Write, Title: words.T{De: "Einwilligung festgehalten", En: "Noted a consent"},
-		About: "Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for."},
+		About: "Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking."},
 		func(ctx context.Context, in consent) (Person, error) {
 			p, err := c.person(ctx, in.ID)
 			if err != nil {
@@ -235,13 +254,32 @@ func (c *CRM) people() {
 				return p, fault.Bad("Wie haben sie das gesagt? | Ohne diesen Satz ist es kein Nachweis. | Schreib kurz auf, wann und wie.", "How did they say so? | Without that sentence it proves nothing. | Write down when and how, in short.")
 			}
 			store.Note(ctx, ref("company", p.CompanyID), p.Name)
-			s := store.Set{"consent_at": store.Now(), "consent_how": in.How, "objected_at": ""}
 			if !in.Yes {
-				s = store.Set{"consent_at": "", "consent_how": in.How, "objected_at": store.Now()}
+				if err := c.object(ctx, p, store.Now(), in.How); err != nil {
+					return p, err
+				}
+				return c.person(ctx, p.ID)
 			}
-			if err := c.DB.Update(ctx, "person", p.ID, s); err != nil {
+			if err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+				for _, m := range p.Mails {
+					h, err := c.mark(ctx, m)
+					if err != nil {
+						return err
+					}
+					if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_never WHERE hash=?`, h); err != nil {
+						return err
+					}
+				}
+				return c.DB.Update(ctx, "person", p.ID, store.Set{"consent_at": store.Now(), "consent_how": in.How, "objected_at": ""})
+			}); err != nil {
 				return p, err
 			}
 			return c.person(ctx, p.ID)
-		})
+		}, op.Asks("Noting that they agreed", func(_ context.Context, in consent) bool { return in.Yes }), op.Card(func(ctx context.Context, in consent) (string, string) {
+			p, err := c.person(ctx, in.ID)
+			if err != nil {
+				return "", ""
+			}
+			return said(ctx, p.Name+" hat Angeboten zugestimmt?", "Did "+p.Name+" agree to offers?"), ref("person", p.ID)
+		}))
 }

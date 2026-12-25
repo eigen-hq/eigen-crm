@@ -3,32 +3,43 @@
   // one can write on.
   import { data, when, t, type CardProps } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
+  import Files from "@cell/app/Files.svelte";
   import Menu from "@cell/app/Menu.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
   import { mine } from "../mine.svelte";
+  import Mind from "../parts/Mind.svelte";
+  import Attach from "../parts/Attach.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
+  import NoAsk from "../parts/NoAsk.svelte";
 
-  let { input, change, done }: CardProps = $props();
+  let { p, input, change, done }: CardProps = $props();
   let whole = $state(false), heads = $state(false);
   const answers = $derived(Number(input.replyTo ?? 0));
   const last = data(async (): Promise<Moment | undefined> => (answers ? await api.getMoment({ id: answers }) : undefined));
   const said = $derived(last.value);
   const theirs = $derived(said?.dir === "them");
-  const to = $derived([...(input.to ?? []), ...(input.cc ?? [])].join(", "));
+  // Who gets it is part of the yes: people by their name, and whoever is not at this company stands out.
+  const firm = data(async () => (input.companyId ? await api.getCompany({ id: input.companyId }) : undefined), ["person", "address"]);
+  const named = (a: string) => firm.value?.people.find((p) => p.mails.includes(a.toLowerCase()))?.name || a;
+  const names = (l?: string[]) => (l ?? []).map(named).join(", ");
+  const strangers = $derived(firm.value ? [...(input.to ?? []), ...(input.cc ?? [])].filter((a: string) => named(a) === a && !(firm.value!.company.domain && a.toLowerCase().endsWith("@" + firm.value!.company.domain))) : []);
   const list = (v: string) => v.split(/[,;\s]+/).filter(Boolean);
   const boxes = $derived(mine.boxes.filter((b) => b.state !== "trouble"));
   const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
 </script>
 
+{#if input.companyId && !done}<Mind company={input.companyId} />{/if}
 {#if said}
   <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
     <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
     <span>
-      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}</small>
+      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}{said.enquiryId ? t(", über eure Webseite", ", through your website") : ""}</small>
       <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
     </span>
   </button>
+  {#if theirs && said.files.some((f) => f.id)}<div class="with"><Files ids={said.files.flatMap((f) => f.id || [])} /></div>{/if}
+  {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} /></div>{/if}
 {/if}
 <div class="paper">
   {#if heads && !done}
@@ -41,19 +52,23 @@
     <div class="top">
       <button class="to" disabled={done} onclick={() => (heads = true)} title={t("Empfänger und Betreff ändern", "Change recipient and subject")}>
         <b class="cut">{input.subject}</b>
-        <small class="cut">{t("an", "to")} {to}</small>
+        <small class="cut" title={(input.to ?? []).join(", ")}>{t("an", "to")} {names(input.to)}</small>
+        {#if input.cc?.length}<small class="cut" title={input.cc.join(", ")}>{t("Kopie an", "copy to")} {names(input.cc)}</small>{/if}
       </button>
       {#if boxes.length > 1 && !done}
         <Menu class="from" label={`${t("von", "from")} ${from}, ${t("anderen Absender wählen", "choose another sender")}`} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}>{t("von", "from")} {from}<Icon name="caret" size={10} /></Menu>
       {/if}
     </div>
   {/if}
+  {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
   <textarea aria-label={t("Text der Mail", "Text of the mail")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
   {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
+  <Attach {input} {change} {done} written={p.input.text} />
   {#if input.meeting}
     <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "Invitation goes along")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
   {/if}
 </div>
+{#if input.basis === "no-ad" && !answers && !done && firm.value && !firm.value.contact.basis}<p class="mute small">{t("Sie haben euch noch nie geschrieben. So eine erste Mail darf nichts anbieten und nichts verkaufen.", "They never wrote to you. A first mail like this may offer nothing and sell nothing.")}</p>{/if}
 {#if whole && said}<MomentSheet id={said.id} onclose={() => (whole = false)} />{/if}
 
 <style>
@@ -76,6 +91,12 @@
   }
   .said:hover > span:last-child {
     background: var(--tint2);
+  }
+  .noad {
+    margin: -8px 0 0 36px;
+  }
+  .with {
+    margin: -6px 0 0 40px;
   }
   .ours {
     opacity: 0.72;
@@ -167,9 +188,21 @@
     resize: none;
     field-sizing: content;
   }
+  textarea:not(:read-only) {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--edge);
+  }
   .sig {
     color: var(--mute);
     white-space: pre-line;
+  }
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--t2);
+    font-size: var(--t-sm);
+    overflow-wrap: anywhere;
   }
   .meet {
     display: flex;
@@ -182,6 +215,9 @@
   @media (max-width: 720px) {
     .said {
       gap: 8px;
+    }
+    .with {
+      margin-left: 36px;
     }
     .top {
       display: grid;

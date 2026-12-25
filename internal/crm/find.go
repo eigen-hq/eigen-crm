@@ -61,7 +61,7 @@ func (c *CRM) search(ctx context.Context, id int64) (Search, error) {
 
 func (c *CRM) finding() {
 	if c.web == nil {
-		c.web, c.fetch = c.Cell.Search, site.Read
+		c.web, c.fetch = c.Cell.Search, site.Polite
 		if c.Demo {
 			c.web, c.fetch = demoWeb, demoFetch
 		}
@@ -243,6 +243,9 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	}
 	ctx = act(auto(ctx), "find", "Nach neuen Kunden gesucht", "Looked for new customers")
 	stop := func(note string) error {
+		if !c.wanted(ctx, s.ID) {
+			return nil // dropped or paused while it ran
+		}
 		store.Note(ctx, "", s.Title)
 		return c.DB.Update(ctx, "search", s.ID, store.Set{"state": "waiting", "note": note})
 	}
@@ -299,6 +302,9 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 		if i >= 6 {
 			break
 		}
+		if !c.wanted(ctx, s.ID) {
+			return nil
+		}
 		found, err := c.web(ctx, x, 15)
 		if err != nil {
 			if errors.Is(err, cell.ErrOff) {
@@ -306,7 +312,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 			}
 			var f *fault.Fault
 			if errors.As(err, &f) && f.Status < 500 {
-				y := f.Say(c.Lang())
+				y := f.Both()
 				return stop(strings.TrimSpace(y.Error + " " + y.Next))
 			}
 			return err
@@ -373,6 +379,12 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	return stop(said(ctx, itoa(len(order))+" Treffer angesehen, "+itoa(read)+" Seiten gelesen, "+itoa(fit)+" passen.", "Looked at "+itoa(len(order))+" hits, read "+itoa(read)+" sites, "+itoa(fit)+" fit."))
 }
 
+// wanted says whether a search still runs: somebody may drop or pause it at any moment.
+func (c *CRM) wanted(ctx context.Context, search int64) bool {
+	state, err := store.One[string](ctx, c.DB, `SELECT state FROM search WHERE id=?`, search)
+	return err == nil && state == "looking"
+}
+
 type weighed struct {
 	Fit     int    `json:"fit" jsonschema:"3: fits very well. 2: fits. 1: perhaps. 0: does not fit, or is not a company's own site"`
 	Name    string `json:"name" jsonschema:"as they write it, with the legal form"`
@@ -390,6 +402,9 @@ type weighed struct {
 }
 
 func (c *CRM) weigh(ctx context.Context, s Search, d string, h cell.Hit, wish string, sys ai.Msg) (bool, error) {
+	if !c.wanted(ctx, s.ID) {
+		return false, nil
+	}
 	ps, err := about(ctx, c.fetch, d)
 	if err != nil {
 		return false, err
@@ -409,10 +424,15 @@ func (c *CRM) weigh(ctx context.Context, s Search, d string, h cell.Hit, wish st
 		w.Quote = "" // it may still fit, but nothing is put into their mouth
 		w.Fit = min(w.Fit, 2)
 	}
+	kept := false
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		if !c.wanted(ctx, s.ID) {
+			return nil
+		}
+		kept = true
 		_, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO prospect (search_id,name,domain,url,about,why,quote,city,country,street,zip,phone,mail,person,sole,fit,at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
 			s.ID, w.Name, d, ps[0].URL, w.About, w.Why, w.Quote, w.City, strings.ToUpper(w.Country), w.Street, w.Zip, w.Phone, strings.ToLower(w.Mail), w.Person, w.Sole, min(w.Fit, 3), store.Now())
 		return err
 	})
-	return err == nil, err
+	return kept && err == nil, err
 }

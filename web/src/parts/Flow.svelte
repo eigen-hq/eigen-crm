@@ -112,8 +112,8 @@
     place-items: center;
     padding: 6px;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 28%, color-mix(in oklch, var(--c) 60%, white), var(--c) 62%);
-    color: #fff;
+    background: radial-gradient(circle at 32% 12%, color-mix(in oklch, var(--c) 60%, white), var(--c) 36%);
+    color: var(--bg-page);
     font-weight: 600;
     line-height: 1.15;
     text-align: center;

@@ -3,6 +3,7 @@ package crm
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -54,6 +55,7 @@ type Deal struct {
 	ID        int64  `json:"id"`
 	CompanyID int64  `json:"companyId" db:"company_id"`
 	Company   string `json:"company"`
+	Web       string `json:"web,omitempty" jsonschema:"their website, for the logo"`
 	Title     string `json:"title" jsonschema:"what it is about"`
 	Stage     Stage  `json:"stage"`
 	Amount    *int64 `json:"amount,omitempty" jsonschema:"in cents; absent: not known yet"`
@@ -63,17 +65,21 @@ type Deal struct {
 	RestUntil string `json:"restUntil,omitempty" db:"rest_until" jsonschema:"nothing to do before this day"`
 	StageAt   string `json:"stageAt" db:"stage_at" jsonschema:"since when it is at this stage"`
 	Owner     string `json:"owner,omitempty"`
+	Reason    string `json:"reason,omitempty" jsonschema:"won or lost: what decided it, in a word or two other deals share"`
+	Quote     string `json:"quote,omitempty" db:"reason_quote" jsonschema:"the sentence that says so"`
+	MomentID  *int64 `json:"momentId,omitempty" db:"reason_moment" jsonschema:"where it stands"`
+	Doc       string `json:"doc,omitempty" jsonschema:"the offer written for it in another app, such as erp/document/12; getAround says how it stands"`
 	Warmth    string `json:"warmth,omitempty" db:"-"`
 	LastAt    string `json:"lastAt,omitempty" db:"last_at"`
 	LastDir   string `json:"lastDir,omitempty" db:"last_dir"`
 	Next      string `json:"next,omitempty" jsonschema:"the step that is prepared or planned"`
 }
 
-const dealCols = `SELECT d.id, d.company_id, c.name AS company, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner,
+const dealCols = `SELECT d.id, d.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner, d.reason, d.reason_quote, d.reason_moment, d.doc,
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir,
-  coalesce((SELECT title FROM proposal WHERE ref='company/'||d.company_id AND state='open' AND for_sub='' ORDER BY rank DESC LIMIT 1),'') AS next
+  coalesce((SELECT title FROM proposal WHERE ref='company/'||d.company_id AND state='open' ORDER BY rank DESC LIMIT 1),'') AS next
   FROM deal d JOIN company c ON c.id=d.company_id
-  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=d.company_id AND dir<>'none' AND state<>'off' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
+  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=d.company_id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
 
 // Pipeline is all deals under way, and what was won lately.
 type Pipeline struct {
@@ -91,6 +97,7 @@ type dealIn struct {
 	CloseOn   *string `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, such as 2026-03-31; empty clears it"`
 	Why       *string `json:"why,omitempty" jsonschema:"why it stands where it stands, for lost: what decided it"`
 	RestUntil *string `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
+	Reason    *string `json:"reason,omitempty" jsonschema:"for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits"`
 }
 
 func (in dealIn) set() store.Set {
@@ -100,6 +107,9 @@ func (in dealIn) set() store.Set {
 	put(s, "close_on", text(in.CloseOn))
 	put(s, "why", text(in.Why))
 	put(s, "rest_until", text(in.RestUntil))
+	if in.Reason != nil { // their word, so the sentence found before no longer proves it
+		s["reason"], s["reason_quote"], s["reason_moment"] = strings.TrimSpace(*in.Reason), "", nil
+	}
 	if in.Stage != nil {
 		s["stage"] = string(*in.Stage)
 	}
@@ -133,12 +143,15 @@ func (c *CRM) move(ctx context.Context, d Deal, to Stage, why string) error {
 	if why != "" {
 		s["why"] = why
 	}
+	if d.Reason != "" { // it goes on after all
+		s["reason"], s["reason_quote"], s["reason_moment"] = "", "", nil
+	}
 	return c.DB.Update(ctx, "deal", d.ID, s)
 }
 
 func (c *CRM) deals() {
 	op.Add(c.R, op.Op{Name: "listDeals", Kind: op.Read, Title: words.T{De: "Pipeline ansehen", En: "See the pipeline"},
-		About: "All deals under way, plus what was won or lost in the last 90 days: company, stage, amount, last contact and the next step. For questions about how business is going, what is likely to come in, or what is stuck."},
+		About: "All deals under way, plus what was won or lost in the last 90 days: company, stage, amount, last contact and the next step. For questions about how business is going, what is likely to come in or what is stuck use getOutlook: it has counted that."},
 		func(ctx context.Context, _ none) (Pipeline, error) {
 			var p Pipeline
 			since := ago(90)
@@ -200,6 +213,12 @@ func (c *CRM) deals() {
 				s["stage_at"] = store.Now()
 				if in.RestUntil == nil {
 					s["rest_until"] = ""
+				}
+				if in.Why == nil {
+					s["why"] = "" // why it stood where it stood
+				}
+				if in.Reason == nil {
+					s["reason"], s["reason_quote"], s["reason_moment"] = "", "", nil
 				}
 			}
 			store.Note(ctx, ref("company", d.CompanyID), d.Company)

@@ -1,5 +1,5 @@
 // What every mail card needs to know, read once for the whole page.
-import { data } from "@cell/app";
+import { data, here } from "@cell/app";
 import { api, type Boxes } from "./api";
 
 class Mine {
@@ -12,6 +12,10 @@ export const mine = new Mine();
 export function keepMine() {
   const boxes = data(() => api.listMailboxes(), ["mailbox"]);
   const settings = data(() => api.getSettings(), ["kit_setting"]);
-  $effect(() => void (mine.boxes = boxes.value?.mailboxes ?? []));
+  // A colleague's own mailbox is not mine to write from; my own comes before the shared ones.
+  $effect(() => {
+    const me = here.me?.person.sub, own = (b: Boxes["mailboxes"][number]) => b.kind !== "shared" && b.sub === me;
+    mine.boxes = (boxes.value?.mailboxes ?? []).filter((b) => b.kind === "shared" || b.sub === me).sort((a, b) => Number(own(b)) - Number(own(a)));
+  });
   $effect(() => void (mine.signature = settings.value?.signature ?? ""));
 }

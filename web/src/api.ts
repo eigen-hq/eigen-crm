@@ -1,6 +1,6 @@
 // The operations of this app and the shapes they answer, both from the
 // server's own description (npm run gen).
-import { money, ops, t, type T } from "@cell/app";
+import { money, num, ops, t, type T } from "@cell/app";
 import type { IconName } from "@cell/ui/icons";
 import type { paths } from "./schema";
 
@@ -8,6 +8,7 @@ export const api = ops<paths>();
 type Out<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>;
 
 export type Today = Out<"getToday">;
+export type Card = Today["cards"][number];
 export type Whole = Out<"getCompany">;
 export type Company = Whole["company"];
 export type Person = Whole["people"][number];
@@ -21,6 +22,13 @@ export type Search = Out<"listSearches">["searches"][number];
 export type Found = Search["found"][number];
 export type Boxes = Out<"listMailboxes">;
 export type Settings = Out<"getSettings">;
+export type MeetingLink = Out<"getMeetingLink">;
+export type Preview = Out<"readContacts">;
+export type Shown = Preview["examples"][number];
+export type Given = NonNullable<Preview["entries"]>[number];
+export type Circle = Out<"getCircle">;
+export type Around = Out<"getAround">;
+export type Paper = Out<"listPapers">["papers"][number];
 
 /** The way a deal goes. Everything open stands on the first four. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
@@ -44,6 +52,7 @@ export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
   note: { icon: "write", name: { de: "Notiz", en: "Note" } },
   message: { icon: "chat", name: { de: "Nachricht", en: "Message" } },
   letter: { icon: "book", name: { de: "Brief", en: "Letter" } },
+  enquiry: { icon: "globe", name: { de: "Anfrage", en: "Enquiry" } },
 };
 
 export const moods: Record<string, T> = {
@@ -62,4 +71,14 @@ export const round = (cents: number) => {
 
 /** A number at the start of a sentence. */
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
-export const some = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
+
+export type Meeting = Out<"getMeeting">;
+export type Outlook = Out<"getOutlook">;
+export type Team = Out<"getTeam">;
+export type Mate = Team["people"][number];
+
+/** One message to many customers. */
+export type Many = Out<"listMany">["many"][number];
+export type ManyWhole = Out<"getMany">;
+export type Getter = ManyWhole["to"][number];
