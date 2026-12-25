@@ -410,7 +410,7 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	if m, ok := demoRoutine(ask, has, result); ok {
 		return m
 	}
-	if m, ok := demoLists(ask, result); ok {
+	if m, ok := demoLists(ask, msgs[i].Content, result); ok {
 		return m
 	}
 	switch {

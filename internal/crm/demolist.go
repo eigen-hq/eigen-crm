@@ -46,10 +46,10 @@ var (
 )
 
 // demoLists answers in a talk where it is about a list, a card, a table or a number that called.
-func demoLists(ask string, ran func(tool string) (string, bool)) (ai.Msg, bool) {
+func demoLists(ask, all string, ran func(tool string) (string, bool)) (ai.Msg, bool) {
 	low := strings.ToLower(ask)
 	says := func(w string) bool { return strings.Contains(low, w) }
-	if g := givenList.FindStringSubmatch(ask); g != nil {
+	if g := givenList.FindStringSubmatch(all); g != nil {
 		r, ok := ran("readContacts")
 		if !ok {
 			n, _ := strconv.Atoi(g[1])

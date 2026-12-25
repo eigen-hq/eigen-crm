@@ -28,7 +28,7 @@
       {/each}
     </ul>
   {:else if c.people[0]}{@const p = c.people[0]}<p class="t2">{[p.role, p.mails[0], p.phone, p.mobile].filter(Boolean).join(", ")}{#if p.objected}{" "}<span class="tag">{t("Keine Werbung", "No advertising")}</span>{/if}</p>{/if}
-  {#each c.deals as d, i (i)}<p class="ln"><Icon name="card" size={16} /><span class="mid">{d.title}{#if d.closeOn}<small>{t(`Entscheidung ${shortDay(d.closeOn)}`, `Decision ${shortDay(d.closeOn)}`)}</small>{/if}</span><Amount amount={d.amount} per={d.per} /></p>{/each}
+  {#each c.deals as d, i (i)}<p class="ln"><Icon name="card" size={16} /><span class="mid">{d.title}<small>{say(stage(d.stage)!.name)}{#if d.closeOn && d.stage !== "won" && d.stage !== "lost"}{t(`, Entscheidung ${shortDay(d.closeOn)}`, `, decision ${shortDay(d.closeOn)}`)}{/if}</small></span><Amount amount={d.amount} per={d.per} /></p>{/each}
   {#each c.notes as n, i (i)}<p class="ln"><Icon name="write" size={16} /><span class="mid note">{n.text}{#if n.day}<small>{shortDay(n.day)}{new Date(n.day).getFullYear() === new Date().getFullYear() ? "" : ` ${n.day.slice(0, 4)}`}</small>{/if}</span></p>{/each}
   {#if c.facts.length || c.owner || c.lastDay}
     <dl>

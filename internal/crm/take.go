@@ -91,6 +91,9 @@ var (
 	noList = fault.New(422, "no-list",
 		"Darin finde ich keine Kunden. | Ich suche eine Liste mit Namen von Firmen oder Menschen, eine Visitenkarte oder eine Signatur. | Gib mir die Datei, in der sie stehen, oder kopiere ein paar Zeilen hierher.",
 		"I find no customers in this. | I look for a list with names of companies or people, a business card or a signature. | Give me the file they are in, or copy a few rows here.")
+	noPhoto = fault.New(422, "no-photo",
+		"Dieses Foto kann ich in der Beispielfirma nicht lesen. | Dafür braucht es ein Sprachmodell, und hier ist keins verbunden. | Nimm unsere Visitenkarte zum Ausprobieren, oder füge eine Signatur als Text ein.",
+		"I cannot read this photo in the example company. | It takes a language model, and none is connected here. | Try it with our business card, or paste a signature as text.")
 	noOne = fault.New(422, "nobody-in-list",
 		"In dieser Liste steht niemand, den ich übernehmen kann. | Ich finde keine Spalte mit Namen von Firmen oder Menschen. | Sag mir, in welcher Spalte die Namen stehen, oder gib mir eine andere Liste.",
 		"There is nobody in this list I can take over. | I find no column with names of companies or people. | Tell me which column holds the names, or give me another list.")
@@ -381,6 +384,9 @@ func (c *CRM) card(ctx context.Context, s *source, key string, data []byte) erro
 		}
 	}
 	if len(got.People) == 0 {
+		if picture && c.Demo {
+			return noPhoto
+		}
 		return noList
 	}
 	return s.people(got.People)

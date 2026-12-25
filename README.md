@@ -12,6 +12,11 @@ The name is a working title. In the code it is only `crm`.
 
 - **Reads along.** Mail, meeting invitations, notes, calls you tell it about. Newsletters, private
   mail and suppliers stay out. Every fact shows the sentence it comes from.
+- **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, an export of
+  another CRM, the photo of a business card. It works out what each column holds, shows what will come of
+  it and whom it knows already, and one undo takes all of it back. Out again as Excel or CSV.
+- **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
+  way of writing a phone number finds who called.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
   went quiet, a meeting is tomorrow. Nothing leaves without a yes, and a yes can be taken back for ten
   seconds.

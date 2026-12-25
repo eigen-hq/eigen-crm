@@ -45,7 +45,7 @@
   const card = $derived(p?.entries?.length === 1);
   const firms = $derived(p ? p.companies - p.alone : 0);
   const news = $derived(p ? [firms ? some(firms, t("Firma", "company"), t("Firmen", "companies")) : "", p.people ? some(p.people, t("Mensch", "person"), t("Menschen", "people")) : ""].filter(Boolean) : []);
-  const more = $derived(p ? [p.deals ? some(p.deals, t("Geschäft", "deal"), t("Geschäfte", "deals")) : "", p.notes ? some(p.notes, t("Notiz", "note"), t("Notizen", "notes")) : ""].filter(Boolean) : []);
+  const more = $derived(p ? [p.deals ? some(p.deals, t("Geschäft", "deal"), t("Geschäften", "deals")) : "", p.notes ? some(p.notes, t("Notiz", "note"), t("Notizen", "notes")) : ""].filter(Boolean) : []);
   const out = $derived((p?.out ?? []).reduce((n, o) => n + o.n, 0));
   const samples = $derived(p ? (p.examples.length ? p.examples : p.old) : []);
   const nothing = $derived(!!p && !p.companies && !p.filled);
@@ -108,7 +108,7 @@
     {#if file && !doing.fault}
       <section class="card reading" aria-busy="true"><Mascot mood="think" size={64} ring /><p class="t-title" role="status">{t("Ich lese …", "Reading …")}</p></section>
     {:else}
-      {#if doing.fault}<Fault fault={doing.fault} small />{#if me.demo}<p class="t2">{t("In der Beispielfirma lese ich Listen und unsere eigene Visitenkarte. Für andere Fotos braucht es ein Sprachmodell.", "In the example company I read lists and our own business card. Other photos need a language model.")}</p>{/if}{/if}
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
       <section class="card">
         <Drop
           title={t("Liste, Kontakte oder Visitenkarte hierher", "A list, contacts or a business card, right here")}
@@ -187,7 +187,7 @@
       {#if taking.fault ?? doing.fault}<Fault fault={(taking.fault ?? doing.fault)!} small />{/if}
     </header>
 
-    {#if p.companies + p.known + out > 3}
+    {#if (p.companies || p.known) && p.companies + p.known + out > 3}
       <section class="card">
         <Field fresh={p.companies} known={p.known} {out} />
         <ul class="key">
@@ -210,10 +210,10 @@
         </section>
       {/if}
       <div class="stack">
-        {#if p.askCustomers || p.askAlone}
+        {#if (p.askCustomers && !nothing) || p.askAlone}
           <section class="card stack ask">
             <h2 class="vh">{t("Was ich angenommen habe", "What I assumed")}</h2>
-            {#if p.askCustomers}
+            {#if p.askCustomers && !nothing}
               <div class="q"><span><b id="cust">{t("Das sind eure Kunden", "These are your customers")}</b><small>{p.said || t("Die Liste sagt nichts dazu.", "The list does not say.")} {p.customers ? t("Wer gekauft hat, darf auch per Mail von ähnlichen Angeboten hören.", "Whoever has bought may hear of similar offers by mail.") : t("Solange das aus ist, schreibe ich ihnen keine Werbung per Mail.", "While this is off, I write them no advertising by mail.")}</small></span><button class="sw" role="switch" aria-checked={p.customers} aria-labelledby="cust" disabled={doing.now} onclick={() => again({ customers: !p!.customers })}></button></div>
             {/if}
             {#if p.askAlone}
@@ -404,6 +404,10 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--s3);
+  }
+  /* On a card whose light may lie right behind a field, its edge needs a little more. */
+  .field :is(input, textarea) {
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--edge) 80%, var(--ink));
   }
   .field .low {
     min-height: 64px;
