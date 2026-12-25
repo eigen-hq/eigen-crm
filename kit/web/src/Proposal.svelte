@@ -25,6 +25,7 @@
   // What a standing order found: there to read and to ask on about, nothing is carried out.
   const report = $derived(p.kind === "report");
   const doing = new Doing();
+  let tall = $state(44);
   // What stands in place of the buttons while one says more: why not, who else, when.
   let more = $state<"" | "no" | "hand" | "time">(""), reason = $state(""), colleagues = $state.raw<Colleague[]>([]);
   const me = $derived(here.me?.person.sub ?? "");
@@ -161,13 +162,13 @@
         <button class="b q" onclick={() => (more = "")}>{t("Zurück", "Back")}</button>
       </div>
     {:else}
-      <div class="veil" aria-hidden="true"><i></i></div>
-      <div class="acts bar">
+      <div class="veil" aria-hidden="true" style:--bar="{tall}px"><i></i></div>
+      <div class="acts bar" class:tight={(look.yes ? say(look.yes) : "").length > 12} bind:offsetHeight={tall}>
         <span class="yes" class:two={look.later && ready}>
           <button class="b p l" disabled={doing.now || !ready} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
           {#if look.later && ready}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
         </span>
-        {#if !look.fixed}<button class="b l" onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
+        {#if !look.fixed}<button class="b l" aria-label={t("Ändern lassen", "Have it changed")} onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
         <Menu
           label={t("Nicht jetzt", "Not now")}
           class="b q l"
@@ -288,7 +289,7 @@
     position: sticky;
     bottom: 0;
     flex: 1;
-    height: calc(64px + var(--dock, 92px) + var(--away, 0px));
+    height: calc(var(--bar, 44px) + 20px + var(--dock, 92px) + var(--away, 0px));
     margin-bottom: calc(-1 * var(--dock, 92px) - var(--away, 0px));
     background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--under, var(--bg-page));
     mask: linear-gradient(transparent, #000 20px);
@@ -318,6 +319,9 @@
     }
     .short {
       display: contents;
+    }
+    .tight .short {
+      display: none;
     }
   }
   @media (max-width: 720px) {

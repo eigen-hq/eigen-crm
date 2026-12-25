@@ -109,10 +109,11 @@
           <h1 class="t-num">{c.name}</h1>
           <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
         </div>
-        <span class="sp"></span>
-        <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
-        {#if lead}<Phone class="b" phone={lead} companyId={id} company={c.name} label={t(`${c.name} anrufen`, `Call ${c.name}`)}><Icon name="phone" size={14} />{t("Anrufen", "Call")}</Phone>{/if}
-        <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
+        <span class="do">
+          <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
+          {#if lead}<Phone class="b" phone={lead} companyId={id} company={c.name} label={t(`${c.name} anrufen`, `Call ${c.name}`)}><Icon name="phone" size={14} />{t("Anrufen", "Call")}</Phone>{/if}
+          <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
+        </span>
       </div>
       {#if c.standing}
         <div class="standing"><Mascot mood={v.reading ? "think" : c.mood === "upset" ? "worry" : c.mood === "good" ? "happy" : "neutral"} size={32} ring /><div class="lead ink"><Prose text={c.standing} /></div></div>
@@ -232,6 +233,7 @@
     gap: 16px;
   }
   .id > div {
+    flex: 1 1 320px;
     min-width: 0;
   }
   h1 {
@@ -242,8 +244,11 @@
     flex-wrap: wrap;
     gap: 2px 16px;
   }
-  .sp {
-    flex: 1;
+  .do {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-left: auto;
   }
   .standing {
     display: flex;
@@ -439,8 +444,8 @@
     .id > div {
       flex: 1 1 60%;
     }
-    .sp {
-      display: none;
+    .do {
+      margin-left: 0;
     }
     .ink {
       font-size: var(--t-lead);
