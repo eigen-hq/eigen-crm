@@ -19,6 +19,10 @@ import (
 //     consent, as to any private person.
 //   - Austria, § 174 TKG 2021: calls and mails need consent, companies too.
 //   - Letters are fine until someone objects.
+//   - Whoever asks something on our website has agreed to an answer, not to advertising: consent has to
+//     be express and given for that (§ 7 (2) no. 2 UWG; LG Köln, 7 April 2022, 81 O 88/21 on an address
+//     typed into a contact form), and even an automatic acknowledgement may carry none (BGH, 15 December
+//     2015, VI ZR 134/15). Nobody has proved yet that the address is theirs, either.
 //
 // Elsewhere it takes the strict reading for mail unless the country is known
 // to allow it between companies.
@@ -52,7 +56,9 @@ type Contact struct {
 var mailBetweenCompanies = map[string]bool{"US": true, "GB": true, "IE": true, "FR": true, "SE": true, "FI": true}
 
 func (c *CRM) contact(ctx context.Context, x Company, people []Person) (Contact, error) {
-	spoke, err := store.One[bool](ctx, c.DB, `SELECT EXISTS (SELECT 1 FROM moment WHERE company_id=? AND dir IN ('them','both') AND state<>'off')`, x.ID)
+	type said struct{ Spoke, Asked bool }
+	s, err := store.One[said](ctx, c.DB, `SELECT EXISTS (SELECT 1 FROM moment WHERE company_id=?1 AND dir IN ('them','both') AND state<>'off' AND kind<>'enquiry' AND (at<?2 OR id NOT IN (SELECT moment_id FROM x_booked))) AS spoke,
+		EXISTS (SELECT 1 FROM moment WHERE company_id=?1 AND (kind='enquiry' OR id IN (SELECT moment_id FROM x_booked))) AS asked`, x.ID, store.Now())
 	if err != nil {
 		return Contact{}, err
 	}
@@ -65,8 +71,17 @@ func (c *CRM) contact(ctx context.Context, x Company, people []Person) (Contact,
 		agreed = agreed || p.ConsentAt != ""
 		against = against && p.ObjectedAt != ""
 	}
-	return approach(x.Country, x.Sole, spoke, won, agreed, against).in(who.From(ctx).Lang), nil
+	if s.Asked && !s.Spoke && !won && !agreed && !against {
+		return onlyAsked.in(who.From(ctx).Lang), nil
+	}
+	return approach(x.Country, x.Sole, s.Spoke, won, agreed, against).in(who.From(ctx).Lang), nil
 }
+
+// onlyAsked is for people who came by our website and with whom nobody has spoken yet.
+var onlyAsked = func() contact {
+	w := words.T{De: "Sie haben über die Webseite gefragt. Die Antwort darauf ist erlaubt, Werbung für anderes braucht weiterhin ihre Zustimmung.", En: "They asked through the website. Answering that is fine, advertising anything else still needs their consent."}
+	return contact{Answer, []way{{Mail, "care", w}, {Call, "care", w}, {Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine as long as nobody objects."}}}}
+}()
 
 type way struct {
 	kind Kind

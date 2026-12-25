@@ -27,6 +27,7 @@ type bench struct {
 	*CRM
 	t    *testing.T
 	form func(fields map[string]bool, system, text string) any
+	from int // how many visitors came
 }
 
 func start(t *testing.T, example bool) *bench {
@@ -34,6 +35,7 @@ func start(t *testing.T, example bool) *bench {
 	b := &bench{t: t}
 	a := App(fstest.MapFS{"index.html": {Data: []byte("page")}}, "test")
 	a.Setup = func(k *app.Kit) error { b.CRM = &CRM{Kit: k}; return b.setup() }
+	a.Public, a.House = func(_ *app.Kit, mux *http.ServeMux) { b.doors(mux) }, func(ctx context.Context, _ *app.Kit) app.House { return b.house(ctx) }
 	a.DemoModel = func(*app.Kit) http.RoundTripper {
 		return &scripted{form: func(f map[string]bool, system, text string) any {
 			if b.form != nil {

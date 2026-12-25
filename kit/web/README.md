@@ -87,6 +87,8 @@ that only mounts the page:
 - `visit(address, input?)` is `call` for visitors: the same `Fault`, never a way
   to a sign-in. `house` is what the page knows of the company, `framed` says it
   stands on another website. `?lang=en` in a link opens it in English.
+- After an `app.Form` that did not get through, `house.fault` says why and
+  `house.kept` has what they wrote, by the names of its fields.
 - Import from `@cell/app/…`, never from `@cell/app` or `@cell/ui/theme`: those
   bring the signed-in frame. Without them a page is about 34 KB of code and
   styles over the wire (gzip), a quarter of an app.

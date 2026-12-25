@@ -155,6 +155,11 @@ Public: func(k *app.Kit, mux *http.ServeMux) {
   "web/index.html", offer: "web/offer.html" } }`) under a strict policy, unknown
   to search engines. `Inside` names the websites that may show it in a frame.
   Its half in the browser: [`Public` and `visit`](web/README.md#pages-for-visitors).
+- `Form` takes what an ordinary HTML form on another website sends, such as the
+  contact form the company has there already, and says where the browser goes on
+  to. What does not work is shown on a page of yours, with what they wrote in
+  `house.kept`. It is the only address another website may send to, and it never
+  learns who is signed in. In tests ask `k.Web()`, not `k.Handler()`.
 - What a visitor changes is logged as theirs (`who.Visitor`) and can be undone.
   `reach` and `final` operations wait for a colleague's yes. Name what it was about with
   `store.Note` before the first change.

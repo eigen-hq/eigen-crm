@@ -123,8 +123,11 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 	id := mail.NewID(box.Address)
 	thread := id
 	if answers != nil {
-		if thread = answers.Thread; in.Subject == "" {
-			in.Subject = reply(answers.Title)
+		if answers.Kind == Mail {
+			thread = answers.Thread
+		}
+		if in.Subject == "" {
+			in.Subject = c.answering(*answers)
 		}
 	}
 	wait := c.Leave
@@ -170,6 +173,14 @@ func reply(subject string) string {
 		}
 	}
 	return "Re: " + subject
+}
+
+// answering is the subject of an answer. Who asked on our website never saw a subject.
+func (c *CRM) answering(m Moment) string {
+	if m.Kind != Asked {
+		return reply(m.Title)
+	}
+	return words.T{De: "Ihre Anfrage: ", En: "Your enquiry: "}.In(c.Lang()) + m.Title
 }
 
 func first(text string) string {
@@ -275,6 +286,8 @@ type leaving struct {
 	Moment int64  `json:"moment"`
 	In     mailIn `json:"in"`
 	Tries  int    `json:"tries"`
+	// Booked is for a time somebody picked: their calendar knows it already, and sees it change.
+	Booked *change `json:"booked,omitempty"`
 }
 
 // goOut sends a mail whose time has come, unless it was taken back.
@@ -294,6 +307,9 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 			l.Tries++
 			return c.Jobs.Add(ctx, "send", ref("moment", m.ID), l, time.Now().Add(3*time.Minute))
 		}
+		if l.Booked != nil {
+			l.In.Meeting = nil // the time is taken, whatever becomes of the mail
+		}
 		return c.cameBack(ctx, m, l, fault.Of(err))
 	}
 	if err := c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()}); err != nil {
@@ -312,7 +328,11 @@ func (c *CRM) hand(ctx context.Context, m Moment, l leaving) ([]byte, *mail.Box,
 	}
 	out := mail.Out{ID: strings.TrimPrefix(m.Source, "mail:"), To: m.Heads.To, Cc: m.Heads.Cc, Subject: m.Title, Text: m.Text + "\n\n" + c.signature(ctx, m.By, b.Name)}
 	if l.In.ReplyTo != 0 {
-		if q, err := c.moment(ctx, l.In.ReplyTo); err == nil && strings.HasPrefix(q.Source, "mail:") {
+		q, err := c.moment(ctx, l.In.ReplyTo)
+		if err == nil && q.Kind == Asked {
+			out.Text += "\n\n" + quoted(q, c.Config.Zone)
+		}
+		if err == nil && strings.HasPrefix(q.Source, "mail:") {
 			out.InReplyTo = strings.TrimPrefix(q.Source, "mail:")
 			if q.Thread != "" && q.Thread != out.InReplyTo {
 				out.References = []string{q.Thread}
@@ -327,8 +347,11 @@ func (c *CRM) hand(ctx context.Context, m Moment, l leaving) ([]byte, *mail.Box,
 		}
 		out.Files = append(out.Files, mail.Attachment{Name: x.Name, Mime: x.Mime, Data: data})
 	}
-	if l.In.Meeting != nil {
-		out.Calendar = calendar(out.ID, *l.In.Meeting, m.Heads)
+	switch {
+	case l.Booked != nil:
+		l.Booked.on(&out, *l.In.Meeting, m.Heads)
+	case l.In.Meeting != nil:
+		out.Calendar = calendar(out.ID, *l.In.Meeting, m.Heads, change{})
 	}
 	raw, err := b.Send(ctx, out)
 	return raw, b, err
@@ -348,19 +371,26 @@ func quoted(m Moment, zone *time.Location) string {
 	return s.String()
 }
 
-func calendar(id string, m Meet, h Heads) []byte {
+func calendar(id string, m Meet, h Heads, n change) []byte {
 	start := store.Parse(m.Start)
 	if m.Minutes <= 0 {
 		m.Minutes = 30
 	}
 	cal := ics.NewCalendar()
 	cal.SetMethod(ics.MethodRequest)
+	if n.Off {
+		cal.SetMethod(ics.MethodCancel)
+	}
 	cal.SetProductId("-//cell//crm//EN")
 	e := cal.AddEvent(id)
 	e.SetDtStampTime(time.Now())
 	e.SetStartAt(start)
 	e.SetEndAt(start.Add(time.Duration(m.Minutes) * time.Minute))
 	e.SetSummary(m.Title)
+	e.SetSequence(n.Seq)
+	if n.Off {
+		e.SetStatus(ics.ObjectStatusCancelled)
+	}
 	if m.Place != "" {
 		e.SetLocation(m.Place)
 	}

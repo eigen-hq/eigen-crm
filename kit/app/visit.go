@@ -9,6 +9,7 @@ import (
 	"html"
 	"io"
 	"io/fs"
+	"maps"
 	"mime"
 	"net/http"
 	"net/url"
@@ -194,16 +195,23 @@ var (
 //
 // It answers the same for every link. Whether a token is good says the address the page calls then.
 func (k *Kit) Front(f Front) http.HandlerFunc {
-	may := k.sparing(cmp.Or(f.PerMinute, 60))
+	may, show := k.sparing(cmp.Or(f.PerMinute, 60)), k.front(f)
 	return func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Robots-Tag", "noindex")
-		h.Set("Referrer-Policy", "no-referrer") // the address may be the secret
 		if !may(r) {
-			h.Set("Retry-After", "60")
+			w.Header().Set("Retry-After", "60")
 			k.plainly(w, r, tooOften)
 			return
 		}
+		show(w, r, http.StatusOK, nil)
+	}
+}
+
+// front writes the page. more is what it has to know beside the company.
+func (k *Kit) front(f Front) func(w http.ResponseWriter, r *http.Request, status int, more map[string]any) {
+	return func(w http.ResponseWriter, r *http.Request, status int, more map[string]any) {
+		h := w.Header()
+		h.Set("X-Robots-Tag", "noindex")
+		h.Set("Referrer-Policy", "no-referrer") // the address may be the secret
 		if k.App.UI == nil {
 			http.Error(w, "this build has no page", http.StatusNotFound)
 			return
@@ -223,10 +231,12 @@ func (k *Kit) Front(f Front) http.HandlerFunc {
 			k.Log.Error("the logo for visitors", "error", err) // the name does it too
 		}
 		company := cmp.Or(k.Company(ctx), domain(house.Website))
-		about, err := json.Marshal(map[string]any{ // escapes < and >, so it cannot end the element it stands in
+		knows := map[string]any{
 			"company": company, "title": map[string]string{"de": f.Title.De, "en": f.Title.En}, "logo": len(mark.Data) > 0,
 			"website": webpage(house.Website), "privacy": webpage(house.Privacy), "imprint": webpage(house.Imprint),
-		})
+		}
+		maps.Copy(knows, more)
+		about, err := json.Marshal(knows) // escapes < and >, so it cannot end the element it stands in
 		if err != nil {
 			k.plainly(w, r, err)
 			return
@@ -248,6 +258,7 @@ func (k *Kit) Front(f Front) http.HandlerFunc {
 		h.Set("Content-Type", "text/html; charset=utf-8")
 		h.Set("Cache-Control", "no-cache")
 		h.Set("Vary", "Accept-Language")
+		w.WriteHeader(status)
 		_, _ = io.WriteString(w, page)
 	}
 }

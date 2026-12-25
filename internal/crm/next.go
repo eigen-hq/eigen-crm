@@ -91,9 +91,19 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 	today := c.day(0)
 	quiet := c.quiet(ctx)
 	var last, mine *Moment
+	spoken := false
 	for i := range w.Moments {
 		m := &w.Moments[i]
-		if m.Kind == Mail || m.Kind == Message {
+		if strings.HasPrefix(m.Thread, "ics:") {
+			continue // goes with a time they picked, and waits for nothing
+		}
+		if m.Kind == Call || m.Kind == Meeting {
+			spoken = true
+		}
+		if m.Kind == Asked && spoken {
+			continue // somebody has talked to them since
+		}
+		if m.Kind == Mail || m.Kind == Message || m.Kind == Asked {
 			if last == nil {
 				last = m
 			}
@@ -141,7 +151,7 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 			// Twice is enough: then one lets go in a friendly way.
 			n := 0
 			for _, m := range w.Moments {
-				if m.Kind != Mail && m.Kind != Message {
+				if m.Kind != Mail && m.Kind != Message && m.Kind != Asked || strings.HasPrefix(m.Thread, "ics:") {
 					continue
 				}
 				if m.Dir != "us" {
@@ -193,6 +203,9 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	for _, k := range w.Contact.Ways {
 		t.WriteString("- " + string(k.Kind) + ": " + k.May + ". " + k.Why + "\n")
 	}
+	if l, ok := c.picksWith(ctx, x); ok {
+		t.WriteString("\nWhere they pick a time to talk with " + l.Name + " themselves: " + l.URL + "\n")
+	}
 	texts, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.text<>'' AND m.state IN ('here','sent','leaving') AND m.at<=? ORDER BY m.at DESC LIMIT 6`, x.ID, store.Now())
 	if err != nil {
 		return err
@@ -241,6 +254,10 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 	} else if rank < p.Rank {
 		p.Rank = rank
 	}
+	asks := false // on our website: whose address that is, nobody has checked
+	if len(texts) > 0 && texts[0].Kind == Asked {
+		p.For = c.whose(ctx, x.Owner)
+	}
 	mine := Doable{CompanyID: x.ID, Points: s.Points, Text: s.Text, Phone: x.Phone, Address: strings.TrimSpace(x.Name + "\n" + x.Street + "\n" + x.Zip + " " + x.City)}
 	var people []Person
 	people = append(people, w.People...)
@@ -255,11 +272,11 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 	switch s.Do {
 	case "mail", "meeting":
 		m := mailIn{CompanyID: x.ID, To: theirs(s.To), Cc: theirs(s.Cc), Subject: s.Subject, Text: strings.TrimSpace(s.Text)}
-		if s.ReplyTo >= 1 && s.ReplyTo <= len(texts) && texts[s.ReplyTo-1].Kind == Mail {
+		if s.ReplyTo >= 1 && s.ReplyTo <= len(texts) && (texts[s.ReplyTo-1].Kind == Mail || texts[s.ReplyTo-1].Kind == Asked) {
 			t := texts[s.ReplyTo-1]
-			m.ReplyTo = t.ID
-			m.Subject = or(m.Subject, reply(t.Title))
-			if len(m.To) == 0 && t.Dir == "them" {
+			m.ReplyTo, asks = t.ID, t.Kind == Asked
+			m.Subject = or(m.Subject, c.answering(t))
+			if len(m.To) == 0 && t.Dir == "them" && t.Heads.From.Address != "" {
 				m.To = []string{t.Heads.From.Address}
 			}
 		}
@@ -275,6 +292,10 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 			return nil
 		}
 		p.Kind = stepCall
+		if len(texts) > 0 && texts[0].Kind == Asked { // one reads their words before one calls
+			mine.MomentID = texts[0].ID
+			input = mine
+		}
 	case "letter":
 		if !may(Letter) || strings.TrimSpace(s.Text) == "" {
 			return nil
@@ -302,7 +323,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 			return err
 		}
 		store.Note(ctx, p.Ref, x.Name)
-		if p.Op == "sendMail" && !asked && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 {
+		if p.Op == "sendMail" && !asked && !asks && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 {
 			_, err := c.R.Run(op.Granted(ctx), "sendMail", p.Input)
 			return err
 		}
@@ -335,7 +356,7 @@ func (c *CRM) taught(ctx context.Context) string {
 			b.WriteString("- " + x.Title + ": " + cut(x.Answer, 300) + "\n")
 		}
 	}
-	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND length(text) BETWEEN 120 AND 1500 ORDER BY at DESC LIMIT 4`); len(s) > 0 {
+	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND thread NOT LIKE 'ics:%' AND length(text) BETWEEN 120 AND 1500 ORDER BY at DESC LIMIT 4`); len(s) > 0 {
 		b.WriteString("\nMails they sent lately. Write the way they do:\n")
 		for _, x := range s {
 			b.WriteString("---\n" + cut(x, 900) + "\n")
@@ -431,6 +452,8 @@ func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 		m["kind"], m["dir"] = string(Call), "both"
 	case stepLetter:
 		m["kind"], m["dir"], m["text"] = string(Letter), "us", in.Text
+	case stepEnquiry:
+		m["kind"], m["dir"], m["title"] = string(Message), "us", words.T{De: "Anfrage beantwortet", En: "Answered the enquiry"}.In(c.Lang())
 	case stepTask:
 		if in.PromiseID != 0 {
 			if err := c.DB.Update(ctx, "promise", in.PromiseID, store.Set{"state": string(Kept), "done_at": store.Now()}); err != nil {

@@ -163,6 +163,8 @@ func after(s, mark string) string {
 
 func demoForm(f map[string]bool, _, text string) any {
 	switch {
+	case f["topic"]:
+		return demoAsked(text)
 	case f["keptIds"]:
 		return demoRead(text)
 	case f["without"]:
@@ -310,6 +312,9 @@ func (l *learned) fact(k, v string, n int, quote string) string {
 }
 
 func demoStep(text string) step {
+	if s, ok := demoEnquiry(text); ok {
+		return s
+	}
 	person, role, _ := strings.Cut(after(text, "\nPerson: "), ",")
 	to := ""
 	for _, w := range strings.Fields(role) {
@@ -405,6 +410,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
 	}
 	if m, ok := demoRoutine(ask, has, result); ok {
+		return m
+	}
+	if m, ok := demoHours(ask, has, result); ok {
 		return m
 	}
 	switch {
@@ -558,6 +566,9 @@ func demoFetch(ctx context.Context, address string) (page, error) {
 	d := host(address)
 	if d == "morgenrot.example" {
 		return page{URL: "https://" + d + "/", Title: "Morgenrot", Text: demoAbout}, nil
+	}
+	if p, ok := demoPages[d]; ok {
+		return p, nil
 	}
 	for _, s := range demoSites {
 		if s.domain == d {

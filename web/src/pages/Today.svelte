@@ -100,7 +100,7 @@
           {#each cards as c (c.proposal.id)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
               {#if c.proposal.kind === "report"}<span class="found"><Icon name="clock" size={18} /></span>{:else}<Avatar name={c.company?.name ?? c.proposal.title} company size={36} />{/if}
-              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.kind === "report" ? t("Dein fester Auftrag", "Your standing order") : c.proposal.title}</small></span>
+              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.kind === "report" ? t("Dein fester Auftrag", "Your standing order") : c.company ? c.proposal.title : c.proposal.why || c.proposal.title}</small></span>
             </button>
           {/each}
           {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}

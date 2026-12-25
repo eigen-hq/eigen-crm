@@ -5,6 +5,9 @@
   import type { Hit } from "@cell/app";
   import Start from "@cell/app/Start.svelte";
   import { api } from "./api";
+  import Asked from "./cards/Asked.svelte";
+  import Booked from "./cards/Booked.svelte";
+  import Door from "./cards/Door.svelte";
   import Mail from "./cards/Mail.svelte";
   import Step from "./cards/Step.svelte";
   import Shell from "./Shell.svelte";
@@ -24,6 +27,10 @@
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
     brief: { card: Step, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar" },
+    enquiry: { card: Asked, yes: { de: "Ist beantwortet", en: "It is answered" }, did: { de: "Notiert.", en: "Noted." }, icon: "globe" },
+    booked: { card: Booked, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "calendar" },
+    changeAppointment: { card: Booked, yes: { de: "Ja, ändern", en: "Yes, change it" }, did: { de: "Die Mail dazu ist unterwegs.", en: "The mail about it is on its way." }, icon: "calendar" },
+    door: { card: Door, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Du findest die Seite in den Einstellungen.", en: "You find the page in the settings." }, icon: "globe" },
   });
   // Where the things live that an answer names.
   things((ref) => {

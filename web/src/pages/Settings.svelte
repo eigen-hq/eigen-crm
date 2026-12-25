@@ -10,6 +10,8 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Settings } from "../api";
   import Mailboxes from "../parts/Mailboxes.svelte";
+  import MyTimes from "../parts/MyTimes.svelte";
+  import Website from "../parts/Website.svelte";
   let { me }: { me: Me } = $props();
   const s = data(() => api.getSettings(), ["kit_setting"]);
   const v = $derived(s.value);
@@ -42,6 +44,8 @@
         </form>
       </section>
       <section class="card" id="mail"><h2 class="ct"><Icon name="mail" />{t("Postfächer", "Mailboxes")}</h2><p class="t2 intro">{t("Aus ihnen erfahre ich, was mit euren Kunden passiert. Privates, Werbung und Rundschreiben lasse ich liegen.", "From them I learn what happens with your customers. I leave private mail, advertising and newsletters alone.")}</p><Mailboxes /></section>
+      <section class="card" id="website"><h2 class="ct"><Icon name="globe" />{t("Für eure Webseite", "For your website")}</h2><Website /></section>
+      <section class="card" id="times"><h2 class="ct"><Icon name="calendar" />{t("Dein Terminlink", "Your link for picking a time")}</h2><MyTimes /></section>
       <section class="card" id="alone">
         <h2 class="ct"><Icon name="ai" />{t("Was ich allein darf", "What I may do alone")}</h2>
         <div class="ways" role="radiogroup" aria-label={t("Was ich allein darf", "What I may do alone")}>

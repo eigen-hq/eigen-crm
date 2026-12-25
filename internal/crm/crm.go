@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -36,13 +37,22 @@ type CRM struct {
 	// web asks a search engine, fetch reads a page.
 	web   func(ctx context.Context, q string, n int) ([]cell.Hit, error)
 	fetch func(ctx context.Context, address string) (page, error)
+	// tools lists what the cell's other apps offer, use calls one of them; nil: there is no other app.
+	tools  func(ctx context.Context) ([]cell.Tool, error)
+	use    func(ctx context.Context, tool string, in, out any) error
+	others calendars
 }
 
 // App describes the product to the kit.
 func App(ui fs.FS, version string) app.App {
+	var c *CRM
 	return app.App{
 		Name: "crm", Title: "CRM", Version: version, Migrations: migrations, UI: ui,
-		Setup: func(k *app.Kit) error { return (&CRM{Kit: k, Leave: 10 * time.Second}).setup() },
+		Setup: func(k *app.Kit) error {
+			c = &CRM{Kit: k, Leave: 10 * time.Second}
+			return c.setup()
+		},
+		Public: func(_ *app.Kit, mux *http.ServeMux) { c.doors(mux) }, House: func(ctx context.Context, _ *app.Kit) app.House { return c.house(ctx) },
 		Prompt: func(ctx context.Context, k *app.Kit) string {
 			c := &CRM{Kit: k}
 			return prompt + "\nAbout us:\n" + c.aboutUs(ctx)
@@ -68,7 +78,9 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 	switch p.Kind {
 	case stepTask:
 		s.Yes, s.No = words.T{De: "Erledigt", En: "Done"}, words.T{De: "Nicht nötig", En: "Not needed"}
-	case stepBrief:
+	case stepEnquiry:
+		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
+	case stepBrief, stepBooked, stepDoor:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s
@@ -89,7 +101,7 @@ func waiting(ctx context.Context, k *app.Kit) ([]app.Waiting, error) {
 func (c *CRM) setup() error {
 	op.Enum(c.R, Found, Contacted, Talking, Offer, Won, Lost)
 	op.Enum(c.R, Once, Monthly, Yearly)
-	op.Enum(c.R, Mail, Call, Meeting, Note, Message, Letter)
+	op.Enum(c.R, Mail, Call, Meeting, Note, Message, Letter, Asked)
 	op.Enum(c.R, Open, Kept, Dropped)
 	op.Enum(c.R, Answer, Customer, Consent, NoAd)
 	c.companies()
@@ -107,6 +119,7 @@ func (c *CRM) setup() error {
 	c.settings()
 	c.forgetting()
 	c.sharing()
+	c.outside()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them
@@ -160,7 +173,7 @@ func (c *CRM) change(ctx context.Context, table string, id int64, set store.Set)
 		}
 		var fixed []string
 		_ = json.Unmarshal([]byte(raw), &fixed)
-		if v := who.From(ctx).Via; v == who.Auto || v == who.Rule {
+		if v := who.From(ctx).Via; v == who.Auto || v == who.Rule || v == who.Visitor {
 			for _, f := range fixed {
 				delete(set, f)
 			}

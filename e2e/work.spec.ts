@@ -38,7 +38,7 @@ test("what one tells it is kept, read and followed up", async ({ page }) => {
   const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
   await line.fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke ihm morgen das Angebot.");
   await line.press("Enter");
-  await expect(page.getByText("Ist festgehalten bei")).toBeVisible();
+  await expect(page.getByText("Ist festgehalten bei").first()).toBeVisible();
   await page.getByRole("link", { name: "Werft 9 Coworking" }).first().click();
   await expect(page).toHaveURL(/companies\/\d+/);
   await expect(page.getByText("40 kg im Monat").first()).toBeVisible();
@@ -106,7 +106,7 @@ test("a standing order is said, carried out and read", async ({ page }) => {
   const orders = page.locator("#routines");
   await orders.getByRole("textbox", { name: "Was soll ich noch regelmäßig für dich machen?" }).fill("Sag mir am 1. jedes Monats um 9, was offen ist");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Mache ich, am 1. jedes Monats um 9:00.")).toBeVisible();
+  await expect(page.getByText("Mache ich, am 1. jedes Monats um 9:00.").first()).toBeVisible();
   const row = orders.getByRole("listitem").filter({ hasText: "Am 1. jedes Monats um 9:00" });
   await row.getByRole("button", { name: /^Mehr zu/ }).click();
   await row.getByRole("menuitem", { name: "Jetzt gleich machen" }).click();

@@ -9,12 +9,13 @@
   import { data, say } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, kinds } from "../api";
+  import Change from "./Change.svelte";
 
   let { id, onclose }: { id: number; onclose: () => void } = $props();
   const m = data(() => api.getMoment({ id }), ["moment"]);
   const doing = new Doing();
   const x = $derived(m.value);
-  const mail = $derived(x?.kind === "mail");
+  const mail = $derived(x?.kind === "mail" || x?.kind === "enquiry"); // somebody else's words: never drawn as anything but text
   const from = $derived(x?.heads.from.name || x?.heads.from.address || "");
   const people = (l: { name?: string; address: string }[] | null | undefined) => (l ?? []).map((w) => w.name || w.address).join(", ");
   const why = (b: { to: string[] | null; why: string }) => {
@@ -50,6 +51,7 @@
       {#if x.text}<div class="text">{#if mail}{x.text}{:else}<Prose text={x.text} />{/if}</div>
         {#if x.foot}<div class="text below">{x.foot}</div>{/if}
       {:else}<p class="mute">{x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
+      {#if x.booked && x.state !== "off" && Date.parse(x.at) > Date.now()}<Change m={x} changed={onclose} />{/if}
       {#if x.files.length}
         <div class="acts">
           {#each x.files as f, i (i)}

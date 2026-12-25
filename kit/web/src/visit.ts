@@ -9,8 +9,8 @@ import { Fault } from "./api.ts";
 import "./app.css";
 import { lang, say, t, type T } from "./words.ts";
 
-/** The company as the server wrote it into the page. */
-export type House = { company: string; title: T; logo: boolean; website: string; privacy: string; imprint: string };
+/** The company as the server wrote it into the page; fault and kept after a form of another website that did not get through (app.Form). */
+export type House = { company: string; title: T; logo: boolean; website: string; privacy: string; imprint: string; fault?: ConstructorParameters<typeof Fault>[0]; kept?: Record<string, string> };
 export const house: House = { company: "", title: { de: "", en: "" }, logo: false, website: "", privacy: "", imprint: "", ...JSON.parse(document.getElementById("house")?.textContent || "{}") };
 
 /** The page stands in a frame on another website. */

@@ -21,6 +21,7 @@ export type Search = Out<"listSearches">["searches"][number];
 export type Found = Search["found"][number];
 export type Boxes = Out<"listMailboxes">;
 export type Settings = Out<"getSettings">;
+export type MeetingLink = Out<"getMeetingLink">;
 
 /** The way a deal goes. Everything open stands on the first four. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
@@ -44,6 +45,7 @@ export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
   note: { icon: "write", name: { de: "Notiz", en: "Note" } },
   message: { icon: "chat", name: { de: "Nachricht", en: "Message" } },
   letter: { icon: "book", name: { de: "Brief", en: "Letter" } },
+  enquiry: { icon: "globe", name: { de: "Anfrage", en: "Enquiry" } },
 };
 
 export const moods: Record<string, T> = {
