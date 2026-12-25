@@ -59,6 +59,9 @@ func (c *CRM) forgetting() {
 				return Done{}, err
 			}
 			rows["fact"], rows["address"], rows["person"] = append(rows["fact"], facts...), mails, []int64{p.ID}
+			if err := c.dropLists(ctx, store.Now()); err != nil { // they may stand in one
+				return Done{}, err
+			}
 			return done, c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 				if err := c.unname(ctx, p, rows); err != nil {
 					return err
@@ -107,6 +110,9 @@ func (c *CRM) forgetting() {
 				if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_who WHERE key=?`, k); err != nil {
 					return Done{}, err
 				}
+			}
+			if err := c.dropLists(ctx, store.Now()); err != nil {
+				return Done{}, err
 			}
 			rows["company"] = []int64{x.ID}
 			return done, c.DB.Forget(ctx, rows, ref("company", x.ID))
@@ -188,7 +194,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 		for _, w := range words {
 			q := `SELECT id, ` + w + ` AS text FROM ` + table + ` WHERE ` + at + `=? AND ` + w + `<>''`
 			if table == "moment" && w == "text" {
-				q += ` AND source IS NULL AND state<>'sent'` // our own notes, not letters
+				q += ` AND (source IS NULL OR source LIKE 'list:%') AND state<>'sent'` // our own notes, not letters
 			}
 			all, err := store.All[step](ctx, c.DB, q, p.CompanyID)
 			if err != nil {

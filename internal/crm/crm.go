@@ -107,6 +107,10 @@ func (c *CRM) setup() error {
 	c.settings()
 	c.forgetting()
 	c.sharing()
+	c.lists()
+	c.exports()
+	c.circles()
+	c.doubles()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them

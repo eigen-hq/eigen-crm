@@ -168,8 +168,9 @@ func (in companyIn) set() store.Set {
 }
 
 type findIn struct {
-	Q     string `json:"q,omitempty" jsonschema:"part of a name, domain, city, or of a person's name or address there; empty: all, the latest contact first"`
+	Q     string `json:"q,omitempty" jsonschema:"part of a name, domain, city, or of a person's name or address there, or a phone number in any writing; empty: all, the latest contact first"`
 	Stage Stage  `json:"stage,omitempty" jsonschema:"only those whose deal is at this stage"`
+	Only  Only   `json:"only,omitempty" jsonschema:"only these; empty: all"`
 	Limit int    `json:"limit,omitempty" jsonschema:"at most this many, 50 when left out"`
 }
 
@@ -177,6 +178,7 @@ type findIn struct {
 type Companies struct {
 	Companies []Company `json:"companies"`
 	Total     int       `json:"total" jsonschema:"how many there are, also beyond this list"`
+	Near      bool      `json:"near,omitempty" jsonschema:"you looked for a phone number and nobody has it, but it is an extension of these offices"`
 }
 
 type companyID struct {
@@ -190,14 +192,22 @@ type companyUpdate struct {
 }
 
 func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
-	if in.Limit <= 0 || in.Limit > 500 {
+	if in.Limit <= 0 || in.Limit > most {
 		in.Limit = 50
 	}
 	like := "%" + strings.NewReplacer("%", "", "_", "").Replace(strings.TrimSpace(in.Q)) + "%"
-	const where = `WHERE (?1='%%' OR c.name LIKE ?1 OR c.domain LIKE ?1 OR c.city LIKE ?1 OR c.about LIKE ?1 OR EXISTS (SELECT 1 FROM person p LEFT JOIN address a ON a.person_id=p.id WHERE p.company_id=c.id AND (p.name LIKE ?1 OR a.mail LIKE ?1)))
-		AND (?2='' OR d.stage=?2) `
+	where := `WHERE (?1='%%' OR c.name LIKE ?1 OR c.domain LIKE ?1 OR c.city LIKE ?1 OR c.about LIKE ?1 OR EXISTS (SELECT 1 FROM person p LEFT JOIN address a ON a.person_id=p.id WHERE p.company_id=c.id AND (p.name LIKE ?1 OR a.mail LIKE ?1)))
+		AND (?2='' OR d.stage=?2) ` + in.Only.where()
 	var out Companies
-	var err error
+	cs, near, ok, err := c.callers(ctx, in.Q)
+	if err != nil {
+		return out, err
+	}
+	if ok {
+		like, out.Near = "%%", near
+		ids, _ := whose(cs)
+		where += `AND c.id IN (` + ids + `) `
+	}
 	if out.Companies, err = store.All[Company](ctx, c.DB, companyCols+where+`ORDER BY (c.name LIKE replace(?1,'%','')||'%' AND ?1<>'%%') DESC, coalesce(l.at, c.at) DESC LIMIT ?3`, like, string(in.Stage), in.Limit); err != nil {
 		return out, err
 	}
@@ -206,11 +216,9 @@ func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
 		x.Warmth = warmth(x.LastAt, x.Stage)
 	}
 	if out.Total = len(out.Companies); out.Total == in.Limit {
-		n, err := store.All[Company](ctx, c.DB, companyCols+where, like, string(in.Stage))
-		if err != nil {
+		if out.Total, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM (`+companyCols+where+`)`, like, string(in.Stage)); err != nil {
 			return out, err
 		}
-		out.Total = len(n)
 	}
 	return out, nil
 }
@@ -342,7 +350,7 @@ var taken = fault.New(409, "company-exists",
 
 func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Title: words.T{De: "Firmen suchen", En: "Find companies"},
-		About: "Finds companies we know (customers, prospects, partners), by name, domain, city or someone working there. Each comes with its stage, its last contact and where things stand."}, c.find)
+		About: "Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called). Each comes with its stage, its last contact and where things stand."}, c.find)
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, domain or a mail address there."}, c.whole)
 	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Firma angelegt", En: "Added a company"},
@@ -522,10 +530,12 @@ func (c *CRM) merge(ctx context.Context, keep, gone int64) (Company, error) {
 				fill[col] = v[1]
 			}
 		}
-		if len(fill) == 0 {
-			return nil
+		if len(fill) > 0 {
+			if err := c.DB.Update(ctx, "company", a.ID, fill); err != nil {
+				return err
+			}
 		}
-		return c.DB.Update(ctx, "company", a.ID, fill)
+		return c.joined(ctx, a.ID)
 	})
 	if err != nil {
 		return a, err

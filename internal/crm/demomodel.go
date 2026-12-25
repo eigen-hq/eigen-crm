@@ -162,6 +162,9 @@ func after(s, mark string) string {
 }
 
 func demoForm(f map[string]bool, _, text string) any {
+	if v := demoList(f, text); v != nil {
+		return v
+	}
 	switch {
 	case f["keptIds"]:
 		return demoRead(text)

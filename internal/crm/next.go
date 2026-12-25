@@ -182,6 +182,9 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if len(why) == 0 {
 		return nil
 	}
+	if !in.Asked && rank < 5 && c.enough(ctx) {
+		return nil // it is looked at again tomorrow
+	}
 	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
 	know, err := c.situation(ctx, x, 0)
 	if err != nil {
@@ -206,6 +209,13 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 		return err
 	}
 	return c.lay(ctx, x, w, texts, s, rank, in.Asked)
+}
+
+// enough says whether so much lies on the desk already that more would only weigh on it, such as after
+// a list with hundreds of open deals came in.
+func (c *CRM) enough(ctx context.Context) bool {
+	n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE state='open' AND by_sub=''`)
+	return n >= 12
 }
 
 // lay turns the model's step into a card, and checks it on the way: only
@@ -413,6 +423,9 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 // decided does what follows from a yes: a call someone made, a letter they
 // posted and a promise they kept are part of the story too.
 func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
+	if p.Kind == stepDouble {
+		return c.soonDouble(ctx) // the next one, if there is one
+	}
 	if p.State != "done" || p.Op != "" {
 		return nil
 	}
