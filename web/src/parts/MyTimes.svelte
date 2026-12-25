@@ -78,6 +78,8 @@
   }
   .side {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     flex: 1 1 300px;
     gap: 12px;
     line-height: 1.5;

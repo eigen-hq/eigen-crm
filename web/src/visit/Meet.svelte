@@ -205,7 +205,7 @@
     text-align: center;
   }
   .leaf b {
-    font-size: 24px;
+    font-size: 1.5rem;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }

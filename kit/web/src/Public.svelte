@@ -126,7 +126,7 @@
     padding: clamp(32px, 9vh, 96px) 0 var(--s8);
   }
   main :global(.headline) {
-    font-size: clamp(30px, 7cqi, 46px);
+    font-size: clamp(1.875rem, 7cqi, 2.875rem);
   }
   /* The signed-in frame lets a card rise as it comes into sight; here it is there at once. */
   :global(:root[data-lv]) main :global(:is(.card, .play):not([data-seen])),
@@ -175,7 +175,7 @@
     padding: var(--s4) 0 var(--s5);
   }
   .framed main :global(.headline) {
-    font-size: 26px;
+    font-size: 1.625rem;
     line-height: 1.15;
   }
   @media (max-width: 720px) {

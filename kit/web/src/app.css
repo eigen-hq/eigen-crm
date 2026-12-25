@@ -57,7 +57,7 @@ html {
 }
 .headline {
   max-width: 28ch;
-  font-size: clamp(28px, 4.6cqi, var(--t-hero));
+  font-size: clamp(1.75rem, 4.6cqi, var(--t-hero));
   font-weight: var(--fw-h);
   line-height: 1.08;
   letter-spacing: var(--tr-d);
@@ -66,7 +66,7 @@ html {
 }
 .headline.long {
   max-width: 38ch;
-  font-size: clamp(24px, 3.6cqi, 36px);
+  font-size: clamp(1.5rem, 3.6cqi, 2.25rem);
 }
 .lead {
   max-width: 76ch;
@@ -257,10 +257,23 @@ button.row:hover,
   align-items: center;
   gap: 8px;
 }
+/* Large letters on a phone: what a button says goes on in a second line. */
+@media (max-width: 20rem) {
+  .acts .b {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--h-m);
+    padding-block: 6px;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+  }
+}
 
 /* One of a few. */
 .seg {
   display: inline-flex;
+  flex-wrap: wrap;
   max-width: 100%;
   padding: 3px;
   border-radius: var(--r-pill);

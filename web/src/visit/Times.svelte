@@ -124,7 +124,7 @@
   .d small {
     height: 12px;
     color: inherit;
-    font-size: 11px;
+    font-size: 0.6875rem;
     line-height: 12px;
   }
   /* How much is free that day, as a line of light. */

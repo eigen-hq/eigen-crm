@@ -446,7 +446,7 @@
   }
   pre {
     margin: 0;
-    font: calc(13px * var(--z)) / 1.6 var(--font-mono);
+    font: calc(0.8125rem * var(--z)) / 1.6 var(--font-mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     tab-size: 4;

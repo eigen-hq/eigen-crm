@@ -72,7 +72,7 @@
       <path d="M{W / 2 - q.x} {H - 22}A{q.x} {q.y} 0 0 1 {W / 2 + q.x} {H - 22}" style:--o={0.6 - i * 0.13} />
     {/each}
   </svg>
-  {#each names as g (g.name)}<span class="lb" style:left="{g.x}px" style:top="{H - 16}px">{g.name}{#if g.more && !small}<br />{g.more}{/if}</span>{/each}
+  {#each names as g, i (g.name)}<span class="lb" style:--i={i} style:left="{g.x}px" style:top="{H - 16}px">{g.name}{#if g.more && !small}<br />{g.more}{/if}</span>{/each}
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
   {#each placed as { c, size, left, top, i, k, named } (c.id)}
     <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
@@ -110,6 +110,15 @@
     color: var(--mute);
     font-size: var(--t-cap);
     line-height: 1.5;
+  }
+  /* Large letters on a phone: the names of the rings stand below each other, each ending at its ring. */
+  @media (max-width: 20rem) {
+    .near {
+      margin-bottom: 3em;
+    }
+    .lb {
+      translate: calc(-100% + 0.6em) calc(var(--i) * 1.3em);
+    }
   }
   .us {
     position: absolute;
