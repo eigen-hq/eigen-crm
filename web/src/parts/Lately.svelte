@@ -7,7 +7,7 @@
   let { o, onclose }: { o: Outlook; onclose: () => void } = $props();
   type Moved = Outlook["moved"][number];
   const place = (s: string) => stages.findIndex((x) => x.id === s);
-  const heads: Record<Moved["what"], string> = { won: t("Gewonnen", "Won"), lost: t("Nicht geworden", "Not this time"), on: t("Einen Schritt weiter", "A step on"), slipped: t("Später als gedacht", "Later than thought"), amount: t("Anderer Betrag", "Another amount"), new: t("Neu dazu", "New") };
+  const heads: Record<Moved["what"], string> = { won: t("Gewonnen", "Won"), lost: t("Abgesagt", "Lost"), on: t("Einen Schritt weiter", "A step on"), slipped: t("Später als gedacht", "Later than thought"), amount: t("Anderer Betrag", "Another amount"), new: t("Neu dazu", "New") };
   const groups = $derived((Object.keys(heads) as Moved["what"][]).map((what) => ({ what, of: o.moved.filter((m) => m.what === what) })).filter((g) => g.of.length));
   const how = (m: Moved) => {
     const d = m.deal, now = say(stage(d.stage)!.name);

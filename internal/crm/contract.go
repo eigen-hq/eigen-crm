@@ -324,7 +324,7 @@ func (c *CRM) silent(ctx context.Context) error {
 		in, _ := json.Marshal(map[string]any{"ids": ids})
 		_, err = c.Desk.Propose(act(ctx, "prepare", "Stille Geschäfte gesammelt", "Collected silent deals"), desk.Proposal{Op: "closeDeals", Kind: "closeDeals", Input: in, Ref: at, For: sub, Rank: 2,
 			Title:   words.T{De: itoa(len(ds)) + " Geschäfte ablegen, die lange still sind", En: "Put " + itoa(len(ds)) + " deals aside that have been silent for long"}.Both(),
-			Why:     words.T{De: "Bei ihnen kam seit mindestens drei Monaten nichts mehr. Im Ausblick zählen sie kaum noch, und in der Pipeline stehen sie im Weg.", En: "Nothing has come from them for at least three months. In the outlook they hardly count any more, and in the pipeline they are in the way."}.Both(),
+			Why:     words.T{De: "Bei ihnen kam seit mindestens drei Monaten nichts mehr. Im Ausblick zählen sie kaum noch, und zwischen den anderen stehen sie im Weg.", En: "Nothing has come from them for at least three months. In the outlook they hardly count any more, and among the others they are in the way."}.Both(),
 			Without: words.T{De: "Sie bleiben stehen, zwischen denen, bei denen etwas geht.", En: "They stay where they are, between those where something moves."}.Both()})
 		if err != nil {
 			return err

@@ -30,16 +30,18 @@ export type Circle = Out<"getCircle">;
 export type Around = Out<"getAround">;
 export type Paper = Out<"listPapers">["papers"][number];
 
-/** The way a deal goes. Everything open stands on the first four. */
+/** The way a deal goes. Everything open stands on the first four. A company with a won one is a customer: see standing. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
   { id: "found", name: { de: "Gefunden", en: "Found" }, short: { de: "Gefunden", en: "Found" } },
   { id: "contacted", name: { de: "Angesprochen", en: "Contacted" }, short: { de: "Kontakt", en: "Contacted" } },
   { id: "talking", name: { de: "Im Gespräch", en: "Talking" }, short: { de: "Gespräch", en: "Talking" } },
   { id: "offer", name: { de: "Angebot liegt vor", en: "Offer is out" }, short: { de: "Angebot", en: "Offer" } },
   { id: "won", name: { de: "Gewonnen", en: "Won" }, short: { de: "Gewonnen", en: "Won" } },
-  { id: "lost", name: { de: "Nicht geworden", en: "Not this time" }, short: { de: "Verloren", en: "Lost" } },
+  { id: "lost", name: { de: "Abgesagt", en: "Lost" }, short: { de: "Abgesagt", en: "Lost" } },
 ];
 export const stage = (id: string) => stages.find((s) => s.id === id);
+/** What a company is to us, by its deal: whoever said yes is a customer. */
+export const standing = (s: string): T => (s === "won" ? { de: "Kunde", en: "Customer" } : stage(s)!.short);
 export const open = (d: { stage: string }) => d.stage !== "won" && d.stage !== "lost";
 
 /** An amount as somebody types it, 1.188 or 21,50, in whole cents; nothing where it is no number. */

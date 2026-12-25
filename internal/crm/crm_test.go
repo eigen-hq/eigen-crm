@@ -342,7 +342,10 @@ func TestApproach(t *testing.T) {
 		{country: "GB", first: Mail, mail: "care", call: "care"},
 		{country: "DE", spoke: true, first: Mail, mail: "yes", call: "yes"},
 		{country: "AT", agreed: true, first: Mail, mail: "yes", call: "yes"},
-		{country: "DE", won: true, first: Mail, mail: "yes", call: "yes"},
+		{country: "DE", won: true, first: Mail, mail: "yes", call: "care"},
+		{country: "DE", sole: true, won: true, first: Mail, mail: "yes", call: "care"},
+		{country: "DE", sole: true, spoke: true, won: true, first: Mail, mail: "yes", call: "care"},
+		{country: "DE", won: true, agreed: true, first: Mail, mail: "yes", call: "yes"},
 		{country: "GB", spoke: true, won: true, agreed: true, against: true, first: Mail, mail: "no", call: "no"},
 	} {
 		got := approach(c.country, c.sole, c.spoke, c.won, c.agreed, c.against).in("de")

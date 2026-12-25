@@ -495,7 +495,7 @@ export interface paths {
         put?: never;
         /**
          * Deals as a table
-         * @description All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the pipeline page.
+         * @description All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the page with the deals.
          */
         post: operations["exportDeals"];
         delete?: never;

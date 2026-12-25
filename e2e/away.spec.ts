@@ -32,7 +32,7 @@ async function leave(page: Page, context: BrowserContext) {
 test("it opens without a network, and what one enters goes out once, with its time", async ({ page, context }) => {
   await leave(page, context);
   await page.reload();
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Pipeline" }).first()).toBeVisible();
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Geschäfte" }).first()).toBeVisible();
   await expect(edge(page)).toHaveText(/Kein Netz, Stand \d\d:\d\d\. Anrufe, Berichte vom Termin und was du mir schreibst, merke ich mir\./);
 
   await line(page).fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat.");
@@ -125,7 +125,7 @@ test("a page is loaded when one goes there, and a file the server no longer has 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // It stays away: one word about it and a way on, not a page that turns in circles.
   await page.route(/\/assets\/Deals-.*\.js$/, (r) => r.fulfill({ status: 404 }));
-  await page.getByRole("link", { name: "Pipeline" }).click();
+  await page.getByRole("link", { name: "Geschäfte" }).click();
   await expect(page.getByRole("heading", { name: "Diese Seite lässt sich gerade nicht öffnen." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Noch einmal versuchen" })).toBeVisible();
   await c.close();

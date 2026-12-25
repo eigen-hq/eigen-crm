@@ -273,7 +273,7 @@ func (c *CRM) move(ctx context.Context, d Deal, to Stage, why string) error {
 }
 
 func (c *CRM) deals() {
-	op.Add(c.R, op.Op{Name: "listDeals", Kind: op.Read, Title: words.T{De: "Pipeline ansehen", En: "See the deals"},
+	op.Add(c.R, op.Op{Name: "listDeals", Kind: op.Read, Title: words.T{De: "Geschäfte ansehen", En: "See the deals"},
 		About: "All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in this quarter and the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that."},
 		func(ctx context.Context, in struct {
 			whom

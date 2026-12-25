@@ -6,7 +6,7 @@
   const parts = $derived([
     { look: "won", name: t("gewonnen", "won"), ...s.won },
     { look: "open", name: t("offen", "open"), ...s.open },
-    { look: "lost", name: t("verloren", "lost"), ...s.lost },
+    { look: "lost", name: t("abgesagt", "lost"), ...s.lost },
   ].filter((p) => p.n));
   const priced = $derived(parts.some((p) => p.amount));
 </script>

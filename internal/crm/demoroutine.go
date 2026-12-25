@@ -45,7 +45,7 @@ func (c *CRM) demoRoutines(ctx context.Context) error {
 	}
 	for _, turn := range []map[string]any{
 		{"role": "user", "text": task},
-		{"role": "tool", "text": "{}", "steps": []any{map[string]any{"op": "listDeals", "title": "Pipeline ansehen", "ok": true}, map[string]any{"op": "listMoments", "title": "Gesagtes durchsuchen", "ok": true}}},
+		{"role": "tool", "text": "{}", "steps": []any{map[string]any{"op": "listDeals", "title": "Geschäfte ansehen", "ok": true}, map[string]any{"op": "listMoments", "title": "Gesagtes durchsuchen", "ok": true}}},
 		{"role": "assistant", "text": found},
 	} {
 		if _, err := c.DB.Insert(ctx, "kit_turn", store.Set{"talk": talk, "role": turn["role"], "body": js(turn), "at": at}); err != nil {

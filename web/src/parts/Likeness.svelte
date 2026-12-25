@@ -3,7 +3,7 @@
   import { list, num, say, shortDay, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { kinds, stage, type Shown } from "../api";
+  import { kinds, stage, standing, type Shown } from "../api";
   import Amount from "./Amount.svelte";
   let { c }: { c: Shown } = $props();
   const town = $derived([c.zip, c.city].filter(Boolean).join(" "));
@@ -22,7 +22,7 @@
       {#if known}<p class="t2">{known}</p>{/if}
       {#if c.website || c.phone}<p class="mute small">{[c.website?.replace(/^https?:\/\/(www\.)?/, ""), c.phone].filter(Boolean).join(", ")}</p>{/if}
     </div>
-    {#if c.stage}<span class="tag">{c.stage === "won" ? t("Kunde", "Customer") : say(stage(c.stage)!.short)}</span>{/if}
+    {#if c.stage}<span class="tag">{say(standing(c.stage))}</span>{/if}
   </div>
   {#if c.people.length && !(c.sole && c.people.length === 1)}
     <ul>

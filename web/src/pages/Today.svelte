@@ -1,7 +1,7 @@
 <script lang="ts">
   // The one page of the day: what matters most, ready to go. One step is
   // open, the others wait beside it; after a yes the next one comes.
-  import { data, day, later, list, money, t, talk, time } from "@cell/app";
+  import { data, day, later, list, money, say, t, talk, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -13,7 +13,7 @@
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { tick, untrack } from "svelte";
-  import { api, dayOnly, hour, Num, some, stage, type Card, type Today } from "../api";
+  import { api, dayOnly, hour, Num, some, standing, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
   import First from "../parts/First.svelte";
   import ManyGoing from "../parts/ManyGoing.svelte";
@@ -96,7 +96,7 @@
     if (p.kind === "tomorrow") return { name: t("Morgen", "Tomorrow"), sub: p.why || p.title, icon: "calendar" };
     if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
     if (p.kind === "forecast") return { name: t("Der Monat", "The month"), sub: p.title, icon: "card" };
-    if (p.kind === "closeDeals") return { name: "Pipeline", sub: p.title, icon: "card" };
+    if (p.kind === "closeDeals") return { name: t("Geschäfte", "Deals"), sub: p.title, icon: "card" };
     if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
     return { name: c.company?.name ?? p.title, web: c.company?.domain, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
   };
@@ -201,7 +201,7 @@
             {#if now.company}
               <p class="ct">
                 <a class="co" href="/companies/{now.company.id}"><Avatar name={now.company.name} company size={24} web={now.company.domain} /><b class="cut">{now.company.name}</b></a>
-                {#if now.company.stage}<span class="tag stg">{t(stage(now.company.stage)!.name.de, stage(now.company.stage)!.name.en)}</span>{/if}
+                {#if now.company.stage}<span class="tag stg">{say(standing(now.company.stage))}</span>{/if}
                 {#if now.company.amount}<span class="end mute">{money(now.company.amount)}{now.company.per === "month" ? t(" im Monat", " a month") : now.company.per === "year" ? t(" im Jahr", " a year") : ""}</span>{/if}
               </p>
             {/if}

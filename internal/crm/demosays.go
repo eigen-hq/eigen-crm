@@ -175,7 +175,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		return subs, first
 	}
 	switch {
-	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "how are we doing", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "how are we doing", "verloren", "zuletzt welche abgesagt", "hängt", "steckt fest", "did we lose", "is stuck"):
 		r, ok := result("getOutlook")
 		if !ok {
 			var ask whom
@@ -188,7 +188,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		_ = json.Unmarshal([]byte(r), &o)
 		euro := func(c int64) string { return thousands((c+5_000)/10_000*100) + " Euro" }
 		firm := func(d Deal) string { return "[" + d.Company + "](#" + ref("company", d.CompanyID) + ")" }
-		if says("verloren", "did we lose") {
+		if says("verloren", "zuletzt welche abgesagt", "did we lose") {
 			var b strings.Builder
 			b.WriteString("Das kam am häufigsten vor:\n")
 			for _, w := range o.Why {
@@ -239,7 +239,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		if stuck.Len() > 0 {
 			s += "\n\nFest hängt gerade:\n" + stuck.String()
 		}
-		return say(s + "\n\nDie Bilder dazu stehen unter [Pipeline](/deals)."), true
+		return say(s + "\n\nDie Bilder dazu stehen unter [Geschäfte](/deals)."), true
 	case says("nächsten termin", "next meeting"):
 		r, ok := result("getToday")
 		if !ok {

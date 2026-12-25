@@ -42,7 +42,7 @@
         <details>
           <summary>{t(`${num(n.of.length - 3)} weitere zeigen`, `Show ${num(n.of.length - 3)} more`)}</summary>
           <ul class="rows">{#each n.of.slice(3) as o (o.companyId)}<li><a class="row" href="/companies/{o.companyId}"><span class="mid"><b>{o.name}</b>{#if o.note}<small>{o.note}</small>{/if}</span><Icon name="arrow" size={14} /></a></li>{/each}</ul>
-          {#if n.n > n.of.length}<p class="t2 why">{t("Die übrigen ", "The others are in the ")}<a class="lk" href="/deals">{t(`${num(n.n - n.of.length)} stehen in der Pipeline`, `pipeline, ${num(n.n - n.of.length)} of them`)}</a>.</p>{/if}
+          {#if n.n > n.of.length}<p class="t2 why">{t("Die übrigen ", "The other ")}<a class="lk" href="/deals">{t(`${num(n.n - n.of.length)} stehen unter Geschäfte`, `${num(n.n - n.of.length)} are under Deals`)}</a>.</p>{/if}
         </details>
       {/if}
     </div>

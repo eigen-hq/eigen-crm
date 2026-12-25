@@ -90,7 +90,7 @@ func demoGoal(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		return ai.Msg{}, false
 	}
 	if _, ok := result("setGoal"); ok {
-		return say("Ist gesetzt. Wie es darum steht, siehst du ab jetzt ganz oben unter [Pipeline](/deals)."), true
+		return say("Ist gesetzt. Wie es darum steht, siehst du ab jetzt ganz oben unter [Geschäfte](/deals)."), true
 	}
 	now := demoNow()
 	year, q := now.Year(), (int(now.Month())+2)/3

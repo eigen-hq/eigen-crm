@@ -75,7 +75,7 @@
   const lately = $derived.by(() => {
     const n = (what: string) => (o?.moved ?? []).filter((m) => m.what === what).length, fresh = n("new") + (o?.fresh ?? 0);
     return list([
-      [n("won"), t("gewonnen", "won")], [n("lost"), t("nicht geworden", "not this time")], [n("on"), t("weiter", "moved on")], [n("slipped"), t("verschoben", "put off")], [n("amount"), t("mit anderem Betrag", "with another amount")], [fresh, t("neu", "new")],
+      [n("won"), t("gewonnen", "won")], [n("lost"), t("abgesagt", "lost")], [n("on"), t("weiter", "moved on")], [n("slipped"), t("verschoben", "put off")], [n("amount"), t("mit anderem Betrag", "with another amount")], [fresh, t("neu", "new")],
     ].filter(([k]) => k).map(([k, w]) => `${num(k as number)} ${w}`));
   });
   const opened = () => (behind = { title: t("Alles, was offen ist", "All that is open"), lines: () => live.filter((d) => d.amount).map((d) => ({ d })) });

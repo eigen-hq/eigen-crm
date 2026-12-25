@@ -36,7 +36,7 @@ test.describe("in the field", () => {
     await expect(brief).toBeVisible(); // it begins soon, so it comes before the next in the row
     await page.getByRole("link", { name: "Hotel Lotsenkoje" }).first().click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hotel Lotsenkoje");
-    await expect(page.getByRole("link", { name: "Kenji Sato anrufen" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Kenji Sato anrufen" }).first()).toBeVisible();
     await context.setOffline(false);
     await expect(page.locator(".dock > [role=status]")).toBeEmpty({ timeout: 10_000 });
     await page.goto("/");
@@ -188,11 +188,11 @@ test("how do we stand: the goal, the deals behind a number, one colleague's, and
   await page.getByRole("radio", { name: "Alle im Team" }).click();
 
   await page.getByRole("button", { name: /^Mehr zu Kanzlei Brandis/ }).click();
-  await page.getByRole("menuitem", { name: "Nicht geworden" }).click();
+  await page.getByRole("menuitem", { name: "Abgesagt" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Preis", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("link", { name: "Rückblick" }).click();
-  const lost = page.locator("section").filter({ has: page.getByRole("heading", { name: "Diesmal nicht, und warum" }) });
+  const lost = page.locator("section").filter({ has: page.getByRole("heading", { name: "Abgesagt, und warum" }) });
   await lost.getByRole("button", { name: /^Preis/ }).click();
   await expect(lost.getByRole("link", { name: /Kanzlei Brandis/ })).toBeVisible();
   await expect(page.getByText("der Preis je Kilo ist uns zu hoch")).toBeVisible();

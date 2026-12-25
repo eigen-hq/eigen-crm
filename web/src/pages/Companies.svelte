@@ -10,7 +10,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, Num, some, stage, type Company, type Person } from "../api";
+  import { api, Num, some, standing, type Company, type Person } from "../api";
   import Amount from "../parts/Amount.svelte";
   import LeftOut from "../parts/LeftOut.svelte";
   import Narrow from "../parts/Narrow.svelte";
@@ -112,7 +112,7 @@
   <a class="row" href="/companies/{x.id}">
     <Avatar name={x.name} company={!x.sole} size={36} web={x.domain || x.website} />
     <span class="mid"><b class="cut">{x.name}</b><small class="cut">{x.hit || x.standing || x.about || [x.industry, x.city].filter(Boolean).join(", ")}</small></span>
-    <span class="r">{#if x.stage}<span class="tag">{x.left ? t("War Kunde", "Was a customer") : say(stage(x.stage)!.short)}{#if x.beside}{" + "}{say(stage(x.beside)!.short)}{/if}</span>{/if}</span>
+    <span class="r">{#if x.stage}<span class="tag">{x.left ? t("War Kunde", "Was a customer") : say(standing(x.stage))}{#if x.beside}{" + "}{say(standing(x.beside))}{/if}</span>{/if}</span>
     <span class="r am"><Amount amount={x.amount} per={x.per} /></span>
     <small class="r ago">{x.lastAt ? ago(x.lastAt) : ""}</small>
   </a>

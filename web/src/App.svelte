@@ -145,7 +145,7 @@
           {offer}
           areas={[
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
-            { href: "/deals", label: "Pipeline", icon: "card" },
+            { href: "/deals", label: t("Geschäfte", "Deals"), icon: "card" },
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
             { href: "/find", label: t("Neue Kunden", "New customers"), short: t("Neue Kunden", "New ones"), icon: "search", count: news },
           ]}

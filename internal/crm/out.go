@@ -37,7 +37,7 @@ func (c *CRM) exports() {
 	op.Add(c.R, op.Op{Name: "exportCustomers", Kind: op.Read, Title: words.T{De: "Kunden als Tabelle", En: "Customers as a table"},
 		About: "Companies or people as a table with address, contacts, stage, last contact and our own details, for a mailing, a fair or the tax adviser. Whoever does not want advertising is marked in a column of its own: say so when the table is for a mailing. People get the same as an Excel file on the customers page."}, noted(c, "exportCustomers", c.exportCustomers))
 	op.Add(c.R, op.Op{Name: "exportDeals", Kind: op.Read, Title: words.T{De: "Geschäfte als Tabelle", En: "Deals as a table"},
-		About: "All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the pipeline page."}, noted(c, "exportDeals", c.exportDeals))
+		About: "All deals as a table: company, stage, amount, when a decision is expected, since when it stands there. People get the same as an Excel file on the page with the deals."}, noted(c, "exportDeals", c.exportDeals))
 	op.Add(c.R, op.Op{Name: "getVCard", Kind: op.Read, Title: words.T{De: "Kontakt fürs Handy", En: "Contact for the phone"},
 		About: "Someone's contact as a vCard, the file every phone and mail program takes: name, company, role, numbers, addresses. What we know about them otherwise is not in it."}, c.vcard)
 }
@@ -58,6 +58,14 @@ func stageWord(ctx context.Context, s Stage) string {
 		}
 	}
 	return ""
+}
+
+// dealWord says it of the deal itself: it was won, and its company is a customer.
+func dealWord(ctx context.Context, s Stage) string {
+	if s == Won {
+		return said(ctx, "Gewonnen", "Won")
+	}
+	return stageWord(ctx, s)
 }
 
 func val(s string) any {
@@ -353,7 +361,7 @@ func (c *CRM) exportDeals(ctx context.Context, _ none) (table.Sheet, error) {
 		if d.Renews > 0 {
 			renews = int64(d.Renews)
 		}
-		s.Rows = append(s.Rows, []any{val(d.Title), val(d.Company), val(stageWord(ctx, d.Stage)), money(d.Amount), perWord(ctx, d.Amount, d.Per), date(d.CloseOn), date(d.StageAt),
+		s.Rows = append(s.Rows, []any{val(d.Title), val(d.Company), val(dealWord(ctx, d.Stage)), money(d.Amount), perWord(ctx, d.Amount, d.Per), date(d.CloseOn), date(d.StageAt),
 			val(why[Won]), val(why[Lost]), val(d.Why), date(d.RunsUntil), val(notice), date(d.NoticeBy), renews, val(d.LeftWhy), val(came[d.CompanyID]), val(team[d.Owner]), date(d.LastAt)})
 	}
 	return s, err

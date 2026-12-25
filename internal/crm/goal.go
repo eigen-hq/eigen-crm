@@ -367,7 +367,7 @@ func (c *CRM) report(ctx context.Context, month string, deals []Deal, last []for
 		group(t("Gekommen wie erwartet", "Came as expected"), asSaid)
 		group(t("Gekommen, ohne dass wir damit gerechnet hatten", "Came although we had not counted on it"), more)
 		group(t("Noch nicht entschieden", "Not decided yet"), open)
-		group(t("Abgesagt", "Said no"), lost)
+		group(t("Abgesagt", "Lost"), lost)
 		if r.Next.Year.High+r.Next.Once.High == 0 {
 			b.WriteString("\n\n" + t("Für diesen Monat steht noch keine Entscheidung an.", "No decision is due in this month yet."))
 		} else {
