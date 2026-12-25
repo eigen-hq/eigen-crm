@@ -44,6 +44,10 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" }, later: tr
 | `Avatar` | someone by their letters; with `web` (a website, domain or mail address) a company by its logo, if it has a good one |
 | `Drop` | give a list: a file dropped anywhere, chosen or pasted, or copied rows; `read` gets `{ file }` or `{ words }`, what it throws is shown |
 | `download`, `tableURL` | an operation that answers a table, as Excel or CSV: `download("exportCompanies", { q })` |
+| `Install` | for the settings: how the app gets onto the home screen; nothing where it is there already |
+| `signOut()` | signs out, asks first about what still waits here, and clears the device. Never link to `/auth/logout` |
+| `titled(() => company?.name)` | the page's name in the browser's tab, where it is not that of its area or tab |
+| `later`, `net.away` | what waits on this device (`later.inputs`), and whether the server is out of reach |
 | `Sheet`, `Menu`, `Prose`, `Log`, `Look` | the rest |
 | `app.css` | `.page`, `.headline`, `.card`, `.row`, `.field`, `.seg`, `.sw`, `.tag`, `.wait` |
 
@@ -56,6 +60,31 @@ All tabs of a browser share one live connection (`live.ts`): one leads and
 passes the news on, another takes over when it goes, and then every tab reads
 again. `data` and `onChange` do that by themselves; whoever uses `onTalk` gives
 it a second function for what may have been missed.
+
+## Without a network
+
+The page opens, keeps what it shows and says so in one line above the one line,
+all by itself. An operation the app marks `Later` waits on the device:
+
+```ts
+const r = await api.clockIn({ site: 4 });   // undefined: it waits, and the person was told
+```
+
+So a page shows what was pressed without waiting for `r`. A file taken without a
+network has a number below zero until it is sent; `fileURL` shows it, and in the
+input of a `Later` operation it becomes the real one. All other operations throw
+the usual fault. Under `npm run dev` nothing is kept.
+
+`talk.say("Was fehlt hier noch?", { ref: "invoice/12" })` sends a sentence about
+a thing. `/?say` opens the app with the cursor in the line. The count of the
+first area stands in the title and on the app's icon.
+
+The icons are made from `web/public/favicon.svg` and committed beside it. Run it
+again when the mark changes:
+
+```json
+"scripts": { "icons": "node kit/web/icons.js" }
+```
 
 Rules: every text in both languages (`t("…", "…")`), no status codes or field
 names on a page, no inline `style="…"` (the page's policy refuses it, use
