@@ -8,6 +8,8 @@
   /** of: everyone by how long ago the last contact was. With many, only those that matter most stand here, and the arc says how many there are. */
   let { of }: { of: Circle["rings"] } = $props();
   let W = $state(0);
+  /** How large the browser's letters are: names need the room they take. */
+  const em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
   const small = $derived(W < 620);
   const H = $derived(small ? Math.round(W * 0.8) : Math.min(440, Math.round(W * 0.42)));
   const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : Infinity);
@@ -46,7 +48,7 @@
     // A name shows where it has room; the others say it when pointed at.
     for (const s of out) taken.push({ l: s.left - s.size / 2, r: s.left + s.size / 2, t: s.top - s.size / 2, b: s.top + s.size / 2 });
     for (const s of out) {
-      const w = Math.min(150, s.c.name.length * 6.4) / 2, box = { l: s.left - w, r: s.left + w, t: s.top + s.size / 2 + 4, b: s.top + s.size / 2 + 22 };
+      const w = Math.min(150 * em, s.c.name.length * 6.4 * em) / 2, box = { l: s.left - w, r: s.left + w, t: s.top + s.size / 2 + 4, b: s.top + s.size / 2 + 4 + 18 * em };
       s.named = !small && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
       if (s.named) taken.push(box);
     }
@@ -58,7 +60,7 @@
   const names = $derived.by(() => {
     const last = rings.length - 1, out: { name: string; more: string; x: number; w: number }[] = [];
     for (const i of new Set([0, last, ...rings.keys()])) {
-      const name = rings[i]!.name, w = name.length * 6.2 + 8, x = Math.min(W / 2 + rad(i).x, W + 14 - w / 2);
+      const name = rings[i]!.name, w = name.length * 6.2 * em + 8, x = Math.min(W / 2 + rad(i).x, W + 14 - w / 2);
       if (out.every((o) => Math.abs(o.x - x) > (o.w + w) / 2)) out.push({ name, more: more[i] ?? "", x, w });
     }
     return out;
@@ -85,6 +87,7 @@
 <style>
   .near {
     position: relative;
+    margin-bottom: calc(1.4rem - 22px); /* two lines under the rings, however large the letters are */
   }
   svg {
     position: absolute;
@@ -157,7 +160,7 @@
     position: absolute;
     top: calc(100% + 6px);
     left: 50%;
-    max-width: 150px;
+    max-width: 9.4rem;
     translate: -50% 0;
     overflow: hidden;
     color: var(--t2);
