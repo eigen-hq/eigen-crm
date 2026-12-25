@@ -251,7 +251,7 @@ func (c *CRM) disconnect(ctx context.Context, b Mailbox) error {
 				return err
 			}
 		}
-		return nil
+		return c.letGoHeld(ctx)
 	})
 }
 
@@ -491,13 +491,13 @@ func (c *CRM) take(ctx context.Context, box int64, ours map[string]bool, m mail.
 		return c.letIn(ctx, box, ours, m)
 	case "ask":
 		dir, list := others(ours, m)
-		for i := range m.Files {
-			m.Files[i].Data = nil
-		}
 		m.Header = nil
 		for _, w := range list {
 			if k := key(w.Address); c.known(ctx, k) == "" {
 				if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_wait (key,mailbox_id,message_id,mail,dir,at) VALUES (?,?,?,?,?,?)`, k, box, m.ID, js(m), dir, store.Time(m.At)); err != nil {
+					return err
+				}
+				if err := c.hold(ctx, m); err != nil {
 					return err
 				}
 				return c.Jobs.Add(ctx, "judge", "", struct{}{}, time.Now().Add(5*time.Second))
@@ -618,6 +618,9 @@ func (c *CRM) judge(ctx context.Context, _ struct{}) error {
 				return err
 			}
 		}
+		if err := c.letGoHeld(ctx); err != nil {
+			return err
+		}
 		c.DB.Tell("mailbox")
 	}
 }
@@ -711,9 +714,11 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 			return nil
 		}
 		files := []Attached{}
-		for _, f := range m.Files {
+		for i, f := range m.Files {
 			a := Attached{Name: f.Name, Mime: f.Mime}
-			if len(f.Data) > 0 && !strings.HasPrefix(f.Mime, "text/calendar") {
+			if len(f.Data) == 0 {
+				a.ID = c.held(ctx, m.ID, i)
+			} else if !strings.HasPrefix(f.Mime, "text/calendar") {
 				if x, err := c.Files.Put(ctx, f.Name, strings.NewReader(string(f.Data))); err == nil {
 					a.ID = x.ID
 				}
@@ -754,6 +759,9 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 	})
 	if err == nil && company != 0 {
 		c.soon(ctx, company)
+		if dir == "us" && len(m.Files) > 0 {
+			err = c.soonShelf(ctx)
+		}
 	}
 	return err
 }

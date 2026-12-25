@@ -37,6 +37,7 @@ type mailIn struct {
 	Text      string   `json:"text" jsonschema:"the whole mail with its greeting, but without a closing line and name: those are added"`
 	ReplyTo   int64    `json:"replyTo,omitempty" jsonschema:"the number of the mail (moment) this answers"`
 	FileIDs   []int64  `json:"fileIds,omitempty" jsonschema:"files to attach"`
+	Missing   []string `json:"missing,omitempty" jsonschema:"papers they asked for that are neither among ours (listPapers) nor attached, each in one to three words: the card asks the person for them, and the mail does not leave before"`
 	Meeting   *Meet    `json:"meeting,omitempty" jsonschema:"an invitation that goes along; it lands in their calendar"`
 	From      string   `json:"from,omitempty" jsonschema:"which of our mailboxes sends it; left out: the one that fits"`
 	Basis     Basis    `json:"basis,omitempty" jsonschema:"only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it sells nothing, such as something they asked for"`
@@ -50,7 +51,7 @@ type Sent struct {
 
 func (c *CRM) sending() {
 	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent a mail"},
-		About: "Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files, or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said."},
+		About: "Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said."},
 		c.sendMail, op.Card(func(ctx context.Context, in mailIn) (string, string) {
 			x, err := c.company(ctx, in.CompanyID)
 			if err != nil {
@@ -115,6 +116,9 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 	}
 	if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
 		return Sent{}, fault.Bad("Die Mail ist noch leer. | | Schreib etwas hinein, oder lass sie mich schreiben.", "This mail is still empty. | | Write something, or let me write it.")
+	}
+	if len(in.Missing) > 0 {
+		return Sent{}, missing(in.Missing)
 	}
 	people, err := c.peopleOf(ctx, x.ID)
 	if err != nil {
@@ -361,6 +365,9 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 		}
 	}
 	if c.Demo {
+		if len(m.Files) > 0 {
+			defer func() { _ = c.soonShelf(ctx) }()
+		}
 		return c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()})
 	}
 	raw, b, err := c.hand(ctx, m, l)
@@ -377,6 +384,11 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 	}
 	if err := c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()}); err != nil {
 		return err
+	}
+	if len(m.Files) > 0 {
+		if err := c.soonShelf(ctx); err != nil {
+			c.Log.Warn("our papers are looked at tomorrow", "error", err)
+		}
 	}
 	if err := b.File(ctx, raw, strings.TrimPrefix(m.Source, "mail:")); err != nil {
 		c.Log.Warn("the sent mail has no copy in the mailbox", "error", err)

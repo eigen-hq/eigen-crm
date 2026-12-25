@@ -169,6 +169,16 @@ type Companies struct {
 	Companies []Company `json:"companies"`
 	Total     int       `json:"total" jsonschema:"how many there are, also beyond this list"`
 	Near      bool      `json:"near,omitempty" jsonschema:"you looked for a phone number and nobody has it, but it is an extension of these offices"`
+	Said      []Saying  `json:"said,omitempty" jsonschema:"other companies, where the words were said or stand in a file they sent"`
+}
+
+// Saying is where words stand in what was said with a company.
+type Saying struct {
+	CompanyID int64  `json:"companyId"`
+	Company   string `json:"company"`
+	MomentID  int64  `json:"momentId"`
+	At        string `json:"at"`
+	Text      string `json:"text" jsonschema:"the words around them; a file's name stands before them when it is one"`
 }
 
 type companyID struct {
@@ -207,6 +217,11 @@ func (c *CRM) find(ctx context.Context, in findIn) (Companies, error) {
 	for i := range out.Companies {
 		x := &out.Companies[i]
 		x.Warmth = warmth(x.LastAt, x.Stage)
+	}
+	if !ok && in.Stage == "" && in.Only == "" && in.Owner == "" {
+		if out.Said, err = c.saidAt(ctx, in.Q, out.Companies); err != nil {
+			return out, err
+		}
 	}
 	if out.Total = len(out.Companies); out.Total == in.Limit {
 		if out.Total, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM (`+companyCols+where+`)`, like, string(in.Stage), 0, in.Owner); err != nil {
@@ -345,7 +360,7 @@ var taken = fault.New(409, "company-exists",
 
 func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Title: words.T{De: "Firmen suchen", En: "Find companies"},
-		About: "Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called). Each comes with its stage, its last contact and where things stand."}, c.find)
+		About: "Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called), and by words that were said or stand in a file they sent (said). Each comes with its stage, its last contact and where things stand."}, c.find)
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, domain or a mail address there."}, c.whole)
 	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Firma angelegt", En: "Added a company"},

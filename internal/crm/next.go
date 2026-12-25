@@ -44,6 +44,8 @@ type step struct {
 	Minutes int      `json:"minutes"`
 	Place   string   `json:"place"`
 	Again   string   `json:"again" jsonschema:"for nothing: the day to look again, 2026-01-31, or empty"`
+	Papers  []int64  `json:"papers" jsonschema:"for a mail: the numbers of our papers that go along, out of the list of them; mostly none"`
+	Missing []string `json:"missing" jsonschema:"for a mail: papers they asked us for that are not on that list, each in one to three words, such as: product sheet; mostly none"`
 }
 
 // Doable is the input of a step that is the person's own, for its card.
@@ -238,19 +240,35 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if l, ok := c.picksWith(ctx, x); ok {
 		t.WriteString("\nWhere they pick a time to talk with " + l.Name + " themselves: " + l.URL + "\n")
 	}
-	texts, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.text<>'' AND m.state IN ('here','sent','leaving') AND m.at<=? ORDER BY m.at DESC LIMIT 6`, x.ID, store.Now())
+	texts, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND (m.text<>'' OR m.files LIKE '%"id":%') AND m.state IN ('here','sent','leaving') AND m.at<=? ORDER BY m.at DESC LIMIT 6`, x.ID, store.Now())
 	if err != nil {
 		return err
 	}
+	if err := c.knownFiles(ctx, texts); err != nil {
+		return err
+	}
+	papers, err := c.shelf(ctx)
+	if err != nil {
+		return err
+	}
+	t.WriteString(shelfFor(papers))
 	t.WriteString("\nThe last texts, newest first:\n")
+	left := allAsked / 2
 	for i, m := range texts {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 5000) + "\n")
+		for _, a := range m.Files {
+			if w := slices.IndexFunc(m.Words, func(w Words) bool { return w.File == a.ID }); w >= 0 {
+				t.WriteString(m.Words[w].told(m.Dir, wordsAsked/3, &left))
+			} else {
+				t.WriteString("[a file came with it: " + tame(a.Name, 80) + "]\n") // what went out once is not sent again
+			}
+		}
 	}
 	s, err := ai.Ask[step](ctx, c.AI, ai.Req{What: "next", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, nextPrompt), "{{learned}}", c.taught(ctx, x.ID))}, {Role: "user", Text: t.String()}}})
 	if err != nil {
 		return err
 	}
-	return c.lay(ctx, x, w, texts, s, rank, in)
+	return c.lay(ctx, x, w, texts, papers, s, rank, in)
 }
 
 // enough says whether so much lies on somebody's desk already that more would only weigh on it, such
@@ -262,7 +280,7 @@ func (c *CRM) enough(ctx context.Context, x Company) bool {
 
 // lay turns the model's step into a card, and checks it on the way: only
 // people of this company, only ways that are allowed.
-func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s step, rank int, in nextIn) error {
+func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, papers []Paper, s step, rank int, in nextIn) error {
 	asked := in.Asked
 	may := func(k Kind) bool {
 		for _, y := range w.Contact.Ways {
@@ -297,6 +315,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 	} else if rank < p.Rank {
 		p.Rank = rank
 	}
+	whole := true // nothing they asked for is still to be found
 	asks := false // on our website: whose address that is, nobody has checked
 	if len(texts) > 0 && texts[0].Kind == Asked {
 		p.For = c.taker(ctx, x.Owner)
@@ -329,6 +348,8 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 		if s.Do == "meeting" && !store.Parse(s.Start).IsZero() && store.Parse(s.Start).After(time.Now()) {
 			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: s.Start, Minutes: s.Minutes, Place: s.Place}
 		}
+		m.FileIDs, m.Missing = along(papers, s)
+		whole = len(m.Missing) == 0
 		p.Op, p.Kind, input = "sendMail", "sendMail", m
 	case "call":
 		if !may(Call) {
@@ -366,7 +387,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 			return err
 		}
 		store.Note(ctx, p.Ref, x.Name)
-		if p.Op == "sendMail" && !asked && !asks && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 {
+		if p.Op == "sendMail" && whole && !asked && !asks && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 {
 			_, err := c.R.Run(op.Granted(ctx), "sendMail", p.Input)
 			return err
 		}

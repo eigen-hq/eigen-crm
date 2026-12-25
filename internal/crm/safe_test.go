@@ -210,7 +210,7 @@ func TestForgettingLeavesNothing(t *testing.T) {
 		}
 		return nil
 	}
-	take(letter("1@q", "Petra Quast <petra.quast@gmx.de>", we, "Kaffee", "Hallo,\n\nich brauche 2 Kilo im Monat.\n\nPetra Quast", 3*time.Hour))
+	take(with(letter("1@q", "Petra Quast <petra.quast@gmx.de>", we, "Kaffee", "Hallo,\n\nich brauche 2 Kilo im Monat.\n\nPetra Quast", 3*time.Hour), docx("Wohnung Quast.docx", "Vierter Stock, bei Quast klingeln.")))
 	ctx := t.Context()
 	x := b.named("Petra Quast")
 	p := do[Whole](b, "getCompany", map[string]any{"id": x.ID}).People[0]
@@ -227,15 +227,18 @@ func TestForgettingLeavesNothing(t *testing.T) {
 		}
 	}
 	e := do[Export](b, "exportPerson", map[string]any{"id": p.ID})
-	if len(e.Moments) != 1 || len(e.Sorted) == 0 || len(e.Found) != 1 || len(e.Asked) != 1 {
+	if len(e.Moments) != 1 || !strings.Contains(e.Moments[0].Files[0].Words, "klingeln") || len(e.Sorted) == 0 || len(e.Found) != 1 || len(e.Asked) != 1 {
 		t.Errorf("the report leaves something out: %d mails, %d judgements, %d finds, %d enquiries", len(e.Moments), len(e.Sorted), len(e.Found), len(e.Asked))
 	}
 	do[any](b, "forgetPerson", map[string]any{"id": p.ID})
 	b.settle()
-	for _, text := range []string{"petra.quast", "Petra Quast", "2 Kilo"} {
+	for _, text := range []string{"petra.quast", "Petra Quast", "2 Kilo", "klingeln", "Wohnung"} {
 		if at := b.has(text); len(at) != 0 {
 			t.Errorf("%q still stands in %v", text, at)
 		}
+	}
+	if n := count(b, `kit_file`); n != 0 {
+		t.Errorf("%d files of theirs are left", n)
 	}
 }
 

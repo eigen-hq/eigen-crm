@@ -40,6 +40,9 @@ type Attached struct {
 	ID   int64  `json:"id,omitempty" jsonschema:"to open it; 0: only its name is kept"`
 	Name string `json:"name"`
 	Mime string `json:"mime"`
+	// Both only where one moment is looked at in full.
+	Words  string `json:"words,omitempty" jsonschema:"what stands in it"`
+	Unread string `json:"unread,omitempty" jsonschema:"why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once"`
 }
 
 // Back is what became of a mail of ours that did not arrive.
@@ -73,9 +76,10 @@ type Moment struct {
 	Source    string     `json:"-" db:"source"`
 	Thread    string     `json:"-" db:"thread"`
 	MailboxID *int64     `json:"-" db:"mailbox_id"`
+	Words     []Words    `json:"-" db:"-"` // what stands in its files, once they were opened
 }
 
-const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
+const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' AND m.files NOT LIKE '%"id":%' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
   CASE WHEN m.source LIKE 'ask:%' THEN CAST(substr(m.source,5) AS INTEGER) ELSE 0 END AS enquiry_id, m.id IN (SELECT moment_id FROM x_booked) AS booked, coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
 
 // Moments is a stretch of them.
@@ -113,7 +117,7 @@ func (c *CRM) attached(ctx context.Context, ids []int64) ([]Attached, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, Attached{f.ID, f.Name, f.Mime})
+		out = append(out, Attached{ID: f.ID, Name: f.Name, Mime: f.Mime})
 	}
 	return out, nil
 }
@@ -204,7 +208,7 @@ func (c *CRM) moments() {
 			if err != nil {
 				return Moment{}, err
 			}
-			if !at.After(time.Now()) && strings.TrimSpace(in.Text) != "" {
+			if !at.After(time.Now()) && (strings.TrimSpace(in.Text) != "" || len(files) > 0) {
 				c.now(ctx, x.ID)
 			}
 			return c.moment(ctx, id)
@@ -213,8 +217,16 @@ func (c *CRM) moments() {
 		ID int64 `json:"id" jsonschema:"the moment's number"`
 	}
 	op.Add(c.R, op.Op{Name: "getMoment", Kind: op.Read, Title: words.T{De: "Eintrag ansehen", En: "See an entry"},
-		About: "One mail, call, meeting or note in full."},
-		func(ctx context.Context, in momentID) (Moment, error) { return c.moment(ctx, in.ID) })
+		About: "One mail, call, meeting or note in full, with what stands in the files that came with it."},
+		func(ctx context.Context, in momentID) (Moment, error) {
+			m, err := c.moment(ctx, in.ID)
+			if err != nil {
+				return m, err
+			}
+			ms := []Moment{m}
+			err = c.filled(ctx, ms, wordsAsked)
+			return ms[0], err
+		})
 	type update struct {
 		ID    int64   `json:"id"`
 		At    *string `json:"at,omitempty"`
@@ -275,7 +287,7 @@ func (c *CRM) moments() {
 		Limit     int    `json:"limit,omitempty" jsonschema:"30 when left out"`
 	}
 	op.Add(c.R, op.Op{Name: "listMoments", Kind: op.Read, Title: words.T{De: "Gesagtes durchsuchen", En: "Look through what was said"},
-		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear. For questions like who asked about delivery times. With q the text around the words comes along."},
+		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in."},
 		func(ctx context.Context, in list) (Moments, error) {
 			if in.Limit <= 0 || in.Limit > 200 {
 				in.Limit = 30
@@ -294,8 +306,11 @@ func (c *CRM) moments() {
 				args = append(args, `"`+strings.ReplaceAll(w, `"`, `""`)+`"`)
 			}
 			ms, err := store.All[Moment](ctx, c.DB, momentCols+where+` ORDER BY m.at DESC, m.id DESC LIMIT ?`, append(args, in.Limit)...)
+			if err == nil && in.Q != "" {
+				err = c.knownFiles(ctx, ms)
+			}
 			for i := range ms {
-				ms[i].Text, ms[i].Foot = around(ms[i].Text+"\n"+ms[i].Foot, strings.Fields(in.Q)), ""
+				ms[i].Text, ms[i].Foot = ms[i].where(strings.Fields(in.Q)), ""
 			}
 			return Moments{ms}, err
 		})
