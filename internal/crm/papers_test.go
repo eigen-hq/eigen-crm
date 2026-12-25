@@ -272,6 +272,11 @@ func TestNameKey(t *testing.T) {
 	if nameKey("ISO 9001 Zertifikat.pdf", our) == nameKey("ISO 14001 Zertifikat.pdf", our) {
 		t.Error("two certificates are one")
 	}
+	for file, name := range map[string]string{"SEPA-Mandat 2027.pdf": "SEPA-Mandat", "unsere-Preisliste_v2.pdf": "Preisliste", "price-list.pdf": "Price list", "Liefer- und Zahlungsbedingungen.pdf": "Liefer- und Zahlungsbedingungen"} {
+		if got := callIt(file, our); got != name {
+			t.Errorf("%s is called %q", file, got)
+		}
+	}
 	for name, one := range map[string]bool{"Angebot Kaffee.pdf": true, "Rechnung 4711.pdf": true, "Scan0001.pdf": true, "2027.pdf": true, "Logo.png": true, "Vertrag.docx": true, "Vertragsbedingungen.pdf": false, "Preisliste.xlsx": false, "Lieferbedingungen.pdf": false, "Sortenblatt.pdf": false} {
 		if aboutOne(name, our) != one {
 			t.Errorf("%s: about one customer or of no use: %v", name, !one)

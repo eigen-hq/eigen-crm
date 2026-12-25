@@ -131,6 +131,9 @@
   .more :global(.list) {
     right: auto !important;
     left: 0;
+    max-width: min(340px, calc(100vw - 72px));
+    max-height: min(340px, 50dvh);
+    overflow-y: auto;
   }
   .more :global(.add) {
     display: flex;

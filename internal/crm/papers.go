@@ -419,9 +419,10 @@ func (c *CRM) holders(ctx context.Context) (map[int64][]Holder, error) {
 }
 
 var (
+	joined = regexp.MustCompile(`\p{L}+-(\p{Lu}\p{L}*| (und|oder) \p{L}+)`)
 	pieces = regexp.MustCompile(`\p{L}+|\d+`)
 	// What only tells one version of a paper from the next.
-	passing = strings.Fields(`v ver vers version rev revision stand neu neue neuer neues new final finale fin aktuell aktuelle aktuelles current kopie copy entwurf draft gueltig valid ab from per seit since q quartal kw nr web druck print
+	passing = strings.Fields(`v ver vers version rev revision stand unser unsere our neu neue neuer neues new final finale fin aktuell aktuelle aktuelles current kopie copy entwurf draft gueltig valid ab from per seit since q quartal kw nr web druck print
 		januar februar maerz april mai juni juli august september oktober november dezember january february march may june july october december jan feb mrz mar apr jun jul aug sep sept okt oct nov dez dec`)
 	// Papers about one customer, and names that say nothing.
 	single = strings.Fields(`angebot offert rechnung auftrag bestell lieferschein mahnung gutschrift vertrag kuendigung protokoll kalkulation kostenvoranschlag bewerbung lebenslauf quittung beleg nachweis anschreiben brief stundenzettel projektplan`)
@@ -460,6 +461,9 @@ func callIt(file string, our []string) string {
 	s := strings.Join(nameWords(file, our), " ")
 	if s == "" {
 		return strings.TrimSuffix(file, filepath.Ext(file))
+	}
+	if m := joined.FindAllString(file, -1); len(m) == 1 { // SEPA-Mandat is one word, and "Liefer- und" half of one; more of them only stand for spaces
+		s = strings.Replace(s, strings.Join(pieces.FindAllString(m[0], -1), " "), m[0], 1)
 	}
 	r := []rune(s)
 	return string(unicode.ToUpper(r[0])) + string(r[1:])
