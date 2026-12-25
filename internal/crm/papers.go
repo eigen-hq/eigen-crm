@@ -272,7 +272,7 @@ func (c *CRM) papers() {
 					Mail     string `json:"mail"`
 					Objected bool   `json:"objected"`
 				}
-				ps, err := store.All[there](ctx, c.DB, `SELECT p.id, p.name, coalesce((SELECT mail FROM address WHERE person_id=p.id ORDER BY id LIMIT 1),'') AS mail, p.objected_at<>'' AS objected FROM moment_person x JOIN person p ON p.id=x.person_id WHERE x.moment_id=? AND p.company_id=? ORDER BY p.id`, h.MomentID, h.CompanyID)
+				ps, err := store.All[there](ctx, c.DB, `SELECT p.id, p.name, coalesce((SELECT mail FROM address WHERE person_id=p.id ORDER BY id LIMIT 1),'') AS mail, p.objected_at<>'' AS objected FROM moment_person x JOIN person p ON p.id=x.person_id WHERE x.moment_id=? AND p.company_id=? AND p.left_on='' ORDER BY p.id`, h.MomentID, h.CompanyID)
 				if err != nil {
 					return out, err
 				}

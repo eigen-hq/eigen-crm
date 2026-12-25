@@ -456,11 +456,15 @@ func (c *CRM) companies() {
 		func(ctx context.Context, in merge) (Company, error) { return c.merge(ctx, in.ID, in.Other) })
 	type out struct {
 		CompanyID int64 `json:"companyId,omitempty" jsonschema:"the company that does not belong here, with everything about it"`
+		PersonID  int64 `json:"personId,omitempty" jsonschema:"or somebody who no longer works there: nobody writes to them any more, what was said with them stays"`
 		MomentID  int64 `json:"momentId,omitempty" jsonschema:"or only this one mail or note"`
 	}
 	op.Add(c.R, op.Op{Name: "leaveOut", Kind: op.Write, Title: words.T{De: "Aus dem CRM genommen", En: "Left out of the CRM"},
-		About: "Takes something out that does not belong here: a company (a supplier, a private contact), whose mail then stays out for good, or one mail or note. Undo brings it back."},
+		About: "Takes something out that does not belong here: a company (a supplier, a private contact), whose mail then stays out for good, or one mail or note, or somebody who no longer works at a company. Undo brings it back."},
 		func(ctx context.Context, in out) (Done, error) {
+			if in.PersonID != 0 {
+				return done, c.leftThem(ctx, in.PersonID)
+			}
 			if in.MomentID != 0 {
 				m, err := c.moment(ctx, in.MomentID)
 				if err != nil {
@@ -497,6 +501,35 @@ func (c *CRM) companies() {
 				return c.DB.Delete(ctx, "company", x.ID)
 			})
 		})
+}
+
+// leftThem keeps that somebody no longer works there. What was prepared for them is prepared anew for someone who does.
+func (c *CRM) leftThem(ctx context.Context, person int64) error {
+	p, err := c.person(ctx, person)
+	if err != nil || p.Left != "" {
+		return err
+	}
+	store.Note(ctx, ref("company", p.CompanyID), p.Name)
+	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		if err := c.change(ctx, "person", p.ID, store.Set{"left_on": c.day(0)}); err != nil {
+			return err
+		}
+		_, n, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND json_extract(input,'$.who')=?`, store.Now(), ref("company", p.CompanyID), p.Name)
+		if err != nil {
+			return err
+		}
+		for _, m := range p.Mails {
+			off, err := c.unsend(ctx, m, "left")
+			if err != nil {
+				return err
+			}
+			n += off
+		}
+		if n == 0 {
+			return nil
+		}
+		return c.Jobs.Add(ctx, "next", ref("company", p.CompanyID), nextIn{ID: p.CompanyID}, time.Time{})
+	})
 }
 
 // letGo lets sent mails go too, which otherwise stay.

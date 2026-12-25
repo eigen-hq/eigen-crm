@@ -29,16 +29,23 @@ type Person struct {
 	ConsentAt  string   `json:"consentAt,omitempty" db:"consent_at" jsonschema:"since when they agree to being sent offers"`
 	ConsentHow string   `json:"consentHow,omitempty" db:"consent_how" jsonschema:"how they gave it"`
 	ObjectedAt string   `json:"objectedAt,omitempty" db:"objected_at" jsonschema:"since when they do not want to be approached"`
+	Left       string   `json:"left,omitempty" db:"left_on" jsonschema:"since when they no longer work there: nobody writes to them any more, what was said stays"`
 	LastAt     string   `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact"`
 }
 
-const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
+const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at, p.left_on,
   (SELECT json_group_array(mail) FROM (SELECT mail FROM address WHERE person_id=p.id ORDER BY id)) AS mails,
   coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at
   FROM person p LEFT JOIN company c ON c.id=p.company_id `
 
+// peopleOf are the people of a company, whoever one last had to do with first. Those who left come last.
 func (c *CRM) peopleOf(ctx context.Context, company int64) ([]Person, error) {
-	return store.All[Person](ctx, c.DB, personCols+`WHERE p.company_id=? ORDER BY last_at DESC, p.id`, company)
+	return store.All[Person](ctx, c.DB, personCols+`WHERE p.company_id=? ORDER BY p.left_on<>'', last_at DESC, p.id`, company)
+}
+
+// still are those who work there today.
+func still(people []Person) []Person {
+	return slices.DeleteFunc(slices.Clone(people), func(p Person) bool { return p.Left != "" })
 }
 
 func (c *CRM) person(ctx context.Context, id int64) (Person, error) {
@@ -75,6 +82,7 @@ type personIn struct {
 	Mobile    *string   `json:"mobile,omitempty"`
 	About     *string   `json:"about,omitempty" jsonschema:"what is good to know about them, for work"`
 	Lang      *string   `json:"lang,omitempty"`
+	Left      *op.Day   `json:"left,omitempty" jsonschema:"the day from which on they no longer work there; empty: they do after all. To say it today, leaveOut"`
 }
 
 func (in personIn) set() store.Set {
@@ -86,6 +94,7 @@ func (in personIn) set() store.Set {
 	put(s, "mobile", text(in.Mobile))
 	put(s, "about", text(in.About))
 	put(s, "lang", text(in.Lang))
+	put(s, "left_on", text(in.Left))
 	return s
 }
 

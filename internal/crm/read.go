@@ -258,6 +258,10 @@ func (c *CRM) situation(ctx context.Context, x Company, skip int) (string, error
 				mails[i] += " (leads nowhere, a mail to it came back)"
 			}
 		}
+		if p.Left != "" {
+			line("Person", strings.TrimSuffix(p.Name+", "+p.Role, ", ")+", no longer works there")
+			continue
+		}
 		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+or(p.Phone, p.Mobile), ", "))
 	}
 	for _, d := range w.Deals {

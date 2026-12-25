@@ -592,7 +592,7 @@ func (c *CRM) oneAt(ctx context.Context, about Topic, x Company, people []Person
 		}
 		a := c.live(ctx, p)
 		no := mayGet(about, x, p, b, time.Now())
-		if a == "" && no != "objected" {
+		if a == "" && no != "objected" && no != "left" {
 			no = "dead"
 		}
 		if g.PersonID == 0 || no == "" {
@@ -716,7 +716,7 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 		}
 		if m.State == "draft" {
 			for _, p := range at[g.CompanyID] {
-				if p.ID == g.PersonID || len(p.Mails) == 0 {
+				if p.ID == g.PersonID || len(p.Mails) == 0 || p.Left != "" {
 					continue
 				}
 				o := Choice{PersonID: p.ID, Name: p.Name, Role: p.Role, LastAt: p.LastAt}

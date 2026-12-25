@@ -297,6 +297,37 @@ func TestWhoeverWasNeverAskedGetsNoMail(t *testing.T) {
 	}
 }
 
+// Somebody no longer works there: nobody writes to them, and what was prepared for them is prepared anew.
+func TestSomebodyLeftACompany(t *testing.T) {
+	b := start(t, true)
+	x := b.named("Hotel Lotsenkoje")
+	w := do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+	p := w.People[0]
+	was := len(w.People)
+	b.row("proposal", store.Set{"op": "sendMail", "kind": "sendMail", "title": "Schreiben", "input": js(map[string]any{"companyId": x.ID, "to": p.Mails}), "ref": ref("company", x.ID), "state": "open", "at": store.Now(), "by_sub": ""})
+	b.row("person", store.Set{"company_id": x.ID, "name": "Alma Neu", "at": store.Now()})
+	jobs := count(b, `kit_job WHERE kind='next' AND key=?`, ref("company", x.ID))
+	do[any](b, "leaveOut", map[string]any{"personId": p.ID})
+	if n := count(b, `proposal WHERE op='sendMail' AND state='open' AND input LIKE ?`, "%"+p.Mails[0]+"%"); n != 0 || count(b, `kit_job WHERE kind='next' AND key=?`, ref("company", x.ID)) == jobs {
+		t.Errorf("%d prepared mails still go to them", n)
+	}
+	m := map[string]any{"companyId": x.ID, "to": p.Mails[:1], "subject": "Kaffee", "text": "Guten Tag"}
+	if c := refused(b, "sendMail", m); c != "left" {
+		t.Error(c)
+	}
+	w = do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+	if last := w.People[len(w.People)-1]; len(w.People) != was+1 || last.ID != p.ID || last.Left != b.day(0) || last.LastAt == "" {
+		t.Errorf("they come last, and what was said stays: %+v", w.People)
+	}
+	many := do[Prepared](b, "prepareToMany", map[string]any{"say": "Wir haben ab Montag geschlossen", "companyIds": []int64{x.ID}})
+	if n := count(b, `many_to WHERE many_id=? AND person_id=? AND no=''`, many.ID, p.ID); n != 0 {
+		t.Error("a message to many goes to them")
+	}
+	// They do work there after all.
+	do[any](b, "updatePerson", map[string]any{"id": p.ID, "left": ""})
+	do[any](b, "sendMail", m)
+}
+
 func TestApproach(t *testing.T) {
 	for _, c := range []struct {
 		country                           string
@@ -500,7 +531,7 @@ func TestSearching(t *testing.T) {
 // Whatever the page, an assistant or the agent reads works with the example, in both languages.
 func TestEverythingCanBeRead(t *testing.T) {
 	b := start(t, true)
-	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "understandSearch": map[string]any{"text": "Kunden im Norden"}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
+	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "understandSearch": map[string]any{"text": "Kunden im Norden"}, "getSplit": map[string]any{"from": "nobody"}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
 	for _, o := range b.R.All() {
 		if o.Kind != op.Read || slices.Contains([]string{"getTalk", "say", "stopTalk"}, o.Name) {
 			continue

@@ -302,6 +302,9 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 	theirs := func(list []string) (out []string) {
 		for _, a := range list {
 			a = strings.ToLower(strings.TrimSpace(a))
+			if slices.ContainsFunc(w.People, func(p Person) bool { return p.Left != "" && (contains(p.Mails, a) || strings.EqualFold(p.Name, a)) }) {
+				continue
+			}
 			ok := x.Domain != "" && domain(a) == x.Domain
 			for _, p := range w.People {
 				ok = ok || contains(p.Mails, a) || strings.EqualFold(p.Name, a) && len(p.Mails) > 0
