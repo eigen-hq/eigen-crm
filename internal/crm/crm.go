@@ -52,7 +52,7 @@ func App(ui fs.FS, version string) app.App {
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
 			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != ""}
 		},
-		Short: short, Waiting: waiting,
+		Short: short, Waiting: waiting, Calendar: agenda,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
 	}
 }
