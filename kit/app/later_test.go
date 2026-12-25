@@ -37,6 +37,9 @@ func clock() App {
 		Shortcuts:  []Shortcut{{Name: words.T{De: "Kommen", En: "Come"}, URL: "/?come"}},
 		DemoPeople: []who.Person{{Sub: "ann", Name: "Ann", Username: "ann"}, {Sub: "ben", Name: "Ben", Username: "ben"}},
 		DemoModel:  func(*Kit) http.RoundTripper { return heard{make(chan string, 9)} },
+		Features: func(context.Context, *Kit) map[string]any {
+			return map[string]any{"later": map[string]string{"come": "Eintreffen"}}
+		},
 		Setup: func(k *Kit) error {
 			type in struct {
 				Fail bool `json:"fail,omitempty"`
@@ -134,12 +137,12 @@ func TestLater(t *testing.T) {
 		t.Fatal("something refused was done", times())
 	}
 
-	// The page learns which operations may wait, by their names for people.
+	// The page learns which operations may wait, by their names for people: the app's, or the title.
 	var me struct {
 		More struct{ Later map[string]string }
 	}
 	_, body, _ := call("getMe", `{}`, "X-Lang", "de")
-	if err := json.Unmarshal([]byte(body), &me); err != nil || me.More.Later["come"] != "Kommen" || me.More.Later[sayLater] == "" || len(me.More.Later) != 2 {
+	if err := json.Unmarshal([]byte(body), &me); err != nil || me.More.Later["come"] != "Eintreffen" || me.More.Later[sayLater] != "Dem Agenten schreiben" || len(me.More.Later) != 2 {
 		t.Fatal(body)
 	}
 }

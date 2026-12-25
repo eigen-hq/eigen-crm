@@ -26,7 +26,7 @@
     return () => clearTimeout(w);
   });
   const still = $derived.by(() => {
-    const { sayLater, ...own } = laters(), names = Object.values(own);
+    const { sayLater, ...own } = laters(), names = Object.values(own).map((x) => t(x, x.charAt(0).toLowerCase() + x.slice(1)));
     if (names.length > 2) return t("Was du eingibst, merke ich mir.", "I keep what you enter.");
     if (sayLater) names.push(t("was du mir schreibst,", "what you write to me"));
     if (!names.length) return t("Was hier steht, bleibt.", "What is here stays.");
