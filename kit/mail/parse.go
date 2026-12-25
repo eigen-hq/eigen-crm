@@ -343,6 +343,10 @@ func Plain(source string) string {
 	}
 }
 
+// methodIn finds what a calendar file asks for. Its part of a mail has to say the same, or a calendar takes
+// a cancellation for an invitation.
+var methodIn = regexp.MustCompile(`(?m)^METHOD:([A-Z-]+)`)
+
 // Calendar reads the meetings of an iCalendar file.
 func Calendar(data []byte, method string) []Invite {
 	c, err := ics.ParseCalendar(bytes.NewReader(data))
@@ -414,7 +418,7 @@ type Out struct {
 	Files      []Attachment
 	// Auto marks a mail no person looked at, so no machine answers it.
 	Auto bool
-	// Calendar is an iCalendar file that comes as an invitation (method REQUEST).
+	// Calendar is an iCalendar file: an invitation, a change or a cancellation, by its METHOD.
 	Calendar []byte
 }
 
@@ -499,7 +503,11 @@ func (m *Out) Build(b *Box) (raw []byte, to []string, err error) {
 		return nil, nil, err
 	}
 	if m.Calendar != nil {
-		if err := part("text/calendar", map[string]string{"charset": "utf-8", "method": "REQUEST"}, m.Calendar); err != nil {
+		method := "REQUEST"
+		if x := methodIn.FindSubmatch(m.Calendar); x != nil {
+			method = string(x[1])
+		}
+		if err := part("text/calendar", map[string]string{"charset": "utf-8", "method": method}, m.Calendar); err != nil {
 			return nil, nil, err
 		}
 	}

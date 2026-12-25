@@ -45,6 +45,9 @@ type App struct {
 	Setup func(k *Kit) error
 	// Prompt tells the agent what the app is about.
 	Prompt func(ctx context.Context, k *Kit) string
+	// WorksWith are the catalog names of the apps whose tools the agent uses, as in access.appTools of
+	// cell.yaml. While one of them is not connected, the agent says so instead of that there is nothing.
+	WorksWith []string
 	// Features adds what the page has to know at its start to getMe.
 	Features func(ctx context.Context, k *Kit) map[string]any
 	// Public adds addresses that need no sign-in: Visit, Form, k.Front. Anything else goes in k.Limit.
@@ -238,7 +241,7 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 		k.Cell.Post = &mail.Box{SMTP: mail.Server{Host: h, Port: number("SMTP_PORT", 2525), TLS: env("SMTP_TLS", "none")}, User: env("SMTP_USER", ""), Password: env("SMTP_PASSWORD", ""), Address: env("MAIL_FROM", env("SMTP_USER", "")), Name: a.Title,
 			IMAP: mail.Server{Host: env("SHARED_IMAP_HOST", ""), Port: number("SHARED_IMAP_PORT", 993), TLS: "tls"}}
 	}
-	k.Agent = &agent.Agent{R: k.R, AI: k.AI, Hub: k.Hub, Files: k.Files, App: a.Title, Company: func() string { return k.Company(context.Background()) }, Zone: k.Jobs.Zone, Base: ctx, Cell: k.Cell,
+	k.Agent = &agent.Agent{R: k.R, AI: k.AI, Hub: k.Hub, Files: k.Files, App: a.Title, Company: func() string { return k.Company(context.Background()) }, Zone: k.Jobs.Zone, Base: ctx, Cell: k.Cell, WorksWith: a.WorksWith,
 		Prompt: func(ctx context.Context) string {
 			if a.Prompt == nil {
 				return ""

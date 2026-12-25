@@ -55,6 +55,9 @@ type Desk struct {
 	// Decided hears every decision, so the app learns from it and does what
 	// follows. It belongs to the same act: undone together.
 	Decided func(ctx context.Context, p Proposal) error
+	// Handed hears that a step went to a colleague (p.For), or to whoever comes first, so that what it is
+	// about can go along. It belongs to the same act.
+	Handed func(ctx context.Context, p Proposal) error
 	// Spoke says when the person last wrote in a talk: a typed yes counts only after they saw the card.
 	Spoke func(ctx context.Context, talk int64) time.Time
 	// Person finds who said yes to something that is done later.
@@ -173,11 +176,13 @@ func (d *Desk) Share(may func(ctx context.Context) bool) {
 				}
 			}
 			store.Note(ctx, p.Ref, p.Title)
-			if err := d.r.DB.Update(ctx, "proposal", p.ID, store.Set{"for_sub": in.To}); err != nil {
-				return p, err
-			}
 			p.For = in.To
-			return p, nil
+			return p, d.r.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+				if err := d.r.DB.Update(ctx, "proposal", p.ID, store.Set{"for_sub": in.To}); err != nil || d.Handed == nil {
+					return err
+				}
+				return d.Handed(ctx, p)
+			})
 		})
 }
 

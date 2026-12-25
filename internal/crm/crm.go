@@ -47,7 +47,7 @@ type CRM struct {
 func App(ui fs.FS, version string) app.App {
 	var c *CRM
 	return app.App{
-		Name: "crm", Title: "CRM", Version: version, Migrations: migrations, UI: ui,
+		Name: "crm", Title: "CRM", Version: version, WorksWith: []string{"erp", "service"}, Migrations: migrations, UI: ui,
 		Setup: func(k *app.Kit) error {
 			c = &CRM{Kit: k, Leave: 10 * time.Second}
 			return c.setup()

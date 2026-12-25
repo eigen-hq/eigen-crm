@@ -398,9 +398,7 @@ func (b *Box) Send(ctx context.Context, m Out) ([]byte, error) {
 		}
 	}
 	if err := c.SendMail(b.Address, to, bytes.NewReader(raw)); err != nil {
-		return nil, fault.New(502, "mail-refused",
-			"Die Mail ging nicht hinaus. | Der Mailserver nimmt sie nicht an. Der Entwurf ist noch da. | Prüf die Adresse. Stimmt sie, versuch es in ein paar Minuten noch einmal.",
-			"The mail did not go out. | The mail server does not take it. The draft is still here. | Check the address. If it is right, try again in a few minutes.").With(err)
+		return nil, b.unsent(err)
 	}
 	_ = c.Quit()
 	return raw, nil

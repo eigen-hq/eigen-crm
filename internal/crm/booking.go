@@ -305,15 +305,9 @@ type change struct {
 	Off bool   `json:"off,omitempty"`
 }
 
-// on puts it on a mail. A cancellation goes along as a file: the part for invitations says REQUEST.
+// on puts it on a mail.
 func (n change) on(out *mail.Out, m Meet, h Heads) {
-	out.Auto = true
-	raw := calendar(n.UID, m, h, n)
-	if !n.Off {
-		out.Calendar = raw
-		return
-	}
-	out.Files = append(out.Files, mail.Attachment{Name: "cancel.ics", Mime: "text/calendar", Data: raw})
+	out.Auto, out.Calendar = true, calendar(n.UID, m, h, n)
 }
 
 // meetPage is what a visitor sees of somebody's hours, or of the time they picked.

@@ -611,7 +611,7 @@ func (r *routines) work(ctx context.Context, o order, talk int64, me who.Person)
 		return end.Text, nil // it was done, only the card is missing
 	}
 	other := r.others(ctx)
-	brief, err := r.brief(ctx, o, talk, me, other.away)
+	brief, err := r.brief(ctx, o, talk, me, other)
 	if err != nil {
 		return "", err
 	}
@@ -633,7 +633,7 @@ func (r *routines) work(ctx context.Context, o order, talk int64, me who.Person)
 			"looked": map[string]any{"type": "string", "description": "one sentence for them, should they ask: what you looked at and how it stands"},
 		}}})
 	said := ""
-	err = r.loop(ctx, "routine", whole(msgs), tools, other, rounds,
+	err = r.loop(ctx, "routine", forgetThoughts(whole(msgs), false), tools, other, rounds,
 		func(s string) { r.tell(me, talk, "text", map[string]any{"text": s}) },
 		func(b body) error {
 			if b.Role == "assistant" && len(b.Calls) == 1 && b.Calls[0].Name == nothingNew {
@@ -666,7 +666,7 @@ func silent(s string) bool {
 	return slices.Contains([]string{strings.ToLower(nothingNew), "nichts neues", "nichts zu berichten", "es gibt nichts neues", "nothing new", "nothing to report", "there is nothing new"}, s)
 }
 
-func (r *routines) brief(ctx context.Context, o order, talk int64, me who.Person, away bool) (string, error) {
+func (r *routines) brief(ctx context.Context, o order, talk int64, me who.Person, other others) (string, error) {
 	before, err := store.All[desk.Proposal](ctx, r.R.DB, `SELECT why, at FROM proposal WHERE ref=? AND kind=? AND talk<>? AND NOT json_extract(input,'$.failed') ORDER BY id DESC LIMIT 1`, o.ref(), Report, talk)
 	if err != nil {
 		return "", err
@@ -679,7 +679,10 @@ func (r *routines) brief(ctx context.Context, o order, talk int64, me who.Person
 		}
 		fmt.Fprintf(&more, "- What you told them last, on %s, so that you can say what has changed:\n<before>\n%s\n</before>\n", store.Parse(p.At).In(r.jobs.Zone()).Format("Monday, 2 January 2006"), string(text))
 	}
-	if away {
+	if len(other.missing) > 0 && !other.away {
+		more.WriteString("- " + strings.TrimSpace(other.lacking()) + "\n")
+	}
+	if other.away {
 		more.WriteString("- You cannot look into the company's other apps right now: they do not answer, or " + cmp.Or(me.Name, "the person") + " has not been signed in for some time. If the order needs one of them, say so in one sentence, and that opening this app once is enough for the next time.\n")
 	}
 	return "\n" + strings.NewReplacer("{{person}}", cmp.Or(me.Name, "The person"), "{{when}}", o.when("en"), "{{more}}", more.String()).Replace(routineBrief), nil

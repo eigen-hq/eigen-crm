@@ -313,9 +313,18 @@
     }
   }
   @media (max-width: 720px) {
+    /* A long yes has a line of its own, the rest goes below. */
     .bar {
-      flex-wrap: nowrap;
       gap: 6px;
+    }
+    .yes,
+    .yes > .b {
+      max-width: 100%;
+    }
+    .yes > .b {
+      height: auto;
+      min-height: 44px;
+      white-space: normal;
     }
     .bar :global(.b) {
       padding: 0 13px;
