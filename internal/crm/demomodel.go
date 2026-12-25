@@ -369,7 +369,7 @@ var (
 )
 
 // demoTalk holds a talk: it finds the company meant and does one thing.
-func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
+func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	i := len(msgs) - 1
 	for i > 0 && msgs[i].Role != "user" {
 		i--
@@ -403,6 +403,9 @@ func demoTalk(msgs []spoken, _ map[string]bool) ai.Msg {
 		}
 		_ = json.Unmarshal([]byte(ran[len(ran)-1].Content), &f)
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
+	}
+	if m, ok := demoRoutine(ask, has, result); ok {
+		return m
 	}
 	switch {
 	case says("wer wartet", "wartet auf", "was steht an", "was ist heute", "was gibt es"):

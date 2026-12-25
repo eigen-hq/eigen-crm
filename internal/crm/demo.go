@@ -277,7 +277,7 @@ func (c *CRM) demoRest(ctx context.Context, at func(int, string) time.Time) erro
 				return err
 			}
 		}
-		return nil
+		return c.demoRoutines(ctx)
 	})
 }
 
