@@ -1,7 +1,7 @@
 <script lang="ts">
   // The one page of the day: what matters most, ready to go. One step is
   // open, the others wait beside it; after a yes the next one comes.
-  import { data, day, Doing, later, list, money, say, t, talk, tell, time } from "@cell/app";
+  import { data, day, Doing, later, letters, list, money, say, t, talk, tell, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -127,6 +127,7 @@
   const keys = (e: KeyboardEvent) => {
     const el = e.target as HTMLElement, inside = !!rows?.contains(el);
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.closest('[role="dialog"], [role="menu"]') || !cards.length) return;
+    if (!inside && !letters.on) return;
     if (inside && e.key === "Enter") return e.preventDefault(), card?.focus();
     const to = { j: at + 1, k: at - 1, ...(inside ? { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: cards.length - 1 } : {}) }[e.key];
     if (to === undefined) return;
@@ -215,7 +216,7 @@
               <span class="mid"><b class="cut">{x.name}</b><small class="cut">{#if every}{c.whose ? t(`Bei ${first(c.whose)}: `, `With ${first(c.whose)}: `) : t("Bei dir: ", "With you: ")}{/if}{x.sub}</small></span>
             </button>
           {/each}
-          {#if cards.length > 1}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
+          {#if cards.length > 1 && letters.on}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
           </div>
           <div class="more">
             {@render waits(v.later, "b q")}

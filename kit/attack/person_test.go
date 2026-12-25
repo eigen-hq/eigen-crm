@@ -231,6 +231,19 @@ func TestSomebodyIsForgotten(t *testing.T) {
 		t.Fatal("looking deleted something", err)
 	}
 
+	// Who has the answer already gets no letter.
+	asked := s.Kit.App.Person
+	s.Kit.App.Person = func(ctx context.Context, k *app.Kit, ref string) (app.Somebody, error) {
+		x, err := asked(ctx, k, ref)
+		x.Told = true
+		return x, err
+	}
+	var told app.Forgetting
+	if b.Must("lookAtForgetting", in, &told); told.Letter != nil || len(told.Goes) != len(look.Goes) {
+		t.Errorf("%+v", told)
+	}
+	s.Kit.App.Person = asked
+
 	// The mail server does not take the answer: then nothing is deleted.
 	box.refuse = true
 	if n, raw := b.Call("forgetPerson", in); n != 502 || !strings.Contains(string(raw), "nothing is deleted yet") {

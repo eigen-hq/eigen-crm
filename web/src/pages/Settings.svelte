@@ -111,12 +111,12 @@
         </nav>
         <div class="open">
           {#if !open}<div class="wait" style:height="320px"></div>
-          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
-          {:else if open.id === "privacy"}<Privacy />
-          {:else if open.id === "install"}<Install />
+          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} alone={!!alone} />
+          {:else if open.id === "privacy"}<Privacy alone={!!alone} />
+          {:else if open.id === "install"}<Install alone={!!alone} />
           {:else}
             <section class="card" id={open.id}>
-              <h2 class="ct"><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
+              <h2 class={alone ? "vh" : "ct"}><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
               {#if open.id === "us"}
                 <p class="t2 intro">{t("Danach schreibe ich Mails, erkenne passende Kunden und nenne Preise. Je genauer, desto besser.", "I go by this when I write emails, spot good customers and quote prices. The more precise, the better.")}</p>
                 <textarea class="in" bind:value={about} onchange={() => keep("aboutUs", about)} aria-label={t("Über euch", "About you")} placeholder={t("Was macht ihr, für wen, und was kostet es?", "What do you do, for whom, and what does it cost?")}></textarea>
@@ -145,7 +145,7 @@
                 <Routines ideas={[t("Sag mir jeden Montag um 8, wer sich seit zwei Wochen nicht gemeldet hat", "Tell me every Monday at 8 who has not been in touch for two weeks"), t("Jeden Freitag um 15 Uhr: Was ist diese Woche reingekommen und was ist offen?", "Every Friday at 3 pm: what came in this week, and what is still open?"), t("Am 1. jedes Monats: Welche Angebote liegen schon länger als vier Wochen?", "On the 1st of every month: which offers have been out for more than four weeks?")]} />
               {:else if open.id === "me"}
                 <label class="field"><span>{t("Unter deinen Mails steht", "At the end of your emails")}</span><textarea bind:value={signature} onchange={() => keep("signature", signature)}></textarea></label>
-              {:else if open.id === "look"}<Look />{/if}
+              {:else if open.id === "look"}<Look keys={t("/ führt in die Zeile für Fragen, J und K blättern auf Heute", "/ leads to the line for questions, J and K move on Today")} />{/if}
               {#if doing.fault}<Fault fault={doing.fault} small />{/if}
             </section>
           {/if}
@@ -241,11 +241,6 @@
     .row > :global(svg:last-child) {
       display: block;
     }
-  }
-  /* The headline says it already; whoever listens to the page still needs it. */
-  .one .open > :global(.card > h2.ct) {
-    position: absolute;
-    clip-path: inset(50%);
   }
   .intro {
     text-wrap: pretty;

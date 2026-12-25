@@ -510,7 +510,7 @@ func (k *Kit) Limit(perMinute int, f http.HandlerFunc) http.HandlerFunc {
 		mu.Unlock()
 		if n > perMinute {
 			w.Header().Set("Retry-After", "60")
-			k.Fail(w, r, fault.New(429, "slow-down", "Das waren viele Anfragen auf einmal. | | Versuch es in einer Minute noch einmal.", "That was a lot at once. | | Try again in a minute.").With(fmt.Errorf("%d calls", n)))
+			k.Fail(w, r, fault.New(429, "slow-down", "Das waren viele Anfragen auf einmal. | | In einer Minute geht es weiter.", "That was a lot at once. | | It goes on in a minute.").With(fmt.Errorf("%d calls", n)))
 			return
 		}
 		f(w, r)

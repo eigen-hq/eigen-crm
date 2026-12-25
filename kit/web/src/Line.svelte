@@ -21,6 +21,7 @@
   import Talk from "./Talk.svelte";
   import { canSpeak, listen, typed, type Listening } from "./voice.ts";
   import { announce } from "./dialog.ts";
+  import { letters } from "./letters.svelte.ts";
   import { t } from "./words.ts";
 
   let {
@@ -177,7 +178,7 @@
   }
   function anywhere(e: KeyboardEvent) {
     const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
-    if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) (e.preventDefault(), field?.focus());
+    if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing && letters.on)) (e.preventDefault(), field?.focus());
   }
   async function speak() {
     try {

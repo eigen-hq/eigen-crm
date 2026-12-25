@@ -20,10 +20,12 @@
       fault = asFault(e);
     }
   };
+  /** It has the page to itself, whose headline says it already. */
+  let { alone = false }: { alone?: boolean } = $props();
 </script>
 
 <section class="card" id="privacy">
-  <h2 class="ct"><Icon name="shield" />{t("Datenschutz", "Privacy")}</h2>
+  <h2 class={alone ? "vh" : "ct"}><Icon name="shield" />{t("Datenschutz", "Privacy")}</h2>
   <div class="mine">
     <p>
       {t("Alles, was hier über dich gespeichert ist", "Everything stored about you here")}

@@ -4,7 +4,7 @@ import { audit } from "@cell/ui/a11y";
 import { expect, test } from "./hands";
 
 test.describe.configure({ mode: "parallel" });
-const pages = ["/", "/deals", "/deals/past", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", ...["papers", "mail", "website", "times", "alone", "routines", "look"].map((x) => `/settings#${x}`), "/settings/log"];
+const pages = ["/", "/deals", "/deals/past", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", ...["papers", "mail", "website", "times", "alone", "routines", "look", "calendar", "privacy"].map((x) => `/settings#${x}`), "/settings/log"];
 
 for (const phone of [false, true])
   test.describe(phone ? "phone" : "desk", () => {

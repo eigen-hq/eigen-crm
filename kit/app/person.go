@@ -30,6 +30,8 @@ type Somebody struct {
 	Name string
 	// Mail is where an answer reaches them, Lang the language they read; empty: the company's.
 	Mail, Lang string
+	// Told: they have their answer already, such as in the reply to their own mail. Then there is no letter.
+	Told bool
 	// Du: one of the company's own, who is called by their first name.
 	Du bool
 	// Words name them too: other addresses, an old name. The talks with the agent, the cards and the log lose
@@ -309,7 +311,9 @@ func (k *Kit) forgetting(s Somebody, keep []string, went store.Went) (Forgetting
 	if k.Cell.Post != nil {
 		out.Mail = s.Mail
 	}
-	out.Letter = k.letter(s, out)
+	if !s.Told {
+		out.Letter = k.letter(s, out)
+	}
 	return out, nil
 }
 
@@ -379,6 +383,7 @@ func (k *Kit) forget(ctx context.Context, in forgetIn) (out Forgetting, err erro
 		if err != nil {
 			return err
 		}
+		in.Tell = in.Tell && !s.Told
 		if in.Tell && (s.Mail == "" || k.Cell.Post == nil) {
 			return fault.New(409, "no-way-to-tell",
 				"Eine Antwort kann ich hier nicht schicken. | Es gibt keine Mailadresse, oder diese App verschickt keine Mails. Gelöscht ist noch nichts. | Lösch ohne Antwort und schick den Text auf einem anderen Weg.",
@@ -444,7 +449,11 @@ func (k *Kit) tell(ctx context.Context, s Somebody, l *Letter) error {
 	ctx, stop := context.WithTimeout(ctx, 20*time.Second) // nobody else can write meanwhile
 	defer stop()
 	out := mail.Out{To: []mail.Who{{Name: s.Name, Address: s.Mail}}, Subject: l.Subject, Text: l.Text}
-	if me := who.From(ctx); me.Email != "" { // it asks them to write back, and nobody reads the app's own mailbox
+	// It asks them to write back, and nobody reads the app's own mailbox: that goes where people reach the
+	// company (App.Answers), or to whoever deletes them.
+	if k.App.Answers != nil {
+		out.ReplyTo = k.answers(ctx)
+	} else if me := who.From(ctx); me.Email != "" {
 		out.ReplyTo = []mail.Who{{Name: me.Name, Address: me.Email}}
 	}
 	_, err := k.Cell.Post.Send(ctx, out)
