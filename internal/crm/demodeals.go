@@ -169,7 +169,7 @@ func (c *CRM) demoDeals(ctx context.Context) error {
 			first := time.Date(now.Year(), now.Month()-time.Month(back), 1, 6, 0, 0, 0, now.Location())
 			if _, err := tx.ExecContext(ctx, `INSERT INTO x_forecast (month, deal_id, amount, per, percent)
 				SELECT ?1, d.id, d.amount, d.per, CASE (SELECT stage FROM x_step WHERE deal_id=d.id AND at<?2 ORDER BY at DESC LIMIT 1) WHEN 'offer' THEN 65 WHEN 'talking' THEN 40 ELSE 15 END
-				FROM deal d WHERE d.amount>0 AND d.stage_at>=?2 AND d.stage_at<?3 AND EXISTS (SELECT 1 FROM x_step WHERE deal_id=d.id AND at<?2)`, first.Format("2006-01"), store.Time(first), store.Time(first.AddDate(0, 2, 0))); err != nil {
+				FROM deal d WHERE d.amount>0 AND (d.stage IN ('won','lost') OR d.stage='offer' AND d.close_on='') AND d.stage_at>=?2 AND d.stage_at<?3 AND EXISTS (SELECT 1 FROM x_step WHERE deal_id=d.id AND at<?2)`, first.Format("2006-01"), store.Time(first), store.Time(first.AddDate(0, 2, 0))); err != nil {
 				return err
 			}
 		}

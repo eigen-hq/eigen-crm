@@ -1135,7 +1135,7 @@ export interface paths {
         put?: never;
         /**
          * See the pipeline
-         * @description All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that.
+         * @description All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in this quarter and the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that.
          */
         post: operations["listDeals"];
         delete?: never;
@@ -3212,6 +3212,8 @@ export interface operations {
                         /** @description since when it is in here */
                         at: string;
                         owner?: string;
+                        /** @description how the company came to us */
+                        came?: string;
                         /** @description won or lost: what decided it, in a word or two other deals share */
                         reason?: string;
                         /** @description the sentence that says so */
@@ -3231,8 +3233,14 @@ export interface operations {
                         nextId?: number;
                         /** @description open: how likely it becomes a customer */
                         percent?: number;
+                        /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                        on?: string;
                         /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                         less?: string[];
+                        /** @description open, and at its stage for clearly longer than usual: for so many days */
+                        stuck?: number;
+                        /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                        silent?: boolean;
                         /** @description won: they have it now. false: it has ended, and it was won all the same */
                         runs?: boolean;
                         /** @description its last day; empty: without an end */
@@ -3935,6 +3943,8 @@ export interface operations {
                                 /** @description since when it is in here */
                                 at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -3954,8 +3964,14 @@ export interface operations {
                                 nextId?: number;
                                 /** @description open: how likely it becomes a customer */
                                 percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
                                 /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                                 less?: string[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
                                 /** @description won: they have it now. false: it has ended, and it was won all the same */
                                 runs?: boolean;
                                 /** @description its last day; empty: without an end */
@@ -4976,6 +4992,8 @@ export interface operations {
                             /** @description since when it is in here */
                             at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -4995,8 +5013,14 @@ export interface operations {
                             nextId?: number;
                             /** @description open: how likely it becomes a customer */
                             percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
                             /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                             less?: string[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
                             /** @description won: they have it now. false: it has ended, and it was won all the same */
                             runs?: boolean;
                             /** @description its last day; empty: without an end */
@@ -6207,6 +6231,8 @@ export interface operations {
                                 /** @description since when it is in here */
                                 at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -6226,8 +6252,14 @@ export interface operations {
                                 nextId?: number;
                                 /** @description open: how likely it becomes a customer */
                                 percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
                                 /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                                 less?: ("quiet" | "late")[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
                                 /** @description won: they have it now. false: it has ended, and it was won all the same */
                                 runs?: boolean;
                                 /** @description its last day; empty: without an end */
@@ -6277,6 +6309,8 @@ export interface operations {
                                 /** @description since when it is in here */
                                 at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -6296,8 +6330,14 @@ export interface operations {
                                 nextId?: number;
                                 /** @description open: how likely it becomes a customer */
                                 percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
                                 /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                                 less?: ("quiet" | "late")[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
                                 /** @description won: they have it now. false: it has ended, and it was won all the same */
                                 runs?: boolean;
                                 /** @description its last day; empty: without an end */
@@ -6406,6 +6446,8 @@ export interface operations {
                                 /** @description since when it is in here */
                                 at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -6425,8 +6467,14 @@ export interface operations {
                                 nextId?: number;
                                 /** @description open: how likely it becomes a customer */
                                 percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
                                 /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                                 less?: ("quiet" | "late")[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
                                 /** @description won: they have it now. false: it has ended, and it was won all the same */
                                 runs?: boolean;
                                 /** @description its last day; empty: without an end */
@@ -6470,6 +6518,8 @@ export interface operations {
                             /** @description since when it is in here */
                             at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -6489,8 +6539,14 @@ export interface operations {
                             nextId?: number;
                             /** @description open: how likely it becomes a customer */
                             percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
                             /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                             less?: ("quiet" | "late")[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
                             /** @description won: they have it now. false: it has ended, and it was won all the same */
                             runs?: boolean;
                             /** @description its last day; empty: without an end */
@@ -6549,6 +6605,8 @@ export interface operations {
                             /** @description since when it is in here */
                             at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -6568,8 +6626,14 @@ export interface operations {
                             nextId?: number;
                             /** @description open: how likely it becomes a customer */
                             percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
                             /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                             less?: ("quiet" | "late")[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
                             /** @description won: they have it now. false: it has ended, and it was won all the same */
                             runs?: boolean;
                             /** @description its last day; empty: without an end */
@@ -6732,6 +6796,8 @@ export interface operations {
                             /** @description since when it is in here */
                             at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -6751,8 +6817,14 @@ export interface operations {
                             nextId?: number;
                             /** @description open: how likely it becomes a customer */
                             percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
                             /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                             less?: string[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
                             /** @description won: they have it now. false: it has ended, and it was won all the same */
                             runs?: boolean;
                             /** @description its last day; empty: without an end */
@@ -7490,6 +7562,8 @@ export interface operations {
                                 /** @description since when it is in here */
                                 at: string;
                                 owner?: string;
+                                /** @description how the company came to us */
+                                came?: string;
                                 /** @description won or lost: what decided it, in a word or two other deals share */
                                 reason?: string;
                                 /** @description the sentence that says so */
@@ -7509,8 +7583,14 @@ export interface operations {
                                 nextId?: number;
                                 /** @description open: how likely it becomes a customer */
                                 percent?: number;
+                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                                on?: string;
                                 /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                                 less?: string[];
+                                /** @description open, and at its stage for clearly longer than usual: for so many days */
+                                stuck?: number;
+                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                                silent?: boolean;
                                 /** @description won: they have it now. false: it has ended, and it was won all the same */
                                 runs?: boolean;
                                 /** @description its last day; empty: without an end */
@@ -8021,6 +8101,8 @@ export interface operations {
                             /** @description since when it is in here */
                             at: string;
                             owner?: string;
+                            /** @description how the company came to us */
+                            came?: string;
                             /** @description won or lost: what decided it, in a word or two other deals share */
                             reason?: string;
                             /** @description the sentence that says so */
@@ -8040,8 +8122,14 @@ export interface operations {
                             nextId?: number;
                             /** @description open: how likely it becomes a customer */
                             percent?: number;
+                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                            on?: string;
                             /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                             less?: string[];
+                            /** @description open, and at its stage for clearly longer than usual: for so many days */
+                            stuck?: number;
+                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                            silent?: boolean;
                             /** @description won: they have it now. false: it has ended, and it was won all the same */
                             runs?: boolean;
                             /** @description its last day; empty: without an end */
@@ -11277,6 +11365,8 @@ export interface operations {
                         /** @description since when it is in here */
                         at: string;
                         owner?: string;
+                        /** @description how the company came to us */
+                        came?: string;
                         /** @description won or lost: what decided it, in a word or two other deals share */
                         reason?: string;
                         /** @description the sentence that says so */
@@ -11296,8 +11386,14 @@ export interface operations {
                         nextId?: number;
                         /** @description open: how likely it becomes a customer */
                         percent?: number;
+                        /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+                        on?: string;
                         /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
                         less?: string[];
+                        /** @description open, and at its stage for clearly longer than usual: for so many days */
+                        stuck?: number;
+                        /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+                        silent?: boolean;
                         /** @description won: they have it now. false: it has ended, and it was won all the same */
                         runs?: boolean;
                         /** @description its last day; empty: without an end */

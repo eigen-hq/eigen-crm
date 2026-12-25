@@ -69,6 +69,7 @@ type Deal struct {
 	StageAt   string `json:"stageAt" db:"stage_at" jsonschema:"since when it is at this stage; empty: nobody knows, such as in a list that came in"`
 	At        string `json:"at" jsonschema:"since when it is in here"`
 	Owner     string `json:"owner,omitempty"`
+	Came      string `json:"came,omitempty" jsonschema:"how the company came to us"`
 	Reason    string `json:"reason,omitempty" jsonschema:"won or lost: what decided it, in a word or two other deals share"`
 	Quote     string `json:"quote,omitempty" db:"reason_quote" jsonschema:"the sentence that says so"`
 	MomentID  *int64 `json:"momentId,omitempty" db:"reason_moment" jsonschema:"where it stands"`
@@ -82,7 +83,10 @@ type Deal struct {
 
 	// Open: how likely it is, by a rule that says why.
 	Percent int    `json:"percent,omitempty" db:"-" jsonschema:"open: how likely it becomes a customer"`
+	On      string `json:"on,omitempty" db:"-" jsonschema:"open: when it is likely decided, on the day they named or reckoned from how long deals usually take"`
 	Less    []Less `json:"less,omitempty" db:"-" jsonschema:"why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed"`
+	Stuck   int    `json:"stuck,omitempty" db:"-" jsonschema:"open, and at its stage for clearly longer than usual: for so many days"`
+	Silent  bool   `json:"silent,omitempty" db:"-" jsonschema:"open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside"`
 
 	// Won: how long it runs.
 	Runs        bool   `json:"runs,omitempty" db:"-" jsonschema:"won: they have it now. false: it has ended, and it was won all the same"`
@@ -95,7 +99,7 @@ type Deal struct {
 	LeftWhy     string `json:"leftWhy,omitempty" db:"left_why" jsonschema:"they stop, or have stopped: what decided it"`
 }
 
-const dealCols = `SELECT d.id, d.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, d.at, c.owner, d.reason, d.reason_quote, d.reason_moment, d.doc,
+const dealCols = `SELECT d.id, d.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, d.at, c.owner, c.came, d.reason, d.reason_quote, d.reason_moment, d.doc,
   d.runs_until, d.notice, d.renews, d.terms_quote, d.terms_moment, d.left_why,
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir,
   coalesce((SELECT min(at) FROM moment WHERE company_id=d.company_id AND kind='meeting' AND state<>'off' AND at>strftime('%Y-%m-%dT%H:%M:%fZ','now')),'') AS ahead,
@@ -262,7 +266,7 @@ func (c *CRM) move(ctx context.Context, d Deal, to Stage, why string) error {
 
 func (c *CRM) deals() {
 	op.Add(c.R, op.Op{Name: "listDeals", Kind: op.Read, Title: words.T{De: "Pipeline ansehen", En: "See the pipeline"},
-		About: "All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that."},
+		About: "All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in this quarter and the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that."},
 		func(ctx context.Context, in struct {
 			whom
 			Running bool `json:"running,omitempty" jsonschema:"instead: the won deals that run now, which is what customers pay"`
@@ -272,6 +276,8 @@ func (c *CRM) deals() {
 			if err != nil {
 				return p, err
 			}
+			// The quarter that runs is there whole, so that what was won for its goal can be seen one by one.
+			from, _, _ := daysOf(quarter(b.now), b.now.Location())
 			since := ago(90)
 			for _, d := range in.of(ctx, b.deals) {
 				open := d.Stage != Won && d.Stage != Lost
@@ -282,8 +288,9 @@ func (c *CRM) deals() {
 					continue
 				case open:
 					p.Open.add(d.worth())
-				case d.StageAt < since:
+				case d.StageAt < min(since, store.Time(from)):
 					continue
+				case d.StageAt < since:
 				case d.Stage == Won:
 					p.Won90.add(d.worth())
 				default:

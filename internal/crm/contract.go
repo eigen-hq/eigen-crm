@@ -283,7 +283,10 @@ func (c *CRM) resting() {
 					}
 				}
 				out.Ended = len(ds)
-				return nil
+				// A card that asks for no more than what is done now is answered.
+				_, _, err = c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND kind='closeDeals' AND NOT EXISTS
+					(SELECT 1 FROM json_each(proposal.input,'$.ids') i JOIN deal d ON d.id=i.value WHERE d.stage NOT IN ('won','lost'))`, store.Now())
+				return err
 			})
 			return out, err
 		})
@@ -297,7 +300,7 @@ func (c *CRM) silent(ctx context.Context) error {
 	}
 	of := map[string][]Deal{}
 	for _, d := range b.deals {
-		if days := silence(d, b.now); d.Stage != Won && d.Stage != Lost && days >= max(givenUpDays, givenUp*falls(b.chance(d.Stage))) {
+		if d.Silent {
 			sub := c.keeper(ctx, Company{Owner: d.Owner})
 			of[sub] = append(of[sub], d)
 		}

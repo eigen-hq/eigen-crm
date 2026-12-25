@@ -102,13 +102,13 @@ type Stuck struct {
 
 // Past is a month that was.
 type Past struct {
-	Month  string `json:"month"`
-	Won    int64  `json:"won" jsonschema:"what comes every year since, in cents"`
-	Once   int64  `json:"once,omitempty" jsonschema:"what came one time, in cents"`
-	Wins   int    `json:"wins"`
-	Lost   int    `json:"lost"`
-	Deals  []Was  `json:"deals" jsonschema:"those it was, the biggest first, at most twelve"`
-	Before *Expected  `json:"before,omitempty" jsonschema:"what was expected to be won in it, kept when it began"`
+	Month  string    `json:"month"`
+	Won    int64     `json:"won" jsonschema:"what comes every year since, in cents"`
+	Once   int64     `json:"once,omitempty" jsonschema:"what came one time, in cents"`
+	Wins   int       `json:"wins"`
+	Lost   int       `json:"lost"`
+	Deals  []Was     `json:"deals" jsonschema:"those it was, the biggest first, at most twelve"`
+	Before *Expected `json:"before,omitempty" jsonschema:"what was expected to be won in it, kept when it began"`
 }
 
 // Expected is what was expected at the start of a month.
@@ -225,6 +225,16 @@ func (c *CRM) ledger(ctx context.Context) (b ledger, err error) {
 		d := b.deals[i]
 		if d.Stage != Won && d.Stage != Lost {
 			d.Percent, d.Less = likely(d, b.chance(d.Stage), b.now)
+			on, _ := decides(d, b.chances, b.now)
+			d.On = on.Format(time.DateOnly)
+			still, k := silence(d, b.now), b.chance(d.Stage)
+			d.Silent = still >= max(givenUpDays, givenUp*falls(k))
+			// A day over the usual is nothing: clearly longer, and nobody has been heard of for a week.
+			if t := d.since(); !t.IsZero() && still > 7 {
+				if days := int(b.now.Sub(t).Hours() / 24); days > max(k.Days*3/2, k.Days+7) && !store.Parse(d.RestUntil).After(b.now) {
+					d.Stuck = days
+				}
+			}
 		}
 		b.deals[i] = d
 	}
@@ -337,7 +347,7 @@ func chances(deals []Deal, path map[int64][]stepped, now time.Time) []Chance {
 func (o *Outlook) chance(s Stage) Chance { return ledger{chances: o.Chances}.chance(s) }
 
 // decides reckons when an open deal is decided: on the day they named, else after as long as deals usually take from here.
-func (o *Outlook) decides(d Deal, now time.Time) (time.Time, bool) {
+func decides(d Deal, chances []Chance, now time.Time) (time.Time, bool) {
 	if t := store.Parse(d.CloseOn); !t.IsZero() {
 		if d.CloseOn < now.Format(time.DateOnly) { // the day has passed and nobody has decided: soon, then
 			return now.AddDate(0, 0, 14), false
@@ -345,7 +355,7 @@ func (o *Outlook) decides(d Deal, now time.Time) (time.Time, bool) {
 		return t, true
 	}
 	left, at := 0, now
-	for _, k := range o.Chances {
+	for _, k := range chances {
 		if k.Stage.rank() == d.Stage.rank() {
 			left += max(k.Days/2, k.Days-int(now.Sub(d.since()).Hours()/24))
 		} else if k.Stage.rank() > d.Stage.rank() {
@@ -431,7 +441,7 @@ func (b *bets) add(w Worth, percent int) {
 }
 
 func (o *Outlook) share(d Deal, now time.Time) (Share, time.Time) {
-	on, said := o.decides(d, now)
+	on, said := decides(d, o.Chances, now)
 	return Share{d.ID, d.CompanyID, d.Company, d.Web, d.Owner, *d.Amount, d.Per, d.Percent, d.Less, on.Format(time.DateOnly), said}, on
 }
 
@@ -555,8 +565,7 @@ func (c *CRM) lately(ctx context.Context, o *Outlook, deals []Deal, b ledger) er
 		if t := d.since(); !t.IsZero() {
 			days = int(b.now.Sub(t).Hours() / 24)
 		}
-		// A day over the usual is nothing: clearly longer, and nobody has been heard of for a week.
-		if days > max(usual*3/2, usual+7) && silence(d, b.now) > 7 || slices.Contains(d.Less, lessLate) {
+		if d.Stuck > 0 || slices.Contains(d.Less, lessLate) {
 			o.Stuck = append(o.Stuck, Stuck{d, days, usual})
 		}
 	}

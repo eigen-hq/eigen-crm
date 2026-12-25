@@ -267,10 +267,10 @@ func (c *CRM) expected(ctx context.Context, o *Outlook, deals []Deal) error {
 
 // Report is what became of a month, for its card.
 type Report struct {
-	Month string `json:"month" jsonschema:"2026-12"`
-	Said  Expected   `json:"said" jsonschema:"what was expected when it began"`
-	Came  Worth  `json:"came" jsonschema:"what was won in it"`
-	Next  Expected   `json:"next" jsonschema:"what is expected for the month that begins"`
+	Month string   `json:"month" jsonschema:"2026-12"`
+	Said  Expected `json:"said" jsonschema:"what was expected when it began"`
+	Came  Worth    `json:"came" jsonschema:"what was won in it"`
+	Next  Expected `json:"next" jsonschema:"what is expected for the month that begins"`
 }
 
 // foresee keeps the forecast in the first days of a month, and lays the report about the last one on the desk.
@@ -285,14 +285,12 @@ func (c *CRM) foresee(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	o := Outlook{Chances: b.chances}
-	o.coming(b.deals, now)
 	var next []foreseen
 	for _, d := range b.deals {
 		if d.Stage == Won || d.Stage == Lost || d.Amount == nil || *d.Amount == 0 {
 			continue
 		}
-		if on, _ := o.decides(d, now); on.Format("2006-01") == month {
+		if strings.HasPrefix(d.On, month) {
 			next = append(next, foreseen{month, d.ID, *d.Amount, d.Per, d.Percent})
 		}
 	}
@@ -376,7 +374,11 @@ func (c *CRM) report(ctx context.Context, month string, deals []Deal, last []for
 		group(t("Gekommen, ohne dass wir damit gerechnet hatten", "Came although we had not counted on it"), more)
 		group(t("Noch nicht entschieden", "Not decided yet"), open)
 		group(t("Abgesagt", "Said no"), lost)
-		b.WriteString("\n\n" + t("Für diesen Monat rechne ich mit ", "For this month I expect ") + r.Next.says(lang) + ".")
+		if r.Next.Year.High+r.Next.Once.High == 0 {
+			b.WriteString("\n\n" + t("Für diesen Monat steht noch keine Entscheidung an.", "No decision is due in this month yet."))
+		} else {
+			b.WriteString("\n\n" + t("Für diesen Monat rechne ich mit ", "For this month I expect ") + r.Next.says(lang) + ".")
+		}
 		return b.String()
 	}
 	raw, err := json.Marshal(r)
@@ -406,6 +408,9 @@ func (k Expected) says(lang string) string {
 	from := func(r Range) string {
 		if r.Low == r.High {
 			return money0(r.High, lang)
+		}
+		if r.Low == 0 {
+			return t("bis zu ", "up to ") + money0(r.High, lang)
 		}
 		return money0(r.Low, lang) + t(" bis ", " to ") + money0(r.High, lang)
 	}

@@ -460,7 +460,9 @@ func TestWhatRuns(t *testing.T) {
 	a := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee", "stage": "won", "amount": 10000, "per": "month", "runsUntil": b.day(60), "notice": "4 weeks"})
 	do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Maschine", "stage": "won", "amount": 90000, "per": "year"})
 	do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Zweiter Laden", "stage": "offer", "amount": 500000, "per": "month"})
-	named := func() Company { return do[Companies](b, "findCompanies", map[string]any{"only": "customers"}).Companies[0] }
+	named := func() Company {
+		return do[Companies](b, "findCompanies", map[string]any{"only": "customers"}).Companies[0]
+	}
 	if k := named(); k.Stage != Won || *k.Amount != 210000 || k.Per != Yearly || k.Beside != Offer {
 		t.Errorf("a customer with more under way: %+v", k)
 	}
@@ -511,6 +513,42 @@ func TestWhatRuns(t *testing.T) {
 }
 
 // A goal is said once, and from then on the outlook answers it. What was expected of a month is kept when it begins.
+func TestLongSilent(t *testing.T) {
+	b := start(t, false)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Café Stille"})
+	for i := range 4 {
+		d := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Geschäft " + itoa(i), "stage": "talking", "amount": 10000, "per": "month"})
+		if i < 3 {
+			if err := b.DB.Update(t.Context(), "deal", d.ID, store.Set{"at": ago(200), "stage_at": ago(200)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	p := do[Pipeline](b, "listDeals", nil)
+	for _, d := range p.Deals {
+		if old := d.StageAt < ago(100); d.Silent != old || old && (d.Percent != 1 || d.Stuck != 200) || d.On < b.day(0) {
+			t.Errorf("%s: %+v", d.Title, d)
+		}
+	}
+	// One card for all of them, once; what is done on the page answers it.
+	b.must(b.silent)
+	b.must(b.silent)
+	ps := b.waiting("closeDeals", "")
+	if len(ps) != 1 {
+		t.Fatalf("%d cards", len(ps))
+	}
+	var in struct{ IDs []int64 }
+	if err := json.Unmarshal(ps[0].Input, &in); err != nil || len(in.IDs) != 3 {
+		t.Fatalf("%v %s", err, ps[0].Input)
+	}
+	if out := do[Ended](b, "closeDeals", map[string]any{"ids": in.IDs}); out.Ended != 3 || len(b.waiting("closeDeals", "")) != 0 {
+		t.Errorf("%+v, and the card still asks", out)
+	}
+	if p = do[Pipeline](b, "listDeals", nil); p.Open.Year != 120000 || p.Lost90 != 3 || count(b, `deal WHERE stage='lost' AND reason='Keine Antwort'`) != 3 {
+		t.Errorf("%+v %d", p.Open, p.Lost90)
+	}
+}
+
 func TestGoalAndForecast(t *testing.T) {
 	b := start(t, false)
 	x := do[Company](b, "createCompany", map[string]any{"name": "Astra", "owner": "ben"})
@@ -555,7 +593,7 @@ func TestGoalAndForecast(t *testing.T) {
 	if len(ps) == 0 {
 		t.Fatal("no report")
 	}
-	if why := words.Read(ps[0].Why, "de"); !strings.Contains(why, "Erwartet waren 0 € bis 12.000 € im Jahr. Gekommen sind 2.400 € im Jahr.") || !strings.Contains(why, "nicht damit gerechnet") && !strings.Contains(why, "ohne dass wir damit gerechnet hatten") || !strings.Contains(why, "Noch nicht entschieden") {
+	if why := words.Read(ps[0].Why, "de"); !strings.Contains(why, "Erwartet waren bis zu 12.000 € im Jahr. Gekommen sind 2.400 € im Jahr.") || !strings.Contains(why, "nicht damit gerechnet") && !strings.Contains(why, "ohne dass wir damit gerechnet hatten") || !strings.Contains(why, "Noch nicht entschieden") {
 		t.Errorf("deal %d: %s", was, why)
 	}
 	if o = do[Outlook](b, "getOutlook", nil); o.Months[5].Before == nil || o.Months[5].Before.Year.High != 1200000 {
