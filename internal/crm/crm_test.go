@@ -452,7 +452,7 @@ func TestAnAssistantPreparesAndAPersonDecides(t *testing.T) {
 		_, err := op.Call[any](ida(t.Context(), who.Assistant), b.R, name, in)
 		return fault.Of(err).Code
 	}
-	if c := code("acceptProposal", map[string]any{"id": w.Proposal, "changes": map[string]any{"text": "Etwas ganz anderes"}}); c != "not-seen-yet" || count(b, `moment WHERE state='leaving'`) != 0 {
+	if c := code("acceptProposal", map[string]any{"id": w.Proposal, "title": w.Title, "changes": map[string]any{"text": "Etwas ganz anderes"}}); c != "not-seen-yet" || count(b, `moment WHERE state='leaving'`) != 0 {
 		t.Errorf("a changed mail: %s", c)
 	}
 	if c := code("saveSettings", map[string]any{"alone": "answers"}); c != "needs-yes" || b.DB.Setting(t.Context(), "alone", "ask") != "ask" {
