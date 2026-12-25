@@ -414,14 +414,19 @@ func TestMergeLeaveOutAndForget(t *testing.T) {
 	if e := do[Export](b, "exportPerson", map[string]any{"id": p.ID}); len(e.Moments) < 3 {
 		t.Fatal("nothing to give out")
 	}
+	for _, found := range []string{"Miriam Sommer wartet noch auf euch.", "[Das Hotel](#" + ref("company", a.ID) + ") ist still geworden."} {
+		if _, err := b.DB.Insert(t.Context(), "proposal", store.Set{"kind": app.Report, "input": "{}", "title": "Wer wartet", "why": found, "ref": "routine/99", "for_sub": "ida", "at": store.Now()}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	do[any](b, "forgetPerson", map[string]any{"id": p.ID})
-	for _, q := range []string{`person WHERE name LIKE '%Sommer%'`, `address WHERE mail LIKE 'm.sommer%'`, `moment WHERE heads LIKE '%m.sommer%'`, `moment WHERE heads LIKE '%Sommer%'`, `proposal WHERE title||input LIKE '%Sommer%'`, `company WHERE standing||mood_why LIKE '%Sommer%'`, `fact WHERE value||quote LIKE '%Sommer%'`, `promise WHERE text||quote LIKE '%Sommer%'`, `moment WHERE title||gist LIKE '%Sommer%'`, `moment WHERE source IS NULL AND text LIKE '%Sommer%'`, `kit_act WHERE note LIKE '%Sommer%'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%m.sommer%'`} {
+	for _, q := range []string{`person WHERE name LIKE '%Sommer%'`, `address WHERE mail LIKE 'm.sommer%'`, `moment WHERE heads LIKE '%m.sommer%'`, `moment WHERE heads LIKE '%Sommer%'`, `proposal WHERE title||input||why LIKE '%Sommer%'`, `company WHERE standing||mood_why LIKE '%Sommer%'`, `fact WHERE value||quote LIKE '%Sommer%'`, `promise WHERE text||quote LIKE '%Sommer%'`, `moment WHERE title||gist LIKE '%Sommer%'`, `moment WHERE source IS NULL AND text LIKE '%Sommer%'`, `kit_act WHERE note LIKE '%Sommer%'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%m.sommer%'`} {
 		if n := count(b, q); n != 0 {
 			t.Errorf("still there: %d %s", n, q)
 		}
 	}
 	do[any](b, "forgetCompany", map[string]any{"id": a.ID})
-	for _, q := range []string{`company WHERE name='Hotel Astra'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%Hotel Astra%'`, `kit_act WHERE note LIKE '%Astra%'`, `x_find WHERE body MATCH 'Krüger'`} {
+	for _, q := range []string{`company WHERE name='Hotel Astra'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%Hotel Astra%'`, `kit_act WHERE note LIKE '%Astra%'`, `proposal WHERE ref='routine/99'`, `x_find WHERE body MATCH 'Krüger'`} {
 		if n := count(b, q); n != 0 {
 			t.Errorf("still there: %d %s", n, q)
 		}
@@ -493,7 +498,7 @@ func TestSearching(t *testing.T) {
 // Whatever the page, an assistant or the agent reads works with the example, in both languages.
 func TestEverythingCanBeRead(t *testing.T) {
 	b := start(t, true)
-	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getMoment": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": 1}}
+	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getMoment": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
 	for _, o := range b.R.All() {
 		if o.Kind != op.Read || slices.Contains([]string{"getTalk", "say", "stopTalk"}, o.Name) {
 			continue

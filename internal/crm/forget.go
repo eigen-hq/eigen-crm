@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -96,7 +97,7 @@ func (c *CRM) forgetting() {
 			if rows["address"], err = store.All[int64](ctx, c.DB, `SELECT a.id FROM address a JOIN person p ON p.id=a.person_id WHERE p.company_id=?`, x.ID); err != nil {
 				return Done{}, err
 			}
-			if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?`, ref("company", x.ID)); err != nil {
+			if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?1 OR kind=?2 AND (instr(why, '(#'||?1||')')>0 OR instr(title||' '||why, ?3)>0)`, ref("company", x.ID), app.Report, x.Name); err != nil {
 				return Done{}, err
 			}
 			if rows["alias"], err = store.All[int64](ctx, c.DB, `SELECT id FROM alias WHERE company_id=?`, x.ID); err != nil {
@@ -169,7 +170,8 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 		ID   int64  `json:"id"`
 		Text string `json:"text"`
 	}
-	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?)`, ref("company", p.CompanyID), ref("person", p.ID))
+	// What a standing order found can name anyone.
+	steps, err := store.All[step](ctx, c.DB, `SELECT id, title||' '||why||' '||without||' '||input||' '||result AS text FROM proposal WHERE ref IN (?,?) OR kind=?`, ref("company", p.CompanyID), ref("person", p.ID), app.Report)
 	if err != nil {
 		return err
 	}
