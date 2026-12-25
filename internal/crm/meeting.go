@@ -66,6 +66,8 @@ func (c *CRM) meetingsDay() {
 		c.ready)
 }
 
+const soonest = 26 * time.Hour // how far ahead a meeting is prepared
+
 // ended is when a meeting is over by the clock. Nobody said how long: an hour is the usual.
 const ended = `coalesce(nullif(m.end_at,''), strftime('%Y-%m-%dT%H:%M:%fZ', m.at, '+1 hour'))`
 
@@ -160,7 +162,7 @@ func (c *CRM) meetings(ctx context.Context) error {
 	if err := c.begun(ctx); err != nil {
 		return err
 	}
-	soon, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state='here' AND m.company_id IS NOT NULL AND m.at>? AND m.at<?`, store.Now(), store.Time(now.Add(26*time.Hour)))
+	soon, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state='here' AND m.company_id IS NOT NULL AND m.at>? AND m.at<?`, store.Now(), store.Time(now.Add(soonest)))
 	if err != nil {
 		return err
 	}

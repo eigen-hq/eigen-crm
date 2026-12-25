@@ -1,6 +1,6 @@
 <script lang="ts">
   // One thing that was said, in full.
-  import { daysTo, Doing, talk, t, tell, view, when } from "@cell/app";
+  import { at, daysTo, Doing, talk, t, tell, view, when } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -9,12 +9,15 @@
   import { data, say } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, kinds } from "../api";
-  import Change from "./Change.svelte";
+  import Brief from "../cards/Brief.svelte";
+  import Understood from "./Understood.svelte";
 
   let { id, onclose }: { id: number; onclose: () => void } = $props();
-  const m = data(() => api.getMoment({ id }), ["moment"]);
+  const m = data(() => api.getMoment({ id }), ["moment", "x_taken", "fact", "promise", "deal", "person"]);
   const doing = new Doing();
   const x = $derived(m.value);
+  /** A meeting to come: what was prepared for it stands here until it begins. */
+  const ahead = $derived(x?.kind === "meeting" && x.state !== "off" && !!x.companyId && Date.parse(x.at) > Date.now());
   const mail = $derived(x?.kind === "mail" || x?.kind === "enquiry"); // somebody else's words: never drawn as anything but text
   const from = $derived(x?.heads.from.name || x?.heads.from.address || "");
   const people = (l: { name?: string; address: string }[] | null | undefined) => (l ?? []).map((w) => w.name || w.address).join(", ");
@@ -43,13 +46,13 @@
   {:else if !x}<div class="wait" style:height="240px"></div>
   {:else}
     <div class="m">
-      <div class="top">
+      {#if ahead}{#if at.path !== `/companies/${x.companyId}`}<p class="co"><Avatar name={x.company ?? ""} company size={24} /><a class="lk" href="/companies/{x.companyId}" onclick={onclose}>{x.company}</a></p>{/if}<Brief input={{ momentId: id }} changed={onclose} />{:else}<div class="top">
         {#if mail && from}<Avatar name={from} size={36} />{:else}<span class="ic"><Icon name={kinds[x.kind].icon} size={18} /></span>{/if}
         <div>
           <b>{mail ? from : say(kinds[x.kind].name)}</b>
           <small>{when(x.at)}{#if mail && x.heads.to?.length}{t(", an ", ", to ")}{people(x.heads.to)}{/if}{#if x.heads.cc?.length}{t(", Kopie an ", ", copy to ")}{people(x.heads.cc)}{/if}{#if x.place}, {x.place}{/if}</small>
         </div>
-      </div>
+      </div>{/if}
       {#if x.back}
         <div class="back">
           <b>{t("Diese Mail kam nicht an", "This mail did not arrive")}</b>
@@ -59,8 +62,8 @@
       {#if x.many}<p class="t2">{t("Das ging an viele auf einmal.", "This went to many at once.")} <a class="lk" href="/many/{x.many}" onclick={onclose}>{t("Die ganze Rundmail", "The whole message")}</a></p>{/if}
       {#if x.text}<div class="text">{#if mail}{x.text}{:else}<Prose text={x.text} />{/if}</div>
         {#if x.foot}<div class="text below">{x.foot}</div>{/if}
-      {:else}<p class="mute">{x.kind === "meeting" && x.state === "off" ? t("Der Termin fand nicht statt.", "The meeting did not take place.") : x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : x.dir === "none" ? t("Niemand ging ran.", "Nobody picked up.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
-      {#if x.booked && x.state !== "off" && Date.parse(x.at) > Date.now()}<Change m={x} changed={onclose} />{/if}
+      {:else if !ahead}<p class="mute">{x.kind === "meeting" && x.state === "off" ? t("Der Termin fand nicht statt.", "The meeting did not take place.") : x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : x.dir === "none" ? t("Niemand ging ran.", "Nobody picked up.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
+      {#if x.understood?.length}<section><h3>{t("Was ich herausgelesen habe", "What I took from it")}</h3><Understood list={x.understood} /></section>{/if}
       {#if x.files.length}
         <div class="acts">
           {#each x.files as f, i (i)}
@@ -91,6 +94,20 @@
   }
   .top div {
     display: grid;
+  }
+  .co {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  section {
+    display: grid;
+    gap: 10px;
+  }
+  h3 {
+    color: var(--mute);
+    font-size: var(--t-sm);
+    font-weight: 500;
   }
   small {
     color: var(--mute);

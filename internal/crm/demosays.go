@@ -27,7 +27,9 @@ func demoSteps(text, person, to, hello string) (step, bool) {
 			return step{Do: "call", Title: person + " anrufen", Why: "Hier geht es länger nicht weiter als sonst.", Without: "Das Geschäft schläft ein.", Rank: 2, To: []string{person}, Points: []string{"Knüpf an das letzte Gespräch an.", "Frag, was für die Entscheidung noch fehlt."}}, true
 		}
 		last := after(text, "\nEarlier, ")
-		_, last, _ = strings.Cut(last, ": ")
+		if _, gist, ok := strings.Cut(last, "): "); ok { // the day, what it was and who spoke stand before it
+			last = gist
+		}
 		return step{Do: "mail", Title: "Bei " + person + " anknüpfen", Why: "Hier geht es länger nicht weiter als sonst. Zuletzt: " + strings.TrimSuffix(last, ".") + ".", Without: "Das Geschäft schläft ein, ohne dass jemand Nein gesagt hat.", Rank: 2, To: []string{to}, Subject: "Der Kaffee für euch",
 			Text: hello + "\n\nwir hatten verabredet, dass ich mich noch einmal melde. Passt es jetzt besser?\n\nWenn ja, bringe ich diese oder nächste Woche ein Probepaket vorbei. Welcher Tag wäre gut?"}, true
 	case strings.Contains(text, "times and nobody picked up"):
@@ -75,7 +77,7 @@ func demoQuiet(text string) quietStep {
 
 var (
 	setFor   = regexp.MustCompile(`(?i)(?:termin|treffen|besuch|sehen uns|komme wieder|wieder da|verkostung)[^.!?\n]*?\b(?:am|nächsten|kommenden)?\s*(?:(\d{1,2})\.\s*(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)|(morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag))[^.!?\n]*?(?:um\s+(\d{1,2})(?::(\d{2}))?(?:\s*uhr)?)?(?:[.!?\n]|$)`)
-	newFace  = regexp.MustCompile(`(?:[Nn]eu(?:er)? (?:dabei|zuständig|im Einkauf|in der Küche)[^.!?\n]*?|[Ee]ntscheiden (?:wird|soll|tut) )(?:ist )?(?:jetzt )?(?:Herr |Frau )?(\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+)[^.!?\n]*[.!?]?`)
+	newFace  = regexp.MustCompile(`(?:[Nn]eu(?:er)?(?: (?:dabei|zuständig|im Einkauf|in der Küche)[^.!?\n]*?)?(?: ist|:) |[Ee]ntscheiden (?:wird|soll|tut) )(?:jetzt )?(?:Herr |Frau )?(\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+)[^.!?\n]*[.!?]?`)
 	goneFrom = regexp.MustCompile(`(?:Herr |Frau )?(\p{Lu}[\p{L}-]+(?: \p{Lu}[\p{L}-]+)?) (?:arbeitet nicht mehr|ist nicht mehr) (?:dort|da|bei ihnen|im Haus)[^.!?\n]*[.!?]?`)
 	demoOurs = regexp.MustCompile(`(?:^|[.!?\n]\s*)((Ida|Jonas|Mara|Ben)\s+(?:schickt|sendet|bringt|ruft|macht|meldet)\b[^.!?\n]*[.!?]?)`)
 	toldBy   = regexp.MustCompile(`told by (\S+)`)

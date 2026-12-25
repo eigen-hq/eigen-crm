@@ -29,7 +29,7 @@
   const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
 </script>
 
-{#if input.companyId && !done}<Mind company={input.companyId} />{/if}
+{#if input.companyId && !done}<Mind company={input.companyId} tip={false} />{/if}
 {#if said}
   <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
     <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />

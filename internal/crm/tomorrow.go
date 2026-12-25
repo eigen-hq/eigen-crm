@@ -229,7 +229,7 @@ func (c *CRM) tomorrow(ctx context.Context) error {
 			return out + "."
 		}
 		in, _ := json.Marshal(map[string]string{"day": on})
-		err = c.DB.Do(act(auto(ctx), "prepare", "Den Tag morgen vorbereitet", "Prepared tomorrow"), func(ctx context.Context, _ *store.Tx) error {
+		err = c.DB.Do(act(auto(ctx), "prepare", "Den morgigen Tag vorbereitet", "Prepared tomorrow"), func(ctx context.Context, _ *store.Tx) error {
 			_, err := c.Desk.Propose(ctx, desk.Proposal{Kind: stepTomorrow, Input: in, Ref: "tomorrow/" + p.Sub, For: p.Sub, Rank: 4,
 				Title: words.T{De: "Dein Tag morgen", En: "Your day tomorrow"}.Both(), Why: words.T{De: say("de"), En: say("en")}.Both()})
 			return err

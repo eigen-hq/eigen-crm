@@ -149,6 +149,11 @@ func (c *CRM) rearrange(ctx context.Context, m Moment, in movedIn) (string, erro
 	if err := c.Desk.Drop(ctx, ref("moment", m.ID), ""); err != nil {
 		return "", err
 	}
+	if at := store.Parse(or(in.Start, m.At)); !in.Off && at.After(time.Now()) && at.Before(time.Now().Add(soonest)) {
+		if err := c.Jobs.Add(ctx, "brief", ref("moment", m.ID), one{m.ID}, time.Time{}); err != nil {
+			return "", err
+		}
+	}
 	if m.At < store.Now() || in.Known && !ours {
 		return "", nil
 	}

@@ -190,8 +190,12 @@ func (c *CRM) reachable(ctx context.Context, x Company) error {
 // still says why nothing lies there. Somebody who opens the page of a customer that went quiet, is stuck or was
 // promised something has the step looked for at once, and not told there was nothing to do.
 func (c *CRM) still(ctx context.Context, w Whole) (*Still, error) {
-	x := w.Company
-	s := &Still{Lacks: c.lacking(ctx, x, w.People, w.Contact)}
+	x, s := w.Company, &Still{}
+	d, open := c.openDeal(ctx, x.ID)
+	owed := slices.ContainsFunc(w.Promises, func(p Promise) bool { return p.State == Open && p.Ours })
+	if open && d.RestUntil <= c.day(0) || owed || w.Rhythm.Quiet && x.Stage == Won {
+		s.Lacks = c.lacking(ctx, x, w.People, w.Contact)
+	}
 	type job struct {
 		Kind  string `json:"kind"`
 		State string `json:"state"`
@@ -217,7 +221,7 @@ func (c *CRM) still(ctx context.Context, w Whole) (*Still, error) {
 		return s, nil
 	}
 	kind := ""
-	if d, open := c.openDeal(ctx, x.ID); open || slices.ContainsFunc(w.Promises, func(p Promise) bool { return p.State == Open && p.Ours && p.Due != "" && p.Due <= c.day(1) }) {
+	if open || slices.ContainsFunc(w.Promises, func(p Promise) bool { return p.State == Open && p.Ours && p.Due != "" && p.Due <= c.day(1) }) {
 		if why, _ := c.reasons(ctx, x, w, Around{}); len(why) > 0 && d.RestUntil <= c.day(0) {
 			kind = "next"
 		}

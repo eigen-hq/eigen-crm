@@ -42,6 +42,12 @@ export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
 export const stage = (id: string) => stages.find((s) => s.id === id);
 export const open = (d: { stage: string }) => d.stage !== "won" && d.stage !== "lost";
 
+/** An amount as somebody types it, 1.188 or 21,50, in whole cents; nothing where it is no number. */
+export const cents = (s: string) => {
+  const n = Number(s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", "."));
+  return s.trim() && Number.isFinite(n) ? Math.round(n * 100) : undefined;
+};
+
 /** What a deal is worth in a year; a one-time amount counts once. */
 export const yearly = (d: { amount?: number | null; per?: string }) => (d.amount ?? 0) * (d.per === "month" ? 12 : 1);
 
@@ -74,6 +80,8 @@ export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? Str
 export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
 
 export type Meeting = Out<"getMeeting">;
+export type DayOf = Out<"getDay">;
+export type Learnt = Out<"getUnderstood">["understood"][number];
 export type Outlook = Out<"getOutlook">;
 export type Team = Out<"getTeam">;
 export type Mate = Team["people"][number];

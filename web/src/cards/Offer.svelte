@@ -26,7 +26,7 @@
   const show = (n: number, digits = 0) => new Intl.NumberFormat(t("de-DE", "en-GB"), { minimumFractionDigits: digits, maximumFractionDigits: 2, useGrouping: false }).format(n);
 </script>
 
-<Mind company={input.companyId} />
+<Mind company={input.companyId} tip={false} />
 <div class="paper">
   <div class="to">
     <p><b>{c?.name ?? ""}</b>{#if input.who}<span>{input.who}</span>{/if}{#if address}<span>{address}</span>{/if}</p>

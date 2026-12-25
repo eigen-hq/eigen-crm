@@ -77,6 +77,7 @@
     if (p.kind === "report") return { name: p.title, sub: t("Dein fester Auftrag", "Your standing order"), icon: "clock" };
     if (p.kind === "double") return { name: p.title, sub: t("Zusammenlegen?", "Put together?"), icon: "files" };
     if (["sendToMany", "manyHeld", "manyDone"].includes(p.kind)) return { name: p.title.replace(/^[^:]*: /, ""), sub: p.kind === "manyDone" ? t("Was daraus wurde", "What came of it") : p.title.split(":")[0]!, icon: "mail" };
+    if (p.kind === "tomorrow") return { name: t("Morgen", "Tomorrow"), sub: p.why || p.title, icon: "calendar" };
     if (p.kind === "evening") return { name: t("Dein Tag", "Your day"), sub: p.title, icon: "calendar" };
     if (p.kind === "handOver") return { name: t("Euer Team", "Your team"), sub: p.title, icon: "team" };
     return { name: c.company?.name ?? p.title, web: c.company?.domain, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
@@ -166,10 +167,10 @@
           <h2 class="ct"><Icon name="calendar" />{t("Nächste Termine", "Next meetings")}</h2>
           <div class="rows">
             {#each v.ahead as m (m.id)}
-              <a class="row" href="/companies/{m.companyId}">
+              <button class="row" onclick={() => (moment = m.id)}>
                 <span class="when"><b>{time(m.at)}</b><small>{day(m.at)}</small></span>
                 <span class="mid"><b class="cut">{m.title}</b><small class="cut">{m.company}{#if m.place}, {m.place}{/if}</small></span>
-              </a>
+              </button>
             {/each}
           </div>
         </section>
