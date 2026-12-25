@@ -88,3 +88,23 @@ test("when the phone rings, the phone system opens who it is", async ({ page }) 
   await expect(page.getByText("Diese Nummer kenne ich nicht.")).toBeVisible();
   await expect(page).toHaveURL(/\/companies\?text=0301234567$/);
 });
+
+// The platform wants to know whether it is still them before lasting harm. The example has no such step, so its answer is put in here.
+test("signing in once more leads back, with everything one wrote still there", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/api/acceptProposal", (r) =>
+    asked++ ? r.continue() : r.fulfill({ status: 401, headers: { "WWW-Authenticate": 'Bearer error="insufficient_user_authentication", max_age="3600"' }, json: { error: "Bitte bestätige, dass du es bist.", code: "sign-in-again", detail: "Deine Anmeldung ist über eine Stunde her.", next: "Melde dich noch einmal an." } }));
+  await page.goto("/");
+  const card = page.locator(".card.ready"), text = card.getByRole("textbox", { name: "Text der Mail" });
+  await text.fill("Guten Tag,\n\ndas passt so.");
+  const about = await card.getAttribute("aria-label");
+  await card.getByRole("button", { name: "Senden" }).click();
+  await expect(page.getByRole("alert")).toContainText("Bitte bestätige, dass du es bist.");
+  const [there] = await Promise.all([page.waitForRequest(/\/auth\/login/), page.getByRole("link", { name: "Noch einmal anmelden" }).click()]);
+  expect(new URL(there.url()).search).toBe("?to=%2F&max_age=3300");
+  await expect(page.locator("[aria-live=polite]")).toContainText("Du bist angemeldet.");
+  expect(new URL(page.url()).search).toBe("");
+  await expect(text).toHaveValue("Guten Tag,\n\ndas passt so.");
+  await card.getByRole("button", { name: "Senden" }).click();
+  await expect(page.getByRole("article", { name: about! })).toBeHidden();
+});
