@@ -91,6 +91,11 @@ an AI hands over before a card shows it, such as a goodbye below a mail that
 gets a signature anyway (`mail.Goodbye`). It is for a rule that is sure, and
 never touches what a person typed.
 
+**An amount is said the way people say it.** A field of type `op.Cents` takes whole
+cents, or a text with its currency (`"800 €"`), and refuses a bare `"800"`, which
+could be either. The answer reads back what was understood (`amountsRead`), and a
+table names its unit. Models mix the two up by a factor of a hundred.
+
 **An assistant brings files too.** On the page a person drops one into the line;
 an assistant has `addFile` (its content, its text, or a link, which waits for a
 yes, since an address can carry away what somebody read) and `getFile`, which
@@ -148,6 +153,11 @@ back says why in a sentence people read (`Lasting`: `store.WhyOut`,
 right as for doing it (`App.MayUndo` can ask for more), and what a person
 decided an AI takes back only with their yes. Where nothing comes back any
 more, it says so instead of "done". The log is only added to.
+What had to stay because something new hangs on it goes when the undo is asked
+again (`Entry.Left`, a button in the log). Two things only the app knows:
+`DB.Loose` names tables whose rows hold nothing back, such as whom a draft would
+go to, and `DB.Rests` finds what the app worked out from the rows that go, such as
+an amount it read in a note, so that this goes too.
 
 **Who may do what** is asked in three places. `Op.Admin` and `App.MayUse` say
 whether somebody may use an operation at all; what they may not use is in none
