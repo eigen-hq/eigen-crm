@@ -9,6 +9,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -23,6 +24,7 @@ type Settings struct {
 	AboutUs   string `json:"aboutUs" jsonschema:"what we do, for whom, and what it costs: every draft and every search goes by this"`
 	Lang      string `json:"lang" jsonschema:"de or en: what the AI writes for us in here"`
 	Signature string `json:"signature" jsonschema:"what stands below this person's own mails"`
+	Bye       string `json:"bye,omitempty" jsonschema:"the closing line it begins with: a mail with another one (bye) has that in its place"`
 	Alone     string `json:"alone" jsonschema:"ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it"`
 	QuietDays int    `json:"quietDays" jsonschema:"after so many days without an answer the AI prepares a friendly nudge"`
 }
@@ -49,7 +51,9 @@ func (c *CRM) signature(ctx context.Context, sub, name string) string {
 
 func (c *CRM) current(ctx context.Context) Settings {
 	p := who.From(ctx)
-	return Settings{Company: c.Company(ctx), Website: c.setting(ctx, "website"), AboutUs: c.aboutUs(ctx), Lang: c.Lang(), Signature: c.signature(ctx, p.Sub, p.Name), Alone: c.DB.Setting(ctx, "alone", "ask"), QuietDays: c.quiet(ctx)}
+	sig := c.signature(ctx, p.Sub, p.Name)
+	bye, _ := mail.Ends(sig)
+	return Settings{Company: c.Company(ctx), Website: c.setting(ctx, "website"), AboutUs: c.aboutUs(ctx), Lang: c.Lang(), Signature: sig, Bye: bye, Alone: c.DB.Setting(ctx, "alone", "ask"), QuietDays: c.quiet(ctx)}
 }
 
 func (c *CRM) settings() {

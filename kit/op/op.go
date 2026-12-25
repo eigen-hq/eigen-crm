@@ -84,6 +84,7 @@ type Op struct {
 	try   func(ctx context.Context, in json.RawMessage) error
 	again func(ctx context.Context, waits, now json.RawMessage) bool
 	text  func(ctx context.Context, in json.RawMessage) string
+	right func(ctx context.Context, in json.RawMessage) json.RawMessage
 }
 
 // Wait is what comes with a call that waits for a person's yes: what its card says, the thing it is about,
@@ -267,6 +268,32 @@ func (o *Op) Text(ctx context.Context, in json.RawMessage) string {
 		return ""
 	}
 	return o.text(ctx, in)
+}
+
+// Right puts right what models write differently from what they are asked, before anybody sees it: a name
+// below a mail that gets a signature anyway. It is for a rule that is sure, and never touches what a person
+// typed. Doing it twice changes nothing more.
+func Right[I any](f func(ctx context.Context, in I) I) Option[I] {
+	return func(o *Op) {
+		o.right = func(ctx context.Context, raw json.RawMessage) json.RawMessage {
+			var in I
+			if json.Unmarshal(raw, &in) != nil {
+				return raw // the check says what is wrong with it
+			}
+			if out, err := json.Marshal(f(ctx, in)); err == nil {
+				return out
+			}
+			return raw
+		}
+	}
+}
+
+// Righted is an input as it should have been written, for what an AI prepares without calling the operation.
+func (o *Op) Righted(ctx context.Context, in json.RawMessage) json.RawMessage {
+	if o == nil || o.right == nil {
+		return in
+	}
+	return o.right(ctx, in)
 }
 
 // Add registers an operation. It panics on a mistake in its definition, which the first start shows.
@@ -553,6 +580,9 @@ func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (an
 		if err := o.may(ctx, raw); err != nil {
 			return nil, err
 		}
+	}
+	if !p.Via.Hand() || itself(ctx) {
+		raw = o.Righted(ctx, raw)
 	}
 	if !Yes(ctx) && o.Waits(ctx, raw) && !(p.Via == who.Auto && r.Alone != nil && r.Alone(ctx, o)) {
 		if o.try != nil {

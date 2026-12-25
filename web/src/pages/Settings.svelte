@@ -19,10 +19,11 @@
   import MyTimes from "../parts/MyTimes.svelte";
   import Papers from "../parts/Papers.svelte";
   import Website from "../parts/Website.svelte";
+  import { siteOf } from "../site";
   let { me }: { me: Me } = $props();
   const s = data(() => api.getSettings(), ["kit_setting"]);
   const v = $derived(s.value);
-  let about = $derived(v?.aboutUs ?? ""), website = $derived(v?.website ?? ""), signature = $derived(v?.signature ?? "");
+  let about = $derived(v?.aboutUs ?? ""), website = $derived(v?.website || (v ? siteOf(me.person.email) : "")), signature = $derived(v?.signature ?? "");
   const doing = new Doing(), reading = new Doing();
   const save = (x: Partial<Settings>) => doing.do(async () => (s.set((await api.saveSettings(x as Parameters<typeof api.saveSettings>[0])) as Settings), tell(t("Gespeichert.", "Saved."))));
   // What was written is kept when one leaves the field. What stood there before is one press away.
@@ -122,7 +123,7 @@
                 <textarea class="in" bind:value={about} onchange={() => keep("aboutUs", about)} aria-label={t("Über euch", "About you")} placeholder={t("Was macht ihr, für wen, und was kostet es?", "What do you do, for whom, and what does it cost?")}></textarea>
                 <form class="web" onsubmit={(e) => (e.preventDefault(), read())}>
                   <label class="field"><span>{t("Eure Webseite", "Your website")}</span><input bind:value={website} placeholder="example.com" autocapitalize="none" spellcheck="false" /></label>
-                  <button class="b l" disabled={reading.now || !website.trim()}>{reading.now ? t("Ich lese …", "Reading …") : t("Neu nachlesen", "Read it again")}</button>
+                  <button class="b l" disabled={reading.now || !website.trim()}>{reading.now ? t("Ich lese …", "Reading …") : about ? t("Neu nachlesen", "Read it again") : t("Nachlesen", "Look it up")}</button>
                 </form>
                 {#if reading.fault}<Fault fault={reading.fault} small />{/if}
               {:else if open.id === "papers"}

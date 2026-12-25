@@ -71,7 +71,7 @@
     sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length,
       first: (x) =>
         mine.known && !mine.boxes.length
-          ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes), or: { label: t("Text kopieren", "Copy the text"), icon: "copy", press: () => void copy([x.text, mine.signature].filter(Boolean).join("\n\n")) } }
+          ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes), or: { label: t("Text kopieren", "Copy the text"), icon: "copy", press: () => void copy([x.text, mine.below(x.bye)].filter(Boolean).join("\n\n")) } }
           : undefined },
     keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your documents." }, icon: "files" },
     sendToMany: { card: ToMany, yes: { de: "Senden", en: "Send" }, did: { de: "Es geht los. Die erste geht in zehn Sekunden raus.", en: "Here it goes. The first one leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.hold },

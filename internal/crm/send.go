@@ -35,6 +35,7 @@ type mailIn struct {
 	Cc        []string `json:"cc,omitempty"`
 	Subject   string   `json:"subject"`
 	Text      string   `json:"text" jsonschema:"the whole mail with its greeting, but without a closing line and name: those are added"`
+	Bye       string   `json:"bye,omitempty" jsonschema:"the closing line, such as Best regards, only where the one in their signature does not fit the mail's language or tone"`
 	ReplyTo   int64    `json:"replyTo,omitempty" jsonschema:"the number of the mail (moment) this answers"`
 	FileIDs   []int64  `json:"fileIds,omitempty" jsonschema:"files to attach"`
 	Missing   []string `json:"missing,omitempty" jsonschema:"papers they asked for that are neither among ours (listPapers) nor attached, each in one to three words: the card asks the person for them, and the mail does not leave before"`
@@ -86,7 +87,7 @@ func (c *CRM) sending() {
 				return said(ctx, "Antwort an "+to, "Reply to "+to), ref("company", x.ID)
 			}
 			return said(ctx, "Mail an "+to, "Email to "+to), ref("company", x.ID)
-		}), op.Again(sameMail), op.Try(c.sendable), op.Reads(c.mailText))
+		}), op.Right(c.putRight), op.Again(sameMail), op.Try(c.sendable), op.Reads(c.mailText))
 	jobs.Handle(c.Jobs, "send", 2, 1, c.goOut)
 }
 
@@ -179,6 +180,8 @@ func (c *CRM) mailText(ctx context.Context, in mailIn) string {
 			b.WriteString(", " + m.Place)
 		}
 	}
+	p := who.From(ctx)
+	b.WriteString("\n\n" + mail.Signature(c.signature(ctx, p.Sub, p.Name), in.Bye))
 	var names []string
 	if files, err := c.attached(ctx, in.FileIDs); err == nil {
 		for _, f := range files {
@@ -475,7 +478,7 @@ func (c *CRM) hand(ctx context.Context, m Moment, l leaving) ([]byte, *mail.Box,
 	if err != nil {
 		return nil, nil, err
 	}
-	out := mail.Out{ID: strings.TrimPrefix(m.Source, "mail:"), To: m.Heads.To, Cc: m.Heads.Cc, Subject: m.Title, Text: m.Text + "\n\n" + c.signature(ctx, m.By, b.Name)}
+	out := mail.Out{ID: strings.TrimPrefix(m.Source, "mail:"), To: m.Heads.To, Cc: m.Heads.Cc, Subject: m.Title, Text: m.Text + "\n\n" + mail.Signature(c.signature(ctx, m.By, b.Name), l.In.Bye)}
 	if l.In.ReplyTo != 0 {
 		q, err := c.moment(ctx, l.In.ReplyTo)
 		if err == nil && q.Kind == Asked {

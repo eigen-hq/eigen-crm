@@ -53,7 +53,7 @@
   {/if}
   {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
   <textarea aria-label={t("Text der Mail", "The email")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
-  {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
+  {#if mine.signature}<p class="sig">{mine.below(input.bye)}</p>{/if}
   <Attach {input} {change} {done} written={p.input.text} />
   {#if input.meeting}
     <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "The invitation goes with it")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>

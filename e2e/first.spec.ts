@@ -1,6 +1,7 @@
 import { expect, test } from "./hands";
 
 test("the first day: the website, an enquiry of one's own, then the mailbox and who is in it", async ({ page }) => {
+  test.slow(); // the whole first day
   const title = page.getByRole("heading", { level: 1 });
   await page.goto("/");
   await expect(title).toHaveText("Hallo Ida. Ich behalte eure Kunden im Blick.");
@@ -33,4 +34,11 @@ test("the first day: the website, an enquiry of one's own, then the mailbox and 
   await expect(title).toHaveText(/Kunden gefunden|Ich lese gerade/);
   await expect(page.getByText("Du kannst zumachen")).toBeVisible();
   await expect(title).toHaveText(/wartet auf deine Antwort/, { timeout: 15_000 });
+
+  // Somebody's assistant was here before anybody said what the company does: its step is not hidden behind the question.
+  await page.request.post("/api/saveSettings", { data: { aboutUs: "" } });
+  await page.reload();
+  await expect(title).toHaveText(/wartet auf deine Antwort/);
+  await page.getByRole("link", { name: "Webseite nennen" }).click();
+  await expect(page.getByRole("button", { name: "Nachlesen", exact: true })).toBeVisible();
 });

@@ -140,7 +140,7 @@ type ManyWhole struct {
 	Look      []string          `json:"look" jsonschema:"what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person"`
 	Hints     map[string]string `json:"hints,omitempty" jsonschema:"the line on the right to object that stands below each mail, by way of speaking. It cannot be taken out"`
 	From      string            `json:"from,omitempty" jsonschema:"the address it goes out from; empty: this person has no mailbox here yet"`
-	Signature string            `json:"signature"`
+	Signature map[string]string `json:"signature" jsonschema:"below each way of speaking"`
 	Minutes   int               `json:"minutes" jsonschema:"about how long it takes until the last one is out"`
 	Days      int               `json:"days" jsonschema:"over how many days it is spread; 1: all in one go"`
 	Writing   int               `json:"writing,omitempty" jsonschema:"how many still get their own sentence written"`
@@ -791,7 +791,10 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 	} else if b, err := c.sender(ctx, "", nil); err == nil {
 		w.From, name, boxID = b.Address, b.Name, b.ID
 	}
-	w.Signature = c.signature(ctx, sub, name)
+	w.Signature = map[string]string{}
+	for _, way := range []string{wayDu, waySie, wayEn} {
+		w.Signature[way] = signatureFor(way, c.signature(ctx, sub, name))
+	}
 	w.Minutes, w.Days = c.takes(ctx, boxID, w.Count.Left)
 	if w.Writing, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM kit_job WHERE kind='manyeach' AND state IN ('waiting','running') AND key IN (SELECT 'many_to/'||id FROM many_to WHERE many_id=? AND no='')`, id); err != nil {
 		return w, err

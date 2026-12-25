@@ -219,7 +219,7 @@ func (c *CRM) goOn(ctx context.Context, in one) error {
 		return err
 	}
 	hint := c.hintFor(m, g, token)
-	out := mail.Out{ID: g.MailID, To: []mail.Who{{Name: g.Name, Address: g.Mail}}, Subject: subject, Text: signed(text, c.signature(ctx, m.By, b.Name), hint)}
+	out := mail.Out{ID: g.MailID, To: []mail.Who{{Name: g.Name, Address: g.Mail}}, Subject: subject, Text: signed(text, signatureFor(g.Way, c.signature(ctx, m.By, b.Name)), hint)}
 	if hint != "" {
 		out.Unsubscribe = []string{c.address("/stop/" + token), "mailto:" + b.Address + "?subject=Abmelden"}
 	}
@@ -583,7 +583,7 @@ func (c *CRM) tryMany(ctx context.Context, in tryIn) (Tried, error) {
 	}
 	store.Note(ctx, ref("many", w.ID), w.Title)
 	subject, text := manyMail(w.Many, w.To[i])
-	out := mail.Out{ID: mail.NewID(b.Address), To: []mail.Who{{Name: b.Name, Address: b.Address}}, Subject: words.T{De: "Probe: ", En: "Sample: "}.In(or(who.From(ctx).Lang, c.Lang())) + subject, Text: signed(text, w.Signature, c.hintFor(w.Many, w.To[i], "probe"))}
+	out := mail.Out{ID: mail.NewID(b.Address), To: []mail.Who{{Name: b.Name, Address: b.Address}}, Subject: words.T{De: "Probe: ", En: "Sample: "}.In(or(who.From(ctx).Lang, c.Lang())) + subject, Text: signed(text, w.Signature[or(w.To[i].Way, waySie)], c.hintFor(w.Many, w.To[i], "probe"))}
 	if out.Files, err = c.carried(ctx, w.Files); err != nil {
 		return Tried{}, err
 	}

@@ -2977,6 +2977,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -6381,7 +6383,10 @@ export interface operations {
                         };
                         /** @description the address it goes out from; empty: this person has no mailbox here yet */
                         from?: string;
-                        signature: string;
+                        /** @description below each way of speaking */
+                        signature: {
+                            [key: string]: string;
+                        };
                         /** @description about how long it takes until the last one is out */
                         minutes: number;
                         /** @description over how many days it is spread; 1: all in one go */
@@ -8085,6 +8090,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -9257,6 +9264,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -12267,6 +12276,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -12445,6 +12456,8 @@ export interface operations {
                     subject: string;
                     /** @description the whole mail with its greeting, but without a closing line and name: those are added */
                     text: string;
+                    /** @description the closing line, such as Best regards, only where the one in their signature does not fit the mail's language or tone */
+                    bye?: string;
                     /** @description the number of the mail (moment) this answers */
                     replyTo?: number;
                     /** @description files to attach */

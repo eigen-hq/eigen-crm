@@ -27,8 +27,8 @@
   let every = $state(false); // everybody's desk, not only one's own
   const today = data(() => api.getToday({ team: every || undefined }), ["proposal", "moment", "promise", "deal", "company", "mailbox", "handover", "kit_setting", "x_box"]);
   const v = $derived(today.value);
-  /** The first day: nothing is here yet. What comes of the first try does not cut short what one reads there. */
-  const empty = $derived(!!v && (!v.settled || (!v.boxes && !v.reading.companies && !v.cards.length)));
+  /** The first day: nothing is here yet. A step that somebody's own assistant laid down already comes first. What comes of the first try does not cut short what one reads there. */
+  const empty = $derived(!!v && !v.cards.length && (!v.settled || (!v.boxes && !v.reading.companies)));
   let lingers = $state(false);
   const early = $derived(empty || (lingers && !v?.boxes));
   $effect(() => {
@@ -243,7 +243,8 @@
       {:else if v.boxes}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{@render waits(v.later, "b")}{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
     {/if}
 
-    {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Jetzt fehlt mir noch ein Postfach.", "Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I can see who is waiting for you and what you promised, and lay out the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>{/if}
+    {#if !v.settled}<section class="card"><Empty mood="hello" title={t("Was macht ihr eigentlich?", "What does your company do?")} text={t("Nenn mir eure Webseite, dann lese ich es selbst nach. Danach passen meine Mails und Vorschläge zu euch.", "Tell me your website and I will look it up myself. Then my emails and suggestions suit you.")}><a class="b p" href="/settings#us">{t("Webseite nennen", "Tell you our website")}</a></Empty></section>
+    {:else if !v.boxes}<section class="card"><Empty mood="hello" title={t("Jetzt fehlt mir noch ein Postfach.", "Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I can see who is waiting for you and what you promised, and lay out the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>{/if}
 
     <div class="grid2">
       {#if v.ahead.length}

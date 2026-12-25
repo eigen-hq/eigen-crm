@@ -9,6 +9,10 @@ class Mine {
   /** Only then does an empty list say that there is none. */
   known = $state(false);
   signature = $state("");
+  /** The closing line the signature begins with. */
+  bye = $state("");
+  /** What stands below a mail: a closing line of its own takes the place of the usual one. */
+  below = (bye?: string) => (bye ? `${bye}\n${this.signature.slice(this.bye.length).replace(/^[,!.\s]+/, "")}`.trim() : this.signature);
   /** Somebody wants to send and has no mailbox: what to do once there is one (parts/Connect.svelte). */
   wants = $state.raw<() => void>();
 }
@@ -24,5 +28,8 @@ export function keepMine() {
     mine.boxes = (boxes.value?.mailboxes ?? []).filter((b) => b.kind === "shared" || b.sub === me).sort((a, b) => Number(own(b)) - Number(own(a)));
     mine.known = !!boxes.value;
   });
-  $effect(() => void (mine.signature = settings.value?.signature ?? ""));
+  $effect(() => {
+    mine.signature = settings.value?.signature ?? "";
+    mine.bye = settings.value?.bye ?? "";
+  });
 }

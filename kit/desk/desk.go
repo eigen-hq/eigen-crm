@@ -580,6 +580,17 @@ func (d *Desk) Propose(ctx context.Context, p Proposal) (Proposal, error) {
 	return p, err
 }
 
+// of is ctx as the person a step is for, when the app prepares it by itself.
+func (d *Desk) of(ctx context.Context, sub string) context.Context {
+	if me := who.From(ctx); me.Sub == "" && sub != "" && d.Person != nil {
+		if p, err := d.Person(ctx, sub); err == nil {
+			p.Via = me.Via
+			return who.With(ctx, p)
+		}
+	}
+	return ctx
+}
+
 // answered takes away what waited for the same as what was just done.
 func (d *Desk) answered(ctx context.Context, o *op.Op, in json.RawMessage, instead int64) error {
 	all, err := store.All[Proposal](ctx, d.r.DB, cols+`WHERE state IN ('open','later','timed','failed') AND op=?`, o.Name)
@@ -613,6 +624,9 @@ func (d *Desk) lay(ctx context.Context, p Proposal, named int64) (_ Proposal, go
 		p.State = "open"
 	}
 	p.By, p.At = who.From(ctx).Sub, store.Now()
+	if p.Op != "" {
+		p.Input = d.r.Get(p.Op).Righted(d.of(ctx, p.For), p.Input)
+	}
 	if named != 0 {
 		if o, err := d.Get(ctx, named); err != nil {
 			return p, nil, nil, err
