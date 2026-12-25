@@ -265,7 +265,7 @@
   .bar {
     position: sticky;
     z-index: 2;
-    bottom: calc(92px + var(--away, 0px)); /* Away.svelte */
+    bottom: calc(var(--dock, 92px) + var(--away, 0px)); /* Talk.svelte, Away.svelte */
     margin-top: 6px;
   }
   /* What runs on below fades out before it, down to the lower edge of the window. */
@@ -282,9 +282,9 @@
     position: sticky;
     bottom: 0;
     flex: 1;
-    height: calc(156px + var(--away, 0px));
-    margin-bottom: calc(-92px - var(--away, 0px));
-    background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--bg-page);
+    height: calc(64px + var(--dock, 92px) + var(--away, 0px));
+    margin-bottom: calc(-1 * var(--dock, 92px) - var(--away, 0px));
+    background: linear-gradient(var(--shade, var(--surface)), var(--shade, var(--surface))), var(--under, var(--bg-page));
     mask: linear-gradient(transparent, #000 20px);
   }
   dl {

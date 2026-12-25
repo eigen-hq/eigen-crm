@@ -124,6 +124,10 @@
     justify-content: center;
   }
   .body {
+    /* The line lies below the talk here, not over it: a card's buttons stay at the very end. */
+    --dock: 14px;
+    --away: 0px;
+    --under: var(--surface);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
