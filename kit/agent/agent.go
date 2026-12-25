@@ -89,10 +89,12 @@ type Talk struct {
 // body is a turn as it is kept: the message, and what the page needs beside it.
 type body struct {
 	ai.Msg
-	Ref   string      `json:"ref,omitempty"` // the page they were on when they wrote it
-	Steps []Step      `json:"steps,omitempty"`
-	Cards []int64     `json:"cards,omitempty"`
-	Fault *fault.Said `json:"fault,omitempty"`
+	Ref string `json:"ref,omitempty"` // the page they were on when they wrote it
+	// Changed is what they had changed on that card and not sent.
+	Changed map[string]any `json:"changed,omitempty"`
+	Steps   []Step         `json:"steps,omitempty"`
+	Cards   []int64        `json:"cards,omitempty"`
+	Fault   *fault.Said    `json:"fault,omitempty"`
 }
 
 type kept struct {
@@ -113,6 +115,8 @@ func (a *Agent) Register(d *desk.Desk) {
 		Text  string  `json:"text"`
 		Files []int64 `json:"files,omitempty" jsonschema:"files uploaded before, by number"`
 		Ref   string  `json:"ref,omitempty" jsonschema:"what the person looks at, such as company/12"`
+		// Changed is what stands on the card before them and nowhere else.
+		Changed map[string]any `json:"changed,omitempty" jsonschema:"when that is a card: the fields they have changed on it and not sent yet"`
 	}
 	type talkOut struct {
 		Talk    Talk   `json:"talk"`
@@ -125,7 +129,7 @@ func (a *Agent) Register(d *desk.Desk) {
 	op.Add(a.R, op.Op{Name: "say", Kind: op.Read, Title: words.T{De: "Dem Agenten schreiben", En: "Write to the agent"}, Closed: own,
 		About: "Says something to the app's agent. The answer comes live and is in getTalk."},
 		func(ctx context.Context, in sayIn) (talkOut, error) {
-			t, err := a.say(ctx, in.Talk, in.Text, in.Files, in.Ref)
+			t, err := a.say(ctx, in.Talk, in.Text, in.Files, in.Ref, in.Changed)
 			return talkOut{Talk: t, Running: true}, err
 		})
 	op.Add(a.R, op.Op{Name: "getTalk", Kind: op.Read, Title: words.T{De: "Gespräch lesen", En: "Read a conversation"}, Closed: own,
@@ -249,7 +253,7 @@ func (a *Agent) file(ctx context.Context, id int64) (files.File, error) {
 	return a.Files.Get(ctx, id)
 }
 
-func (a *Agent) say(ctx context.Context, id int64, text string, fileIDs []int64, ref string) (Talk, error) {
+func (a *Agent) say(ctx context.Context, id int64, text string, fileIDs []int64, ref string, changed map[string]any) (Talk, error) {
 	text = strings.TrimSpace(text)
 	if text == "" && len(fileIDs) == 0 {
 		return Talk{}, fault.Bad("Schreib mir kurz, worum es geht. | | ", "Tell me in a word what it is about. | | ")
@@ -285,7 +289,7 @@ func (a *Agent) say(ctx context.Context, id int64, text string, fileIDs []int64,
 		if err := a.R.DB.Update(ctx, "kit_talk", id, store.Set{"last_at": store.Now()}); err != nil {
 			return err
 		}
-		return a.keep(ctx, id, body{Msg: m, Ref: ref})
+		return a.keep(ctx, id, body{Msg: m, Ref: ref, Changed: changed})
 	})
 	if err != nil {
 		return t, err
@@ -392,7 +396,12 @@ func (a *Agent) turn(ctx context.Context, talk int64, me who.Person, ref string)
 	msgs = forgetThoughts(whole(msgs), true)
 	if ref != "" {
 		last := &msgs[len(msgs)-1]
-		last.Text += "\n\n[They are looking at " + ref + " while they write this.]"
+		last.Text += "\n\n[They are looking at " + ref + " while they write this."
+		if c := past[len(past)-1].Body.Changed; len(c) > 0 {
+			x, _ := json.Marshal(c)
+			last.Text += " They have changed these fields on it already, which getProposal does not show: " + string(x) + " Keep that in whatever takes its place, and when they say yes to it as it is, pass this as changes."
+		}
+		last.Text += "]"
 	}
 	tools, o := a.tools(ctx, nil), a.others(ctx)
 	if t := a.more(ctx); t != nil {

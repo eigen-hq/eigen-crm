@@ -19,6 +19,9 @@ var (
 	ErrBig = errors.New("larger than asked for")
 )
 
+// usual are the endings of what has several, of which the first by the alphabet is one nobody knows.
+var usual = map[string]string{"text/plain": ".txt", "image/jpeg": ".jpg", "text/csv": ".csv"}
+
 // Fetch brings a file from the internet, with the name it has there. An address without https:// will do.
 func Fetch(ctx context.Context, address string, most int64) (data []byte, name string, err error) {
 	return web.Fetch(ctx, address, most)
@@ -44,7 +47,10 @@ func (r *Reader) Fetch(ctx context.Context, address string, most int64) ([]byte,
 		return nil, "", answered{res.StatusCode, kind}
 	}
 	_, says, _ := mime.ParseMediaType(res.Header.Get("Content-Disposition"))
-	name := says["filename"]
+	name := path.Base("/" + strings.ReplaceAll(says["filename"], "\\", "/"))
+	if name == "/" {
+		name = ""
+	}
 	if name == "" && (kind == "text/html" || kind == "application/xhtml+xml") {
 		return nil, "", ErrPage
 	}
@@ -54,7 +60,9 @@ func (r *Reader) Fetch(ctx context.Context, address string, most int64) ([]byte,
 		}
 	}
 	if path.Ext(name) == "" {
-		if e, _ := mime.ExtensionsByType(kind); len(e) > 0 && kind != "application/octet-stream" {
+		if e, _ := mime.ExtensionsByType(kind); usual[kind] != "" {
+			name += usual[kind]
+		} else if len(e) > 0 && kind != "application/octet-stream" {
 			name += e[0]
 		}
 	}

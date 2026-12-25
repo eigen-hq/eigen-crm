@@ -81,6 +81,11 @@ func (r *Registry) Named(field, about string, find func(ctx context.Context, sai
 	r.named[field] = named{about, find}
 }
 
+// Inner is a type that keeps what it was given in a form of its own, such as a change that tells "not named"
+// from "empty", and says whose fields these are: they are read as if they stood there themselves. What it
+// looks like is told with Shape.
+type Inner interface{ Inner() reflect.Type }
+
 // reads says how a type is read, nil where everything stays as it came, and tells the schema what works.
 func (r *Registry) reads(t reflect.Type, s *jsonschema.Schema) reading {
 	text := func(f func(ctx context.Context, said string) (string, error)) reading {
@@ -110,6 +115,9 @@ func (r *Registry) reads(t reflect.Type, s *jsonschema.Schema) reading {
 		return text(func(ctx context.Context, said string) (string, error) { return r.mate(ctx, said, false) })
 	case reflect.TypeFor[Whose]():
 		return text(func(ctx context.Context, said string) (string, error) { return r.mate(ctx, said, true) })
+	}
+	if x, ok := reflect.Zero(t).Interface().(Inner); ok && t.Kind() != reflect.Pointer {
+		return r.reads(x.Inner(), s)
 	}
 	switch t.Kind() {
 	case reflect.Pointer:
