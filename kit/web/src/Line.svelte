@@ -14,10 +14,11 @@
   import { moves } from "./alive.ts";
   import { onTalk } from "./data.svelte.ts";
   import { go } from "./router.svelte.ts";
+  import { draft } from "./draft.ts";
   import { wrong } from "./say.svelte.ts";
-  import { talk } from "./talk.svelte.ts";
+  import { talk, type About } from "./talk.svelte.ts";
   import Talk from "./Talk.svelte";
-  import { canSpeak, listen, type Listening } from "./voice.ts";
+  import { canSpeak, listen, typed, type Listening } from "./voice.ts";
   import { announce } from "./dialog.ts";
   import { t } from "./words.ts";
 
@@ -36,7 +37,10 @@
     model?: boolean;
   } = $props();
   let field = $state<HTMLTextAreaElement>(), pick = $state<HTMLInputElement>(), dock = $state<HTMLElement>();
-  let text = $state(""), named = $state.raw<Hit[]>([]), at = $state(-1), over = $state(false), focused = $state(false);
+  // What stood in it when the page went stands in it again.
+  const left = draft.get<{ text: string; files: Uploaded[]; about?: About }>("line");
+  if (left && !talk.files.length) (talk.files = left.files), (talk.about ??= left.about);
+  let text = $state(left?.text ?? ""), named = $state.raw<Hit[]>([]), at = $state(-1), over = $state(false), focused = $state(false);
   let ear = $state.raw<Listening>(), writing = $state(false), level = $state(0);
   let turn = $state(0);
   // The page may change them at any time: the first of the new ones shows.
@@ -49,6 +53,10 @@
   });
   $effect(() => {
     if (talk.draft) (text = talk.draft), (talk.draft = "");
+  });
+  $effect(() => {
+    const files = talk.files.filter((f) => "id" in f);
+    draft.set("line", text.trim() || files.length ? { text, files, about: talk.about } : undefined);
   });
   // At rest it shows what one can say, one after the other.
   $effect(() => {
@@ -84,6 +92,47 @@
     if (h.length && h.length !== named.length) announce(h.length === 1 ? t(`Gefunden: ${h[0]!.title}`, `Found: ${h[0]!.title}`) : t(`${h.length} gefunden, mit den Pfeiltasten auswählen`, `${h.length} found, pick with the arrow keys`));
     named = h;
   }
+  // What stands above the line on a page goes by its height (--dock), whatever lies in it.
+  let line = $state<HTMLElement>(), tall = $state(0), below = $state(0);
+  const root = document.documentElement;
+  $effect(() => {
+    if (line && tall) below = Math.round(innerHeight - line.getBoundingClientRect().top) + 16;
+  });
+  // On a phone the keyboard leaves half the window: while one writes on the page, the line is not in the way.
+  // It comes back after the press that ended it, so that no button moves away under the finger.
+  const small = matchMedia("(max-width: 720px)");
+  let writes = $state(false), ends: ReturnType<typeof setTimeout> | undefined;
+  const wrote = (e: FocusEvent) => {
+    clearTimeout(ends);
+    const on = small.matches && e.type === "focusin" && (e.target as Element).matches("main :is(textarea, input:not([type=checkbox], [type=radio], [type=file])), .ask textarea");
+    if (on) writes = true;
+    else ends = setTimeout(() => (writes = false), 300);
+  };
+  $effect(() => root.style.setProperty("--dock", writes ? "12px" : `${below || 92}px`));
+  // At rest it never lies over a button one needs: it folds into its face. That is a page's main button anywhere,
+  // and any button where the page begins, since nobody knows yet that it goes on below.
+  let aside = $state(false), right = $state(true);
+  const busy = $derived(focused || !!text || talk.open || !!talk.about || talk.files.length > 0 || !!ear);
+  $effect(() => {
+    if (!line || !dock) return;
+    let w: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      const d = dock!.getBoundingClientRect(), top = d.bottom - 56;
+      const under = [...document.querySelectorAll(scrollY < 8 ? "main .b:not(.sm, .bar *)" : "main .b.p:not(.bar *)")]
+        .map((b) => b.getBoundingClientRect())
+        .filter((b) => b.width && b.bottom > top + 4 && b.top < d.bottom && b.right > d.left && b.left < d.right);
+      aside = under.length > 0;
+      right = !under.some((b) => b.right > d.right - 72);
+    };
+    const soon = () => (clearTimeout(w), (w = setTimeout(look, 160)));
+    const grown = new MutationObserver(soon);
+    grown.observe(document.querySelector("main")!, { childList: true, subtree: true });
+    addEventListener("scroll", soon, { passive: true });
+    addEventListener("resize", soon);
+    soon();
+    return () => (clearTimeout(w), grown.disconnect(), removeEventListener("scroll", soon), removeEventListener("resize", soon));
+  });
+  const folded = $derived(aside && !busy);
   const waiting = $derived(talk.files.some((f) => "wait" in f));
   const can = $derived((!!text.trim() || talk.files.length > 0) && !waiting && !writing);
   function send() {
@@ -127,7 +176,7 @@
       writing = true;
       const said = await now.stop();
       text = [text.trim(), said.trim()].filter(Boolean).join(" ");
-      field?.focus();
+      if (typed()) field?.focus();
     } catch (e) {
       wrong(e);
     } finally {
@@ -140,6 +189,8 @@
 
 <svelte:window
   onkeydown={anywhere}
+  onfocusin={wrote}
+  onfocusout={wrote}
   ondragenter={(e) => has(e) && (over = true)}
   ondragover={(e) => has(e) && e.preventDefault()}
   ondragleave={(e) => !e.relatedTarget && (over = false)}
@@ -153,7 +204,7 @@
 
 {#if over}<div class="drop" aria-hidden="true"><Mascot mood="wow" size={72} ring /><b>{t("Einfach loslassen, ich kümmere mich darum.", "Just let go, I will take care of it.")}</b></div>{/if}
 
-<div class="dock" class:talking={talk.open} bind:this={dock}>
+<div class="dock" class:talking={talk.open} class:off={writes} bind:this={dock}>
   {#if talk.open}<Talk />{/if}
   {#if hits.length}
     <div class="hits" id="line-hits" role="listbox" aria-label={offers.length ? t("Vorschläge", "Suggestions") : t("Gefunden", "Found")}>
@@ -166,7 +217,7 @@
     </div>
   {/if}
   <Away />
-  <form class="line" class:focused onsubmit={(e) => (e.preventDefault(), send())}>
+  <form class="line" class:focused class:folded class:right bind:this={line} bind:offsetHeight={tall} onsubmit={(e) => (e.preventDefault(), send())}>
     {#if talk.about}
       <span class="about"><Icon name="arrow" size={12} /><span class="cut">{talk.about.label}</span><button type="button" aria-label={t("Nicht dazu", "Not about this")} onclick={() => (talk.about = undefined)}><Icon name="x" size={10} /></button></span>
     {/if}
@@ -182,7 +233,7 @@
       </div>
     {/if}
     <div class="in1">
-      <button type="button" class="face" aria-label={talk.open ? t("Gespräch schließen", "Close the talk") : t("Gespräch öffnen", "Open the talk")} aria-expanded={talk.open} onclick={() => (talk.open = !talk.open)}>
+      <button type="button" class="face" aria-label={folded ? t("Frag, erzähl oder such etwas", "Ask, tell or find something") : talk.open ? t("Gespräch schließen", "Close the talk") : t("Gespräch öffnen", "Open the talk")} aria-expanded={folded ? undefined : talk.open} onclick={() => (folded ? field?.focus() : (talk.open = !talk.open))}>
         <Mascot mood={!model ? "sleep" : talk.busy ? "think" : ear || text ? "listen" : "neutral"} hover="happy" size={36} ring />
       </button>
       <div class="box">
@@ -223,6 +274,7 @@
   }
   .line {
     position: relative;
+    width: 100%;
     padding: 6px;
     border-radius: 30px;
     background: color-mix(in oklch, var(--ink) 7%, var(--bg-page));
@@ -231,6 +283,26 @@
   }
   .line.focused {
     box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--focus);
+  }
+  /* Folded into its face: what is beside it is there for the keyboard, and comes back with it. */
+  .folded {
+    width: 56px;
+    overflow: hidden;
+  }
+  .folded.right {
+    margin-left: auto;
+  }
+  .folded .in1 > :not(.face) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .off {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .line {
+      transition: box-shadow var(--d2) var(--ease), width 0.36s var(--ease);
+    }
   }
   .in1 {
     display: flex;
