@@ -33,7 +33,7 @@ type Person struct {
 
 const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
   (SELECT json_group_array(mail) FROM (SELECT mail FROM address WHERE person_id=p.id ORDER BY id)) AS mails,
-  coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off'),'') AS last_at
+  coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off'),'') AS last_at
   FROM person p LEFT JOIN company c ON c.id=p.company_id `
 
 func (c *CRM) peopleOf(ctx context.Context, company int64) ([]Person, error) {

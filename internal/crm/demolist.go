@@ -1,9 +1,15 @@
 package crm
 
 import (
+	"context"
+	"encoding/json"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/eigen-hq/eigen-kit/ai"
+	"github.com/eigen-hq/eigen-kit/store"
 )
 
 var askedColumn = regexp.MustCompile(`(?m)^(\d+)\. ([^:\n]*):`)
@@ -34,7 +40,92 @@ func demoList(f map[string]bool, text string) any {
 	return nil
 }
 
-// demoCard is what stands on the business card in demodata/.
+var (
+	askedNumber = regexp.MustCompile(`(?:\+|\b0)[\d\s()/.–-]{6,}\d`)
+	givenList   = regexp.MustCompile(`(?i)File [^\n]+\.(?:csv|tsv|vcf|xlsx) \(number (\d+)\)`)
+)
+
+// demoLists answers in a talk where it is about a list, a card, a table or a number that called.
+func demoLists(ask string, ran func(tool string) (string, bool)) (ai.Msg, bool) {
+	low := strings.ToLower(ask)
+	says := func(w string) bool { return strings.Contains(low, w) }
+	if g := givenList.FindStringSubmatch(ask); g != nil {
+		r, ok := ran("readContacts")
+		if !ok {
+			n, _ := strconv.Atoi(g[1])
+			return call("readContacts", map[string]any{"fileId": n}), true
+		}
+		var p Preview
+		_ = json.Unmarshal([]byte(r), &p)
+		text := "In der Liste stehen " + strconv.Itoa(p.Companies) + " neue Einträge mit " + strconv.Itoa(p.People) + " Menschen."
+		if p.Known > 0 {
+			text += " " + strconv.Itoa(p.Known) + " kennt ihr schon, dort fülle ich nur Lücken."
+		}
+		return say(text + "\n\nHier siehst du, was daraus wird: [die Liste](#list/" + g[1] + "). Mit einem Klick auf Übernehmen sind alle da, und mit einem auch wieder weg."), true
+	}
+	if g, ok := signature(ask); ok && strings.Count(ask, "\n") > 1 {
+		r, done := ran("takeInContacts")
+		if !done {
+			return call("takeInContacts", map[string]any{"entries": []Given{g}}), true
+		}
+		var t TakenIn
+		_ = json.Unmarshal([]byte(r), &t)
+		return say(or(g.Person, g.Company) + " steht jetzt bei [" + t.Name + "](#" + ref("company", t.CompanyID) + ")."), true
+	}
+	if (says("excel") || says("tabelle") || says("csv")) && !says("angebot") {
+		link := "[Kunden als Excel](#table/exportCustomers?only=customers)"
+		if says("karte") || says("einlad") || says("messe") || says("mensch") || says("ansprechpartner") {
+			link = "[Ansprechpartner als Excel](#table/exportCustomers?only=customers&by=person)"
+		} else if says("pipeline") || says("geschäft") || says("angebote") {
+			link = "[Geschäfte als Excel](#table/exportDeals)"
+		}
+		return say("Bitte sehr: " + link + ". Wer keine Werbung möchte, ist darin markiert."), true
+	}
+	number := askedNumber.FindString(ask)
+	if number == "" || !says("wer ") && !says("angerufen") && !says("rief") && len(strings.Fields(ask)) > 6 {
+		return ai.Msg{}, false
+	}
+	r, ok := ran("findPeople")
+	if !ok {
+		return call("findPeople", map[string]any{"q": number}), true
+	}
+	var ps People
+	_ = json.Unmarshal([]byte(r), &ps)
+	if len(ps.People) == 0 {
+		return say("Die Nummer kenne ich nicht. Sag mir, wer es war, dann trage ich sie ein."), true
+	}
+	p := ps.People[0]
+	if ps.Near {
+		return say("Genau diese Nummer kenne ich nicht, aber es ist ein Anschluss bei [" + p.Company + "](#" + ref("company", p.CompanyID) + ")."), true
+	}
+	return say("Das war [" + p.Name + "](#" + ref("person", p.ID) + ") von [" + p.Company + "](#" + ref("company", p.CompanyID) + ")" + map[bool]string{true: ", " + p.Role}[p.Role != ""] + "."), true
+}
+
+// demoCard is what stands on the business card one can try in the example, web/src/sample/.
 const demoCardName = "visitenkarte"
 
 var demoCard = Given{Company: "Hafenkontor Nord GmbH", Person: "Jette Albers", Role: "Office Management", Mails: []string{"jette.albers@hafenkontor-nord.example"}, Phone: "040 5550 172-21", Mobile: "0171 555 0172", Website: "hafenkontor-nord.example", Street: "Am Sandtorkai 18", Zip: "20457", City: "Hamburg", Country: "DE"}
+
+// demoDouble is the bakery once more: it called about cups, and Jonas did not see that it was there.
+func (c *CRM) demoDouble(ctx context.Context, at func(int, string) time.Time) error {
+	when := store.Time(at(-19, "11:20"))
+	id, err := c.DB.Insert(ctx, "company", store.Set{"name": "Stadtbäckerei Harms GmbH", "city": "Hamburg", "country": "DE", "phone": "040 5550 77-0", "owner": "jonas", "source": "jonas", "at": when})
+	if err != nil {
+		return err
+	}
+	timo, err := c.DB.Insert(ctx, "person", store.Set{"company_id": id, "name": "Timo Harms", "mobile": "0172 5550772", "lang": "de", "at": when})
+	if err != nil {
+		return err
+	}
+	talk, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": id, "kind": string(Call), "dir": "both", "at": when, "title": "Fragte nach Bechern", "text": "Timo Harms rief an: ob wir auch Pappbecher mit ihrem Logo haben. Wir liefern welche, ab 1.000 Stück.", "gist": "Sucht Pappbecher mit Logo, ab 1.000 Stück geht das", "by_sub": "jonas"})
+	if err != nil {
+		return err
+	}
+	if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_read VALUES (?)`, talk); err != nil {
+		return err
+	}
+	if err := c.with(ctx, talk, []int64{timo}); err != nil {
+		return err
+	}
+	return c.double(ctx, none{})
+}

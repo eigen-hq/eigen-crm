@@ -98,7 +98,7 @@ var (
 
 // given reads what somebody gave.
 func (c *CRM) given(ctx context.Context, in listIn) (*source, error) {
-	s := &source{fileID: in.FileID, name: said(ctx, "eure Liste", "your list")}
+	s := &source{fileID: in.FileID, name: said(ctx, "eingefügte Zeilen", "pasted rows")}
 	lang := who.From(ctx).Lang
 	var err error
 	if s.team, err = c.Auth.People(ctx); err != nil {
@@ -193,6 +193,7 @@ func (s *source) settle(ctx context.Context, in listIn) {
 		s.o.customers, s.whyC = *in.Customers, "said"
 	}
 	private := book(s.name, s.cols) && len(s.list.Rows) > 3
+	s.o.book = private
 	if s.o.alone = !private; in.Alone != nil {
 		s.o.alone = *in.Alone
 	}
@@ -526,12 +527,12 @@ func (f *firm) gains(ctx context.Context) (out []string) {
 			out = append(out, x.word.In(who.From(ctx).Lang))
 		}
 	}
-	news, more := 0, 0
+	news, more, whom := 0, 0, ""
 	for _, p := range f.people {
 		if p.id == 0 && !p.stands {
 			news++
 		} else if p.id != 0 && len(p.fill)+len(p.more) > 0 {
-			more++
+			more, whom = more+1, p.name
 		}
 	}
 	add := func(n int, one, many words.T) {
@@ -540,9 +541,9 @@ func (f *firm) gains(ctx context.Context) (out []string) {
 		}
 	}
 	add(news, words.T{De: "ein Mensch", En: "one person"}, words.T{De: "Menschen", En: "people"})
-	add(more, words.T{De: "Angaben zu einem Menschen", En: "details of a person"}, words.T{De: "Menschen mit neuen Angaben", En: "people with new details"})
+	add(more, words.T{De: "Angaben zu " + whom, En: "details of " + whom}, words.T{De: "Menschen mit neuen Angaben", En: "people with new details"})
 	if f.won {
-		add(1, words.T{De: "dass es Kunden sind", En: "that they are customers"}, words.T{})
+		add(1, words.T{De: "der Stand als Kunde", En: "their standing as a customer"}, words.T{})
 	}
 	n := 0
 	for _, d := range f.deals {
@@ -552,14 +553,17 @@ func (f *firm) gains(ctx context.Context) (out []string) {
 	}
 	add(n, words.T{De: "ein Geschäft", En: "one deal"}, words.T{De: "Geschäfte", En: "deals"})
 	add(len(f.notes), words.T{De: "eine Notiz", En: "one note"}, words.T{De: "Notizen", En: "notes"})
-	n = 0
+	var kept []string
 	for _, k := range f.facts {
 		if !k.old {
-			n++
+			kept = append(kept, k.key)
 		}
 	}
-	add(n, words.T{De: "eine Angabe", En: "one detail"}, words.T{De: "Angaben", En: "details"})
-	return out
+	if len(kept) > 3 {
+		add(len(kept), words.T{}, words.T{De: "Angaben", En: "details"})
+		kept = nil
+	}
+	return append(out, kept...)
 }
 
 // customer says whether a company has bought from us, as far as the list tells.

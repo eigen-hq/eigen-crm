@@ -4695,6 +4695,8 @@ export interface operations {
                         file: string;
                         /** @description what is in it */
                         text: string;
+                        /** @description the most important of it, short enough for a QR code (MECARD) */
+                        code: string;
                     };
                 };
             };

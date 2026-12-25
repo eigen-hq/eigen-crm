@@ -172,6 +172,8 @@ Pia,,Kern,,Studio Kern,Inhaberin,,,* myContacts,Work,pia@studio-kern.example,Wor
 "Frau","Lea","","Roth","","Wolf Metall GmbH","","","","","","","","","","lea.roth@wolf-metall.example","SMTP","Lea Roth","0.0.00",""
 `, 1, 0, 2, 0, 0},
 		{"Kontakte.vcf", "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Sommer;Miriam;;Dr.;\r\nFN:Dr. Miriam Sommer\r\nORG:Praxis Sommer;\r\nTITLE:Inhaberin\r\nTEL;TYPE=WORK:0711 5550123\r\nTEL;TYPE=CELL:0171 5550124\r\nEMAIL:praxis@sommer.example\r\nADR;TYPE=WORK:;;Marktplatz 1;Stuttgart;;70173;Deutschland\r\nEND:VCARD\r\n", 1, 0, 1, 0, 0},
+		// Some phones write only the whole name.
+		{"Handy.vcf", "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Pohl;Merle;;;\r\nFN:Merle Pohl\r\nORG:Theater am Kanal\r\nTEL:0171 5550666\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Oma\r\nTEL:040 5550111\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:4.0\r\nFN:Tim Wolf\r\nORG:Wolf Holzbau GmbH\r\nEMAIL:tim@wolf-holzbau.example\r\nEND:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Zahnarzt\r\nTEL:040 5550222\r\nEND:VCARD\r\n", 2, 0, 2, 0, 2},
 		{"Contacts.csv", `Organisation;Kundennummer;Lieferantennummer;Anrede;Titel;Nachname;Vorname;Straße;PLZ;Ort;Land;Telefon;E-Mail
 Bäckerei Kern;10001;;Frau;;Kern;Pia;Kirchgasse 2;89073;Ulm;Deutschland;0731 5550144;info@baeckerei-kern.example
 ;10002;;Herr;Dr.;Holm;Lars;Bergweg 9;89073;Ulm;Deutschland;0171 5550133;lars.holm@web.de

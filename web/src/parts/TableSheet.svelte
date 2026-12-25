@@ -30,8 +30,8 @@
     <p class="t2">{by === "company" ? t("Adresse, Telefon, Ansprechpartner, Stand, Betrag und letzter Kontakt. Gut für den Überblick und das Steuerbüro.", "Address, phone, contact, stage, amount and last contact. Good for an overview and the tax adviser.") : t("Name, Aufgabe, Mail, Telefon und die Adresse der Firma. Gut für Karten, Einladungen und Messen.", "Name, role, mail, phone and the company's address. Good for cards, invitations and fairs.")}</p>
     {#if v.fault}<Fault fault={v.fault} again={v.again} small />
     {:else if v.value}
-      <p><b>{num(n)}</b> {(by === "company" ? some(n, t("Firma", "company"), t("Firmen", "companies")) : some(n, t("Zeile", "row"), t("Zeilen", "rows"))).replace(/^\d+ /, "")}{which ? `, ${which}` : ""}</p>
-      {#if no}<p class="note"><Icon name="info" size={16} /><span>{by === "company" ? t(`Bei ${num(no)} möchte jemand keine Werbung. Das steht in der Spalte „Keine Werbung“.`, `At ${num(no)} somebody wants no advertising. It stands in the column “No advertising”.`) : t(`${num(no)} davon ${no === 1 ? "möchte" : "möchten"} keine Werbung. Das steht in der Spalte „Keine Werbung“.`, `${num(no)} of them ${no === 1 ? "wants" : "want"} no advertising. It stands in the column “No advertising”.`)}</span></p>{/if}
+      <p>{by === "company" ? some(n, t("Firma", "company"), t("Firmen", "companies")) : some(n, t("Zeile", "row"), t("Zeilen", "rows"))}{which ? `, ${which}` : ""}</p>
+      {#if no}<p class="note"><Icon name="info" size={16} /><span>{by === "company" ? t(`Bei ${no === 1 ? "einer Firma" : num(no)} möchte jemand keine Werbung. Das steht in der Spalte „Keine Werbung“.`, `At ${no === 1 ? "one company" : num(no)} somebody wants no advertising. It stands in the column “No advertising”.`) : t(`${no === 1 ? "Ein Mensch davon möchte" : `${num(no)} davon möchten`} keine Werbung. Das steht in der Spalte „Keine Werbung“.`, `${no === 1 ? "One of them wants" : `${num(no)} of them want`} no advertising. It stands in the column “No advertising”.`)}</span></p>{/if}
     {:else}<div class="wait" style:height="48px"></div>{/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>

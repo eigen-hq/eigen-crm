@@ -1,6 +1,6 @@
 <script lang="ts">
   // Everything open, as one picture, then stage by stage.
-  import { ago, data, day, daysTo, Doing, money, say, t, tell } from "@cell/app";
+  import { ago, data, day, daysTo, Doing, money, say, t, tableURL, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -93,11 +93,15 @@
         {/if}
       </div>
     {/if}
+    {#if deals.length}<p class="along"><a class="lk" href={tableURL("exportDeals", {})}>{t("Alle Geschäfte als Excel mitnehmen", "Take all deals along as Excel")}</a></p>{/if}
   {/if}
 </div>
 {#if edit}<DealSheet deal={edit} company={edit.companyId} onclose={() => (edit = undefined)} />{/if}
 
 <style>
+  .along {
+    padding: 24px 8px 0;
+  }
   .board {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

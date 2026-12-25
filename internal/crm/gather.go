@@ -131,6 +131,7 @@ type left struct {
 type choices struct {
 	customers bool // whoever it does not say otherwise of has bought from us
 	alone     bool // people without a company too
+	book      bool // an address book: a name alone is a person's
 	skip      map[int]bool
 	same      map[int]int64 // the company a row is about; 0: a new one
 	ours      map[string]bool
@@ -185,9 +186,10 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 			contact = get(isName)
 		} else if n := get(isName); n != "" {
 			switch {
-			case name != "" && contact == "":
+			case get(isLast)+get(isFirst) != "": // the same once more
+			case name != "" && contact == "", name == "" && o.book:
 				contact = r.Text(string(isName))
-			case name == "" && contact == "" && get(isLast) == "" && isHuman(n) && !slices.Contains([]string{"firma", "company"}, table.Fold(get(isGreeting))):
+			case name == "" && contact == "" && isHuman(n) && !slices.Contains([]string{"firma", "company"}, table.Fold(get(isGreeting))):
 				contact = r.Text(string(isName))
 			case name == "":
 				name = n

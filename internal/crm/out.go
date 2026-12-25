@@ -187,7 +187,8 @@ func halves(name string) (first, last string) {
 }
 
 func (c *CRM) exportDeals(ctx context.Context, _ none) (table.Sheet, error) {
-	ds, err := store.All[Deal](ctx, c.DB, dealCols+`ORDER BY CASE d.stage WHEN 'offer' THEN 0 WHEN 'talking' THEN 1 WHEN 'contacted' THEN 2 WHEN 'found' THEN 3 WHEN 'won' THEN 4 ELSE 5 END, coalesce(d.amount,0) DESC, d.id`)
+	// That a list called somebody a customer is no deal.
+	ds, err := store.All[Deal](ctx, c.DB, dealCols+`WHERE d.stage_at<>'' OR d.amount IS NOT NULL ORDER BY CASE d.stage WHEN 'offer' THEN 0 WHEN 'talking' THEN 1 WHEN 'contacted' THEN 2 WHEN 'found' THEN 3 WHEN 'won' THEN 4 ELSE 5 END, coalesce(d.amount,0) DESC, d.id`)
 	if err != nil {
 		return table.Sheet{}, err
 	}
@@ -204,6 +205,7 @@ func (c *CRM) exportDeals(ctx context.Context, _ none) (table.Sheet, error) {
 type VCard struct {
 	File string `json:"file" jsonschema:"a good name for the file"`
 	Text string `json:"text" jsonschema:"what is in it"`
+	Code string `json:"code" jsonschema:"the most important of it, short enough for a QR code (MECARD)"`
 }
 
 // vcard writes version 3.0, which every phone reads.
@@ -262,5 +264,13 @@ func (c *CRM) vcard(ctx context.Context, in one) (VCard, error) {
 	if !x.Sole {
 		name += ", " + x.Name
 	}
-	return VCard{cut(strings.NewReplacer("/", "-", `\`, "-", ":", "-", "*", "", "?", "", `"`, "", "<", "", ">", "", "|", "").Replace(name), 80) + ".vcf", b.String()}, nil
+	// A camera reads it from a code, which holds little: who it is and what fits, the most useful first.
+	short := strings.NewReplacer(`\`, `\\`, ";", `\;`, ":", `\:`, ",", `\,`, "\n", " ").Replace
+	code := "MECARD:N:" + short(last) + "," + short(first) + ";"
+	for _, f := range [][2]string{{"TEL", dial(or(p.Mobile, or(p.Phone, x.Phone)), x.Country)}, {"ORG", map[bool]string{false: x.Name}[x.Sole]}, {"EMAIL", first1(p.Mails)}, {"TEL", map[bool]string{true: dial(p.Phone, x.Country)}[p.Mobile != ""]}} {
+		if s := f[0] + ":" + short(f[1]) + ";"; f[1] != "" && len(code)+len(s) < 106 {
+			code += s
+		}
+	}
+	return VCard{cut(strings.NewReplacer("/", "-", `\`, "-", ":", "-", "*", "", "?", "", `"`, "", "<", "", ">", "", "|", "").Replace(name), 80) + ".vcf", b.String(), code + ";"}, nil
 }

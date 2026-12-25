@@ -60,7 +60,7 @@
   let q = $state("");
   const others = data(() => (merge ? api.findCompanies({ q: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
   const join = (other: Company) => doing.do(async () => (await api.mergeCompanies({ id, other: other.id }), (merge = false), tell(t(`${other.name} gehört jetzt hierher.`, `${other.name} is part of this now.`), { undo: true })));
-  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`), c.city].filter(Boolean).join(", ") : "");
+  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`), c.street, c.street ? [c.zip, c.city].filter(Boolean).join(" ") : c.city].filter(Boolean).join(", ") : "");
 </script>
 
 {#snippet track(d: Deal)}
@@ -82,7 +82,7 @@
         <Avatar name={c.name} company size={56} />
         <div>
           <h1 class="t-num">{c.name}</h1>
-          <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>
+          <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}{#if c.phone}{#if line || c.website}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href="tel:{c.phone.replace(/[^+\d]/g, '')}">{c.phone}</a>{/if}</p>
         </div>
         <span class="sp"></span>
         <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>

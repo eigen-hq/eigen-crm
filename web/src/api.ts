@@ -1,6 +1,6 @@
 // The operations of this app and the shapes they answer, both from the
 // server's own description (npm run gen).
-import { money, ops, t, type T } from "@cell/app";
+import { money, num, ops, t, type T } from "@cell/app";
 import type { IconName } from "@cell/ui/icons";
 import type { paths } from "./schema";
 
@@ -66,4 +66,4 @@ export const round = (cents: number) => {
 
 /** A number at the start of a sentence. */
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
-export const some = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;

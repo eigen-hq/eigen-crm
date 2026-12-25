@@ -183,7 +183,7 @@ func (c *CRM) pairs(ctx context.Context) (out []pair, err error) {
 						a, b = b, a
 					}
 					title := words.T{De: a.Name + " steht zweimal hier", En: a.Name + " is here twice"}
-					if table.Fold(a.Name) != table.Fold(b.Name) {
+					if a.bare != b.bare {
 						title = words.T{De: "Sind " + a.Name + " und " + b.Name + " dieselbe Firma?", En: "Are " + a.Name + " and " + b.Name + " the same company?"}
 					}
 					out = append(out, pair{"mergeCompanies", a.ID, b.ID, title.In(c.Lang()), signs, score})

@@ -410,6 +410,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	if m, ok := demoRoutine(ask, has, result); ok {
 		return m
 	}
+	if m, ok := demoLists(ask, result); ok {
+		return m
+	}
 	switch {
 	case says("wer wartet", "wartet auf", "was steht an", "was ist heute", "was gibt es"):
 		r, ok := result("getToday")

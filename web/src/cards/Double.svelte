@@ -19,7 +19,7 @@
     const w = await api.getCompany({ id }), c = w.company;
     return { id, name: c.name, company: true, href: `/companies/${id}`, lines: [[c.street, [c.zip, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", "), c.domain || c.website, c.phone, w.people.length ? some(w.people.length, t("Mensch", "person"), t("Menschen", "people")) : "", c.lastAt && t(`Letzter Kontakt ${ago(c.lastAt)}`, `Last contact ${ago(c.lastAt)}`)].filter((x) => !!x) as string[] };
   };
-  const both = data(async () => (done ? [] : Promise.all(ids.map(see))), ["company", "person"]);
+  const both = data(async () => (done ? [] : Promise.all(ids.map(see))), []);
 </script>
 
 {#if both.value?.length}

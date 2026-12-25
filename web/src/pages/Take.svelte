@@ -7,6 +7,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import { untrack } from "svelte";
   import { api, some, type Given, type Preview } from "../api";
   import Columns from "../parts/Columns.svelte";
   import Field from "../parts/Field.svelte";
@@ -18,7 +19,6 @@
   let given = $state.raw<In>(), p = $state.raw<Preview>(), done = $state.raw<Taken & { act: number }>();
   let nth = $state(0), columns = $state(false), fix = $state(false), one = $state<Given>({}), mails = $state("");
   const doing = new Doing(), taking = new Doing();
-  const boxes = data(() => api.listMailboxes(), ["mailbox"]);
 
   /** Reads it again with what a person put right. What was shown stays until the new is there. */
   async function look(next: In) {
@@ -54,9 +54,8 @@
   // Once someone says yes to a pair it is no longer unsure and would vanish: what was asked stays to be changed.
   let asked = $state.raw<Preview["unsure"]>([]);
   $effect(() => {
-    const u = p?.unsure ?? [], had = new Set(asked.map((x) => x.line));
-    if (!p) asked = [];
-    else if (u.some((x) => !had.has(x.line))) asked = [...asked, ...u.filter((x) => !had.has(x.line))];
+    const u = p?.unsure ?? [];
+    untrack(() => (asked = p ? [...asked, ...u.filter((x) => !asked.some((y) => y.line === x.line))] : []));
   });
 
   const take = () =>
@@ -72,12 +71,13 @@
       }
     }, true);
   const back = async () => (await undo(done!.act)) && other();
-  const sample = async () => read({ words: (await import("../sample")).default });
+  const sample = async () => read({ words: (await import("../sample/list")).default });
+  const sampleCard = async () => read({ file: new File([await (await fetch((await import("../sample/visitenkarte.jpg")).default)).blob()], "visitenkarte.jpg", { type: "image/jpeg" }) });
 </script>
 
 <div class="page">
   {#if done}
-    <section class="end">
+    <section class="over">
       <Mascot mood="happy" size={88} ring />
       <h1 class="headline">{done.companies || done.people ? t("Sie sind alle da.", "They are all here.") : done.filled ? t("Die Lücken sind gefüllt.", "The gaps are filled.") : t("Es war alles schon da.", "It was all here already.")}</h1>
       <p class="lead">
@@ -108,7 +108,7 @@
     {#if file && !doing.fault}
       <section class="card reading" aria-busy="true"><Mascot mood="think" size={64} ring /><p class="t-title" role="status">{t("Ich lese …", "Reading …")}</p></section>
     {:else}
-      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+      {#if doing.fault}<Fault fault={doing.fault} small />{#if me.demo}<p class="t2">{t("In der Beispielfirma lese ich Listen und unsere eigene Visitenkarte. Für andere Fotos braucht es ein Sprachmodell.", "In the example company I read lists and our own business card. Other photos need a language model.")}</p>{/if}{/if}
       <section class="card">
         <Drop
           title={t("Liste, Kontakte oder Visitenkarte hierher", "A list, contacts or a business card, right here")}
@@ -119,7 +119,7 @@
           sample={t("Firma\tAnsprechpartner\tE-Mail\tTelefon", "Company\tContact\tEmail\tPhone")}
           {read}
         >
-          {#if me.demo}<p>{t("Keine zur Hand? ", "None at hand? ")}<button class="lk" onclick={() => doing.do(sample, true)}>{t("Nimm unsere Beispielliste.", "Take our sample list.")}</button></p>{/if}
+          {#if me.demo}<p>{t("Keine zur Hand? ", "None at hand? ")}<button class="lk" onclick={() => doing.do(sample, true)}>{t("Nimm unsere Beispielliste", "Take our sample list")}</button> {t("oder", "or")} <button class="lk" onclick={() => doing.do(sampleCard, true)}>{t("unsere Visitenkarte", "our business card")}</button>.</p>{/if}
           <details>
             <summary>{t("Wie komme ich an die Liste?", "How do I get the list?")}</summary>
             <dl>
@@ -139,7 +139,7 @@
       <h1 class="headline">{one.person && one.company ? t(`${one.person} von ${one.company}.`, `${one.person} of ${one.company}.`) : `${one.person || one.company}.`}</h1>
       <p class="lead">
         {#if c?.known}{#if p.people}{t(`${c.known} kennt ihr schon. ${one.person} kommt dort dazu.`, `You know ${c.known} already. ${one.person} is added there.`)}{:else if c.fills.length}{t(`Steht schon hier. Neu ist: ${list(c.fills)}.`, `Is here already. New: ${list(c.fills)}.`)}{:else}{t("Steht schon genau so hier.", "Is here already, just like this.")}{/if}
-        {:else}{t("Die sind neu hier.", "They are new here.")}{/if}
+        {:else}{one.person && one.company ? t("Beide sind neu hier.", "Both are new here.") : t("Noch nicht hier.", "Not here yet.")}{/if}
       </p>
       <div class="acts"><button class="b p l" disabled={taking.now} onclick={take}>{taking.now ? t("Ich trage ein …", "Adding …") : t("Eintragen", "Add")}</button><button class="b l" onclick={other}>{t("Etwas anderes nehmen", "Take something else")}</button></div>
       {#if taking.fault}<Fault fault={taking.fault} small />{/if}
@@ -166,7 +166,7 @@
     </div>
   {:else}
     <header class="head">
-      <p class="eyebrow">{p.name}</p>
+      {#if p.fileId}<p class="eyebrow">{p.name}</p>{/if}
       <h1 class="headline">
         {#if news.length}{t(`${list(news)} ${news.length === 1 && (firms === 1 || p.people === 1) ? "kommt" : "kommen"} dazu.`, `${list(news)} ${news.length === 1 && (firms === 1 || p.people === 1) ? "is" : "are"} new.`)}
         {:else if p.filled}{t(`Ihr kennt sie alle. Bei ${num(p.filled)} ergänze ich etwas.`, `You know them all. For ${num(p.filled)} I add something.`)}
@@ -191,9 +191,9 @@
       <section class="card">
         <Field fresh={p.companies} known={p.known} {out} />
         <ul class="key">
-          {#if p.companies}<li><i class="f"></i><b>{num(p.companies)}</b> {t("neu", "new")}</li>{/if}
+          {#if p.companies}<li><i class="f"></i><b>{num(p.companies)}</b> {p.companies === 1 ? t("neuer Eintrag", "new entry") : t("neue Einträge", "new entries")}</li>{/if}
           {#if p.known}<li><i class="k"></i><b>{num(p.known)}</b> {t("schon hier", "here already")}</li>{/if}
-          {#if out}<li><i class="o"></i><b>{num(out)}</b> {t("bleiben draußen", "stay out")}</li>{/if}
+          {#if out}<li><i class="o"></i><b>{num(out)}</b> {out === 1 ? t("Zeile bleibt draußen", "row stays out") : t("Zeilen bleiben draußen", "rows stay out")}</li>{/if}
         </ul>
       </section>
     {/if}
@@ -278,7 +278,7 @@
 
 <style>
   .reading,
-  .end {
+  .over {
     display: grid;
     justify-items: center;
     gap: 16px;
@@ -287,7 +287,7 @@
   .reading {
     padding: 64px var(--s5);
   }
-  .end {
+  .over {
     max-width: 680px;
     margin: 0 auto;
     padding-top: clamp(0px, 6vh, 80px);
@@ -391,7 +391,7 @@
   .wrong {
     margin-top: 18px;
   }
-  .lk {
+  .page button.lk {
     padding: 0;
     border: 0;
     background: none;

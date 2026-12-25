@@ -99,8 +99,8 @@
         <nav aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
-              {#if c.proposal.kind === "report"}<span class="found"><Icon name="clock" size={18} /></span>{:else}<Avatar name={c.company?.name ?? c.proposal.title} company size={36} />{/if}
-              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.kind === "report" ? t("Dein fester Auftrag", "Your standing order") : c.proposal.title}</small></span>
+              {#if c.proposal.kind === "report" || c.proposal.kind === "double"}<span class="found"><Icon name={c.proposal.kind === "report" ? "clock" : "files"} size={18} /></span>{:else}<Avatar name={c.company?.name ?? c.proposal.title} company size={36} />{/if}
+              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.kind === "report" ? t("Dein fester Auftrag", "Your standing order") : c.proposal.kind === "double" ? t("Zusammenlegen?", "Put together?") : c.proposal.title}</small></span>
             </button>
           {/each}
           {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}
@@ -119,7 +119,8 @@
         {/key}
       </div>
     {:else}
-      <section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>
+      {#if !v.boxes}<section class="card"><Empty mood="hello" title={t("Eure Kunden sind da. Jetzt fehlt mir noch ein Postfach.", "Your customers are here. Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I see who waits for you and what you promised, and put the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>
+      {:else}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>{/if}
     {/if}
 
     <div class="grid2">

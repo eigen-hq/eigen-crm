@@ -45,7 +45,6 @@
     });
   }
   const items = $derived<Item[]>([
-    { label: t("Aufs Handy", "To the phone"), press: () => (phone = true) },
     { label: t("Ändern", "Change"), press: () => x && begin(x) },
     { label: t("Einwilligung oder Widerspruch notieren", "Note a consent or objection"), press: () => (consent = true) },
     { label: t("Alles über sie herunterladen", "Download everything about them"), press: all },
@@ -102,7 +101,7 @@
   {:else}<div class="wait" style:height="200px"></div>{/if}
   {#snippet foot()}
     {#if edit}<button class="b p l" form="person" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => (id ? (edit = false) : onclose())}>{t("Abbrechen", "Cancel")}</button>
-    {:else if x}<Menu up class="b" label={t("Mehr", "More")} {items}>{t("Mehr", "More")}<Icon name="caret" size={10} /></Menu>{/if}
+    {:else if x}<button class="b" aria-expanded={phone} onclick={() => (phone = !phone)}><Icon name="phone" size={14} />{t("Aufs Handy", "To the phone")}</button><Menu up class="b" label={t("Mehr", "More")} {items}>{t("Mehr", "More")}<Icon name="caret" size={10} /></Menu>{/if}
   {/snippet}
 </Sheet>
 

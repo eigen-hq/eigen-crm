@@ -9,18 +9,7 @@
   let { id }: { id: number } = $props();
   const v = data(() => api.getVCard({ id }), ["person", "address", "company"]);
   const phone = matchMedia("(pointer: coarse)").matches;
-  // A code holds only so much: without the address and the website if need be.
-  const code = $derived.by(() => {
-    const text = v.value?.text;
-    if (!text || phone) return;
-    for (const less of [/$^/, /^(ADR|URL|REV|TEL;TYPE=WORK,MAIN)/]) {
-      try {
-        return qr(text.replace(/\r\n /g, "").split("\r\n").filter((l) => l && !less.test(l) && !l.startsWith("REV")).join("\r\n"));
-      } catch {
-        continue;
-      }
-    }
-  });
+  const code = $derived(!phone && v.value ? qr(v.value.code) : null);
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
@@ -39,9 +28,9 @@
   {:else if v.value}
     {#if code}
       <svg viewBox="-3 -3 {code.length + 6} {code.length + 6}" role="img" aria-label={t("Code mit dem Kontakt für die Kamera deines Handys", "Code with the contact for your phone's camera")}><path d={code.map((r, y) => r.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("")} /></svg>
-      <p>{t("Halte die Kamera deines Handys darauf, dann kannst du den Kontakt sichern.", "Point your phone's camera at it, then you can save the contact.")}</p>
+      <p>{t("Halte die Kamera deines Handys darauf, dann kannst du den Kontakt sichern.", "Point your phone's camera at it, then you can save the contact.")} <span class="mute">{t("Adresse und Aufgabe stehen nur in der Datei.", "Address and role are only in the file.")}</span></p>
     {/if}
-    <button class="b" disabled={doing.now} onclick={save}><Icon name="phone" size={14} />{phone ? t("Kontakt sichern", "Save the contact") : t("Oder als Datei laden", "Or download it as a file")}</button>
+    <button class="b" disabled={doing.now} onclick={save}><Icon name="phone" size={14} />{phone ? t("Kontakt sichern", "Save the contact") : code ? t("Oder als Datei laden", "Or download it as a file") : t("Als Datei laden", "Download it as a file")}</button>
   {:else}<div class="wait" style:height="180px"></div>{/if}
 </div>
 

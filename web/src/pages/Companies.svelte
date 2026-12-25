@@ -21,6 +21,7 @@
   // Somebody called: who it was matters more than where they work.
   const called = $derived(/^[+\d(][\d\s()/.–-]{4,}$/.test(word));
   const who = data(async () => (called ? await api.findPeople({ q: word }) : { people: [] as Person[] }), ["person"]);
+  const boxes = data(() => api.listMailboxes(), ["mailbox"]);
   const list = $derived(all.value?.companies ?? []);
   $effect(() => {
     void [word, only];
@@ -32,6 +33,9 @@
     o.observe(node);
     return { destroy: () => o.disconnect() };
   }
+  // What one looks for stands below the picture: it comes up as one types.
+  let box = $state<HTMLElement>();
+  const up = () => box?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const v = $derived(c.value), heard = $derived(v ? v.total - v.never : 0);
 </script>
 
@@ -47,18 +51,19 @@
         {:else if v.quiet}{t(`Bei ${v.quiet < 13 ? Num(v.quiet).toLowerCase() : num(v.quiet)} ist es still geworden.`, `${v.quiet < 13 ? Num(v.quiet) : num(v.quiet)} have gone quiet.`)}
         {:else if !v.never}{t("Ihr seid mit allen in Kontakt.", "You are in touch with everyone.")}
         {:else if heard}{t(`Mit ${heard === 1 ? "einer Firma" : num(heard)} seid ihr gerade in Kontakt.`, `You are in touch with ${heard === 1 ? "one company" : num(heard)} right now.`)}
-        {:else}{t(`${some(v.total, "Firma ist", "Firmen sind").replace(/^\d+/, num(v.total))} hier.`, `${some(v.total, "company is", "companies are").replace(/^\d+/, num(v.total))} here.`)}{/if}
+        {:else}{t(`${some(v.total, "Firma ist", "Firmen sind")} hier.`, `${some(v.total, "company is", "companies are")} here.`)}{/if}
       </h1>
       <p class="lead">
-        {t(`${num(v.total)} ${v.total === 1 ? "Firma" : "Firmen"}, ${num(v.customers)} davon kaufen bei euch.`, `${num(v.total)} ${v.total === 1 ? "company" : "companies"}, ${num(v.customers)} of them buy from you.`)}
-        {#if v.never}{heard ? t(`Von ${num(v.never)} weiß ich nicht, wann ihr zuletzt gesprochen habt.`, `For ${num(v.never)} I do not know when you last spoke.`) : t("Wann ihr zuletzt gesprochen habt, sehe ich in euren Mails, sobald ein Postfach verbunden ist.", "When you last spoke I see in your mail, once a mailbox is connected.")}{/if}
+        {#if heard}{t(`${some(v.total, "Firma", "Firmen")}, ${num(v.customers)} davon kaufen bei euch.`, `${some(v.total, "company", "companies")}, ${num(v.customers)} of them buy from you.`)}
+        {:else if v.customers}{v.customers === v.total ? t("Sie kaufen bei euch.", "They buy from you.") : t(`${num(v.customers)} davon kaufen bei euch.`, `${num(v.customers)} of them buy from you.`)}{/if}
+        {#if v.never && (!heard || v.never > 9)}{heard ? t(`Von ${num(v.never)} weiß ich nicht, wann ihr zuletzt gesprochen habt.`, `For ${num(v.never)} I do not know when you last spoke.`) : t("Wann ihr zuletzt gesprochen habt, lese ich aus euren Mails.", "When you last spoke I read from your mail.")}{#if !heard && boxes.value && !boxes.value.mailboxes.length}{" "}<a class="lk" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a>{/if}{/if}
       </p>
     </header>
     {#if heard}<section class="card"><h2 class="ct"><Icon name="team" />{t("Wie nah sie gerade sind", "How close they are right now")}</h2><Near of={v.rings} /></section>{/if}
-    <section class="card">
+    <div class="all" class:tall={!!word} bind:this={box}><section class="card">
       <h2 class="vh">{t("Alle Firmen", "All companies")}</h2>
       <div class="bar">
-        <label class="find"><Icon name="search" size={16} /><input type="search" bind:value={q} placeholder={t("Firma, Mensch, Ort oder Nummer", "Company, person, place or number")} aria-label={t("Firma, Mensch, Ort oder Telefonnummer finden", "Find a company, person, place or phone number")} onkeydown={(e) => e.key === "Enter" && (who.value?.people.length === 1 && !who.value.near ? go(`/companies/${who.value.people[0]!.companyId}?p=${who.value.people[0]!.id}`) : list[0] && go(`/companies/${list[0].id}`))} /></label>
+        <label class="find"><Icon name="search" size={16} /><input type="search" bind:value={q} oninput={up} placeholder={t("Firma, Mensch, Ort oder Nummer", "Company, person, place or number")} aria-label={t("Firma, Mensch, Ort oder Telefonnummer finden", "Find a company, person, place or phone number")} onkeydown={(e) => e.key === "Enter" && (who.value?.people.length === 1 && !who.value.near ? go(`/companies/${who.value.people[0]!.companyId}?p=${who.value.people[0]!.id}`) : list[0] && go(`/companies/${list[0].id}`))} /></label>
         <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Whom to show?")}>
           {#each [["", t("Alle", "All")], ["customers", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (k)}<button role="radio" aria-checked={only === k && !word} onclick={() => ((only = k), (q = ""))}>{l}</button>{/each}
         </div>
@@ -84,13 +89,19 @@
         {/if}
         <div use:end></div>
       </div>
-    </section>
+    </section></div>
   {/if}
 </div>
 {#if add}<CompanySheet onclose={() => (add = false)} />{/if}
 {#if out}<TableSheet q={word} {only} onclose={() => (out = false)} />{/if}
 
 <style>
+  .all {
+    scroll-margin-top: 72px;
+  }
+  .tall {
+    min-height: calc(100vh - 96px);
+  }
   .bar {
     display: flex;
     flex-wrap: wrap;
@@ -164,6 +175,13 @@
   @media (max-width: 720px) {
     .ago {
       display: none;
+    }
+    .find {
+      min-width: 0;
+      flex-basis: 180px;
+    }
+    .bar .seg {
+      order: 1;
     }
   }
 </style>

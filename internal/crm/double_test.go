@@ -126,7 +126,7 @@ func TestWhatGoesOutComesBack(t *testing.T) {
 		t.Errorf("%d rows for a search", len(s.Rows))
 	}
 	v := do[VCard](b, "getVCard", map[string]any{"id": do[People](b, "findPeople", map[string]any{"q": "Miriam"}).People[0].ID})
-	if v.File != "Dr. Miriam Sommer, Seeblick Hotel GmbH & Co. KG.vcf" || !strings.Contains(v.Text, "N:Sommer;Miriam;;Dr.;\r\n") || !strings.Contains(v.Text, "TEL;TYPE=WORK,VOICE:0351/12 34-0\r\n") || strings.Contains(v.Text, "Preise") {
+	if v.File != "Dr. Miriam Sommer, Seeblick Hotel GmbH & Co. KG.vcf" || !strings.Contains(v.Text, "N:Sommer;Miriam;;Dr.;\r\n") || !strings.Contains(v.Text, "TEL;TYPE=WORK,VOICE:0351/12 34-0\r\n") || strings.Contains(v.Text, "Preise") || !strings.HasPrefix(v.Code, "MECARD:N:Sommer,Miriam;TEL:+49351") || len(v.Code) > 106 {
 		t.Errorf("%s\n%s", v.File, v.Text)
 	}
 	c := start(t, false)

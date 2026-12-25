@@ -10,7 +10,7 @@
   const each = $derived(Math.max(1, Math.ceil(total / (W < 500 ? 220 : 480))));
   const n = (x: number) => (x ? Math.max(1, Math.round(x / each)) : 0);
   const lights = $derived([...Array(n(fresh)).fill("f"), ...Array(n(known)).fill("k"), ...Array(n(out)).fill("o")] as ("f" | "k" | "o")[]);
-  const step = $derived(lights.length < 40 ? 26 : lights.length < 160 ? 20 : 15);
+  const step = $derived(lights.length < 24 ? 36 : lights.length < 48 ? 28 : lights.length < 160 ? 20 : 15);
   const cols = $derived(Math.max(1, Math.floor(W / step)));
   const rows = $derived(Math.ceil(lights.length / cols));
   const r = $derived(step * 0.31);

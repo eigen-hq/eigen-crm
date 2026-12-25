@@ -42,7 +42,7 @@
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
     // A number nobody has, but it is one of theirs: the office is all one can say.
     const near = t("eine andere Durchwahl dort", "another extension there");
-    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
+    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
   };
   // What a file given to the line is good for here, before anyone has to say so.
   const offer = (f: Uploaded): Hit | undefined =>
@@ -64,7 +64,7 @@
           {me}
           {find}
           {offer}
-          ideas={[t("Wer wartet gerade auf uns?", "Who is waiting for us right now?"), t("Ich habe gerade mit Jan telefoniert, er will …", "I just spoke with Jan, he wants …"), t("Schreib Nadine, dass wir Montag kommen", "Write Nadine that we come on Monday"), t("Was wissen wir über Hotel Astra?", "What do we know about Hotel Astra?"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here, I will add it")]}
+          ideas={[t("Wer wartet gerade auf uns?", "Who is waiting for us right now?"), t("Ich habe gerade mit Jan telefoniert, er will …", "I just spoke with Jan, he wants …"), t("Schreib Nadine, dass wir Montag kommen", "Write Nadine that we come on Monday"), t("Was wissen wir über Hotel Astra?", "What do we know about Hotel Astra?"), t("Wem gehört die Nummer 040 5550 861?", "Whose number is 040 5550 861?"), t("Visitenkarte hierher ziehen, ich trage sie ein", "Drop a business card here, I will add it")]}
           areas={[
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
             { href: "/deals", label: "Pipeline", icon: "card" },

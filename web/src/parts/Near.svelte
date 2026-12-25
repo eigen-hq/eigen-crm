@@ -52,6 +52,8 @@
     }
     return out;
   });
+  /** How many stand on an arc, where not all of them have room. */
+  const more = $derived(rings.map((_, i) => ((of[i]?.n ?? 0) > placed.filter((s) => s.i === i).length ? num(of[i]!.n) : "")));
 </script>
 
 <div class="near play" bind:clientWidth={W} style:height="{H}px">
@@ -61,7 +63,7 @@
       <path d="M{W / 2 - q.x} {H - 22}A{q.x} {q.y} 0 0 1 {W / 2 + q.x} {H - 22}" style:--o={0.6 - i * 0.13} />
     {/each}
   </svg>
-  {#each rings as g, i (i)}{@const n = of[i]?.n ?? 0}<span class="lb" style:left="{W / 2 + rad(i).x}px" style:top="{H - 16}px">{g.name}{#if n > placed.filter((s) => s.i === i).length}<br />{num(n)}{/if}</span>{/each}
+  {#if !small}{#each rings as g, i (i)}<span class="lb" style:left="{W / 2 + rad(i).x}px" style:top="{H - 16}px">{g.name}{#if more[i]}<br />{more[i]}{/if}</span>{/each}{/if}
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
   {#each placed as { c, size, left, top, i, k, named } (c.id)}
     <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
@@ -69,6 +71,7 @@
     </a>
   {/each}
 </div>
+{#if small}<p class="key">{t("Von innen nach außen:", "From the inside out:")} {rings.map((g, i) => [g.name, more[i]].filter(Boolean).join(" ")).join(", ")}</p>{/if}
 
 <style>
   .near {
@@ -93,6 +96,11 @@
     line-height: 1.4;
     text-align: center;
     white-space: nowrap;
+  }
+  .key {
+    color: var(--mute);
+    font-size: var(--t-cap);
+    line-height: 1.5;
   }
   .us {
     position: absolute;

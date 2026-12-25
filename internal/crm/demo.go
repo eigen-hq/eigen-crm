@@ -277,6 +277,9 @@ func (c *CRM) demoRest(ctx context.Context, at func(int, string) time.Time) erro
 				return err
 			}
 		}
+		if err := c.demoDouble(ctx, at); err != nil {
+			return err
+		}
 		return c.demoRoutines(ctx)
 	})
 }

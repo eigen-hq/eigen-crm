@@ -314,11 +314,9 @@ func settle(cols []col) {
 			case last || has(cols, isContact):
 				if has(cols, isFirmName) && !has(cols, isTitle) && c.share(func(s string) bool { return degree.MatchString(s) }) > 0 {
 					c.is = isTitle // their name once more, and only here with its Dr.
-				} else if has(cols, isFirmName) {
-					c.is = isNothing // their name once more
-				} else {
+				} else if !has(cols, isFirmName) {
 					look(isFirmName)
-				}
+				} // else their name once more, and all there is where the parts are empty
 			}
 		case isNoteDay:
 			if !has(cols, isNote) {
