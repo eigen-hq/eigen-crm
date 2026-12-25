@@ -13,7 +13,7 @@ test("a list comes in as a whole, is found by its numbers, and is taken back as 
   await page.getByRole("button", { name: "Dazu", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Liste hereinholen/ }).click();
   await page.locator("main input[type=file]").first().setInputFiles({ name: "Kunden.csv", mimeType: "text/csv", buffer: Buffer.from(list) });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 Firmen und 3 Menschen kommen dazu.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 Firmen kommen dazu.");
   await expect(page.getByRole("heading", { name: "Segelschule Alsterwind GmbH" })).toBeVisible();
   await expect(page.getByText("Einer möchte keine Werbung, das bleibt so.")).toBeVisible();
   // A column read wrong is put right where one sees it.
@@ -53,6 +53,34 @@ test("a list comes in as a whole, is found by its numbers, and is taken back as 
   await expect(page.getByText("Zu „Alsterwind“ habe ich niemanden.")).toBeVisible();
 });
 
+// A small export of Pipedrive, its files in no order. Whoever looked after one of them has left.
+const past = (days: number) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+const old = (firm = "Werft Lührs GmbH", no = 1) => ({
+  "activities.csv": `Activity - Subject,Activity - Type,Activity - Due date,Activity - Done,Activity - Organization\nAnruf wegen Dach,Call,${past(12)},Done,${firm}`,
+  "deals.csv": `Deal - ID,Deal - Title,Deal - Owner,Deal - Value,Deal - Currency of Value,Deal - Organization,Deal - Stage,Deal - Status,Deal - Deal created,Deal - Won time,Deal - Lost time,Deal - Lost reason,Deal - Expected close date\n${no}1,Dach,Sabine Rothe,12000,EUR,${firm},Angebot,Won,${past(200)},${past(90)},,,\n${no}2,Tor,Sabine Rothe,3000,EUR,${firm},Angebot,Lost,${past(200)},,${past(60)},Zu teuer,\n${no}3,Halle,Ida Brandt,8000,EUR,Kranbau Quedens KG,Angebot,Open,${past(80)},,,,${past(20)}`,
+  "organizations.csv": `Organization - Name,Organization - Owner,Organization - Address\n${firm},Sabine Rothe,"Hafenstraße ${no}, 26384 Wilhelmshaven, Deutschland"\nKranbau Quedens KG,Ida Brandt,"Am Kai 9, 24103 Kiel, Deutschland"`,
+});
+const given = (files: Record<string, string>) => Object.entries(files).map(([name, text]) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) }));
+
+test("the files of an old CRM come in at once, with sums to compare and what needs somebody", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("form.line input[type=file]").setInputFiles(given(old()));
+  await page.getByText("Alle zusammen als Kundenliste ansehen").click();
+  await expect(page.getByText("Aus Pipedrive fehlen noch: Personen und Notizen.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 Firmen kommen dazu.");
+  await page.getByRole("combobox", { name: /Sabine Rothe/ }).selectOption({ label: "Ida Brandt" });
+  await page.getByRole("button", { name: "Übernehmen" }).click();
+  await expect(page.getByRole("heading", { name: "Eure Summen stimmen mit Pipedrive überein." })).toBeVisible();
+  await expect(page.getByText("12.000 €")).toBeVisible();
+  await page.getByRole("link", { name: /Kranbau Quedens KG/ }).click();
+  await expect(page.getByText("Halle")).toBeVisible();
+  await page.goto("/settings/log");
+  await page.locator(".row, li", { hasText: "Pipedrive" }).getByRole("button", { name: "Rückgängig" }).first().click();
+  await page.goto("/companies");
+  await page.getByRole("searchbox").fill("Quedens");
+  await expect(page.getByText("Zu „Quedens“ habe ich niemanden.")).toBeVisible();
+});
+
 test("a business card in the one line becomes a person at a company", async ({ page }) => {
   await page.goto("/");
   await page.locator("form.line input[type=file]").setInputFiles("web/src/sample/visitenkarte.jpg");
@@ -85,6 +113,14 @@ for (const phone of [false, true])
       const sample = async (p: typeof page) => (await p.getByRole("button", { name: "Nimm unsere Beispielliste" }).click(), await p.getByRole("button", { name: "Übernehmen" }).waitFor());
       const opts = { phone, lang: "de" as const, scope: "main" };
       expect(await audit(page, { name: "result", path: "/list" }, { ...opts, open: sample })).toEqual([]);
+      // The end of it, with another company each time: what is here already is nothing new.
+      let n = phone ? 50 : 10;
+      const taken = async (p: typeof page) => {
+        await p.locator("main input[type=file]").first().setInputFiles(given(old(`Halle ${++n} GmbH`, n)));
+        await p.getByRole("button", { name: "Übernehmen" }).click();
+        await p.getByRole("heading", { name: "Eure Summen stimmen mit Pipedrive überein." }).waitFor();
+      };
+      expect(await audit(page, { name: "taken", path: "/list" }, { ...opts, open: taken })).toEqual([]);
       expect(await audit(page, { name: "columns", path: "/list" }, { ...opts, scope: "[role=dialog]", open: async (p) => (await sample(p), await p.getByRole("button", { name: "Etwas steht an der falschen Stelle" }).click()) })).toEqual([]);
       expect(await audit(page, { name: "card", path: "/list" }, { ...opts, open: async (p) => (await p.getByRole("button", { name: "unsere Visitenkarte" }).click(), await p.getByRole("button", { name: "Etwas stimmt nicht" }).click()) })).toEqual([]);
       expect(await audit(page, { name: "table", path: "/companies" }, { ...opts, scope: "[role=dialog]", open: (p) => p.getByRole("button", { name: "Als Tabelle mitnehmen" }).click() })).toEqual([]);
