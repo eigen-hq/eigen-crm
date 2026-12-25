@@ -180,6 +180,7 @@ func (k *Kit) run(w http.ResponseWriter, r *http.Request) error {
 		act = &store.Act{Op: o.Name, Title: o.Title, Lasting: o.Lasting, Counter: o.Counter}
 		ctx = store.Begin(ctx, act)
 	}
+	w.Header().Set("X-Said", strconv.FormatInt(k.Hub.Said(), 10)) // before anything is read
 	out, err := k.R.Run(ctx, r.PathValue("op"), raw)
 	if err != nil {
 		return err

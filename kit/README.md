@@ -216,7 +216,7 @@ only for who is signed in, and gone when they sign out.
 | `auth` | sign-in, sessions, tokens of a person in the background, SCIM |
 | `who` | the person and the way in the context: `who.From(ctx)` |
 | `fault` | an error a person understands: what happened, why, what helps |
-| `live` | news to open pages; the tabs of one browser share a connection. With `App.MayAct` only who did something hears what it was about, everyone else that a table changed |
+| `live` | news to open pages; the tabs of one browser share a connection. With `App.MayAct` only who did something hears what it was about, everyone else that a table changed. A page that was still loading when something changed notices it and reads again |
 | `words` | a text in German and English, `Both` for one kept until somebody [reads it](#texts-nobody-knows-the-reader-of) |
 | `scan` | text, files and pictures out of a PDF. Every app answers `scan.Command` first in its `main`: the viewer on the page needs it, see [its README](scan/README.md) |
 | `attack` | for tests: the app as people, their assistants and strangers reach it, with a sign-in and a model that does what the attack says, see [Attacks](#attacks) |
