@@ -235,7 +235,7 @@ func (c *CRM) today() {
 				if l.Kept, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM promise WHERE state='kept' AND done_at>=?`, since); err != nil {
 					return err
 				}
-				if l.Companies, err = store.All[string](ctx, c.DB, `SELECT name FROM company WHERE at>=? AND source='mail' ORDER BY id DESC LIMIT 30`, since); err != nil {
+				if l.Companies, err = store.All[string](ctx, c.DB, `SELECT name FROM company WHERE at>=? AND source IN ('mail','website') ORDER BY id DESC LIMIT 30`, since); err != nil {
 					return err
 				}
 				l.Moved, err = store.All[Deal](ctx, c.DB, dealCols+`WHERE d.stage_at>=? AND d.at<d.stage_at ORDER BY d.stage_at DESC LIMIT 10`, since)

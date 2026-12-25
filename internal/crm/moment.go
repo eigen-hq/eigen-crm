@@ -25,6 +25,7 @@ const (
 	Note    Kind = "note"
 	Message Kind = "message" // a chat or social network
 	Letter  Kind = "letter"
+	Asked   Kind = "enquiry" // left on our website
 )
 
 // Heads is who a mail is from and to.
@@ -168,8 +169,8 @@ func (c *CRM) moments() {
 					return Moment{}, fault.Bad("Wann war das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag, zum Beispiel gestern.", "When was that? | I did not understand the day. | Name a day, such as yesterday.")
 				}
 			}
-			if in.Kind == Mail {
-				return Moment{}, fault.Bad("Mails kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail comes in by itself. | | For something someone told you, use a note.")
+			if in.Kind == Mail || in.Kind == Asked {
+				return Moment{}, fault.Bad("Mails und Anfragen der Webseite kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail and enquiries of the website come in by themselves. | | For something someone told you, use a note.")
 			}
 			dir := map[Kind]string{Call: "both", Meeting: "both", Note: "none", Message: "them", Letter: "us"}[in.Kind]
 			if in.Dir == "us" || in.Dir == "them" {
@@ -228,8 +229,12 @@ func (c *CRM) moments() {
 			if err != nil {
 				return m, err
 			}
-			if m.Kind == Mail {
+			if m.Kind == Mail || m.Kind == Asked {
 				return m, fault.New(409, "mail-stays", "Eine Mail bleibt, wie sie geschrieben wurde. | | Halt eine Notiz dazu fest, oder nimm sie ganz heraus.", "A mail stays as it was written. | | Add a note about it, or take it out.")
+			}
+			if (in.At != nil || in.EndAt != nil || in.Off != nil) && c.wasBooked(ctx, m.ID) {
+				return m, fault.New(409, "booked", "Diesen Termin hat sich jemand über deinen Terminlink ausgesucht. | Von einer Änderung hier hört er nichts. | Verschieb ihn oder sag ihn so ab, dass die Einladung mitgeht.",
+					"Somebody picked this time through your link. | They hear nothing of a change made here. | Move it or call it off in a way that tells them.").Then("changeAppointment")
 			}
 			s := store.Set{}
 			for col, v := range map[string]*string{"at": in.At, "end_at": in.EndAt} {

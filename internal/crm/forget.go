@@ -212,6 +212,9 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 func (c *CRM) gone(ctx context.Context, moments []int64) (map[string][]int64, error) {
 	rows := map[string][]int64{"moment": moments}
 	for _, id := range moments {
+		if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_booked WHERE moment_id=?`, id); err != nil {
+			return nil, err
+		}
 		m, err := c.moment(ctx, id)
 		if err != nil {
 			return nil, err

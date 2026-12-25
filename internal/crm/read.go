@@ -119,6 +119,11 @@ func (c *CRM) read(ctx context.Context, in one) error {
 	if len(fresh) == 0 {
 		return c.Jobs.Add(ctx, "next", ref("company", x.ID), one{x.ID}, time.Time{})
 	}
+	// A visitor's words are read by themselves: less may follow from them.
+	stranger, full := fresh[0].Kind == Asked, len(fresh) == perRound
+	if n := slices.IndexFunc(fresh, func(m Moment) bool { return (m.Kind == Asked) != stranger }); n > 0 {
+		fresh, full = fresh[:n], true
+	}
 	know, err := c.situation(ctx, x, len(fresh))
 	if err != nil {
 		return err
@@ -153,10 +158,15 @@ func (c *CRM) read(ctx context.Context, in one) error {
 			}
 		}
 	}
+	if stranger {
+		if l, err = c.addsOnly(ctx, x, l); err != nil {
+			return err
+		}
+	}
 	if err := c.learn(ctx, x, fresh, l); err != nil {
 		return err
 	}
-	if len(fresh) == perRound {
+	if full {
 		return c.Jobs.Add(ctx, "read", ref("company", x.ID), in, time.Time{})
 	}
 	return c.Jobs.Add(ctx, "next", ref("company", x.ID), one{x.ID}, time.Time{})
@@ -178,6 +188,8 @@ func (c *CRM) head(m Moment) string {
 		return "Mail " + who + ", " + at + ", " + m.Heads.From.Name + " <" + m.Heads.From.Address + "> to " + strings.Join(to, ", ") + ", subject: " + m.Title + m.Back.told()
 	case Note:
 		return "Our own note, " + at + ". " + m.Title
+	case Asked:
+		return "Left on our website by a visitor, " + at + ", who says to be " + tame(m.Heads.From.Name, 120) + " <" + m.Heads.From.Address + ">. Nobody has checked who it is"
 	}
 	return "Our notes on a " + string(m.Kind) + " with them, " + at + ". " + m.Title
 }

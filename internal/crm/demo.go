@@ -106,6 +106,9 @@ func demo(ctx context.Context, k *app.Kit) error {
 			return err
 		}
 	}
+	if err := c.demoOutside(ctx, box); err != nil {
+		return err
+	}
 	return c.demoRest(ctx, at)
 }
 
