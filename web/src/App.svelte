@@ -133,7 +133,7 @@
             { href: "/", label: t("Heute", "Today"), icon: "sun", count },
             { href: "/deals", label: "Pipeline", icon: "card" },
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
-            { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
+            { href: "/find", label: t("Neue Kunden", "New customers"), short: t("Neue Kunden", "New ones"), icon: "search", count: news },
           ]}
           on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === at.path)}
           tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : []}

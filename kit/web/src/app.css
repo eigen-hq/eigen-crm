@@ -399,7 +399,8 @@ button.row:hover,
 @media print {
   .side,
   .top,
-  .dock {
+  .dock,
+  .foot {
     display: none !important;
   }
 }

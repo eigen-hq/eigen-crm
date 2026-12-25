@@ -70,6 +70,17 @@ test.describe("in the field", () => {
     await ask.getByRole("button", { name: "Zurück", exact: true }).click();
     await ask.getByRole("button", { name: "Kein Anruf, nichts notieren" }).click();
     await expect(ask).toBeHidden();
+
+    // The areas lie under the thumb with the line's face among them; what one began to say goes along.
+    const areas = page.getByRole("navigation", { name: "Bereiche" });
+    await page.getByRole("button", { name: "Frag, erzähl oder such etwas" }).click();
+    await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toBeFocused();
+    await expect(areas).toBeHidden();
+    await page.keyboard.type("Harms will");
+    await page.getByRole("heading", { level: 1 }).click();
+    await areas.getByRole("link", { name: "Kunden", exact: true }).click();
+    await expect(page).toHaveURL(/\/companies$/);
+    await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toHaveValue("Harms will");
   });
 });
 

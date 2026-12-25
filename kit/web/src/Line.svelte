@@ -8,6 +8,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { tick, untrack } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { fileURL, type Uploaded } from "./api.ts";
   import Avatar from "./Avatar.svelte";
   import Away from "./Away.svelte";
@@ -28,6 +29,8 @@
     offer,
     speech = false,
     model = true,
+    rests = false,
+    types = $bindable(false),
   }: {
     ideas: string[];
     find?: (q: string) => Promise<Hit[]>;
@@ -35,6 +38,10 @@
     offer?: (file: Uploaded) => Hit | undefined;
     speech?: boolean;
     model?: boolean;
+    /** On a phone the areas lie at the bottom: at rest it is only its face among them. */
+    rests?: boolean;
+    /** Out: somebody types on a phone or talks, and the areas would be in the way. */
+    types?: boolean;
   } = $props();
   let field = $state<HTMLTextAreaElement>(), pick = $state<HTMLInputElement>(), dock = $state<HTMLElement>();
   // What stood in it when the page went stands in it again.
@@ -95,20 +102,19 @@
   // What stands above the line on a page goes by its height (--dock), whatever lies in it.
   let line = $state<HTMLElement>(), tall = $state(0), below = $state(0);
   const root = document.documentElement;
-  $effect(() => {
-    if (line && tall) below = Math.round(innerHeight - line.getBoundingClientRect().top) + 16;
-  });
   // On a phone the keyboard leaves half the window: while one writes on the page, the line is not in the way.
   // It comes back after the press that ended it, so that no button moves away under the finger.
-  const small = matchMedia("(max-width: 720px)");
-  let writes = $state(false), ends: ReturnType<typeof setTimeout> | undefined;
+  const small = new MediaQuery("max-width: 720px");
+  let writes = $state(false), asks = $state(false), ends: ReturnType<typeof setTimeout> | undefined;
   const wrote = (e: FocusEvent) => {
     clearTimeout(ends);
-    const on = small.matches && e.type === "focusin" && (e.target as Element).matches("main :is(textarea, input:not([type=checkbox], [type=radio], [type=file])), .ask textarea");
-    if (on) writes = true;
-    else ends = setTimeout(() => (writes = false), 300);
+    const to = small.current && e.type === "focusin" ? (e.target as Element) : undefined;
+    const page = !!to?.matches("main :is(textarea, input:not([type=checkbox], [type=radio], [type=file])), .ask textarea"), here = to === field;
+    if (page || here) (writes = page), (asks = here);
+    else ends = setTimeout(() => (writes = asks = false), 300);
   };
-  $effect(() => root.style.setProperty("--dock", writes ? "12px" : `${below || 92}px`));
+  const low = $derived(rests && small.current); // the areas are there
+  $effect(() => void (types = small.current && (writes || asks || talk.open)));
   // At rest it never lies over a button one needs: it folds into its face. That is a page's main button anywhere,
   // and any button where the page begins, since nobody knows yet that it goes on below.
   let aside = $state(false), right = $state(true);
@@ -132,7 +138,12 @@
     soon();
     return () => (clearTimeout(w), grown.disconnect(), removeEventListener("scroll", soon), removeEventListener("resize", soon));
   });
-  const folded = $derived(aside && !busy);
+  const folded = $derived((aside || low) && !busy && !(low && asks));
+  $effect(() => {
+    void [types, folded];
+    if (line && tall) below = Math.round(innerHeight - line.getBoundingClientRect().top) + 16;
+    root.style.setProperty("--dock", writes ? "12px" : low && folded ? "calc(var(--foot) + 8px)" : `${below || 92}px`);
+  });
   const waiting = $derived(talk.files.some((f) => "wait" in f));
   const can = $derived((!!text.trim() || talk.files.length > 0) && !waiting && !writing);
   function send() {
@@ -204,7 +215,7 @@
 
 {#if over}<div class="drop" aria-hidden="true"><Mascot mood="wow" size={72} ring /><b>{t("Einfach loslassen, ich kümmere mich darum.", "Just let go, I will take care of it.")}</b></div>{/if}
 
-<div class="dock" class:talking={talk.open} class:off={writes} bind:this={dock}>
+<div class="dock" class:talking={talk.open} class:off={writes} class:low class:over={low && !folded && !types} bind:this={dock}>
   {#if talk.open}<Talk />{/if}
   {#if hits.length}
     <div class="hits" id="line-hits" role="listbox" aria-label={offers.length ? t("Vorschläge", "Suggestions") : t("Gefunden", "Found")}>
@@ -234,7 +245,8 @@
     {/if}
     <div class="in1">
       <button type="button" class="face" aria-label={folded ? t("Frag, erzähl oder such etwas", "Ask, tell or find something") : talk.open ? t("Gespräch schließen", "Close the talk") : t("Gespräch öffnen", "Open the talk")} aria-expanded={folded ? undefined : talk.open} onclick={() => (folded ? field?.focus() : (talk.open = !talk.open))}>
-        <Mascot mood={!model ? "sleep" : talk.busy ? "think" : ear || text ? "listen" : "neutral"} hover="happy" size={36} ring />
+        <Mascot mood={!model ? "sleep" : talk.busy ? "think" : ear || text ? "listen" : "neutral"} hover="happy" size={low && folded ? 32 : 36} ring />
+        {#if low && folded}<small aria-hidden="true">{t("Frag mich", "Ask me")}</small>{/if}
       </button>
       <div class="box">
         {#if !text}
@@ -287,7 +299,7 @@
   /* Folded into its face: its field is there for the keyboard, and with it the rest comes back. */
   .folded {
     width: 56px;
-    overflow: hidden;
+    overflow: clip; /* hidden would still scroll to the field when the keyboard goes there */
   }
   .folded.right {
     margin-left: auto;
@@ -470,6 +482,32 @@
       translate: none;
       width: 100vw;
       padding: 0 10px max(10px, env(safe-area-inset-bottom));
+    }
+    /* One of the areas, with a word like theirs. */
+    .low:has(.folded) {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .low .folded {
+      width: 72px;
+      margin: 0 auto;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .low .folded .face {
+      align-content: end;
+      gap: 3px;
+      width: 72px;
+      height: 58px;
+      padding-bottom: 8px;
+      color: var(--t2);
+    }
+    .face small {
+      font-size: var(--t-cap);
+      line-height: 14px;
+    }
+    .over {
+      bottom: var(--foot);
     }
   }
 </style>
