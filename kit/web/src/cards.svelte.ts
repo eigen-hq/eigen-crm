@@ -4,6 +4,7 @@
 // changed goes along with their yes.
 import type { IconName } from "@cell/ui/icons";
 import type { Component } from "svelte";
+import ForgetCard from "./ForgetCard.svelte";
 import type { T } from "./words.ts";
 
 export type Proposal = {
@@ -60,6 +61,8 @@ export type Look = {
 const known: Record<string, Look> = {
   // What a standing order found. The same in every app.
   report: { yes: { de: "Gelesen", en: "Got it" }, did: { de: "Gelesen.", en: "Read." }, icon: "clock" },
+  // Everything about somebody, deleted for good (App.Person).
+  forgetPerson: { card: ForgetCard, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." }, lasting: true },
 };
 export const cards = (all: Record<string, Look>) => void Object.assign(known, all);
 export const lookOf = (p: Proposal): Look => known[p.kind] ?? known[p.op ?? ""] ?? {};
