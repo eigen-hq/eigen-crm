@@ -5,3 +5,7 @@ CREATE TABLE x_why (
   key TEXT NOT NULL,
   PRIMARY KEY (proposal_id, key)
 ) WITHOUT ROWID;
+
+-- The act in which it was read, so that an undo of the text reaches what the reading changed.
+ALTER TABLE x_taken ADD COLUMN act INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX x_taken_act ON x_taken(act) WHERE act<>0;

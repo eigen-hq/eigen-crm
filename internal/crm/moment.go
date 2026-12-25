@@ -178,7 +178,7 @@ func (c *CRM) mentioned(ctx context.Context, company int64, text string) (out []
 
 func (c *CRM) moments() {
 	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Brief: briefOneMoment, Title: words.T{De: "Festgehalten", En: "Noted"}, Does: words.T{De: "Festhalten, was war", En: "Note what happened"},
-		About: "Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. Facts, promises and the next step are then read from it by themselves: do not add those again."},
+		About: "Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. A mail or chat somebody pastes or forwards is a note, with its day in at and who wrote it in text. Facts, promises and the next step are then read from it by themselves, a few seconds later (getUnderstood): do not add those again."},
 		func(ctx context.Context, in momentIn) (Moment, error) {
 			x, err := c.company(ctx, in.CompanyID)
 			if err != nil {
@@ -188,8 +188,8 @@ func (c *CRM) moments() {
 			if in.At != "" {
 				at = store.Parse(string(in.At))
 			}
-			if in.Kind == Mail || in.Kind == Asked {
-				return Moment{}, fault.Bad("Mails und Anfragen der Webseite kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail and website enquiries come in by themselves. | | For something someone told you, use a note.")
+			if in.Kind == Mail || in.Kind == Asked { // real ones come in by themselves; this is one that somebody passed on
+				in.Kind = Note
 			}
 			dir := map[Kind]string{Call: "both", Meeting: "both", Note: "none", Message: "them", Letter: "us"}[in.Kind]
 			if in.Dir == "us" || in.Dir == "them" {

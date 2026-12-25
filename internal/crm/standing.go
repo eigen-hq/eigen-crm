@@ -179,7 +179,7 @@ var usualChances = map[Stage][2]int{Found: {5, 30}, Contacted: {10, 21}, Talking
 
 func (c *CRM) standing() {
 	op.Add(c.R, op.Op{Name: "getOutlook", Kind: op.Read, Brief: briefOutlook, Title: words.T{De: "Ansehen, wie es steht", En: "See how business stands"},
-		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum."},
+		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes."},
 		func(ctx context.Context, in whom) (Outlook, error) { return c.outlook(ctx, in) })
 	c.goals()
 }

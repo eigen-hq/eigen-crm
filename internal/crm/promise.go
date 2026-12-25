@@ -99,7 +99,7 @@ func (c *CRM) promises() {
 		CompanyID int64   `json:"companyId"`
 		Ours      bool    `json:"ours" jsonschema:"true: we do it. false: they said they would"`
 		Text      string  `json:"text" jsonschema:"what, as a short sentence without a subject: send the sample"`
-		Due       op.Day  `json:"due,omitempty" jsonschema:"the day it is due, 2026-01-31"`
+		Due       op.Day  `json:"due,omitempty" jsonschema:"the day it is due, 2026-01-31. An hour is not kept: it lies on Today from the morning"`
 		Owner     op.Mate `json:"owner,omitempty" jsonschema:"the colleague who takes care of it: a name or me"`
 	}
 	op.Add(c.R, op.Op{Name: "addPromise", Kind: op.Write, Title: words.T{De: "Zusage festgehalten", En: "Noted a promise"}, Does: words.T{De: "Zusage festhalten", En: "Note a promise"},

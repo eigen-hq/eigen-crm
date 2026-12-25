@@ -68,8 +68,8 @@ func daysOf(q string, zone *time.Location) (from, to time.Time, ok bool) {
 
 func (c *CRM) goals() {
 	type single struct {
-		Owner  op.Mate `json:"owner,omitempty" jsonschema:"whose goal: a colleague's name or me; empty: of all of them together"`
-		Amount int64   `json:"amount" jsonschema:"in cents; 0 takes the goal away"`
+		Owner  op.Mate  `json:"owner,omitempty" jsonschema:"whose goal: a colleague's name or me; empty: of all of them together"`
+		Amount op.Cents `json:"amount" jsonschema:"in cents, 5000000, or with the currency, 50.000 €; 0 takes the goal away"`
 	}
 	type set struct {
 		Quarter string   `json:"quarter,omitempty" jsonschema:"2027-Q1; the running one when left out"`

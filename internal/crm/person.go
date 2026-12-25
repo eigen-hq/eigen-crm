@@ -11,6 +11,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
 )
 
@@ -168,6 +169,17 @@ func (c *CRM) people() {
 			out := People{People: ps[:min(len(ps), 50)]}
 			if len(ps) > 0 || err != nil {
 				return out, err
+			}
+			// Nobody is called that, but a company is: then its people are meant.
+			if cs, _ := x.search(ws); len(cs) > 0 && !who.From(ctx).Via.Hand() {
+				var ids []int64
+				for _, h := range cs[:min(len(cs), 5)] {
+					ids = append(ids, h.id)
+				}
+				ps, err := store.All[Person](ctx, c.DB, personCols+`WHERE p.company_id IN (`+those(ids)+`) ORDER BY last_at DESC, p.id DESC LIMIT 50`)
+				if len(ps) > 0 || err != nil {
+					return People{People: ps}, err
+				}
 			}
 			for _, h := range x.near(ws, 3) {
 				if p, err := c.person(ctx, h.person); err == nil {

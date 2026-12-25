@@ -86,6 +86,7 @@ type briefMoment struct {
 	With      []mail.Who `json:"with,omitempty"` // whoever is on the other side
 	State     string     `json:"state,omitempty"`
 	Read      bool       `json:"read,omitempty"`
+	Says      string     `json:"says,omitempty"`
 }
 
 func shortMoment(m Moment) briefMoment {
@@ -260,8 +261,14 @@ var (
 			List []briefDeal `json:"deals"`
 		}{d, each(d.Deals, shortDeal)}
 	})
-	briefOneDeal    = op.Short(func(_ context.Context, d Deal) any { return shortDeal(d) })
-	briefOneMoment  = op.Short(func(_ context.Context, m Moment) any { return shortMoment(m) })
+	briefOneDeal   = op.Short(func(_ context.Context, d Deal) any { return shortDeal(d) })
+	briefOneMoment = op.Short(func(_ context.Context, m Moment) any {
+		s := shortMoment(m)
+		if m.Text != "" && len(m.Text) > 12 && m.State != "off" {
+			s.Says = "Kept. What follows from it (facts, promises, the stage, the next step) is being read now: getUnderstood shows it in a few seconds."
+		}
+		return s
+	})
 	briefOneCompany = op.Short(func(_ context.Context, c Company) any { return briefFirm{Company: c} })
 	briefMoments    = op.Short(func(_ context.Context, m Moments) any {
 		return struct {

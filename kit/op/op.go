@@ -242,6 +242,15 @@ func Again[I any](f func(ctx context.Context, waits, now I) bool) Option[I] {
 // Several says whether calls of it about the same thing can wait side by side.
 func (o *Op) Several() bool { return o != nil && o.again != nil }
 
+// Of is the thing a call is about, such as company/12, "" where its card says none.
+func (o *Op) Of(ctx context.Context, in json.RawMessage) string {
+	if o == nil || o.card == nil {
+		return ""
+	}
+	_, ref := o.card(ctx, in)
+	return ref
+}
+
 // Same says whether now takes the place of a call that waits.
 func (o *Op) Same(ctx context.Context, waits, now json.RawMessage) bool {
 	return !o.Several() || o.again(ctx, waits, now)

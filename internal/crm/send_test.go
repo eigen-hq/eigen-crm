@@ -59,7 +59,7 @@ func TestTwoMailsWaitSideBySide(t *testing.T) {
 	was := count(b, `proposal`)
 	for want, in := range map[string]map[string]any{
 		"gone":          {"companyId": 9999, "to": sommer, "subject": "x", "text": "x"},
-		"input":         {"to": []string{"Miriam Sommer"}, "subject": "x", "text": "x"},
+		"input":         {"to": []string{"Karl Wild"}, "subject": "x", "text": "x"},
 		"other-company": {"companyId": b.named("Werft 9 Coworking").ID, "to": sommer, "subject": "x", "text": "x", "replyTo": mail},
 	} {
 		if _, c := ask(in); c != want {

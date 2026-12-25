@@ -99,6 +99,8 @@ type Deal struct {
 	LeftWhy     string `json:"leftWhy,omitempty" db:"left_why" jsonschema:"they stop, or have stopped: what decided it"`
 	// Only in the answer to updateDeal.
 	Gone []string `json:"gone,omitempty" db:"-" jsonschema:"prepared steps that went with it, because they were to win this deal: tell the person"`
+	// Only in the answer to createDeal.
+	Besides []string `json:"besides,omitempty" db:"-" jsonschema:"what this customer has already: is the new one really another?"`
 }
 
 const dealCols = `SELECT d.id, d.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, d.at, c.owner, c.came, d.reason, d.reason_quote, d.reason_moment, d.doc,
@@ -154,14 +156,14 @@ func (w whom) of(ctx context.Context, ds []Deal) []Deal {
 }
 
 type dealIn struct {
-	Title     *string `json:"title,omitempty" jsonschema:"what it is about, in a few words"`
-	Stage     *Stage  `json:"stage,omitempty" jsonschema:"found, contacted (they heard from us), talking (they answered), offer (they have one), won or lost"`
-	Amount    *int64  `json:"amount,omitempty" jsonschema:"in cents; 0: not known"`
-	Per       *Per    `json:"per,omitempty" jsonschema:"what the amount is per"`
-	CloseOn   *op.Day `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, 2026-03-31; empty clears it"`
-	Why       *string `json:"why,omitempty" jsonschema:"why it stands where it stands, for lost: what decided it"`
-	RestUntil *op.Day `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
-	Reason    *string `json:"reason,omitempty" jsonschema:"for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits"`
+	Title     *string   `json:"title,omitempty" jsonschema:"what it is about, in a few words"`
+	Stage     *Stage    `json:"stage,omitempty" jsonschema:"found, contacted (they heard from us), talking (they answered), offer (they have one), won or lost"`
+	Amount    *op.Cents `json:"amount,omitempty" jsonschema:"in cents, 80000, or with the currency, 800 €; 0: not known. Always together with per"`
+	Per       *Per      `json:"per,omitempty" jsonschema:"what the amount is for: once, month or year. Said for a quarter or for several years: work out the year and tell the person"`
+	CloseOn   *op.Day   `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, 2026-03-31; empty clears it"`
+	Why       *string   `json:"why,omitempty" jsonschema:"why it stands where it stands, for lost: what decided it"`
+	RestUntil *op.Day   `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
+	Reason    *string   `json:"reason,omitempty" jsonschema:"for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits"`
 
 	RunsUntil *op.Day `json:"runsUntil,omitempty" jsonschema:"for won: the last day of the contract, such as 2027-03-31; a later day is a renewal; empty: it has no end"`
 	Notice    *string `json:"notice,omitempty" jsonschema:"for won: how long before that day notice has to be given, such as 3 months, 6 weeks or 14 days; empty: none"`
@@ -176,7 +178,7 @@ func (in dealIn) set() store.Set {
 		s["title"] = *t
 	}
 	if in.Amount != nil {
-		if s["amount"] = *in.Amount; *in.Amount == 0 {
+		if s["amount"] = int64(*in.Amount); *in.Amount == 0 {
 			s["amount"] = nil
 		}
 	}
@@ -289,22 +291,21 @@ func (c *CRM) deals() {
 			since := ago(90)
 			for _, d := range in.of(ctx, b.deals) {
 				open := d.Stage != Won && d.Stage != Lost
-				switch {
-				case in.Running && d.Runs:
+				if d.Runs {
 					p.Pays.add(d.worth())
-				case in.Running:
-					continue
+				}
+				switch { // the sums say how it is, whichever deals were asked for
 				case open:
 					p.Open.add(d.worth())
-				case d.StageAt < min(since, store.Time(from)):
-					continue
 				case d.StageAt < since:
 				case d.Stage == Won:
 					p.Won90.add(d.worth())
 				default:
 					p.Lost90++
 				}
-				p.Deals = append(p.Deals, d)
+				if in.Running && d.Runs || !in.Running && (open || d.StageAt >= min(since, store.Time(from))) {
+					p.Deals = append(p.Deals, d)
+				}
 			}
 			slices.SortStableFunc(p.Deals, func(a, b Deal) int {
 				return cmp.Or(cmp.Compare(yearly(b.Amount, b.Per), yearly(a.Amount, a.Per)), cmp.Compare(b.ID, a.ID))
@@ -316,10 +317,17 @@ func (c *CRM) deals() {
 		dealIn
 	}
 	op.Add(c.R, op.Op{Name: "createDeal", Kind: op.Write, Brief: briefOneDeal, Title: words.T{De: "Geschäft angelegt", En: "Added a deal"}, Does: words.T{De: "Geschäft anlegen", En: "Add a deal"},
-		About: "Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already."},
+		About: "Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already. If they buy already and only the amount changes, use updateDeal: a second deal counts on top."},
 		func(ctx context.Context, in create) (Deal, error) {
 			x, err := c.company(ctx, in.CompanyID)
 			if err := cmp.Or(err, in.wrong()); err != nil {
+				return Deal{}, err
+			}
+			if in.Amount != nil && *in.Amount != 0 && in.Per == nil && !who.From(ctx).Via.Hand() {
+				return Deal{}, fault.Bad("Ist der Betrag einmalig, im Monat oder im Jahr? | Davon hängt ab, was im Jahr zusammenkommt. | Gib per dazu an: once, month oder year.", "Is the amount one-off, monthly or yearly? | What comes in over a year depends on it. | Give per along with it: once, month or year. Ask the person if nobody said.")
+			}
+			there, err := store.All[Deal](ctx, c.DB, dealCols+`WHERE d.company_id=? ORDER BY d.stage='lost', d.id DESC LIMIT 5`, x.ID)
+			if err != nil {
 				return Deal{}, err
 			}
 			s := in.set()
@@ -338,7 +346,13 @@ func (c *CRM) deals() {
 			if err != nil {
 				return Deal{}, err
 			}
-			return c.deal(ctx, id)
+			d, err := c.deal(ctx, id)
+			for _, o := range there {
+				if o.Stage != Lost {
+					d.Besides = append(d.Besides, ref("deal", o.ID)+": "+o.Title+strings.TrimSuffix(", "+string(o.Stage)+", "+euros1(o.Amount, o.Per), ", "))
+				}
+			}
+			return d, err
 		})
 	type update struct {
 		ID int64 `json:"id" jsonschema:"the deal's number"`

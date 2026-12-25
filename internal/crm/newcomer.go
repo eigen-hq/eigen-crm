@@ -9,6 +9,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/table"
+	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
 )
 
@@ -17,8 +18,9 @@ import (
 
 type companyNew struct {
 	companyIn
-	Mail   string `json:"mail,omitempty" jsonschema:"a mail address of theirs, best of the one who one talks to"`
-	Person string `json:"person,omitempty" jsonschema:"who one talks to there. A single customer needs none: it is them"`
+	Mail    string `json:"mail,omitempty" jsonschema:"a mail address of theirs, best of the one who one talks to"`
+	Person  string `json:"person,omitempty" jsonschema:"who one talks to there. A single customer needs none: it is them"`
+	Another bool   `json:"another,omitempty" jsonschema:"one of this name is here, and this is really another one"`
 }
 
 func (c *CRM) newcomers() {
@@ -56,19 +58,19 @@ func (c *CRM) newcomer(ctx context.Context, in companyNew) (Company, error) {
 		return Company{}, err
 	}
 	at := domain(in.Mail)
-	who, _ := called(in.Person, "")
+	person, _ := called(in.Person, "")
 	switch {
-	case who != "":
+	case person != "":
 	case sole:
-		who = name
+		person = name
 	case len(mails) > 0:
-		if who = byMail(mails[0]); role(mails[0]) || strings.Contains(who, "@") {
-			who = name // the address of all of them
+		if person = byMail(mails[0]); role(mails[0]) || strings.Contains(person, "@") {
+			person = name // the address of all of them
 		}
 	}
 	if sole && at != "" && get("domain") == "" {
 		if id, err := c.resolve(ctx, companyID{Domain: at}); err == nil {
-			_, err := c.joins(ctx, id, who, get("phone"), mails)
+			_, err := c.joins(ctx, id, person, get("phone"), mails)
 			if err != nil {
 				return Company{}, err
 			}
@@ -80,18 +82,41 @@ func (c *CRM) newcomer(ctx context.Context, in companyNew) (Company, error) {
 	} else if get("domain") == "" && at != "" {
 		s["domain"] = at
 	}
+	if !in.Another && !who.From(ctx).Via.Hand() {
+		if err := c.namesake(ctx, name, s); err != nil {
+			return Company{}, err
+		}
+	}
 	var id int64
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		if id, err = c.newCompany(ctx, s); err != nil || who == "" {
+		if id, err = c.newCompany(ctx, s); err != nil || person == "" {
 			return err
 		}
-		_, err = c.joins(ctx, id, who, get("phone"), mails)
+		_, err = c.joins(ctx, id, person, get("phone"), mails)
 		return err
 	})
 	if err != nil {
 		return Company{}, err
 	}
 	return c.company(ctx, id)
+}
+
+// namesake refuses a second customer of the same name where nothing says that it is another one.
+func (c *CRM) namesake(ctx context.Context, name string, s store.Set) error {
+	get := func(k string) string { v, _ := s[k].(string); return v }
+	all, err := store.All[Company](ctx, c.DB, companyCols)
+	if err != nil {
+		return err
+	}
+	for _, x := range all {
+		if bare(x.Name) == bare(name) && bare(name) != "" && near(get("zip"), get("city"), x.Zip, x.City) && !apart([2]string{get("street"), dial(get("phone"), x.Country)}, [2]string{x.Street, dial(x.Phone, x.Country)}) {
+			at := strings.TrimSuffix(x.Name+", "+x.City, ", ")
+			return fault.New(409, "there-already",
+				at+" gibt es hier schon. | Ein zweiter Eintrag würde teilen, was wir über sie wissen. | Nimm den vorhandenen: "+ref("company", x.ID)+".",
+				at+" is here already. | A second entry would split what we know about them. | Use the one there is, "+ref("company", x.ID)+": updateCompany changes it, createPerson adds somebody. If this is really another one, give its town, or another: true.").Then("getCompany")
+		}
+	}
+	return nil
 }
 
 // ownMail says whether an address at one of the big providers bears the name: gesa@gmx.de is a Gesa, and

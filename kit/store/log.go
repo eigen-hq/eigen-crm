@@ -250,6 +250,13 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 		if err != nil {
 			return err
 		}
+		if e.Undone == 0 {
+			more, err := d.workedOut(ctx, act, changes, held)
+			if err != nil {
+				return err
+			}
+			changes = append(changes, more...) // the newest go back first
+		}
 		for i := len(changes) - 1; i >= 0; i-- {
 			c, done := changes[i], false
 			if c.Kind != "i" || !held[row{c.Table, c.Row}] {
@@ -310,6 +317,38 @@ func lasting(why, counter string) *fault.Fault {
 		next = words.T{De: "Dafür gibt es einen eigenen Weg, der es aufhebt.", En: "There is a way of its own that cancels it."}
 	}
 	return fault.New(409, "lasting", "Das lässt sich nicht zurücknehmen. | "+de+" | "+next.De, "This cannot be taken back. | "+en+" | "+next.En).Then(counter)
+}
+
+// workedOut are the changes the app made to what was there before because of something that goes now, such as
+// the amount of a deal it read out of a note.
+func (d *DB) workedOut(ctx context.Context, act int64, changes []Change, held map[row]bool) (out []Change, err error) {
+	if d.Rests == nil {
+		return nil, nil
+	}
+	goes, of := map[row]bool{}, map[string][]int64{}
+	for _, c := range changes {
+		if r := (row{c.Table, c.Row}); c.Kind == "i" && !held[r] {
+			goes[r], of[c.Table] = true, append(of[c.Table], c.Row)
+		}
+	}
+	for _, t := range slices.Sorted(maps.Keys(of)) {
+		acts, err := d.Rests(ctx, t, of[t])
+		if err != nil {
+			return nil, err
+		}
+		for _, id := range acts {
+			cs, err := d.Changes(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			for _, c := range cs {
+				if c.Kind == "u" && id != act && !goes[row{c.Table, c.Row}] {
+					out = append(out, c)
+				}
+			}
+		}
+	}
+	return out, nil
 }
 
 // Left says whether something an act added is still there after the act was taken back.

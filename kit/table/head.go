@@ -125,7 +125,7 @@ func (t Table) Flat(cols Columns) Table {
 	return t
 }
 
-var fullYear = regexp.MustCompile(`^(?:19|20)\d\d$`)
+var fullYear = regexp.MustCompile(`^(?:19|20)\d\d(?:$|\s*\()`)
 
 // stacked puts two rows of names together. ok is false where they are no such rows: each cell of the lower
 // one has to stand below a name that reaches over several columns, and both have names one knows. A title

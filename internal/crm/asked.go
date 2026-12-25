@@ -106,13 +106,13 @@ func (c *CRM) asked(ctx context.Context, x *index, w Which) (Which, bool) {
 		return g, times
 	}
 	if g, n := amount(twoSums); g != nil {
-		w.AmountFrom, w.AmountTo = typedNumber(g[1])*n, typedNumber(g[2])*n
+		w.AmountFrom, w.AmountTo = op.Cents(typedNumber(g[1])*n), op.Cents(typedNumber(g[2])*n)
 	}
 	if g, n := amount(more); g != nil {
-		w.AmountFrom = typedNumber(g[1]) * n
+		w.AmountFrom = op.Cents(typedNumber(g[1]) * n)
 	}
 	if g, n := amount(less); g != nil {
-		w.AmountTo = typedNumber(g[1]) * n
+		w.AmountTo = op.Cents(typedNumber(g[1]) * n)
 	}
 
 	if w.Owner == "" && took(ownerless) != nil { // before its "nobody" is taken for one nobody spoke to
@@ -386,7 +386,7 @@ func (c *CRM) understands(ctx context.Context, text string) (Understood, error) 
 	if err != nil {
 		return Understood{}, err
 	}
-	w = Which{Only: Only(a.Only), Stage: Stage(a.Stage), AmountFrom: a.AmountFrom * 100, AmountTo: a.AmountTo * 100}
+	w = Which{Only: Only(a.Only), Stage: Stage(a.Stage), AmountFrom: op.Cents(a.AmountFrom * 100), AmountTo: op.Cents(a.AmountTo * 100)}
 	if !slices.Contains(onlys, w.Only) {
 		w.Only = ""
 	}
