@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"io"
@@ -280,6 +281,34 @@ func TestBothLanguages(t *testing.T) {
 		}
 		if err := json.Unmarshal(ask(k.Handler(), "POST", "/api/listProposals", `{}`, "X-Lang", lang).Body.Bytes(), &out); err != nil || len(out.Proposals) != 1 || out.Proposals[0].Title != want {
 			t.Errorf("%s: %+v %v", lang, out, err)
+		}
+	}
+}
+
+// The page's own files go packed to whoever can unpack them, and as they are to everyone else.
+func TestPacked(t *testing.T) {
+	sent, a := 0, notes(new(int))
+	long := strings.Repeat("let a = 1;\n", 500)
+	a.UI = fstest.MapFS{"index.html": {Data: []byte("<html>page")}, "assets/a.js": {Data: []byte(long)}, "assets/b.png": {Data: []byte(long)}}
+	k, err := New(t.Context(), a, slog.New(slog.DiscardHandler), true, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.DB.Close()
+	for range 2 {
+		w := ask(k.Handler(), "GET", "/assets/a.js", "", "Accept-Encoding", "gzip, br")
+		z, err := gzip.NewReader(w.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sent = w.Body.Len()
+		if raw, _ := io.ReadAll(z); string(raw) != long || sent > 500 || w.Header().Get("Content-Type") != "text/javascript; charset=utf-8" || w.Header().Get("Vary") != "Accept-Encoding" {
+			t.Errorf("%d %v", sent, w.Header())
+		}
+	}
+	for path, enc := range map[string]string{"/assets/a.js": "", "/assets/b.png": "gzip"} {
+		if w := ask(k.Handler(), "GET", path, "", "Accept-Encoding", enc); w.Body.String() != long || w.Header().Get("Content-Encoding") != "" {
+			t.Errorf("%s: %v", path, w.Header())
 		}
 	}
 }

@@ -10,7 +10,6 @@ import (
 	"maps"
 	"mime"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -84,9 +83,7 @@ func (k *Kit) later(next func(http.ResponseWriter, *http.Request) error) func(ht
 			w.WriteHeader(http.StatusNoContent)
 			return nil
 		}
-		if act.ID() != 0 {
-			w.Header().Set("X-Act", strconv.FormatInt(act.ID(), 10))
-		}
+		undoable(w, act)
 		return answer(w, r, out)
 	}
 }

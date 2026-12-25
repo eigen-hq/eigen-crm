@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/subtle"
 	"encoding/base64"
@@ -159,11 +160,15 @@ func (k *Kit) run(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if act != nil && act.ID() != 0 {
-		// What to undo, for the page.
-		w.Header().Set("X-Act", strconv.FormatInt(act.ID(), 10))
-	}
+	undoable(w, act)
 	return answer(w, r, out)
+}
+
+// undoable tells the page which act it can offer to take back.
+func undoable(w http.ResponseWriter, a *store.Act) {
+	if a != nil && a.ID() != 0 && a.Lasting == "" && a.Counter == "" {
+		w.Header().Set("X-Act", strconv.FormatInt(a.ID(), 10))
+	}
 }
 
 func (k *Kit) exportLog(w http.ResponseWriter, r *http.Request) error {
@@ -317,6 +322,29 @@ func (k *Kit) mcp() http.Handler {
 	})
 }
 
+// small is a file of the page packed for the way, made the first time someone asks; nil for what is packed
+// already, such as pictures and fonts. The platform's front door does not pack. Answers of operations go as
+// they are: their size would tell a listener whether what a stranger sent stands beside something secret.
+func (k *Kit) small(name string, raw []byte) []byte {
+	switch path.Ext(name) {
+	case ".js", ".css", ".svg", ".json":
+	default:
+		return nil
+	}
+	if len(raw) < 1000 {
+		return nil
+	}
+	if b, ok := k.packed.Load(name); ok {
+		return b.([]byte)
+	}
+	var b bytes.Buffer
+	z, _ := gzip.NewWriterLevel(&b, gzip.BestCompression)
+	_, _ = z.Write(raw)
+	_ = z.Close()
+	k.packed.Store(name, bytes.Clone(b.Bytes()))
+	return b.Bytes()
+}
+
 // page answers the built page: files as they are, anything else the page itself, which knows its own paths.
 func (k *Kit) page(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -334,6 +362,16 @@ func (k *Kit) page(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 			} else {
 				w.Header().Set("Cache-Control", "public, max-age=3600")
+			}
+			w.Header().Add("Vary", "Accept-Encoding")
+			if small := k.small(name, raw); small != nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+				w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+				w.Header().Set("Content-Encoding", "gzip")
+				w.Header().Set("Content-Length", strconv.Itoa(len(small)))
+				if r.Method == http.MethodGet {
+					_, _ = w.Write(small)
+				}
+				return
 			}
 			http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(raw))
 			return

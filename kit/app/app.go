@@ -96,8 +96,9 @@ type Kit struct {
 	Log    *slog.Logger
 	Demo   bool
 
-	built func() (built, error)
-	forms *http.ServeMux // what Form opened, for Web
+	built  func() (built, error)
+	packed sync.Map       // file of the page → packed
+	forms  *http.ServeMux // what Form opened, for Web
 }
 
 // Config is the app's settings, from the environment.
