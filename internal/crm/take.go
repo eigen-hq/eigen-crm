@@ -122,13 +122,13 @@ type source struct {
 var (
 	noList = fault.New(422, "no-list",
 		"Darin finde ich keine Kunden. | Ich suche eine Liste mit Namen von Firmen oder Menschen, eine Visitenkarte oder eine Signatur. | Gib mir die Datei, in der sie stehen, oder kopiere ein paar Zeilen hierher.",
-		"I find no customers in this. | I look for a list with names of companies or people, a business card or a signature. | Give me the file they are in, or copy a few rows here.")
+		"I cannot find any customers in this. | I am looking for a list with names of companies or people, a business card or a signature. | Give me the file they are in, or paste a few rows here.")
 	noPhoto = fault.New(422, "no-photo",
 		"Dieses Foto kann ich in der Beispielfirma nicht lesen. | Dafür braucht es ein Sprachmodell, und hier ist keins verbunden. | Nimm unsere Visitenkarte zum Ausprobieren, oder füge eine Signatur als Text ein.",
-		"I cannot read this photo in the example company. | It takes a language model, and none is connected here. | Try it with our business card, or paste a signature as text.")
+		"I cannot read this photo in the example company. | That needs an AI model, and none is connected here. | Try it with our business card, or paste a signature as text.")
 	noOne = fault.New(422, "nobody-in-list",
 		"In dieser Liste steht niemand, den ich übernehmen kann. | Ich finde keine Spalte mit Namen von Firmen oder Menschen. | Sag mir, in welcher Spalte die Namen stehen, oder gib mir eine andere Liste.",
-		"There is nobody in this list I can take over. | I find no column with names of companies or people. | Tell me which column holds the names, or give me another list.")
+		"There is nobody in this list I can take in. | I cannot find a column with names of companies or people. | Tell me which column holds the names, or give me another list.")
 )
 
 // given reads what somebody gave.
@@ -249,7 +249,7 @@ func (c *CRM) unfold(ctx context.Context, team []who.Person, in fileIn, text str
 		h := sha256.Sum256(data)
 		x.key = hex.EncodeToString(h[:])
 	default:
-		return x, nil, fault.Bad("Welche Liste soll es sein? | | Gib mir eine Datei oder kopiere die Zeilen hierher.", "Which list should it be? | | Give me a file or copy the rows here.")
+		return x, nil, fault.Bad("Welche Liste soll es sein? | | Gib mir eine Datei oder kopiere die Zeilen hierher.", "Which list is it? | | Give me a file or paste the rows here.")
 	}
 	t, ok, err := table.Open(x.name, data)
 	if in.FileID == 0 {
@@ -697,7 +697,7 @@ var fields = []struct {
 	col  string
 	word words.T
 }{
-	{"domain", words.T{De: "Mailadressen", En: "mail addresses"}}, {"website", words.T{De: "Webseite", En: "website"}}, {"street", words.T{De: "Straße", En: "street"}}, {"zip", words.T{De: "Postleitzahl", En: "postal code"}}, {"city", words.T{De: "Ort", En: "town"}}, {"country", words.T{De: "Land", En: "country"}}, {"phone", words.T{De: "Telefon", En: "phone"}},
+	{"domain", words.T{De: "Mailadressen", En: "email addresses"}}, {"website", words.T{De: "Webseite", En: "website"}}, {"street", words.T{De: "Straße", En: "street"}}, {"zip", words.T{De: "Postleitzahl", En: "postal code"}}, {"city", words.T{De: "Ort", En: "town"}}, {"country", words.T{De: "Land", En: "country"}}, {"phone", words.T{De: "Telefon", En: "phone"}},
 	{"industry", words.T{De: "Branche", En: "industry"}}, {"size", words.T{De: "Größe", En: "size"}}, {"about", words.T{De: "Beschreibung", En: "description"}}, {"vat", words.T{De: "USt-IdNr.", En: "VAT id"}}, {"billing_mail", words.T{De: "Rechnungsadresse", En: "address for invoices"}},
 }
 
@@ -952,7 +952,7 @@ func (c *CRM) preview(ctx context.Context, s *source) Preview {
 		p.Owners = []GoneOut{} // nobody else could
 	}
 	if !s.card {
-		p.Said = map[string]words.T{"name": {De: "Die Liste heißt „" + s.name + "“.", En: "The list is called \"" + s.name + "\"."}, "number": {De: "Sie haben Kundennummern.", En: "They have customer numbers."}, "since": {De: "Es steht da, seit wann sie Kunden sind.", En: "It says since when they are customers."}, "status": {De: "Die Liste sagt bei jedem, was sie für euch sind.", En: "The list says of each what they are to you."}}[s.whyC].In(lang)
+		p.Said = map[string]words.T{"name": {De: "Die Liste heißt „" + s.name + "“.", En: "The list is called \"" + s.name + "\"."}, "number": {De: "Sie haben Kundennummern.", En: "They have customer numbers."}, "since": {De: "Es steht da, seit wann sie Kunden sind.", En: "It says since when they are customers."}, "status": {De: "Die Liste sagt bei jedem, was sie für euch sind.", En: "The list says what each of them is to you."}}[s.whyC].In(lang)
 	} else {
 		for _, r := range s.table.Rows[1:] {
 			p.Entries = append(p.Entries, Given{Company: r[0], Person: r[1], Role: r[2], Mails: strings.FieldsFunc(r[3], func(x rune) bool { return x == ';' || x == ' ' }), Phone: r[4], Mobile: r[5], Website: r[6], Street: r[7], Zip: r[8], City: r[9], Country: r[10], VAT: r[11], Note: r[12]})
@@ -1054,9 +1054,9 @@ func (s *source) out(ctx context.Context) []Out {
 		"nobody":    {{De: "Eintrag zu einem Geschäft, das in keiner Datei steht", En: "entry about a deal that is in none of the files"}, {De: "Einträge zu Geschäften, die in keiner Datei stehen", En: "entries about deals that are in none of the files"}},
 		"dealAlone": {{De: "Geschäft, bei dem keine Firma steht", En: "deal that names no company"}, {De: "Geschäfte, bei denen keine Firma steht", En: "deals that name no company"}},
 		"total":     {{De: "Zeile mit einer Summe", En: "row with a total"}, {De: "Zeilen mit Summen", En: "rows with totals"}},
-		"double":    {{De: "Zeile, die doppelt dasteht", En: "row that stands there twice"}, {De: "Zeilen, die doppelt dastehen", En: "rows that stand there twice"}},
+		"double":    {{De: "Zeile, die doppelt dasteht", En: "row that is there twice"}, {De: "Zeilen, die doppelt dastehen", En: "rows that are there twice"}},
 		"us":        {{De: "Zeile über euch selbst", En: "row about yourselves"}, {De: "Zeilen über euch selbst", En: "rows about yourselves"}},
-		"supplier":  {{De: "Lieferant. Hier stehen nur, die bei euch kaufen oder kaufen könnten", En: "supplier. Only those who buy from you or might are kept here"}, {De: "Lieferanten. Hier stehen nur, die bei euch kaufen oder kaufen könnten", En: "suppliers. Only those who buy from you or might are kept here"}},
+		"supplier":  {{De: "Lieferant. Hier stehen nur, die bei euch kaufen oder kaufen könnten", En: "supplier. Only people who buy from you, or might, are kept here"}, {De: "Lieferanten. Hier stehen nur, die bei euch kaufen oder kaufen könnten", En: "suppliers. Only people who buy from you, or might, are kept here"}},
 		"alone":     {{De: "Kontakt ohne Firma, vermutlich privat", En: "contact without a company, probably private"}, {De: "Kontakte ohne Firma, vermutlich privat", En: "contacts without a company, probably private"}},
 		"asked":     {{De: "Zeile, die du weglässt", En: "row you leave out"}, {De: "Zeilen, die du weglässt", En: "rows you leave out"}},
 	}

@@ -73,7 +73,7 @@ func demoStill(text, person string) (step, bool) {
 
 var (
 	askedNumber = regexp.MustCompile(`(?:\+|\b0)[\d\s()/.–-]{6,}\d`)
-	counted     = regexp.MustCompile(`"(\w+)":(\d+)`)
+	countIn     = regexp.MustCompile(`"(\w+)":(\d+)`)
 	givenList   = regexp.MustCompile(`(?i)File [^\n]+\.(?:csv|tsv|vcf|xlsx) \(number (\d+)\)`)
 )
 
@@ -93,7 +93,7 @@ func demoLists(ask, all string, ran func(tool string) (string, bool)) (ai.Msg, b
 			return call("readContacts", map[string]any{"files": files}), true
 		}
 		n := map[string]int{} // of a long answer only the beginning gets here, and that is where the numbers are
-		for _, g := range counted.FindAllStringSubmatch(r, -1) {
+		for _, g := range countIn.FindAllStringSubmatch(r, -1) {
 			if _, ok := n[g[1]]; !ok {
 				n[g[1]], _ = strconv.Atoi(g[2])
 			}

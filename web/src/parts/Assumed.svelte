@@ -15,12 +15,12 @@
 <section class="card stack">
   <h2 class="vh">{t("Was ich angenommen habe", "What I assumed")}</h2>
   {#if p.askCustomers && !nothing}
-    <div class="q"><span><b id="cust">{t("Das sind eure Kunden", "These are your customers")}</b><small>{p.said || t("Die Liste sagt nichts dazu.", "The list does not say.")} {p.customers ? t("Wer gekauft hat, darf auch per Mail von ähnlichen Angeboten hören.", "Whoever has bought may hear of similar offers by mail.") : t("Solange das aus ist, schreibe ich ihnen keine Werbung per Mail.", "While this is off, I write them no advertising by mail.")}</small></span><button class="sw" role="switch" aria-checked={p.customers} aria-labelledby="cust" disabled={busy} onclick={() => set({ customers: !p.customers })}></button></div>
+    <div class="q"><span><b id="cust">{t("Das sind eure Kunden", "These are your customers")}</b><small>{p.said || t("Die Liste sagt nichts dazu.", "The list does not say.")} {p.customers ? t("Wer gekauft hat, darf auch per Mail von ähnlichen Angeboten hören.", "Anyone who has bought from you may get similar offers by email.") : t("Solange das aus ist, schreibe ich ihnen keine Werbung per Mail.", "While this is off, I will not email them any advertising.")}</small></span><button class="sw" role="switch" aria-checked={p.customers} aria-labelledby="cust" disabled={busy} onclick={() => set({ customers: !p.customers })}></button></div>
   {/if}
   {#each p.owners as o, i (o.name)}
     <div class="q wide">
       <span><b id="own{i}">{t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name}`, `${some(o.companies, "customer", "customers")} of ${o.name}`)}</b>
-        <small>{t(`${first(o.name)} ist hier nicht dabei.`, `${first(o.name)} is not here.`)} {o.to === "all" ? t(`Ich verteile sie gleichmäßig auf ${list(o.over.map(first))}.`, `I spread them evenly over ${list(o.over.map(first))}.`) : o.to === "nobody" ? t("Sie bleiben erst einmal ohne jemanden, der sich kümmert.", "They stay without anyone who looks after them for now.") : t(`${first(o.to)} übernimmt sie.`, `${first(o.to)} takes them over.`)}</small></span>
+        <small>{t(`${first(o.name)} ist hier nicht dabei.`, `${first(o.name)} is not here.`)} {o.to === "all" ? t(`Ich verteile sie gleichmäßig auf ${list(o.over.map(first))}.`, `I spread them evenly across ${list(o.over.map(first))}.`) : o.to === "nobody" ? t("Sie bleiben erst einmal ohne jemanden, der sich kümmert.", "For now, nobody looks after them.") : t(`${first(o.to)} übernimmt sie.`, `${first(o.to)} takes them over.`)}</small></span>
       <select aria-labelledby="own{i}" class="in" disabled={busy} value={o.to} onchange={(e) => hand(o.name, e.currentTarget.value)}>
         {#if o.over.length > 1 || o.to === "all"}<option value="all">{t("Gleichmäßig verteilen", "Spread evenly")}</option>{/if}
         {#each [...new Set([...here, ...(["all", "nobody"].includes(o.to) ? [] : [o.to])])] as m (m)}<option value={m}>{m}</option>{/each}
@@ -30,13 +30,13 @@
   {/each}
   {#if per}
     <div class="q wide">
-      <span><b id="per">{t("Zählen die Beträge einmal oder jedes Jahr?", "Do the amounts count once or every year?")}</b>
-        <small>{t("Die Liste sagt es nicht.", "The list does not say.")} {per.per === "name" ? t(`${num(per.yearly)} mit ${list(per.words.map((w) => `„${w}“`))} im Namen nehme ich jedes Jahr, die anderen ${num(per.once)} einmal.`, `${num(per.yearly)} with ${list(per.words.map((w) => `“${w}”`))} in their name I take as yearly, the other ${num(per.once)} as once.`) : per.per === "once" ? t("Ich nehme sie einmal.", "I take them as once.") : per.per === "year" ? t("Ich nehme sie jedes Jahr.", "I take them as yearly.") : t("Ich nehme sie jeden Monat.", "I take them as monthly.")}</small></span>
+      <span><b id="per">{t("Zählen die Beträge einmal oder jedes Jahr?", "Are the amounts one-off or yearly?")}</b>
+        <small>{t("Die Liste sagt es nicht.", "The list does not say.")} {per.per === "name" ? t(`${num(per.yearly)} mit ${list(per.words.map((w) => `„${w}“`))} im Namen nehme ich jedes Jahr, die anderen ${num(per.once)} einmal.`, `${num(per.yearly)} with ${list(per.words.map((w) => `“${w}”`))} in their name I take as yearly, the other ${num(per.once)} as once.`) : per.per === "once" ? t("Ich nehme sie einmal.", "I count them as one-off.") : per.per === "year" ? t("Ich nehme sie jedes Jahr.", "I count them as yearly.") : t("Ich nehme sie jeden Monat.", "I count them as monthly.")}</small></span>
       <select aria-labelledby="per" class="in" disabled={busy} value={per.per} onchange={(e) => set({ per: e.currentTarget.value as typeof per.per })}>
         {#if per.yearly && per.once}<option value="name">{t("Je nach Name", "By their name")}</option>{/if}
-        <option value="once">{t("Alle einmal", "All once")}</option>
-        <option value="year">{t("Alle jedes Jahr", "All every year")}</option>
-        <option value="month">{t("Alle jeden Monat", "All every month")}</option>
+        <option value="once">{t("Alle einmal", "All one-off")}</option>
+        <option value="year">{t("Alle jedes Jahr", "All yearly")}</option>
+        <option value="month">{t("Alle jeden Monat", "All monthly")}</option>
       </select>
     </div>
   {/if}

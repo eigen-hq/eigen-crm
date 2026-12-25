@@ -90,7 +90,7 @@
   const table = (f: Uploaded) => /\.(xlsx|xls|ods|csv|tsv|vcf)$/i.test(f.name);
   const offer = (f: Uploaded, all: Uploaded[]): Hit | undefined =>
     table(f)
-      ? { href: `/list?file=${all.filter(table).map((x) => x.id)}`, title: all.filter(table).length > 1 ? t("Alle zusammen als Kundenliste ansehen", "Look at them together as a customer list") : t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I show you what will come of it"), icon: "team" }
+      ? { href: `/list?file=${all.filter(table).map((x) => x.id)}`, title: all.filter(table).length > 1 ? t("Alle zusammen als Kundenliste ansehen", "Look at them together as a customer list") : t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I will show you what comes of it"), icon: "team" }
       : f.mime.startsWith("image/")
         ? { href: `/list?file=${f.id}`, title: t("Visitenkarte eintragen", "Add the business card"), sub: t("Ich lese, wer darauf steht", "I read who is on it"), icon: "team" }
         : /\.(pdf|docx|pptx)$/i.test(f.name)

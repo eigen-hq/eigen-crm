@@ -323,7 +323,7 @@ func (s *source) needs(ctx context.Context) []Need {
 	if t, err := time.Parse(time.DateOnly, last); err == nil {
 		month = said(ctx, monthsDE[t.Month()-1], t.Month().String())
 	}
-	why := said(ctx, "Frag sie rechtzeitig, ob es weitergeht.", "Ask them in time whether it goes on.")
+	why := said(ctx, "Frag sie rechtzeitig, ob es weitergeht.", "Ask them in good time whether they will renew.")
 	if soon == 1 {
 		why = said(ctx, "Bei einem endet in den nächsten zwei Wochen die Frist. Ruf dort zuerst an.", "For one, the notice period ends within two weeks. Call there first.")
 	} else if soon > 1 {

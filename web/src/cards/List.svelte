@@ -17,7 +17,7 @@
 {:else if v}
   <div class="paper">
     <p class="lead">{fresh.length ? list(fresh) : t("Nichts Neues", "Nothing new")}</p>
-    {#each v.owners.filter((o) => o.to !== "nobody") as o (o.name)}<p class="t2">{o.to === "all" ? t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name} verteile ich gleichmäßig auf ${list(o.over)}.`, `${some(o.companies, "customer", "customers")} of ${o.name} I spread evenly over ${list(o.over)}.`) : t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name} übernimmt ${o.to}.`, `${o.to} takes over ${some(o.companies, "customer", "customers")} of ${o.name}.`)}</p>{/each}
+    {#each v.owners.filter((o) => o.to !== "nobody") as o (o.name)}<p class="t2">{o.to === "all" ? t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name} verteile ich gleichmäßig auf ${list(o.over)}.`, `I spread ${some(o.companies, "customer", "customers")} from ${o.name} evenly across ${list(o.over)}.`) : t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name} übernimmt ${o.to}.`, `${o.to} takes over ${some(o.companies, "customer", "customers")} from ${o.name}.`)}</p>{/each}
     {#if v.consents}<p><Icon name="check" size={14} />{t(`${some(v.consents, "Mensch hat", "Menschen haben")} laut Liste zugestimmt, Angebote zu bekommen. Sag nur Ja, wenn das stimmt.`, `The list says ${some(v.consents, "person", "people")} agreed to receive offers. Say yes only if that is true.`)}</p>{/if}
     {#if files}<a class="b" href={`/list?file=${files}`}><Icon name="eye" size={14} />{t("Liste ansehen", "Look at the list")}</a>{/if}
   </div>

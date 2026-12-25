@@ -36,7 +36,7 @@ export async function undo(act: number, again = false) {
     const { stays = [], more = 0 } = await call<{ stays?: string[]; more?: number }>("undo", { act });
     const named = stays.slice(0, 2), rest = stays.length + more - named.length;
     const but = [named.join(", "), rest && (named.length ? t(`${rest} weitere`, `${rest} more`) : t(`${rest} Einträge`, `${rest} entries`))].filter(Boolean).join(t(" und ", " and "));
-    tell(again ? t("Alles wieder da.", "All here again.") : but ? t(`Zurückgenommen, bis auf ${but}. Dort ist seitdem etwas dazugekommen.`, `Taken back, except for ${but}. Something new has come to them since.`) : t("Zurückgenommen.", "Taken back."));
+    tell(again ? t("Alles wieder da.", "All here again.") : but ? t(`Zurückgenommen, bis auf ${but}. Dort ist seitdem etwas dazugekommen.`, `Taken back, except for ${but}. Something new has happened there since.`) : t("Zurückgenommen.", "Taken back."));
     return true;
   } catch (e) {
     wrong(e);

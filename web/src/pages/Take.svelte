@@ -92,7 +92,7 @@
     taking.do(async () => {
       if (card) {
         const r = await api.takeInContacts({ entries: [{ ...one, mails: mails.split(/[,;\s]+/).filter(Boolean) }], fileId: given?.fileId });
-        tell(one.person ? t(`${one.person} steht jetzt bei ${r.name}.`, `${one.person} is with ${r.name} now.`) : t(`${r.name} ist eingetragen.`, `${r.name} is added.`), { undo: true });
+        tell(one.person ? t(`${one.person} steht jetzt bei ${r.name}.`, `${one.person} is at ${r.name} now.`) : t(`${r.name} ist eingetragen.`, `${r.name} is added.`), { undo: true });
         await go(`/companies/${r.companyId}`, !!file);
       } else {
         const r = await api.takeInContacts(given!);
@@ -111,15 +111,15 @@
   {:else if !p}
     <header class="head">
       <h1 class="headline">{photo.value ? (!doing.fault ? t("Ich lese die Karte.", "I am reading the card.") : doing.fault.code === "away" ? t("Die Karte wartet hier.", "The card waits here.") : t("Die Visitenkarte.", "The business card.")) : file && !doing.fault ? t("Ich lese eure Liste.", "I am reading your list.") : t("Gib mir eure Kundenliste.", "Give me your customer list.")}</h1>
-      {#if !file || (doing.fault && !photo.value)}<p class="lead">{t("So, wie sie ist. Ich finde heraus, was in welcher Spalte steht, erkenne, wen ihr schon habt, und zeige dir, was daraus wird. Erst wenn du Ja sagst, kommt etwas dazu.", "Just as it is. I work out what each column holds, see whom you have already and show you what will come of it. Nothing is added until you say yes.")}</p>{/if}
+      {#if !file || (doing.fault && !photo.value)}<p class="lead">{t("So, wie sie ist. Ich finde heraus, was in welcher Spalte steht, erkenne, wen ihr schon habt, und zeige dir, was daraus wird. Erst wenn du Ja sagst, kommt etwas dazu.", "Just as it is. I will work out what each column holds, see who is here already and show you what comes of it. Nothing is added until you say yes.")}</p>{/if}
     </header>
     {#if file && !doing.fault}
       <section class="card reading" aria-busy="true"><Mascot mood="think" size={64} ring /><p class="t-title" role="status">{t("Ich lese …", "Reading …")}</p></section>
     {:else if file && photo.value}
       <div class="grid2">
         <section class="card">
-          <Fault fault={doing.fault!} again={twice ? start : undefined}><button class="b" class:p={!twice} onclick={other}>{t("Etwas anderes nehmen", "Take something else")}</button></Fault>
-          {#if doing.fault?.code === "away"}<p class="hint">{t("Das Foto bleibt auf diesem Gerät. Sobald das Netz zurück ist, lese ich es von selbst.", "The photo stays on this device. As soon as the network is back, I read it by myself.")}</p>{/if}
+          <Fault fault={doing.fault!} again={twice ? start : undefined}><button class="b" class:p={!twice} onclick={other}>{t("Etwas anderes nehmen", "Try something else")}</button></Fault>
+          {#if doing.fault?.code === "away"}<p class="hint">{t("Das Foto bleibt auf diesem Gerät. Sobald das Netz zurück ist, lese ich es von selbst.", "The photo stays on this device. I will read it as soon as you are back online.")}</p>{/if}
         </section>
         <section class="card flat"><img src={fileURL(ids[0]!)} alt={t("Was du mir gegeben hast", "What you gave me")} /></section>
       </div>
@@ -129,14 +129,14 @@
         <Drop
           many
           title={t("Liste, Kontakte oder Visitenkarte hierher", "A list, contacts or a business card, right here")}
-          says={t("Excel, CSV, Kontakte vom Handy, Outlook, Google oder Lexware, oder das Foto einer Visitenkarte. Aus Pipedrive, HubSpot oder einem anderen CRM: alle Dateien auf einmal, ich lese sie zusammen.", "Excel, CSV, contacts from a phone, Outlook, Google or Lexware, or the photo of a business card. From Pipedrive, HubSpot or another CRM: all files at once, I read them as one.")}
+          says={t("Excel, CSV, Kontakte vom Handy, Outlook, Google oder Lexware, oder das Foto einer Visitenkarte. Aus Pipedrive, HubSpot oder einem anderen CRM: alle Dateien auf einmal, ich lese sie zusammen.", "Excel, CSV, contacts from a phone, Outlook, Google or Lexware, or the photo of a business card. From Pipedrive, HubSpot or another CRM: all files at once, I read them together.")}
           accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.vcf,.pdf,image/*"
           busy={t("Ich lese", "Reading")}
-          rows={t("Oder Zeilen aus einer Tabelle, oder eine Signatur aus einer Mail, hier einfügen", "Or paste rows from a table, or a signature from a mail, here")}
+          rows={t("Oder Zeilen aus einer Tabelle, oder eine Signatur aus einer Mail, hier einfügen", "Or paste rows from a table here, or a signature from an email")}
           sample={t("Firma\tAnsprechpartner\tE-Mail\tTelefon", "Company\tContact\tEmail\tPhone")}
           {read}
         >
-          {#if me.demo}<p>{t("Keine zur Hand? ", "None at hand? ")}<button class="lk" onclick={() => doing.do(sample, true)}>{t("Nimm unsere Beispielliste", "Take our sample list")}</button> {t("oder", "or")} <button class="lk" onclick={() => doing.do(sampleCard, true)}>{t("unsere Visitenkarte", "our business card")}</button>.</p>{/if}
+          {#if me.demo}<p>{t("Keine zur Hand? ", "Nothing to hand? ")}<button class="lk" onclick={() => doing.do(sample, true)}>{t("Nimm unsere Beispielliste", "Take our sample list")}</button> {t("oder", "or")} <button class="lk" onclick={() => doing.do(sampleCard, true)}>{t("unsere Visitenkarte", "our business card")}</button>.</p>{/if}
           <details>
             <summary>{t("Wie komme ich an die Liste?", "How do I get the list?")}</summary>
             <dl>
@@ -155,10 +155,10 @@
     <header class="head">
       <h1 class="headline">{one.person && one.company ? t(`${one.person} von ${one.company}.`, `${one.person} of ${one.company}.`) : `${one.person || one.company}.`}</h1>
       <p class="lead">
-        {#if c?.known}{#if p.people}{t(`${c.known} kennt ihr schon. ${one.person} kommt dort dazu.`, `You know ${c.known} already. ${one.person} is added there.`)}{:else if c.fills.length}{t(`Steht schon hier. Neu ist: ${list(c.fills)}.`, `Is here already. New: ${list(c.fills)}.`)}{:else}{t("Steht schon genau so hier.", "Is here already, just like this.")}{/if}
+        {#if c?.known}{#if p.people}{t(`${c.known} kennt ihr schon. ${one.person} kommt dort dazu.`, `You already know ${c.known}. ${one.person} is added there.`)}{:else if c.fills.length}{t(`Steht schon hier. Neu ist: ${list(c.fills)}.`, `Already here. New: ${list(c.fills)}.`)}{:else}{t("Steht schon genau so hier.", "Already here, exactly like this.")}{/if}
         {:else}{one.person && one.company ? t("Beide sind neu hier.", "Both are new here.") : t("Noch nicht hier.", "Not here yet.")}{/if}
       </p>
-      <div class="acts"><button class="b p l" disabled={taking.now} onclick={take}>{taking.now ? t("Ich trage ein …", "Adding …") : t("Eintragen", "Add")}</button><button class="b l" onclick={other}>{t("Etwas anderes nehmen", "Take something else")}</button></div>
+      <div class="acts"><button class="b p l" disabled={taking.now} onclick={take}>{taking.now ? t("Ich trage ein …", "Adding …") : t("Eintragen", "Add")}</button><button class="b l" onclick={other}>{t("Etwas anderes nehmen", "Try something else")}</button></div>
       {#if taking.fault}<Fault fault={taking.fault} small />{/if}
     </header>
     <div class="grid2">
@@ -167,7 +167,7 @@
           <label class="field"><span>{t("Name", "Name")}</span><input bind:value={one.person} /></label>
           <label class="field"><span>{t("Aufgabe", "Role")}</span><input bind:value={one.role} /></label>
           <label class="field"><span>{t("Firma", "Company")}</span><input bind:value={one.company} /></label>
-          <label class="field"><span>{t("Mail", "Mail")}</span><input inputmode="email" bind:value={mails} /></label>
+          <label class="field"><span>{t("Mail", "Email")}</span><input inputmode="email" bind:value={mails} /></label>
           <div class="two"><label class="field"><span>{t("Telefon", "Phone")}</span><input inputmode="tel" bind:value={one.phone} /></label><label class="field"><span>{t("Mobil", "Mobile")}</span><input inputmode="tel" bind:value={one.mobile} /></label></div>
           <label class="field"><span>{t("Webseite", "Website")}</span><input bind:value={one.website} /></label>
           <label class="field"><span>{t("Straße", "Street")}</span><input bind:value={one.street} /></label>
@@ -177,7 +177,7 @@
           <Likeness {c} />
           <button class="lk left" onclick={() => (fix = true)}>{t("Etwas stimmt nicht", "Something is not right")}</button>
         {/if}
-        <label class="field"><span>{t("Worüber habt ihr gesprochen? Wenn du magst.", "What did you talk about? If you like.")}</span><textarea class="low" bind:value={one.note} placeholder={t("Auf der Messe, sie suchen einen neuen Lieferanten", "At the fair, they look for a new supplier")}></textarea></label>
+        <label class="field"><span>{t("Worüber habt ihr gesprochen? Wenn du magst.", "What did you talk about? If you like.")}</span><textarea class="low" bind:value={one.note} placeholder={t("Auf der Messe, sie suchen einen neuen Lieferanten", "At the trade fair, they are looking for a new supplier")}></textarea></label>
       </section>
       {#if p.picture && given?.fileId}<section class="card flat"><img src={fileURL(given.fileId)} alt={t("Was du mir gegeben hast", "What you gave me")} /></section>{/if}
     </div>
@@ -188,15 +188,15 @@
         {#if fresh.length}{come(fresh)}
         {:else if more.length || p.moved || p.filled}{t("Ihr kennt sie alle.", "You know them all.")}
         {:else if p.known}{t("Hier steht nichts Neues.", "There is nothing new in here.")}
-        {:else}{t("Darin finde ich niemanden.", "I find nobody in this.")}{/if}
+        {:else}{t("Darin finde ich niemanden.", "I cannot find anybody in this.")}{/if}
       </h1>
       <p class="lead">
         {#if more.length}{fresh.length ? t(`Mit ${list(more)}.`, `With ${list(more)}.`) : t(`Neu dabei: ${list(along(p))}.`, `New: ${list(along(p))}.`)}{/if}
         {#if p.moved}{t(p.moved === 1 ? "Ein Geschäft ist weiter als hier." : `${num(p.moved)} Geschäfte sind weiter als hier.`, p.moved === 1 ? "One deal has gone further than here." : `${num(p.moved)} deals have gone further than here.`)}{/if}
-        {#if p.known && fresh.length}{t(`${p.known === 1 ? "Einer aus der Liste ist" : `${num(p.known)} aus der Liste sind`} schon hier${p.filled ? `, bei ${num(p.filled)} fülle ich Lücken. Überschrieben wird nichts.` : "."}`, `${p.known === 1 ? "One of the list is" : `${num(p.known)} of the list are`} here already${p.filled ? `, for ${num(p.filled)} I fill gaps. Nothing is written over.` : "."}`)}
-        {:else if p.filled && !more.length && !p.moved}{t(`Bei ${num(p.filled)} ergänze ich etwas. Überschrieben wird nichts.`, `For ${num(p.filled)} I add something. Nothing is written over.`)}{:else if !nothing && !fresh.length}{t("Was ihr hier geändert habt, bleibt.", "What you changed here stays.")}{/if}
+        {#if p.known && fresh.length}{t(`${p.known === 1 ? "Einer aus der Liste ist" : `${num(p.known)} aus der Liste sind`} schon hier${p.filled ? `, bei ${num(p.filled)} fülle ich Lücken. Überschrieben wird nichts.` : "."}`, `${p.known === 1 ? "One from the list is" : `${num(p.known)} from the list are`} already here${p.filled ? `, and I fill gaps for ${num(p.filled)}. Nothing is overwritten.` : "."}`)}
+        {:else if p.filled && !more.length && !p.moved}{t(`Bei ${num(p.filled)} ergänze ich etwas. Überschrieben wird nichts.`, `I will add something to ${num(p.filled)}. Nothing is overwritten.`)}{:else if !nothing && !fresh.length}{t("Was ihr hier geändert habt, bleibt.", "What you changed here stays.")}{/if}
         {#if p.objections}{t(`${p.objections === 1 ? "Einer möchte" : `${num(p.objections)} möchten`} keine Werbung, das bleibt so.`, `${p.objections === 1 ? "One wants" : `${num(p.objections)} want`} no advertising, and it stays that way.`)}{/if}
-        {#if nothing && !p.known}{t("Ich brauche eine Spalte mit Namen von Firmen oder Menschen. Zeig mir, welche es ist.", "I need a column with names of companies or people. Show me which one it is.")}{/if}
+        {#if nothing && !p.known}{t("Ich brauche eine Spalte mit Namen von Firmen oder Menschen. Zeig mir, welche es ist.", "I need a column with the names of companies or people. Show me which one it is.")}{/if}
       </p>
       <div class="acts">
         {#if nothing && !p.known}<button class="b p l" onclick={() => (columns = 0)}>{t("Spalten ansehen", "See the columns")}</button>
@@ -221,7 +221,7 @@
       {#if samples.length}
         {@const c = samples[Math.min(nth, samples.length - 1)]!}
         <section class="card">
-          <h2 class="ct"><Icon name="eye" />{nothing ? t("So steht es in der Liste", "This is how the list has it") : t("So sieht das dann aus", "This is how it will look")}
+          <h2 class="ct"><Icon name="eye" />{nothing ? t("So steht es in der Liste", "This is what the list says") : t("So sieht das dann aus", "This is how it will look")}
             {#if samples.length > 1}<span class="end acts"><button class="b round sm" aria-label={t("Voriges Beispiel", "Previous example")} disabled={!nth} onclick={() => nth--}><Icon name="back" size={14} /></button><button class="b round sm" aria-label={t("Nächstes Beispiel", "Next example")} disabled={nth >= samples.length - 1} onclick={() => nth++}><Icon name="arrow" size={14} /></button></span>{/if}
           </h2>
           <div aria-live="polite"><Likeness {c} /></div>
@@ -266,7 +266,7 @@
             {#each [p.old.filter((x) => x.fills.length), p.old.filter((x) => !x.fills.length)] as part, i (i)}
               {#if part.length}
                 <details open={!i && part.length < 5}>
-                  <summary>{i ? t(`${num(part.length)} bleiben, wie sie sind`, `${num(part.length)} stay as they are`) : t(`${num(p.filled)} bekommen etwas dazu`, `${num(p.filled)} get something`)}</summary>
+                  <summary>{i ? t(`${num(part.length)} bleiben, wie sie sind`, `${num(part.length)} stay as they are`) : t(`${num(p.filled)} bekommen etwas dazu`, `${num(p.filled)} get something new`)}</summary>
                   <ul class="old">{#each part as x (where(x))}<li><a class="lk" href="/companies/{x.companyId}">{x.known}</a>{#if x.fills.length}<small>{list(x.fills)}</small>{/if}</li>{/each}</ul>
                 </details>
               {/if}
@@ -285,11 +285,11 @@
             {#if p.unreadN}
               <details>
                 <summary><b>{num(p.unreadN)}</b> {p.unreadN === 1 ? t("Angabe konnte ich nicht lesen", "detail I could not read") : t("Angaben konnte ich nicht lesen", "details I could not read")}</summary>
-                <p class="t2 small">{t("Nur sie fehlen dann, alles andere aus der Zeile kommt mit.", "Only they are missing then, everything else of the row comes along.")}</p>
+                <p class="t2 small">{t("Nur sie fehlen dann, alles andere aus der Zeile kommt mit.", "Only those are left out. Everything else in the row is taken in.")}</p>
                 <ul class="old">{#each p.unread as u, i (i)}<li>{t(`„${u.said}“`, `“${u.said}”`)}{u.name ? t(` bei ${u.name}`, ` for ${u.name}`) : ""}<small>{t(`Zeile ${u.line}, ${u.column}`, `Row ${u.line}, ${u.column}`)}</small></li>{/each}</ul>
               </details>
             {/if}
-            {#if p.unproven}<p class="hint">{t(`Bei ${num(p.unproven)} steht ein Ja zu Werbung, aber nicht, wann und wie sie es gegeben haben. Ich merke es mir, als Erlaubnis zählt es nicht.`, `For ${num(p.unproven)} there is a yes to advertising, but not when and how they gave it. I keep it in mind, it does not count as permission.`)}</p>{/if}
+            {#if p.unproven}<p class="hint">{t(`Bei ${num(p.unproven)} steht ein Ja zu Werbung, aber nicht, wann und wie sie es gegeben haben. Ich merke es mir, als Erlaubnis zählt es nicht.`, `For ${num(p.unproven)} the list says yes to advertising, but not when and how they agreed. I will keep that in mind, but it does not count as consent.`)}</p>{/if}
             {#each p.hints as h, i (i)}<p class="hint">{h}</p>{/each}
           </section>
         {/if}

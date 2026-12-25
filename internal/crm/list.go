@@ -277,8 +277,8 @@ const (
 
 var abouts = []About{aboutFirms, aboutPeople, aboutDeals, aboutDone, aboutNotes}
 
-// noted says whether a list is nothing but notes, each with whom it is about.
-func noted(cols []col) bool {
+// jotted says whether a list is nothing but notes, each with whom it is about.
+func jotted(cols []col) bool {
 	return has(cols, isNote) && !has(cols, isMail, isPhone, isMobile, isStreet, isZip, isCity, isAddress, isWeb, isDeal, isAmount, isStage, isOutcome, isNumber) && has(cols, isFirmName, isContact, isName, isOf) && has(cols, isNoteDay, isMade)
 }
 
@@ -286,7 +286,7 @@ func aboutOf(cols []col) About {
 	switch {
 	case history(cols):
 		return aboutDone
-	case noted(cols):
+	case jotted(cols):
 		return aboutNotes
 	case has(cols, isDeal, isAmount, isStage, isOutcome):
 		return aboutDeals
@@ -472,7 +472,7 @@ func settle(cols []col) {
 				c.is = isOf
 			}
 		case isDealNo, isMade, isMoved:
-			if c.is == isMade && !has(cols, isNoteDay) && (past || noted(cols)) {
+			if c.is == isMade && !has(cols, isNoteDay) && (past || jotted(cols)) {
 				c.is = isNoteDay
 			} else if !deals || past {
 				c.is = map[bool]Is{true: isKept, false: isNothing}[c.is == isDealNo && strings.Contains(table.Fold(c.name), "nummer")]
