@@ -370,7 +370,7 @@ type box struct {
 }
 
 // sender is the mailbox a mail goes out from: the one named, the one the
-// other mail came to, or the person's own.
+// other mail came to, the person's own, or else one that is everybody's.
 func (c *CRM) sender(ctx context.Context, address string, answers *Moment) (box, error) {
 	me := who.From(ctx)
 	all, err := c.boxes(ctx)
@@ -378,18 +378,27 @@ func (c *CRM) sender(ctx context.Context, address string, answers *Moment) (box,
 		return box{}, err
 	}
 	var pick *Mailbox
+	best := 0
 	for i := range all {
 		b := &all[i]
-		if b.Kind != "shared" && b.Sub != me.Sub && me.Sub != "" {
+		if !b.Everyone && b.Sub != me.Sub && me.Sub != "" {
 			continue // a colleague's own
 		}
+		fits := 0
 		switch {
-		case address != "" && b.Address == strings.ToLower(address):
-			pick = b
-		case address == "" && answers != nil && answers.MailboxID != nil && *answers.MailboxID == b.ID:
-			pick = b
-		case address == "" && pick == nil && (b.Sub == me.Sub || me.Sub == ""):
-			pick = b
+		case address != "":
+			if b.Address == strings.ToLower(address) {
+				fits = 4
+			}
+		case answers != nil && answers.MailboxID != nil && *answers.MailboxID == b.ID:
+			fits = 3
+		case !b.Everyone && me.Sub != "":
+			fits = 2
+		default:
+			fits = 1
+		}
+		if fits > best {
+			pick, best = b, fits
 		}
 	}
 	if pick == nil {

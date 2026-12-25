@@ -87,7 +87,7 @@ func demo(ctx context.Context, k *app.Kit) error {
 		if box, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": "cell", "address": "ida@morgenrot.example", "name": "Ida Brandt", "sub": "ida", "since": store.Time(now.AddDate(0, -3, 0)), "at": store.Now()}); err != nil {
 			return err
 		}
-		if _, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": "shared", "address": "hallo@morgenrot.example", "name": "Morgenrot", "sub": "ida", "since": store.Time(now.AddDate(0, -3, 0)), "at": store.Now()}); err != nil {
+		if _, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": "shared", "address": "hallo@morgenrot.example", "name": "Morgenrot", "sub": "ida", "everyone": true, "since": store.Time(now.AddDate(0, -3, 0)), "at": store.Now()}); err != nil {
 			return err
 		}
 		if _, _, err = c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at,through) VALUES (1,'on',1284,?1,?1),(2,'on',412,?1,?1)`, store.Now()); err != nil {

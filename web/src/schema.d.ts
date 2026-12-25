@@ -164,6 +164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/changeMailbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say who writes from a mailbox
+         * @description Says whether a mailbox at another provider belongs to everybody here, like info@, or only to the person who connected it. Only they or an admin change it. What came in from customers everybody sees either way.
+         */
+        post: operations["changeMailbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/changeMany": {
         parameters: {
             query?: never;
@@ -275,7 +295,7 @@ export interface paths {
         put?: never;
         /**
          * Connect a mailbox
-         * @description Connects a mailbox at any provider with its address and password. The servers are found by themselves. Not for an AI: the password is for the person to type
+         * @description Connects a mailbox at any provider with its address and password. The servers are found by themselves. An address like info@ belongs to everybody here by itself, any other to its person (changeMailbox). Not for an AI: the password is for the person to type
          */
         post: operations["connectMailbox"];
         delete?: never;
@@ -3226,6 +3246,62 @@ export interface operations {
             };
         };
     };
+    changeMailbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: number;
+                    /** @description true: everybody here writes from it. false: only the person who connected it */
+                    everyone: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
+                        kind: string;
+                        address: string;
+                        /** @description the name others see as the sender */
+                        name?: string;
+                        /** @description whose it is, or who connected it */
+                        sub: string;
+                        /** @description it belongs to the whole company, like info@: everybody here writes from it */
+                        everyone: boolean;
+                        /** @description mail from this day on was read */
+                        since: string;
+                        /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
+                        state: string;
+                        fault?: string;
+                        /** @description mails looked at so far */
+                        seen: number;
+                        lookedAt?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     changeMany: {
         parameters: {
             query?: never;
@@ -3498,6 +3574,8 @@ export interface operations {
                         name?: string;
                         /** @description whose it is, or who connected it */
                         sub: string;
+                        /** @description it belongs to the whole company, like info@: everybody here writes from it */
+                        everyone: boolean;
                         /** @description mail from this day on was read */
                         since: string;
                         /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
@@ -3563,6 +3641,8 @@ export interface operations {
                         name?: string;
                         /** @description whose it is, or who connected it */
                         sub: string;
+                        /** @description it belongs to the whole company, like info@: everybody here writes from it */
+                        everyone: boolean;
                         /** @description mail from this day on was read */
                         since: string;
                         /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
@@ -9013,6 +9093,8 @@ export interface operations {
                             name?: string;
                             /** @description whose it is, or who connected it */
                             sub: string;
+                            /** @description it belongs to the whole company, like info@: everybody here writes from it */
+                            everyone: boolean;
                             /** @description mail from this day on was read */
                             since: string;
                             /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
@@ -9913,6 +9995,8 @@ export interface operations {
                             name?: string;
                             /** @description whose it is, or who connected it */
                             sub: string;
+                            /** @description it belongs to the whole company, like info@: everybody here writes from it */
+                            everyone: boolean;
                             /** @description mail from this day on was read */
                             since: string;
                             /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */

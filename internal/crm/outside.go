@@ -143,7 +143,7 @@ func (c *CRM) tidy(ctx context.Context) error {
 // stood below their mails, and when they took meetings. Their own calendar goes at once.
 func (c *CRM) tidyLeft(ctx context.Context) error {
 	const left = `(SELECT sub FROM kit_person WHERE gone=1 AND gone_at<?)`
-	if _, _, err := c.DB.Exec(ctx, `UPDATE x_box SET secret='' WHERE secret<>'' AND mailbox_id IN (SELECT id FROM mailbox WHERE kind<>'shared' AND sub IN `+left+`)`, ago(30)); err != nil {
+	if _, _, err := c.DB.Exec(ctx, `UPDATE x_box SET secret='' WHERE secret<>'' AND mailbox_id IN (SELECT id FROM mailbox WHERE everyone=0 AND sub IN `+left+`)`, ago(30)); err != nil {
 		return err
 	}
 	if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_feed WHERE sub IN (SELECT sub FROM kit_person WHERE gone=1)`); err != nil {

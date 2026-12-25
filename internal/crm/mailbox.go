@@ -27,6 +27,7 @@ type Mailbox struct {
 	Address  string `json:"address"`
 	Name     string `json:"name,omitempty" jsonschema:"the name others see as the sender"`
 	Sub      string `json:"sub" jsonschema:"whose it is, or who connected it"`
+	Everyone bool   `json:"everyone" jsonschema:"it belongs to the whole company, like info@: everybody here writes from it"`
 	Since    string `json:"since" jsonschema:"mail from this day on was read"`
 	State    string `json:"state" jsonschema:"first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read"`
 	Fault    string `json:"fault,omitempty"`
@@ -37,9 +38,9 @@ type Mailbox struct {
 }
 
 // ownerAway is a personal mailbox whose person may not come in here any more.
-const ownerAway = `b.kind<>'shared' AND EXISTS (SELECT 1 FROM kit_person WHERE sub=b.sub AND (active=0 OR gone=1))`
+const ownerAway = `b.everyone=0 AND EXISTS (SELECT 1 FROM kit_person WHERE sub=b.sub AND (active=0 OR gone=1))`
 
-const boxCols = `SELECT b.id, b.kind, b.address, b.name, b.sub, b.since, b.imap, b.smtp, CASE WHEN ` + ownerAway + ` THEN 'rests' ELSE coalesce(x.state,'first') END AS state, coalesce(x.fault,'') AS fault, coalesce(x.seen,0) AS seen, coalesce(x.looked_at,'') AS looked_at FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id `
+const boxCols = `SELECT b.id, b.kind, b.address, b.name, b.sub, b.everyone, b.since, b.imap, b.smtp, CASE WHEN ` + ownerAway + ` THEN 'rests' ELSE coalesce(x.state,'first') END AS state, coalesce(x.fault,'') AS fault, coalesce(x.seen,0) AS seen, coalesce(x.looked_at,'') AS looked_at FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id `
 
 // Mailboxes is what is connected, and what could be.
 type Mailboxes struct {
@@ -164,7 +165,7 @@ func (c *CRM) mailboxes() {
 					return Mailbox{}, fault.New(404, "not-shared", "Dieses Postfach ist für das CRM nicht freigegeben. | Eine Freigabe gibt jemand aus der Verwaltung. | In der Console, bei Mail unter dem Postfach, lässt sich das CRM hinzufügen.", "This mailbox is not shared with the CRM. | Only an admin can share it. | In the console, under Mail, they open the mailbox and add the CRM.")
 				}
 			}
-			return c.connect(ctx, Mailbox{Kind: kind, Address: address, Name: name, Sub: p.Sub}, "")
+			return c.connect(ctx, Mailbox{Kind: kind, Address: address, Name: name, Sub: p.Sub, Everyone: kind == "shared"}, "")
 		})
 	type other struct {
 		Address  string       `json:"address"`
@@ -174,7 +175,7 @@ func (c *CRM) mailboxes() {
 		SMTP     *mail.Server `json:"smtp,omitempty"`
 	}
 	op.Add(c.R, op.Op{Name: "connectMailbox", Kind: op.Write, Rare: true, Closed: "the password is for the person to type", Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
-		About: "Connects a mailbox at any provider with its address and password. The servers are found by themselves."},
+		About: "Connects a mailbox at any provider with its address and password. The servers are found by themselves. An address like info@ belongs to everybody here by itself, any other to its person (changeMailbox)."},
 		func(ctx context.Context, in other) (Mailbox, error) {
 			in.Address = strings.ToLower(strings.TrimSpace(in.Address))
 			if !strings.Contains(in.Address, "@") || in.Password == "" {
@@ -195,18 +196,44 @@ func (c *CRM) mailboxes() {
 			if err := b.Check(ctx); err != nil {
 				return Mailbox{}, err
 			}
-			if in.Name == "" {
-				in.Name = who.From(ctx).Name
-			}
+			all := role(in.Address) // info@ is everybody's by itself
+			in.Name = or(in.Name, c.writesAs(ctx, who.From(ctx), all))
 			secret, err := auth.Seal(c.Auth.Box(), in.Password)
 			if err != nil {
 				return Mailbox{}, err
 			}
-			return c.connect(ctx, Mailbox{Kind: "other", Address: in.Address, Name: in.Name, Sub: me(ctx), IMAP: js(b.IMAP), SMTP: js(b.SMTP)}, secret)
+			return c.connect(ctx, Mailbox{Kind: "other", Address: in.Address, Name: in.Name, Sub: me(ctx), Everyone: all, IMAP: js(b.IMAP), SMTP: js(b.SMTP)}, secret)
 		})
 	type boxID struct {
 		ID int64 `json:"id"`
 	}
+	type change struct {
+		ID       int64 `json:"id"`
+		Everyone bool  `json:"everyone" jsonschema:"true: everybody here writes from it. false: only the person who connected it"`
+	}
+	op.Add(c.R, op.Op{Name: "changeMailbox", Kind: op.Write, Rare: true, Title: words.T{De: "Festgelegt, wer aus einem Postfach schreibt", En: "Said who writes from a mailbox"}, Does: words.T{De: "Festlegen, wer aus einem Postfach schreibt", En: "Say who writes from a mailbox"},
+		About: "Says whether a mailbox at another provider belongs to everybody here, like info@, or only to the person who connected it. Only they or an admin change it. What came in from customers everybody sees either way."},
+		func(ctx context.Context, in change) (Mailbox, error) {
+			b, err := store.One[Mailbox](ctx, c.DB, boxCols+`WHERE b.id=?`, in.ID)
+			if err != nil {
+				return Mailbox{}, fault.Missing("Dieses Postfach", "This mailbox")
+			}
+			if b.Kind != "other" {
+				return Mailbox{}, fault.New(409, "cell-decides", "Wem dieses Postfach gehört, legt eure Zelle fest. | Es ist eines der Postfächer eurer Firma, nicht eines von einem anderen Anbieter. | Ändern lässt es sich in der Console, bei Mail.", "Your cell says whom this mailbox belongs to. | It is one of your company's own, not one at another provider. | It can be changed in the console, under Mail.")
+			}
+			if p := who.From(ctx); b.Sub != p.Sub && !p.Admin {
+				return Mailbox{}, notYourBox()
+			}
+			store.Note(ctx, "", b.Address)
+			s := store.Set{"everyone": in.Everyone}
+			if owner, err := c.Auth.Get(ctx, b.Sub); err == nil && b.Name == c.writesAs(ctx, owner, b.Everyone) { // unless somebody chose a name
+				s["name"] = c.writesAs(ctx, owner, in.Everyone)
+			}
+			if err := c.DB.Update(ctx, "mailbox", b.ID, s); err != nil {
+				return Mailbox{}, err
+			}
+			return store.One[Mailbox](ctx, c.DB, boxCols+`WHERE b.id=?`, b.ID)
+		})
 	op.Add(c.R, op.Op{Name: "disconnectMailbox", Kind: op.Write, Rare: true, Title: words.T{De: "Postfach getrennt", En: "Disconnected a mailbox"}, Does: words.T{De: "Postfach trennen", En: "Disconnect a mailbox"},
 		About: "Stops reading a mailbox and sending from it. What came in stays."},
 		func(ctx context.Context, in boxID) (Done, error) {
@@ -215,7 +242,7 @@ func (c *CRM) mailboxes() {
 				return Done{}, fault.Missing("Dieses Postfach", "This mailbox")
 			}
 			if p := who.From(ctx); b.Sub != p.Sub && !p.Admin {
-				return Done{}, fault.New(403, "not-yours", "Dieses Postfach hat jemand anderes verbunden. | | Bitte diesen Menschen darum, oder jemanden aus der Verwaltung.", "Someone else connected this mailbox. | | Ask them, or an admin.")
+				return Done{}, notYourBox()
 			}
 			return done, c.disconnect(ctx, b)
 		})
@@ -252,7 +279,7 @@ func (c *CRM) disconnect(ctx context.Context, b Mailbox) error {
 
 // leftBoxes lets go of the personal mailboxes of people who have left for good.
 func (c *CRM) leftBoxes(ctx context.Context) error {
-	bs, err := store.All[Mailbox](ctx, c.DB, boxCols+`WHERE b.kind<>'shared' AND b.sub IN (SELECT sub FROM kit_person WHERE gone=1)`)
+	bs, err := store.All[Mailbox](ctx, c.DB, boxCols+`WHERE b.everyone=0 AND b.sub IN (SELECT sub FROM kit_person WHERE gone=1)`)
 	for _, b := range bs {
 		if err := c.disconnect(act(ctx, "disconnectMailbox", "Postfach getrennt, das Konto gibt es nicht mehr", "Disconnected a mailbox whose account is gone"), b); err != nil {
 			return err
@@ -279,16 +306,34 @@ func noCellBox(err error) error {
 	return err
 }
 
+func notYourBox() error {
+	return fault.New(403, "not-yours", "Dieses Postfach hat jemand anderes verbunden. | | Bitte diesen Menschen darum, oder jemanden aus der Verwaltung.", "Someone else connected this mailbox. | | Ask them, or an admin.")
+}
+
+// writesAs is the name others see as the sender: the company's where a mailbox is everybody's.
+func (c *CRM) writesAs(ctx context.Context, p who.Person, everyone bool) string {
+	if everyone {
+		return c.Company(ctx)
+	}
+	return p.Name
+}
+
 func (c *CRM) connect(ctx context.Context, b Mailbox, secret string) (Mailbox, error) {
 	since := time.Now().AddDate(0, -months, 0)
 	store.Note(ctx, "", b.Address)
 	err := c.DB.Do(ctx, func(ctx context.Context, tx *store.Tx) error {
-		if id, err := store.One[int64](ctx, c.DB, `SELECT id FROM mailbox WHERE address=?`, b.Address); err == nil {
-			b.ID = id
-			if err := c.DB.Update(ctx, "mailbox", id, store.Set{"kind": b.Kind, "name": b.Name, "sub": b.Sub, "imap": or(b.IMAP, "{}"), "smtp": or(b.SMTP, "{}")}); err != nil {
+		if old, err := store.One[Mailbox](ctx, c.DB, boxCols+`WHERE b.address=?`, b.Address); err == nil {
+			b.ID = old.ID
+			// It stays with the colleague who has it, and what they said of it holds, whoever types the password anew.
+			if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM kit_person WHERE sub=? AND active=1 AND gone=0`, old.Sub); err != nil {
+				return err
+			} else if n > 0 && old.Kind == b.Kind {
+				b.Sub, b.Name, b.Everyone = old.Sub, or(old.Name, b.Name), old.Everyone
+			}
+			if err := c.DB.Update(ctx, "mailbox", b.ID, store.Set{"kind": b.Kind, "name": b.Name, "sub": b.Sub, "everyone": b.Everyone, "imap": or(b.IMAP, "{}"), "smtp": or(b.SMTP, "{}")}); err != nil {
 				return err
 			}
-		} else if b.ID, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": b.Kind, "address": b.Address, "name": b.Name, "sub": b.Sub, "imap": or(b.IMAP, "{}"), "smtp": or(b.SMTP, "{}"), "since": store.Time(since), "at": store.Now()}); err != nil {
+		} else if b.ID, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": b.Kind, "address": b.Address, "name": b.Name, "sub": b.Sub, "everyone": b.Everyone, "imap": or(b.IMAP, "{}"), "smtp": or(b.SMTP, "{}"), "since": store.Time(since), "at": store.Now()}); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO x_box (mailbox_id, secret) VALUES (?,?) ON CONFLICT(mailbox_id) DO UPDATE SET secret=excluded.secret, fault='', tries=0, next_at='', state=CASE state WHEN 'trouble' THEN 'on' ELSE state END`, b.ID, secret); err != nil {
@@ -633,7 +678,7 @@ func (c *CRM) judge(ctx context.Context, _ struct{}) error {
 			if !ok || v.Is != "relation" && v.Is != "private" {
 				v.Is = "other"
 			}
-			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_who (key,name,is_a,why,at,mailbox) VALUES (?1,?2,?3,?4,?5,coalesce((SELECT b.address FROM x_wait w JOIN mailbox b ON b.id=w.mailbox_id WHERE w.key=?1 ORDER BY b.kind='shared' LIMIT 1),''))
+			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_who (key,name,is_a,why,at,mailbox) VALUES (?1,?2,?3,?4,?5,coalesce((SELECT b.address FROM x_wait w JOIN mailbox b ON b.id=w.mailbox_id WHERE w.key=?1 ORDER BY b.everyone LIMIT 1),''))
 				ON CONFLICT(key) DO UPDATE SET name=excluded.name, is_a=excluded.is_a, why=excluded.why, at=excluded.at, mailbox=excluded.mailbox`, r.Key, v.Name, v.Is, v.Why, store.Now()); err != nil {
 				return err
 			}
@@ -743,7 +788,7 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 		if dir == "them" {
 			state, foot = "here", cut(m.Signature, 900)
 		}
-		sub, _ := store.One[string](ctx, c.DB, `SELECT sub FROM mailbox WHERE id=? AND kind<>'shared'`, box)
+		sub, _ := store.One[string](ctx, c.DB, `SELECT sub FROM mailbox WHERE id=? AND everyone=0`, box)
 		id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": company, "kind": string(Mail), "dir": dir, "at": store.Time(m.At), "title": m.Subject, "text": m.Text, "foot": foot, "gist": cut(first(m.Text), 140), "source": "mail:" + m.ID, "thread": m.Thread(),
 			"heads": js(Heads{m.From, m.To, m.Cc}), "files": js(files), "mailbox_id": box, "by_sub": sub, "state": state})
 		if err != nil {
