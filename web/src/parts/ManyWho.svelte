@@ -15,7 +15,7 @@
     doing.do(async () => {
       await api.changeOneOfMany({ id: v.id, companyId: g.companyId, out });
       again();
-      tell(out ? t(`${g.company} bekommt sie nicht.`, `${g.company} does not get it.`) : t(`${g.company} bekommt sie doch.`, `${g.company} gets it after all.`), { undo: true });
+      tell(out ? t(`${g.company} bekommt sie nicht.`, `${g.company} will not get it.`) : t(`${g.company} bekommt sie doch.`, `${g.company} will get it after all.`), { undo: true });
     });
 </script>
 
@@ -26,7 +26,7 @@
         <p class="t2">{reason}</p>
         <p class="names">
           {#each gs.slice(0, most) as g (g.companyId)}
-            <span class="tag"><a href="/companies/{g.companyId}"><Avatar name={g.company} company size={16} web={g.web} />{g.company}</a>{#if edit && g.no === "out"}<button disabled={doing.now} aria-label={t(`${g.company} doch dazunehmen`, `Take ${g.company} in after all`)} title={t("Doch dazu", "Take in after all")} onclick={() => put(g, false)}><Icon name="plus" size={12} /></button>{/if}</span>
+            <span class="tag"><a href="/companies/{g.companyId}"><Avatar name={g.company} company size={16} web={g.web} />{g.company}</a>{#if edit && g.no === "out"}<button disabled={doing.now} aria-label={t(`${g.company} doch dazunehmen`, `Put ${g.company} back in`)} title={t("Doch dazu", "Put back in")} onclick={() => put(g, false)}><Icon name="plus" size={12} /></button>{/if}</span>
           {/each}
           {#if gs.length > most}<button class="lk" onclick={() => (most = 500)}>{t(`und ${num(gs.length - most)} weitere`, `and ${num(gs.length - most)} more`)}</button>{/if}
         </p>

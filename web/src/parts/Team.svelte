@@ -19,12 +19,12 @@
   const back = (m: Mate) =>
     doing.do(async () => {
       await api.endHandover({ id: m.away!.id });
-      tell(m.away!.state === "planned" ? t("Dann bleibt alles, wie es ist.", "Then everything stays as it is.") : m.sub === me ? t("Willkommen zurück. Deine Kunden sind wieder bei dir.", "Welcome back. Your customers are with you again.") : t(`${first(m.name)} kümmert sich wieder selbst.`, `${first(m.name)} looks after them again.`), { undo: true });
+      tell(m.away!.state === "planned" ? t("Dann bleibt alles, wie es ist.", "Everything stays as it is, then.") : m.sub === me ? t("Willkommen zurück. Deine Kunden sind wieder bei dir.", "Welcome back. Your customers are with you again.") : t(`${first(m.name)} kümmert sich wieder selbst.`, `${first(m.name)} looks after them again.`), { undo: true });
     });
   function says(m: Mate): string {
     const by = m.away?.toName ? m.away.among?.length ? m.away.toName : first(m.away.toName) : "";
-    if (m.away?.state === "on") return m.away.until ? t(`${name(m)} ${m.sub === me ? "bist" : "ist"} weg, ${by} vertritt bis ${day(m.away.until)}.`, `${name(m)} ${m.sub === me ? "are" : "is"} away, ${by} stands in until ${day(m.away.until)}.`) : t(`${name(m)} ${m.sub === me ? "bist" : "ist"} weg, ${by} vertritt solange.`, `${name(m)} ${m.sub === me ? "are" : "is"} away, ${by} stands in until then.`);
-    if (m.away) return m.away.away ? t(`Ab ${day(m.away.start)} vertritt ${by}.`, `From ${day(m.away.start)} on ${by} stands in.`) : t(`Ab ${day(m.away.start)} übernimmt ${by}.`, `From ${day(m.away.start)} on ${by} takes over.`);
+    if (m.away?.state === "on") return m.away.until ? t(`${name(m)} ${m.sub === me ? "bist" : "ist"} weg, ${by} vertritt bis ${day(m.away.until)}.`, `${name(m)} ${m.sub === me ? "are" : "is"} away, ${by} covers until ${day(m.away.until)}.`) : t(`${name(m)} ${m.sub === me ? "bist" : "ist"} weg, ${by} vertritt solange.`, `${name(m)} ${m.sub === me ? "are" : "is"} away, ${by} covers until then.`);
+    if (m.away) return m.away.away ? t(`Ab ${day(m.away.start)} vertritt ${by}.`, `From ${day(m.away.start)} on ${by} covers for them.`) : t(`Ab ${day(m.away.start)} übernimmt ${by}.`, `From ${day(m.away.start)} on ${by} takes over.`);
     if (m.gone) return t(`${m.name} ist nicht mehr da. ${m.customers === 1 ? "Eine Firma braucht" : `${num(m.customers)} Firmen brauchen`} jemand anderen.`, `${m.name} is no longer here. ${m.customers === 1 ? "One company needs" : `${num(m.customers)} companies need`} someone else.`);
     const firms = m.customers === 1 ? t("eine Firma", "one company") : m.customers ? some(m.customers, "", t("Firmen", "companies")) : t("gerade keine Firma", "no company right now");
     const steps = m.steps ? t(`, ${some(m.steps, "Schritt wartet", "Schritte warten")}`, `, ${some(m.steps, "step is", "steps are")} waiting`) : "";
@@ -43,8 +43,8 @@
   {#if missing}<p class="t2">{#if idle.length}{t(`${list(idle.map((m) => first(m.name)))} ${idle.length > 1 ? "sind" : "ist"} da und ${idle.length > 1 ? "haben" : "hat"} noch keine Kunden. `, `${list(idle.map((m) => first(m.name)))} ${idle.length > 1 ? "are" : "is"} here and ${idle.length > 1 ? "have" : "has"} no customers yet. `)}{/if}{t("Wer in eurer Zelle diese App öffnen darf, ist automatisch dabei. Leute dazuholen kann jemand aus der Verwaltung, in der Console unter Team.", "Whoever may open this app in your cell is here automatically. An admin can add people, in the console under Team.")}</p>{/if}
   {#if one}
     <p class="says"><span>{says(one)}</span>
-      {#if one.away && (one.away.to === me || mayTake(one.sub))}<button class="b" disabled={doing.now} onclick={() => back(one)}>{one.away.state === "on" ? t("Wieder da", "Back again") : t("Doch nicht", "Not after all")}</button>
-      {:else if !one.away && (one.gone || one.customers) && mayTake(one.sub)}<button class="b" class:p={one.gone} aria-label={one.gone ? t(`Übergeben: Kunden von ${one.name}`, `Hand over: customers of ${one.name}`) : t(`Vertretung für ${one.name}`, `Stand-in for ${one.name}`)} onclick={() => (hand = one)}>{one.gone ? t("Übergeben", "Hand over") : one.sub === me ? t("Ich bin eine Weile weg", "I am away for a while") : t("Vertretung", "Stand-in")}</button>{/if}
+      {#if one.away && (one.away.to === me || mayTake(one.sub))}<button class="b" disabled={doing.now} onclick={() => back(one)}>{one.away.state === "on" ? t("Wieder da", "Take them back") : t("Doch nicht", "Cancel this")}</button>
+      {:else if !one.away && (one.gone || one.customers) && mayTake(one.sub)}<button class="b" class:p={one.gone} aria-label={one.gone ? t(`Übergeben: Kunden von ${one.name}`, `Hand over: customers of ${one.name}`) : t(`Vertretung für ${one.name}`, `Find cover for ${one.name}`)} onclick={() => (hand = one)}>{one.gone ? t("Übergeben", "Hand over") : one.sub === me ? t("Ich bin eine Weile weg", "I am away for a while") : t("Vertretung", "Find cover")}</button>{/if}
     </p>
   {:else if picked === "nobody" && team.nobodys}
     <p class="says"><span>{team.nobodys === 1 ? t("Um diese Firma kümmert sich niemand.", "Nobody looks after this company.") : t(`Um diese ${num(team.nobodys)} Firmen kümmert sich niemand.`, `Nobody looks after these ${num(team.nobodys)} companies.`)}</span><button class="b p" onclick={() => (hand = "nobody")}>{t("Verteilen", "Give them to someone")}</button></p>

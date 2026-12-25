@@ -51,19 +51,19 @@
     </div>
   {/if}
   {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
-  <textarea aria-label={t("Text der Mail", "Text of the mail")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
+  <textarea aria-label={t("Text der Mail", "The email")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
   {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
   <Attach {input} {change} {done} written={p.input.text} />
   {#if input.meeting}
-    <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "Invitation goes along")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
+    <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "The invitation goes with it")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
   {/if}
 </div>
-{#if input.basis === "no-ad" && !answers && !done && firm.value && !firm.value.contact.basis}<p class="mute small">{t("Sie haben euch noch nie geschrieben. So eine erste Mail darf nichts anbieten und nichts verkaufen.", "They never wrote to you. A first mail like this may offer nothing and sell nothing.")}</p>{/if}
+{#if input.basis === "no-ad" && !answers && !done && firm.value && !firm.value.contact.basis}<p class="mute small">{t("Sie haben euch noch nie geschrieben. So eine erste Mail darf nichts anbieten und nichts verkaufen.", "They have never written to you. A first email like this must not offer or sell anything.")}</p>{/if}
 {#if said}
   <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
     <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
     <span>
-      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last mail")}, {when(said.at)}{said.enquiryId ? t(", über eure Webseite", ", through your website") : ""}</small>
+      <small>{theirs ? said.heads.from.name || said.heads.from.address : t("Deine letzte Mail", "Your last email")}, {when(said.at)}{said.enquiryId ? t(", über eure Webseite", ", through your website") : ""}</small>
       <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
       <Source />
     </span>

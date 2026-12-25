@@ -25,7 +25,7 @@
   <figcaption>
     <span>{shortDay(weeks[0]?.from ?? "")}</span>
     <span class="k"><i class="up"></i>{t("von ihnen", "from them")}<i class="down"></i>{t("von uns", "from us")}<b class="both"></b>{t("Gespräch", "talk")}</span>
-    <span>{quiet > 2 ? t(`${quiet} Wochen still`, `${quiet} weeks quiet`) : t("heute", "today")}</span>
+    <span>{quiet > 2 ? t(`${quiet} Wochen still`, `${quiet} quiet weeks`) : t("heute", "today")}</span>
   </figcaption>
 </figure>
 

@@ -16,7 +16,7 @@
   <div class="who" role="radiogroup" aria-label={t("Wessen Geschäfte?", "Whose deals?")} use:more>
     <span class="seg">
       <button role="radio" aria-checked={whose.sub === me} onclick={() => (whose.sub = me!)}>{t("Meine", "Mine")}</button>
-      <button role="radio" aria-checked={!whose.sub} onclick={() => (whose.sub = "")}>{t("Alle im Team", "All of the team")}</button>
+      <button role="radio" aria-checked={!whose.sub} onclick={() => (whose.sub = "")}>{t("Alle im Team", "The whole team")}</button>
     </span>
     {#each others as p (p.sub)}<button class="face" role="radio" aria-checked={whose.sub === p.sub} aria-label={p.name} title={p.name} onclick={() => (whose.sub = whose.sub === p.sub ? "" : p.sub)}><Avatar name={p.name} size={32} />{#if whose.sub === p.sub}<b>{first(p.name)}</b>{/if}</button>{/each}
   </div>

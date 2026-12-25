@@ -40,7 +40,7 @@
       else if (l.what === "person") await api.updatePerson({ id, name: v("text"), role: v("role") });
       else await api.updateDeal({ id, ...(l.what === "amount" ? { amount: cents(v("text")) } : l.what === "stage" ? { stage: v("stage") as Deal["stage"] } : { closeOn: v("due") }) });
       at = "";
-      tell(f ? t("Geändert. So bleibt es.", "Changed. It stays that way.") : t("Weg.", "Gone."), { undo: true });
+      tell(f ? t("Geändert. So bleibt es.", "Changed. It stays that way.") : t("Weg.", "Deleted."), { undo: true });
     });
 </script>
 
@@ -69,7 +69,7 @@
         {#if l.what === "kept"}<button type="button" class="b" disabled={doing.now} onclick={() => change(l, null)}>{t("Ist noch offen", "Is still open")}</button>
         {:else}
           {#if l.what !== "left" && !l.off}<button class="b p" disabled={doing.now}>{t("So stimmt es", "That is right")}</button>{/if}
-          {#if ["fact", "promise", "meeting", "left"].includes(l.what)}<button type="button" class="b" disabled={doing.now} onclick={() => change(l, null)}>{t("Stimmt nicht, weg damit", "Not true, drop it")}</button>{/if}
+          {#if ["fact", "promise", "meeting", "left"].includes(l.what)}<button type="button" class="b" disabled={doing.now} onclick={() => change(l, null)}>{t("Stimmt nicht, weg damit", "Not true, remove it")}</button>{/if}
         {/if}
       </div>
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}

@@ -30,8 +30,8 @@
     if (v.state === "draft") return v.proposal ? t("Einmal lesen, dann geht sie hinaus.", "Read it once, then it goes out.") : t("Diese Rundmail liegt noch hier.", "This message is still here.");
     if (v.state === "off") return t("Diese Rundmail hast du verworfen.", "You dropped this message.");
     if (v.state === "going") return c.to === c.left ? t("Es geht los.", "Here it goes.") : t(`${num(c.to - c.left)} von ${num(c.to)} sind raus.`, `${num(c.to - c.left)} of ${num(c.to)} are out.`);
-    if (v.state === "held") return t("Gerade geht es nicht weiter.", "It does not go on right now.");
-    if (v.state === "stopped") return c.sent ? t(`Angehalten. ${Num(c.sent)} ${c.sent === 1 ? "hat" : "haben"} sie bekommen.`, `Stopped. ${Num(c.sent)} got it.`) : t("Angehalten, bevor die erste hinausging.", "Stopped before the first one went out.");
+    if (v.state === "held") return t("Gerade geht es nicht weiter.", "It is stuck right now.");
+    if (v.state === "stopped") return c.sent ? t(`Angehalten. ${Num(c.sent)} ${c.sent === 1 ? "hat" : "haben"} sie bekommen.`, `Stopped. ${Num(c.sent)} received it.`) : t("Angehalten, bevor die erste hinausging.", "Stopped before the first one went out.");
     const got = c.sent - c.dead, know = t(`${Num(got)} ${got === 1 ? "Firma weiß" : "Firmen wissen"} Bescheid`, `${Num(got)} ${got === 1 ? "company knows" : "companies know"}`);
     if (!c.answered) return `${know}.`;
     return `${know}, ${t(c.answered === 1 ? "eine hat geantwortet" : `${c.answered < 13 ? Num(c.answered).toLowerCase() : num(c.answered)} haben geantwortet`, `${c.answered < 13 ? Num(c.answered).toLowerCase() : num(c.answered)} answered`)}.`;
@@ -45,7 +45,7 @@
     <header class="head">
       {#if v.state !== "draft"}<p class="eyebrow">{v.title}</p>{/if}
       <h1 class="headline">{headline}</h1>
-      {#if v.state === "draft"}<p class="lead">{v.proposal ? t("Blättere ruhig durch: Jede redet so mit ihnen, wie ihr es sonst auch tut.", "Do flip through them: each talks to them the way you always do.") : t("Sie wartet auf niemanden mehr. Schreib eine neue, wenn du sie doch brauchst.", "It waits for nobody any more. Write a new one if you need it after all.")}</p>
+      {#if v.state === "draft"}<p class="lead">{v.proposal ? t("Blättere ruhig durch: Jede redet so mit ihnen, wie ihr es sonst auch tut.", "Have a look through them: each one talks to them the way you always do.") : t("Sie wartet auf niemanden mehr. Schreib eine neue, wenn du sie doch brauchst.", "Nothing will come of it any more. Write a new one if you need it after all.")}</p>
       {:else if v.startedAt}<p class="lead">{t(`${v.whom}, ${day(v.startedAt)}.`, `${v.whom}, ${day(v.startedAt)}.`)}{#if waits}{" "}{waits === 1 ? t("Eine davon wartet auf dich.", "One of them is waiting for you.") : t(`${Num(waits)} davon warten auf dich.`, `${Num(waits)} of them are waiting for you.`)}{/if}</p>{/if}
     </header>
     {#if v.state === "draft" && card.value}
@@ -53,10 +53,10 @@
     {:else}
       {#if ["going", "held"].includes(v.state) || (v.state === "stopped" && c.left)}<section class="card" class:need={v.state === "held"}><ManyGoing m={v} minutes={v.minutes} again={many.again} /></section>{/if}
       {#if back}<section class="card"><h2 class="ct"><Icon name="chat" />{t("Was zurückkam", "What came back")}</h2><div class="stack"><ManyBack {v} /></div></section>
-      {:else if v.state === "done"}<section class="card"><p class="t2">{t("Noch hat niemand geantwortet. Schreibt jemand zurück, steht es hier und bei der Firma, und was sie möchten, lege ich dir auf Heute.", "Nobody has answered yet. When somebody writes back, it stands here and with the company, and what they want I put on Today.")}</p></section>{/if}
+      {:else if v.state === "done"}<section class="card"><p class="t2">{t("Noch hat niemand geantwortet. Schreibt jemand zurück, steht es hier und bei der Firma, und was sie möchten, lege ich dir auf Heute.", "Nobody has replied yet. When somebody writes back, you will see it here and at the company, and I will put what they want on Today.")}</p></section>{/if}
       {#if v.to.length}
         <section class="card">
-          <h2 class="ct"><Icon name="mail" />{!c.left ? t("Was jede Firma bekam", "What each company got") : v.state === "going" ? t("Was jede Firma bekommt", "What each company gets") : t("Die einzelnen Mails", "The single mails")}</h2>
+          <h2 class="ct"><Icon name="mail" />{!c.left ? t("Was jede Firma bekam", "What each company got") : v.state === "going" ? t("Was jede Firma bekommt", "What each company gets") : t("Die einzelnen Mails", "The emails one by one")}</h2>
           <div class="stack mails"><ManyFaces {v} {i} pick={(n) => (i = n)} more={() => (names = !names)} />{#if names}<ManyWho {v} pick={(n) => ((i = n), (names = false))} again={many.again} />{/if}<ManyMail {v} bind:i again={many.again} /></div>
         </section>
       {/if}

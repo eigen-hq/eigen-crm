@@ -82,7 +82,7 @@ func (c *CRM) agreed(ctx context.Context, x Company, m Moment, q met, person int
 			raw, _ := json.Marshal(in)
 			title := words.T{De: "Termin mit " + x.Name + " verschieben", En: "Move the meeting with " + x.Name}
 			if q.Off {
-				title = words.T{De: "Termin mit " + x.Name + " absagen", En: "Call off the meeting with " + x.Name}
+				title = words.T{De: "Termin mit " + x.Name + " absagen", En: "Cancel the meeting with " + x.Name}
 			}
 			_, err := c.Desk.Propose(ctx, desk.Proposal{Op: "changeAppointment", Kind: "changeAppointment", Input: raw, Title: title.Both(), Why: "„" + q.Quote + "“", Ref: ref("moment", a.ID), For: c.whoGoes(ctx, a), Rank: 5})
 			return 0, err

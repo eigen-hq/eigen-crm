@@ -189,7 +189,7 @@ func (c *CRM) moments() {
 				at = store.Parse(string(in.At))
 			}
 			if in.Kind == Mail || in.Kind == Asked {
-				return Moment{}, fault.Bad("Mails und Anfragen der Webseite kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail and enquiries of the website come in by themselves. | | For something someone told you, use a note.")
+				return Moment{}, fault.Bad("Mails und Anfragen der Webseite kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail and website enquiries come in by themselves. | | For something someone told you, use a note.")
 			}
 			dir := map[Kind]string{Call: "both", Meeting: "both", Note: "none", Message: "them", Letter: "us"}[in.Kind]
 			if in.Dir == "us" || in.Dir == "them" {
@@ -264,7 +264,7 @@ func (c *CRM) moments() {
 				return m, err
 			}
 			if m.Kind == Mail || m.Kind == Asked {
-				return m, fault.New(409, "mail-stays", "Eine Mail bleibt, wie sie geschrieben wurde. | | Halt eine Notiz dazu fest, oder nimm sie ganz heraus.", "A mail stays as it was written. | | Add a note about it, or take it out.")
+				return m, fault.New(409, "mail-stays", "Eine Mail bleibt, wie sie geschrieben wurde. | | Halt eine Notiz dazu fest, oder nimm sie ganz heraus.", "An email stays as it was written. | | Add a note about it, or take it out.")
 			}
 			if (in.At != nil || in.EndAt != nil) && m.Kind == Meeting && m.At > store.Now() {
 				return m, fault.New(409, "to-come", "Dieser Termin steht noch bevor. | Von einer Änderung hier würde bei "+m.Company+" niemand etwas hören. | Verschieb ihn so, dass sie es erfahren.",
@@ -278,7 +278,7 @@ func (c *CRM) moments() {
 				}
 				t := store.Parse(string(*v))
 				if t.IsZero() {
-					return m, fault.Bad("Wann ist das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag und eine Uhrzeit.", "When is that? | I did not understand the day. | Name a day and a time.")
+					return m, fault.Bad("Wann ist das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag und eine Uhrzeit.", "When is that? | I did not understand the day. | Give me a day and a time.")
 				}
 				if i == 0 {
 					at, s = t, m.movedTo(t)

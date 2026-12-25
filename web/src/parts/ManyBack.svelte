@@ -22,10 +22,10 @@
   {#if back.length > most && !all}<button class="b more" onclick={() => (all = true)}>{t(`Alle ${back.length} Antworten`, `All ${back.length} answers`)}</button>{/if}
 {/if}
 {#if dead.length}
-  <p class="t2">{dead.length === 1 ? t("Eine Adresse gibt es nicht mehr:", "One address leads nowhere:") : t(`${num(dead.length)} Adressen gibt es nicht mehr:`, `${num(dead.length)} addresses lead nowhere:`)} {#each dead as g, i (g.companyId)}{i ? ", " : ""}<a class="lk" href="/companies/{g.companyId}">{g.name || g.mail}</a> {t("bei", "at")} {g.company}{/each}.</p>
+  <p class="t2">{dead.length === 1 ? t("Eine Adresse gibt es nicht mehr:", "One address does not exist:") : t(`${num(dead.length)} Adressen gibt es nicht mehr:`, `${num(dead.length)} addresses do not exist:`)} {#each dead as g, i (g.companyId)}{i ? ", " : ""}<a class="lk" href="/companies/{g.companyId}">{g.name || g.mail}</a> {t("bei", "at")} {g.company}{/each}.</p>
 {/if}
-{#if off.length}<p class="t2">{t("Möchten von jetzt an keine Werbung mehr:", "Want no more advertising from now on:")} {#each off as g, i (g.companyId)}{i ? ", " : ""}<a class="lk" href="/companies/{g.companyId}">{g.name || g.company}</a>{/each}.</p>{/if}
-{#if unsure.length}<p class="t2">{t("Beim Senden riss die Verbindung ab. Ob sie ankam, weiß niemand, deshalb ging sie nicht noch einmal hinaus:", "The line broke while it went out. Nobody knows whether it arrived, so it was not sent again:")} {#each unsure as g, i (g.companyId)}{i ? ", " : ""}<a class="lk" href="/companies/{g.companyId}">{g.company}</a>{/each}.</p>{/if}
+{#if off.length}<p class="t2">{t("Möchten von jetzt an keine Werbung mehr:", "Do not want any more advertising:")} {#each off as g, i (g.companyId)}{i ? ", " : ""}<a class="lk" href="/companies/{g.companyId}">{g.name || g.company}</a>{/each}.</p>{/if}
+{#if unsure.length}<p class="t2">{t("Beim Senden riss die Verbindung ab. Ob sie ankam, weiß niemand, deshalb ging sie nicht noch einmal hinaus:", "The connection dropped while it was going out. Nobody knows whether it arrived, so it was not sent again:")} {#each unsure as g, i (g.companyId)}{i ? ", " : ""}<a class="lk" href="/companies/{g.companyId}">{g.company}</a>{/each}.</p>{/if}
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
 
 <style>

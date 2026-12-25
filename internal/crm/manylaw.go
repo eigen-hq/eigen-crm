@@ -97,23 +97,23 @@ var whyNot = map[string]words.T{
 	"objected": {De: "Möchten keine Mails von euch", En: "Do not want mail from you"},
 	"left":     {De: "Arbeiten dort nicht mehr", En: "No longer work there"},
 	"consent":  {De: "Das wäre Werbung, und zugestimmt haben sie nicht", En: "This would be advertising, and they have not agreed to it"},
-	"austria":  {De: "In Österreich braucht Werbung ihre Zustimmung oder einen Blick in die Sperrliste, und den kann ich nicht tun", En: "In Austria advertising takes their consent or a look at the list of those who object, which I cannot take"},
+	"austria":  {De: "In Österreich braucht Werbung ihre Zustimmung oder einen Blick in die Sperrliste, und den kann ich nicht tun", En: "In Austria advertising needs their consent or a check against the list of people who object, which I cannot do"},
 	"asleep":   {De: "Seit über zwei Jahren kein Kontakt mehr", En: "No contact for more than two years"},
-	"nothing":  {De: "Zwischen euch läuft gerade nichts, was das betrifft", En: "Nothing runs between you that this is about"},
-	"address":  {De: "Von ihnen habt ihr keine Mailadresse", En: "You have no mail address of theirs"},
-	"dead":     {De: "Dort kam schon einmal eine Mail zurück", En: "A mail to them came back before"},
-	"twice":    {De: "Haben sie schon bekommen", En: "Have got it already"},
+	"nothing":  {De: "Zwischen euch läuft gerade nichts, was das betrifft", En: "There is nothing going on between you that this is about"},
+	"address":  {De: "Von ihnen habt ihr keine Mailadresse", En: "You have no email address for them"},
+	"dead":     {De: "Dort kam schon einmal eine Mail zurück", En: "An email to them bounced before"},
+	"twice":    {De: "Haben sie schon bekommen", En: "Already have it"},
 	"most":     {De: "Mehr als 500 auf einmal gehen nicht über ein gewöhnliches Postfach", En: "More than 500 at once are too many for an ordinary mailbox"},
-	"stopped":  {De: "Ging nicht mehr hinaus", En: "Did not go out any more"},
+	"stopped":  {De: "Ging nicht mehr hinaus", En: "Did not go out before it stopped"},
 }
 
 // verdict says to the person what the law makes of the mail.
 func (t Topic) verdict() words.T {
 	switch t {
 	case TopicNews:
-		return words.T{De: "Keine Werbung: Es geht um das, was zwischen euch schon läuft.", En: "No advertising: it is about what already runs between you."}
+		return words.T{De: "Keine Werbung: Es geht um das, was zwischen euch schon läuft.", En: "Not advertising: it is about business you already have."}
 	case TopicOffer:
-		return words.T{De: "Das ist Werbung. Eure Kunden dürfen sie bekommen, solange jede Mail sagt, wie man widerspricht. Das steht unten in jeder.", En: "This is advertising. Your customers may get it as long as every mail says how to object. That stands at the end of each."}
+		return words.T{De: "Das ist Werbung. Eure Kunden dürfen sie bekommen, solange jede Mail sagt, wie man widerspricht. Das steht unten in jeder.", En: "This is advertising. Your customers may get it as long as every email says how to opt out. It says so at the end of each."}
 	}
 	return words.T{De: "Das ist Werbung für etwas anderes als das, was sie bei euch kaufen. Die dürfen nur Leute bekommen, die zugestimmt haben.", En: "This is advertising for something other than what they buy from you. Only people who agreed to it may get it."}
 }

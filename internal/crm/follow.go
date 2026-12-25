@@ -184,7 +184,7 @@ func (c *CRM) reachable(ctx context.Context, x Company) error {
 		return nil
 	}
 	return fault.New(409, "no-way", "Wie erreichst du "+x.Name+"? | Ich habe weder eine Mailadresse noch eine Telefonnummer von dort, die ihr nutzen dürft. | Trag eine ein, dann bereite ich den nächsten Schritt vor.",
-		"How do you reach "+x.Name+"? | I have neither a mail address nor a phone number there that you may use. | Add one, then I prepare the next step.").Then("updateCompany")
+		"How do you reach "+x.Name+"? | I have neither an email address nor a phone number there that you may use. | Add one, then I prepare the next step.").Then("updateCompany")
 }
 
 // still says why nothing lies there. Somebody who opens the page of a customer that went quiet, is stuck or was

@@ -111,7 +111,7 @@ func (c *CRM) papers() {
 	jobs.Handle(c.Jobs, "shelve", 1, 3, func(ctx context.Context, _ struct{}) error { return c.shelve(ctx) })
 	jobs.Handle(c.Jobs, "paper", 1, 4, c.describe)
 	c.Jobs.Daily("papers", 5, -1, c.shelve)
-	op.Add(c.R, op.Op{Name: "listPapers", Kind: op.Read, Title: words.T{De: "Unterlagen ansehen", En: "See our papers"},
+	op.Add(c.R, op.Op{Name: "listPapers", Kind: op.Read, Title: words.T{De: "Unterlagen ansehen", En: "See our documents"},
 		About: "Our own papers at hand, such as the price list, terms, certificates, a product sheet: what each is, its file to attach (fileId), and how many customers still have an earlier version."},
 		func(ctx context.Context, _ none) (Papers, error) {
 			ps, err := c.shelf(ctx)
@@ -122,7 +122,7 @@ func (c *CRM) papers() {
 		Name    string `json:"name,omitempty" jsonschema:"what they call it, such as: price list. A paper of that name gets a new version"`
 		PaperID int64  `json:"paperId,omitempty" jsonschema:"the paper this is the new version of, when the name does not say so"`
 	}
-	op.Add(c.R, op.Op{Name: "keepPaper", Kind: op.Write, Title: words.T{De: "Zu den Unterlagen gelegt", En: "Put with our papers"},
+	op.Add(c.R, op.Op{Name: "keepPaper", Kind: op.Write, Title: words.T{De: "Zu den Unterlagen gelegt", En: "Kept with our documents"},
 		About: "Keeps a file as one of our own papers, for every answer that needs it (\"this is our new price list\"). It takes the place of the paper with the same name; the earlier version is remembered with everyone who got it. Never something about one customer, such as an offer or an invoice."},
 		func(ctx context.Context, in keep) (Shelved, error) {
 			f, data, err := c.Files.Read(ctx, in.FileID)
@@ -194,14 +194,14 @@ func (c *CRM) papers() {
 			if err != nil {
 				return "", ""
 			}
-			return said(ctx, f.Name+" zu euren Unterlagen legen?", "Put "+f.Name+" with your papers?"), ""
+			return said(ctx, f.Name+" zu euren Unterlagen legen?", "Put "+f.Name+" with your documents?"), ""
 		}))
 	type update struct {
 		ID    int64   `json:"id"`
 		Name  *string `json:"name,omitempty"`
 		About *string `json:"about,omitempty" jsonschema:"what it is and what for, in one sentence"`
 	}
-	op.Add(c.R, op.Op{Name: "updatePaper", Kind: op.Write, Title: words.T{De: "Unterlage beschrieben", En: "Described a paper"},
+	op.Add(c.R, op.Op{Name: "updatePaper", Kind: op.Write, Title: words.T{De: "Unterlage beschrieben", En: "Described a document"},
 		About: "Changes what one of our papers is called, or the sentence that says what it is for. What is set here stays, with later versions too."},
 		func(ctx context.Context, in update) (Paper, error) {
 			p, err := c.paper(ctx, in.ID)
@@ -212,7 +212,7 @@ func (c *CRM) papers() {
 			put(s, "name", text(in.Name))
 			put(s, "about", text(in.About))
 			if s["name"] == "" {
-				return p, fault.Bad("Wie heißt die Unterlage? | Ohne Namen findet sie niemand. | Gib ihr einen.", "What is the paper called? | Without a name nobody finds it. | Give it one.")
+				return p, fault.Bad("Wie heißt die Unterlage? | Ohne Namen findet sie niemand. | Gib ihr einen.", "What is the document called? | Without a name nobody will find it. | Give it one.")
 			}
 			if err := c.change(ctx, "paper", p.ID, s); err != nil {
 				return p, err
@@ -221,7 +221,7 @@ func (c *CRM) papers() {
 			store.Note(ctx, ref("paper", p.ID), p.Name)
 			return p, err
 		})
-	op.Add(c.R, op.Op{Name: "dropPaper", Kind: op.Write, Title: words.T{De: "Aus den Unterlagen genommen", En: "Took a paper away"},
+	op.Add(c.R, op.Op{Name: "dropPaper", Kind: op.Write, Title: words.T{De: "Aus den Unterlagen genommen", En: "Removed a document"},
 		About: "Takes one of our papers away: it is not attached to answers any more, and does not come back by itself. Mails that went out with it stay as they are."},
 		func(ctx context.Context, in one) (Done, error) {
 			p, err := c.paper(ctx, in.ID)
@@ -288,7 +288,7 @@ func (c *CRM) papers() {
 		})
 }
 
-var noPaper = fault.Missing("Diese Unterlage", "This paper")
+var noPaper = fault.Missing("Diese Unterlage", "This document")
 
 // shelf is every paper with who has it, the one most customers have first.
 func (c *CRM) shelf(ctx context.Context) ([]Paper, error) {
@@ -575,9 +575,9 @@ func (c *CRM) shelve(ctx context.Context) error {
 			}
 			continue
 		}
-		title := words.T{De: "Neue Fassung zu den Unterlagen gelegt", En: "Put a new version with our papers"}
+		title := words.T{De: "Neue Fassung zu den Unterlagen gelegt", En: "Added a new version of a document"}
 		if p < 0 {
-			title = words.T{De: "Zu den Unterlagen gelegt, es ging an mehrere Kunden", En: "Put with our papers, it went to several customers"}
+			title = words.T{De: "Zu den Unterlagen gelegt, es ging an mehrere Kunden", En: "Kept with our documents, because it went to several customers"}
 		}
 		if err := c.DB.Do(act(auto(ctx), "keepPaper", title.De, title.En), func(ctx context.Context, _ *store.Tx) error {
 			var q Paper
@@ -717,7 +717,7 @@ func (c *CRM) describe(ctx context.Context, in one) error {
 	if t := strings.TrimSpace(w.Called); t != "" && r.First { // its next version goes by the same name
 		s["name"] = cut(t, 60)
 	}
-	return c.DB.Do(act(auto(ctx), "describePaper", "Unterlage gelesen", "Read a paper"), func(ctx context.Context, _ *store.Tx) error {
+	return c.DB.Do(act(auto(ctx), "describePaper", "Unterlage gelesen", "Read a document"), func(ctx context.Context, _ *store.Tx) error {
 		p, err := c.paper(ctx, r.Paper)
 		if err != nil {
 			return nil
@@ -761,5 +761,5 @@ func missing(what []string) error {
 	list := strings.Join(what, ", ")
 	return fault.New(409, "paper-missing",
 		"Es fehlt noch etwas im Anhang: "+list+". | Sie haben danach gefragt, und ich habe es nicht. | Leg die Datei dazu, oder sag, dass es ohne geht.",
-		"Something is still missing from the attachments: "+list+". | They asked for it, and I do not have it. | Add the file, or say that it is fine without.")
+		"Something is still missing from the attachments: "+list+". | They asked for it, and I do not have it. | Add the file, or say that it is fine without it.")
 }

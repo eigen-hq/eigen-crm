@@ -34,7 +34,7 @@
       tell(yes ? t("Notiert. Du darfst ihnen Angebote schreiben.", "Noted. You may send them offers.") : t("Notiert. Ich spreche sie nicht mehr an.", "Noted. I will not approach them any more."), { undo: true });
       consent = false;
     }, true);
-  const drop = () => doing.do(async () => (await api.forgetPerson({ id }), onclose(), tell(t("Vergessen, für immer.", "Forgotten, for good."))), true);
+  const drop = () => doing.do(async () => (await api.forgetPerson({ id }), onclose(), tell(t("Vergessen, für immer.", "Deleted for good."))), true);
   async function all() {
     await doing.do(async () => {
       const out = await api.exportPerson({ id });
@@ -48,7 +48,7 @@
   const gone = (yes: boolean) =>
     doing.do(async () => {
       await (yes ? api.leaveOut({ personId: id }) : api.updatePerson({ id, left: "" }));
-      tell(yes ? t(`Gemerkt. ${x!.name} bekommt keine Mails mehr. Was ihr miteinander hattet, bleibt.`, `Noted. ${x!.name} gets no more mails. What you had with each other stays.`) : t(`Gut, ${x!.name} arbeitet dort.`, `Good, ${x!.name} works there.`), { undo: true });
+      tell(yes ? t(`Gemerkt. ${x!.name} bekommt keine Mails mehr. Was ihr miteinander hattet, bleibt.`, `Noted. ${x!.name} gets no more emails. What you had with each other stays.`) : t(`Gut, ${x!.name} arbeitet dort.`, `Good, ${x!.name} works there.`), { undo: true });
     });
   const items = $derived<Item[]>([
     { label: t("Ändern", "Change"), press: () => x && begin(x) },
@@ -68,7 +68,7 @@
     <form id="person" onsubmit={(e) => (e.preventDefault(), save())}>
       <label class="field"><span>{t("Name", "Name")}</span><input required bind:value={f.name} /></label>
       <label class="field"><span>{t("Aufgabe", "Role")}</span><input bind:value={f.role} placeholder={t("Leitung Einkauf", "Head of purchasing")} /></label>
-      <label class="field"><span>{t("Mail", "Mail")}</span><input bind:value={f.mails} inputmode="email" /></label>
+      <label class="field"><span>{t("Mail", "Email")}</span><input bind:value={f.mails} inputmode="email" /></label>
       <label class="field"><span>{t("Telefon", "Phone")}</span><input bind:value={f.phone} inputmode="tel" /></label>
       <label class="field"><span>{t("Mobil", "Mobile")}</span><input bind:value={f.mobile} inputmode="tel" /></label>
       <label class="field"><span>{t("Gut zu wissen", "Good to know")}</span><textarea bind:value={f.about}></textarea></label>
@@ -77,15 +77,15 @@
   {:else if x}
     <div class="p">
       {#if x.role}<p class="lead">{x.role}</p>{/if}
-      {#if x.left}<p class="t2">{t(`Arbeitet ${sinceDay(x.left)} nicht mehr dort.`, `Has not worked there ${sinceDay(x.left)}.`)}{#if x.mails.length}{" "}{t("Mails gehen nicht mehr an diese Adresse.", "No more mails go to this address.")}{/if} <button class="lk" disabled={doing.now} onclick={() => gone(false)}>{t("Stimmt nicht", "Not true")}</button></p>{/if}
+      {#if x.left}<p class="t2">{t(`Arbeitet ${sinceDay(x.left)} nicht mehr dort.`, `Has not worked there ${sinceDay(x.left)}.`)}{#if x.mails.length}{" "}{t("Mails gehen nicht mehr an diese Adresse.", "No more emails go to this address.")}{/if} <button class="lk" disabled={doing.now} onclick={() => gone(false)}>{t("Stimmt nicht", "Not true")}</button></p>{/if}
       <div class="rows">
-        {#each x.mails as m (m)}{#if x.left}<span class="row"><Icon name="mail" size={16} /><span class="mid">{m}</span></span>{:else}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/if}{/each}
+        {#each x.mails as m (m)}{#if x.left}<span class="row"><Icon name="mail" size={16} /><span class="mid">{m}</span></span>{:else}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the email say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Let me write")}</small></button>{/if}{/each}
         {#each [x.mobile, x.phone].filter((n) => !!n) as n (n)}<Phone class="row" phone={n!} companyId={company} company={x.name} who={x.name} after={onclose}><Icon name="phone" size={16} /><span class="mid">{n}</span><small>{t("Anrufen", "Call")}</small></Phone>{/each}
       </div>
       {#if x.about}<p>{x.about}</p>{/if}
       {#if p.value?.facts.length}<dl>{#each p.value.facts as q (q.id)}<dt>{q.key}</dt><dd title={q.quote}>{q.value}</dd>{/each}</dl>{/if}
       <p class="mute small">
-        {#if x.objectedAt}{t(`Möchte seit ${shortDay(x.objectedAt)} nicht angesprochen werden${x.consentHow ? ": " + x.consentHow : "."}`, `Does not want to be approached since ${shortDay(x.objectedAt)}${x.consentHow ? ": " + x.consentHow : "."}`)}
+        {#if x.objectedAt}{t(`Möchte seit ${shortDay(x.objectedAt)} nicht angesprochen werden${x.consentHow ? ": " + x.consentHow : "."}`, `Has not wanted to be approached since ${shortDay(x.objectedAt)}${x.consentHow ? ": " + x.consentHow : "."}`)}
         {:else if x.consentAt}{t(`Hat am ${shortDay(x.consentAt)} zugestimmt, Angebote zu bekommen: ${x.consentHow}`, `Agreed to receive offers on ${shortDay(x.consentAt)}: ${x.consentHow}`)}
         {:else if x.lastAt}{t(`Letzter Kontakt ${ago(x.lastAt)}.`, `Last contact ${ago(x.lastAt)}.`)}{/if}
       </p>
@@ -101,7 +101,7 @@
       {#if forget}
         <div class="box">
           <b>{t(`${x.name} vergessen?`, `Forget ${x.name}?`)}</b>
-          <p class="t2">{t("Name, Adressen und alles Persönliche verschwinden für immer, auch aus dem Verlauf. Das Geschäft bleibt, ohne den Namen. Was andere in ihren Mails schreiben, bleibt auch.", "Name, addresses and everything personal disappear for good, from the history too. The deal stays, without the name. What others wrote in their mails stays too.")}</p>
+          <p class="t2">{t("Name, Adressen und alles Persönliche verschwinden für immer, auch aus dem Verlauf. Das Geschäft bleibt, ohne den Namen. Was andere in ihren Mails schreiben, bleibt auch.", "Name, addresses and everything personal disappear for good, from the history too. The deal stays, without the name. What others wrote in their emails stays too.")}</p>
           {#if doing.fault}<Fault fault={doing.fault} small />{/if}
           <div class="acts"><button class="b p" disabled={doing.now} onclick={drop}>{t("Für immer vergessen", "Forget for good")}</button><button class="b" onclick={() => (forget = false)}>{t("Behalten", "Keep")}</button></div>
         </div>

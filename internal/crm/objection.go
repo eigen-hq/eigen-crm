@@ -143,14 +143,14 @@ func (c *CRM) unwanted(ctx context.Context, to []string, answers *Moment) error 
 		}
 		if since(p.Left) {
 			return fault.New(409, "left", p.Name+" arbeitet nicht mehr bei "+p.Company+". | Die Mail käme bei niemandem an, der dort noch zuständig ist. | Schreib jemand anderem dort. Stimmt es nicht, sag es bei "+p.Name+".",
-				p.Name+" no longer works at "+p.Company+". | The mail would reach nobody who is in charge there. | Write to someone else there. If it is wrong, say so with "+p.Name+".").Then("updatePerson")
+				p.Name+" no longer works at "+p.Company+". | The email would reach nobody who is in charge there. | Write to someone else there. If it is wrong, say so with "+p.Name+".").Then("updatePerson")
 		}
 		if !since(at) {
 			continue
 		}
 		return fault.New(409, "objected",
 			name+" möchte keine Mails von euch. | "+strings.TrimSpace("Das ist seit "+dayIn(at, "de")+" festgehalten. "+dot(how))+" | Schreib jemand anderem dort, oder ändere es, falls sich das geklärt hat.",
-			name+" does not want mail from you. | "+strings.TrimSpace("It is noted since "+dayIn(at, "en")+". "+dot(how))+" | Write to someone else there, or change it if that has been settled.").Then("noteConsent")
+			name+" does not want mail from you. | "+strings.TrimSpace("Noted on "+dayIn(at, "en")+". "+dot(how))+" | Write to someone else there, or change it if they have changed their mind.").Then("noteConsent")
 	}
 	return nil
 }
@@ -187,7 +187,7 @@ func addresses(list []string) ([]string, error) {
 		}
 		w, err := mail.ParseAddress(a)
 		if err != nil {
-			return nil, fault.Bad("„"+a+"“ ist keine Mailadresse. | | Schau noch einmal nach.", "\""+a+"\" is no mail address. | | Have another look.")
+			return nil, fault.Bad("„"+a+"“ ist keine Mailadresse. | | Schau noch einmal nach.", "\""+a+"\" is not an email address. | | Have another look.")
 		}
 		if m := strings.ToLower(w.Address); !slices.Contains(out, m) {
 			out = append(out, m)

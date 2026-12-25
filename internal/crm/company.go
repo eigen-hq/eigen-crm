@@ -316,7 +316,7 @@ func (c *CRM) resolve(ctx context.Context, in companyID) (int64, error) {
 	if err != nil {
 		return 0, fault.New(404, "no-such-company",
 			fmt.Sprintf("Eine Firma mit „%s“ gibt es hier nicht. | Keine hat diese Webseite oder diese Mailadresse. | Such sie mit ihrem Namen.", said),
-			fmt.Sprintf("There is no company with “%s” here. | None has this website or this mail address. | Search by name.", said)).Then("findCompanies")
+			fmt.Sprintf("There is no company with “%s” here. | None has this website or this email address. | Search by name.", said)).Then("findCompanies")
 	}
 	return id, nil
 }

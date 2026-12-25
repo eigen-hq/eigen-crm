@@ -32,7 +32,7 @@
     <p class="t2">{t("Kamera drauf halten, und die Seite geht auf. Probier es einmal mit deinem Telefon, bevor du ihn drucken lässt.", "Point a camera at it and the page opens. Try it once with your phone before you have it printed.")}</p>
   </div>
   {#snippet foot()}
-    <button class="b p" onclick={picture}>{t("Als Bild laden", "Get it as a picture")}</button>
+    <button class="b p" onclick={picture}>{t("Als Bild laden", "Save it as a picture")}</button>
     <button class="b" onclick={print}>{t("Für die Druckerei", "For the print shop")}</button>
   {/snippet}
 </Sheet>

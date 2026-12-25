@@ -702,7 +702,7 @@ func (c *CRM) sources(ctx context.Context, o *Outlook, deals []Deal) error {
 // commonReasons are there to pick from until they have their own.
 var (
 	noAnswer      = words.T{De: "Keine Antwort", En: "No answer"}
-	commonReasons = []words.T{{De: "Preis", En: "Price"}, {De: "Anderer Anbieter", En: "Other supplier"}, {De: "Kein Bedarf", En: "No need"}, {De: "Zeitpunkt", En: "Timing"}, noAnswer}
+	commonReasons = []words.T{{De: "Preis", En: "Price"}, {De: "Anderer Anbieter", En: "Another supplier"}, {De: "Kein Bedarf", En: "No need"}, {De: "Zeitpunkt", En: "Timing"}, noAnswer}
 )
 
 func (o *Outlook) reasons(deals []Deal, lang string, now time.Time) {

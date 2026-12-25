@@ -16,7 +16,7 @@ export class Moving {
       : this.#doing.do(async () => {
           await api.updateDeal({ id: d.id, stage: to });
           if (to === "lost") this.ask = d;
-          else tell(to === "won" ? t(`${d.company} ist gewonnen. Glückwunsch.`, `${d.company} is won. Congratulations.`) : t(`${d.company} steht jetzt bei „${say(stages.find((s) => s.id === to)!.name)}“.`, `${d.company} now stands at “${say(stages.find((s) => s.id === to)!.name)}”.`), { undo: true });
+          else tell(to === "won" ? t(`${d.company} ist gewonnen. Glückwunsch.`, `${d.company} is won. Congratulations.`) : t(`${d.company} steht jetzt bei „${say(stages.find((s) => s.id === to)!.name)}“.`, `${d.company} is now at “${say(stages.find((s) => s.id === to)!.name)}”.`), { undo: true });
         });
 
   ways = (d: Deal) => [

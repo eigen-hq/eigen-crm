@@ -698,7 +698,7 @@ var fields = []struct {
 	word words.T
 }{
 	{"domain", words.T{De: "Mailadressen", En: "email addresses"}}, {"website", words.T{De: "Webseite", En: "website"}}, {"street", words.T{De: "Straße", En: "street"}}, {"zip", words.T{De: "Postleitzahl", En: "postal code"}}, {"city", words.T{De: "Ort", En: "town"}}, {"country", words.T{De: "Land", En: "country"}}, {"phone", words.T{De: "Telefon", En: "phone"}},
-	{"industry", words.T{De: "Branche", En: "industry"}}, {"size", words.T{De: "Größe", En: "size"}}, {"about", words.T{De: "Beschreibung", En: "description"}}, {"vat", words.T{De: "USt-IdNr.", En: "VAT id"}}, {"billing_mail", words.T{De: "Rechnungsadresse", En: "address for invoices"}},
+	{"industry", words.T{De: "Branche", En: "industry"}}, {"size", words.T{De: "Größe", En: "size"}}, {"about", words.T{De: "Beschreibung", En: "description"}}, {"vat", words.T{De: "USt-IdNr.", En: "VAT ID"}}, {"billing_mail", words.T{De: "Rechnungsadresse", En: "address for invoices"}},
 }
 
 // gains says in words what a company that is here gets.

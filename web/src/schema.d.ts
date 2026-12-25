@@ -154,7 +154,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a message to many
+         * Changed an email to many
          * @description Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version.
          */
         post: operations["changeMany"];
@@ -174,7 +174,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed one mail of a message to many
+         * Changed one of the emails to many
          * @description Changes the mail of one company in a message to many before it goes out: takes them out or back in, picks another person there, or gives them a text of their own.
          */
         post: operations["changeOneOfMany"];
@@ -374,7 +374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took a paper away
+         * Removed a document
          * @description Takes one of our papers away: it is not attached to answers any more, and does not come back by itself. Mails that went out with it stay as they are.
          */
         post: operations["dropPaper"];
@@ -394,7 +394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dropped a question to all
+         * Deleted a question about everyone
          * @description Stops asking something of every company. The answers go with it.
          */
         post: operations["dropQuestion"];
@@ -754,7 +754,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See the page for enquiries
+         * See the enquiry page
          * @description Our own page where people who do not know us yet ask something: its address for a link or a QR code, the HTML to put into our website, and where a form the website already has can send to. What is sent there is with a customer seconds later, with an answer prepared. For: how do enquiries from our website get in here, contact form, lead form, QR code for the fair.
          */
         post: operations["getEnquiryPage"];
@@ -814,7 +814,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See a message to many
+         * See an email to many
          * @description One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together.
          */
         post: operations["getMany"];
@@ -874,7 +874,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See the link for picking a time
+         * See the booking link
          * @description The link of this person where a customer picks a free time themselves, for a call or a meeting, with the hours it offers and the next free times. Put it into a mail that proposes to talk without an agreed time, instead of asking when it suits. Also for: when am I free, my booking page.
          */
         post: operations["getMeetingLink"];
@@ -974,7 +974,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Who reads the mail
+         * Who reads your mail
          * @description Who reads the mail that comes in here: which AI and where it runs, what is not kept, and which colleagues see it. For "who looks in here", "where does our data go". Give its three sentences as they are.
          */
         post: operations["getReaders"];
@@ -1194,7 +1194,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Put with our papers
+         * Kept with our documents
          * @description Keeps a file as one of our own papers, for every answer that needs it ("this is our new price list"). It takes the place of the paper with the same name; the earlier version is remembered with everyone who got it. Never something about one customer, such as an offer or an invoice.
          */
         post: operations["keepPaper"];
@@ -1254,7 +1254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See the pipeline
+         * See the deals
          * @description All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in this quarter and the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that.
          */
         post: operations["listDeals"];
@@ -1294,7 +1294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Whom I leave out of the mail
+         * Whom I leave out of the email
          * @description Senders in the mail who were not taken in, with the reason: suppliers, newsletters, private ones. For "why is ... not here". If one is a customer after all: takeInSender.
          */
         post: operations["listLeftOut"];
@@ -1354,7 +1354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See messages to many
+         * See emails to many
          * @description The messages that went or are to go to many customers, newest first: how many got them, how many answered, which addresses were dead. Nobody counts who opened one.
          */
         post: operations["listMany"];
@@ -1394,7 +1394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See our papers
+         * See our documents
          * @description Our own papers at hand, such as the price list, terms, certificates, a product sheet: what each is, its file to attach (fileId), and how many customers still have an earlier version.
          */
         post: operations["listPapers"];
@@ -1474,7 +1474,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * See the questions to all
+         * See the questions about everyone
          * @description What one wants to know of every company, with each company's answer and how often each was given.
          */
         post: operations["listQuestions"];
@@ -1714,7 +1714,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prepared a message to many
+         * Prepared an email to many
          * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead.
          */
         post: operations["prepareToMany"];
@@ -1794,7 +1794,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed the page for enquiries
+         * Changed the enquiry page
          * @description Changes who gets new enquiries from the website, which privacy notice the pages for visitors link, or closes the page.
          */
         post: operations["saveEnquiryPage"];
@@ -1814,7 +1814,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed the link for picking a time
+         * Changed the booking link
          * @description Changes when customers may pick a time with this person, how long it takes and where. For sentences such as: only Tuesdays and Thursdays in the afternoon; I am away next week; by video, here is the link. Give only what changes.
          */
         post: operations["saveMeetingLink"];
@@ -1894,7 +1894,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a mail
+         * Sent an email
          * @description Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said.
          */
         post: operations["sendMail"];
@@ -1914,7 +1914,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a message to many
+         * Sent an email to many
          * @description Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there.
          */
         post: operations["sendToMany"];
@@ -2014,7 +2014,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stopped a message to many
+         * Stopped an email to many
          * @description Stops a message to many that is going out. Whoever has not got it yet does not get it.
          */
         post: operations["stopMany"];
@@ -2094,7 +2094,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a sample to oneself
+         * Sent a sample to their own mailbox
          * @description Sends the person themself one mail of a message to many, exactly as this company would get it. Nobody else gets anything.
          */
         post: operations["tryMany"];
@@ -2214,7 +2214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Described a paper
+         * Described a document
          * @description Changes what one of our papers is called, or the sentence that says what it is for. What is set here stays, with later versions too.
          */
         post: operations["updatePaper"];

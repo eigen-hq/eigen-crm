@@ -98,7 +98,7 @@
   const nobody = $derived(
     called ? t("Diese Nummer kenne ich nicht.", "I do not know this number.")
     : all.value?.like?.length ? t(`„${word}“ kenne ich nicht. Am nächsten kommen:`, `I do not know “${word}”. These come closest:`)
-    : word && !all.value?.which ? t(`Zu „${word}“ habe ich niemanden.`, `I have nobody for “${word}”.`)
+    : word && !all.value?.which ? t(`Zu „${word}“ habe ich niemanden.`, `I found nobody for “${word}”.`)
     : t("Darauf passt gerade niemand.", "Nobody fits that right now."),
   );
   // One message to those one is looking at.
@@ -125,7 +125,7 @@
   {#if c.fault && !v}<Fault fault={c.fault} again={c.again} />
   {:else if !v}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="420px"></div>
   {:else if !v.total}
-    <section class="card"><Empty mood="hello" title={t("Noch kennt das CRM niemanden.", "The CRM does not know anyone yet.")} text={t("Verbinde ein Postfach, dann trage ich alle Firmen und Menschen von selbst ein. Oder gib mir eure Kundenliste, wie sie ist.", "Connect a mailbox and I add all companies and people by myself. Or give me your customer list as it is.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a><a class="b" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><button class="b" onclick={() => (add = "")}>{t("Selbst eintragen", "Add one myself")}</button></Empty></section>
+    <section class="card"><Empty mood="hello" title={t("Noch kennt das CRM niemanden.", "There is nobody here yet.")} text={t("Verbinde ein Postfach, dann trage ich alle Firmen und Menschen von selbst ein. Oder gib mir eure Kundenliste, wie sie ist.", "Connect a mailbox and I will add all companies and people by myself. Or give me your customer list as it is.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a><a class="b" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><button class="b" onclick={() => (add = "")}>{t("Selbst eintragen", "Add one myself")}</button></Empty></section>
     {@render outsiders()}
   {:else}
     <header class="head">
@@ -140,7 +140,7 @@
         {#if heard && !v.customers}{t(`${some(v.total, "Firma", "Firmen")}, noch kauft keine davon bei euch.`, `${some(v.total, "company", "companies")}, none of them buys from you yet.`)}
         {:else if heard}{t(`${some(v.total, "Firma", "Firmen")}, ${v.customers === 1 ? "eine davon kauft" : `${num(v.customers)} davon kaufen`} bei euch.`, `${some(v.total, "company", "companies")}, ${v.customers === 1 ? "one of them buys" : `${num(v.customers)} of them buy`} from you.`)}
         {:else if v.customers}{v.customers === v.total ? t("Sie kaufen bei euch.", "They buy from you.") : t(`${v.customers === 1 ? "Eine davon kauft" : `${num(v.customers)} davon kaufen`} bei euch.`, `${v.customers === 1 ? "One of them buys" : `${num(v.customers)} of them buy`} from you.`)}{/if}
-        {#if v.never && (!heard || v.never > 9)}{heard ? t(`Von ${num(v.never)} weiß ich nicht, wann ihr zuletzt gesprochen habt.`, `For ${num(v.never)} I do not know when you last spoke.`) : t("Wann ihr zuletzt gesprochen habt, lese ich aus euren Mails.", "When you last spoke I read from your mail.")}{#if !heard && boxes.value && !boxes.value.mailboxes.length}{" "}<a class="lk" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a>{/if}{/if}
+        {#if v.never && (!heard || v.never > 9)}{heard ? t(`Von ${num(v.never)} weiß ich nicht, wann ihr zuletzt gesprochen habt.`, `I do not know when you last spoke to ${num(v.never)} of them.`) : t("Wann ihr zuletzt gesprochen habt, lese ich aus euren Mails.", "I can tell when you last spoke from your mail.")}{#if !heard && boxes.value && !boxes.value.mailboxes.length}{" "}<a class="lk" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a>{/if}{/if}
         {#if v.quiet > 1}<button class="lk" onclick={() => writeTo(v.quiet, { only: "quiet" })}>{t(`An die ${v.quiet < 13 ? quiet.toLowerCase() : quiet} Stillen schreiben`, `Write to the ${num(v.quiet)} quiet ones`)}</button>{/if}
       </p>
     </header>
@@ -152,7 +152,7 @@
       <Menu class="b l round" label={t("Dazu", "Add")} items={[{ label: t("Neuer Kunde", "New customer"), press: () => (add = "") }, { label: t("Liste hereinholen", "Bring in a list"), hint: t("Excel, Kontakte, Exporte", "Excel, contacts, exports"), press: () => void go("/list") }, { label: t("Visitenkarte oder Signatur", "Business card or signature"), hint: t("Ein Foto oder der Text", "A photo or the text"), press: () => void go("/list") }]}><Icon name="plus" size={16} /></Menu>
     </search>
     <div class="ways">
-      <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Whom to show?")}>
+      <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Show which ones?")}>
         {#each [[undefined, t("Alle", "All")], ["customers", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (l)}<button role="radio" aria-checked={now.only === k} onclick={() => set({ ...now, only: k })}>{l}</button>{/each}
       </div>
       {#if faces}<Team team={team.value!} picked={whose} pick={(sub) => set({ ...now, owner: sub || undefined })} />{/if}
@@ -183,7 +183,7 @@
           </span>{/if}
         </div>
         {#if all.fault && !all.value}<Fault fault={all.fault} again={all.again} small />{/if}
-        {#if all.value?.near}<p class="t2 note">{t("Genau diese Nummer kenne ich nicht. Es ist aber ein Anschluss bei:", "I do not know this very number. But it is an extension at:")}</p>{/if}
+        {#if all.value?.near}<p class="t2 note">{t("Genau diese Nummer kenne ich nicht. Es ist aber ein Anschluss bei:", "I do not know this exact number, but it is an extension at:")}</p>{/if}
         <div class="rows">{#each list as x (x.id)}{@render firm(x)}{/each}<div use:end></div></div>
         {#if all.value && !total}
           {#if all.value.like?.length}<div class="rows">{#each all.value.like as x (x.id)}{@render firm(x)}{/each}</div>{/if}

@@ -102,7 +102,7 @@ func (c *CRM) double(ctx context.Context, _ none) error {
 		why = append(why, s.Both())
 	}
 	raw, _ := json.Marshal(mergeIn{p.id, p.gone})
-	without := words.T{De: "Mails und Notizen verteilen sich weiter auf zwei Einträge.", En: "Mails and notes keep spreading over two entries."}
+	without := words.T{De: "Mails und Notizen verteilen sich weiter auf zwei Einträge.", En: "Emails and notes keep ending up in two places."}
 	return c.DB.Do(act(ctx, "prepare", "Doppelten Eintrag gefunden", "Found a double entry"), func(ctx context.Context, _ *store.Tx) error {
 		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE kind=? AND state IN ('open','later')`, stepDouble); err != nil || n > 0 {
 			return err // somebody else looked at the same time

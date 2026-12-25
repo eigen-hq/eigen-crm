@@ -18,7 +18,7 @@
 </script>
 
 <section class="card">
-  <h2 class="ct"><Icon name={won ? "check" : "past"} />{won ? t("Gewonnen, und warum", "Won, and why") : t("Diesmal nicht, und warum", "Not this time, and why")}</h2>
+  <h2 class="ct"><Icon name={won ? "check" : "past"} />{won ? t("Gewonnen, und warum", "Won, and why") : t("Diesmal nicht, und warum", "Lost, and why")}</h2>
   {#if why.length}
     <div class="why" role="group" aria-label={t("Gründe", "Reasons")}>
       {#each why.slice(0, 5) as w (w.reason)}

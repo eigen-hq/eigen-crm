@@ -74,7 +74,7 @@ func (c *CRM) finding() {
 		About: "Looks for companies on the web that would fit as new customers, and says why each does. It takes some minutes; they appear one by one, and the person says yes or no to each. It learns from that."},
 		func(ctx context.Context, in start) (Search, error) {
 			if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
-				return Search{}, fault.Bad("Wen suchen wir? | | Beschreib in einem Satz, wer gut zu euch passt.", "Who are we looking for? | | Describe in one sentence who fits you well.")
+				return Search{}, fault.Bad("Wen suchen wir? | | Beschreib in einem Satz, wer gut zu euch passt.", "Who are we looking for? | | Describe in one sentence who suits you well.")
 			}
 			if !c.AI.Ready() {
 				return Search{}, ai.None()
@@ -123,7 +123,7 @@ func (c *CRM) finding() {
 			}
 			if in.State != nil {
 				if *in.State != "looking" && *in.State != "paused" {
-					return s, fault.Bad("Weiter suchen oder pausieren? | | Beides geht.", "Go on looking, or pause? | | Both work.")
+					return s, fault.Bad("Weiter suchen oder pausieren? | | Beides geht.", "Keep looking, or pause? | | Either is fine.")
 				}
 				set["state"] = *in.State
 			}
@@ -257,7 +257,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	// The search runs with the rights of the person who asked for it.
 	person, err := c.Auth.Get(ctx, sub)
 	if err != nil {
-		return stop(said(ctx, "Wer die Suche begonnen hat, arbeitet nicht mehr hier. Beginn sie neu, dann mache ich weiter.", "Whoever started this search no longer works here. Start it again and I go on."))
+		return stop(said(ctx, "Wer die Suche begonnen hat, arbeitet nicht mehr hier. Beginn sie neu, dann mache ich weiter.", "Whoever started this search no longer works here. Start it again and I will carry on."))
 	}
 	person.Via = who.Auto
 	person.Lang = c.Lang()
@@ -308,7 +308,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 		found, err := c.web(ctx, x, 15)
 		if err != nil {
 			if errors.Is(err, cell.ErrOff) {
-				return stop(said(ctx, "Ich komme hier nicht ins Web. Jemand aus der Verwaltung kann die Websuche in der Console einschalten, dann mache ich weiter.", "I cannot reach the web here. An admin can switch on web search in the console, then I go on."))
+				return stop(said(ctx, "Ich komme hier nicht ins Web. Jemand aus der Verwaltung kann die Websuche in der Console einschalten, dann mache ich weiter.", "I cannot reach the web here. An admin can switch on web search in the console, then I will carry on."))
 			}
 			var f *fault.Fault
 			if errors.As(err, &f) && f.Status < 500 {
@@ -329,7 +329,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 		}
 	}
 	if len(order) == 0 {
-		return stop(said(ctx, "Diesmal war niemand Neues dabei. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "Nobody new came up this time. Describe it a little differently or wider, and I look again."))
+		return stop(said(ctx, "Diesmal war niemand Neues dabei. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "Nobody new came up this time. Describe it a little differently or more broadly, and I will look again."))
 	}
 	var l strings.Builder
 	for i, d := range order {
@@ -374,7 +374,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	}
 	wg.Wait()
 	if fit == 0 {
-		return stop(said(ctx, "Ich habe "+itoa(read)+" Seiten gelesen, keine davon passt wirklich. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "I read "+itoa(read)+" sites, none of them really fits. Describe it a little differently or wider, and I look again."))
+		return stop(said(ctx, "Ich habe "+itoa(read)+" Seiten gelesen, keine davon passt wirklich. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "I read "+itoa(read)+" sites, none of them really fits. Describe it a little differently or more broadly, and I will look again."))
 	}
 	return stop(said(ctx, itoa(len(order))+" Treffer angesehen, "+itoa(read)+" Seiten gelesen, "+itoa(fit)+" passen.", "Looked at "+itoa(len(order))+" hits, read "+itoa(read)+" sites, "+itoa(fit)+" fit."))
 }

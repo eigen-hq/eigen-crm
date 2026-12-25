@@ -39,7 +39,7 @@ func (c *CRM) appointments() {
 			}
 			start := store.Parse(string(in.Start))
 			if !in.Off && !start.After(time.Now()) {
-				return m, fault.Bad("Wann soll es stattdessen sein? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When should it be instead? | The time is missing or already past. | Name a day and a time.")
+				return m, fault.Bad("Wann soll es stattdessen sein? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When should it be instead? | The time is missing or already past. | Give me a day and a time.")
 			}
 			b, err := c.bookedOf(ctx, `moment_id=?`, m.ID)
 			if err != nil && !errors.Is(err, store.ErrNone) {
@@ -51,7 +51,7 @@ func (c *CRM) appointments() {
 					store.Current(ctx).Lasting = "the customer was told"
 					sent, err := c.shift(ctx, b, m, start, in.Off)
 					if sent {
-						note = said(ctx, "Die Mail dazu ist unterwegs.", "The mail about it is on its way.")
+						note = said(ctx, "Die Mail dazu ist unterwegs.", "The email about it is on its way.")
 					}
 					return err
 				}
@@ -72,7 +72,7 @@ func (c *CRM) appointments() {
 				return "", ""
 			}
 			if in.Off {
-				return said(ctx, "Termin mit "+m.Company+" absagen", "Call off the meeting with "+m.Company), ref("moment", m.ID)
+				return said(ctx, "Termin mit "+m.Company+" absagen", "Cancel the meeting with "+m.Company), ref("moment", m.ID)
 			}
 			return said(ctx, "Termin mit "+m.Company+" verschieben", "Move the meeting with "+m.Company), ref("moment", m.ID)
 		}))
@@ -208,7 +208,7 @@ func (c *CRM) tellThem(ctx context.Context, x Company, was, now, inv Moment, kno
 		Without: words.T{De: who + " rechnet weiter mit " + c.when(was, "de") + ".", En: who + " still expects you on " + c.when(was, "en") + "."}.Both()}
 	switch {
 	case off:
-		p.Title = words.T{De: "Den Termin bei " + who + " absagen", En: "Call off the meeting with " + who}.Both()
+		p.Title = words.T{De: "Den Termin bei " + who + " absagen", En: "Cancel the meeting with " + who}.Both()
 		p.Why = words.T{De: "Der Termin am " + c.when(was, "de") + " findet nicht statt. " + who + " weiß noch nichts davon.", En: "The meeting on " + c.when(was, "en") + " does not take place. " + who + " does not know yet."}.Both()
 	case known:
 		p.Why = words.T{De: "Ihr seid euch einig, nur steht im Kalender dort noch die alte Zeit.", En: "You agree on it, but the calendar there still shows the old time."}.Both()
@@ -219,7 +219,7 @@ func (c *CRM) tellThem(ctx context.Context, x Company, was, now, inv Moment, kno
 			phone = or(people[0].Call, phone)
 		}
 		if phone == "" {
-			return said(ctx, "Von "+who+" kenne ich weder Mail noch Telefon. Sag du es ihnen.", "I know neither a mail address nor a phone number of "+who+". Please tell them yourself."), nil
+			return said(ctx, "Von "+who+" kenne ich weder Mail noch Telefon. Sag du es ihnen.", "I know neither an email address nor a phone number of "+who+". Please tell them yourself."), nil
 		}
 		points := []string{words.T{De: "Der Termin am " + c.when(was, "de") + " geht nicht.", En: "The meeting on " + c.when(was, "en") + " does not work."}.Both()}
 		if !off {
@@ -228,7 +228,7 @@ func (c *CRM) tellThem(ctx context.Context, x Company, was, now, inv Moment, kno
 		p.Kind, p.Title = stepCall, words.T{De: who + " anrufen: Der Termin ändert sich", En: "Call " + who + ": the meeting changes"}.Both()
 		p.Input, _ = json.Marshal(Doable{CompanyID: x.ID, Who: who, Phone: phone, Points: append(points, words.T{De: "Fragen, wann es sonst passt.", En: "Ask when else it suits."}.Both())})
 		_, err := c.Desk.Propose(ctx, p)
-		return said(ctx, "Von "+who+" habe ich keine Mailadresse. Der Anruf liegt auf Heute.", "I have no mail address of "+who+". The call is on Today."), err
+		return said(ctx, "Von "+who+" habe ich keine Mailadresse. Der Anruf liegt auf Heute.", "I have no email address of "+who+". The call is on Today."), err
 	}
 	in := mailIn{CompanyID: x.ID, To: to, Text: c.changed(ctx, x, was, now, sie, len(to) > 1, inv.ID != 0, known), Basis: NoAd, MeetingID: was.ID}
 	lang := "de"
@@ -242,7 +242,7 @@ func (c *CRM) tellThem(ctx context.Context, x Company, was, now, inv Moment, kno
 	p.Op, p.Kind = "sendMail", "sendMail"
 	p.Input, _ = json.Marshal(in)
 	_, err = c.Desk.Propose(ctx, p)
-	return said(ctx, "Die Mail an "+who+" liegt auf Heute und wartet auf dein Ja.", "The mail to "+who+" is on Today and waits for your yes."), err
+	return said(ctx, "Die Mail an "+who+" liegt auf Heute und wartet auf dein Ja.", "The email to "+who+" is on Today and waits for your yes."), err
 }
 
 // changed is that mail. A rule writes it: there are only two times and one question in it.

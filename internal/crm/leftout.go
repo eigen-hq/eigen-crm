@@ -44,7 +44,7 @@ func (c *CRM) leavingOut() {
 	type leftIn struct {
 		Q string `json:"q,omitempty" jsonschema:"a part of the name or the address"`
 	}
-	op.Add(c.R, op.Op{Name: "listLeftOut", Kind: op.Read, Title: words.T{De: "Wen ich aus den Mails weglasse", En: "Whom I leave out of the mail"},
+	op.Add(c.R, op.Op{Name: "listLeftOut", Kind: op.Read, Title: words.T{De: "Wen ich aus den Mails weglasse", En: "Whom I leave out of the email"},
 		About: "Senders in the mail who were not taken in, with the reason: suppliers, newsletters, private ones. For \"why is ... not here\". If one is a customer after all: takeInSender."},
 		func(ctx context.Context, in leftIn) (Outsiders, error) {
 			out := Outsiders{Senders: []Outsider{}}

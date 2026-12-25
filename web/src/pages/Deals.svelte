@@ -67,7 +67,7 @@
       if (!missing) return t(`Bis Ende ${end} ist ${aim} gut zu schaffen.`, `${aim[0]!.toUpperCase()}${aim.slice(1)} for the end of ${end} is well within reach.`);
       return t(`Bis Ende ${end} fehlen wahrscheinlich ${money(missing)} ${to}.`, `By the end of ${end}, ${who || "you"} will likely be ${money(missing)} short of ${whose.sub && !who ? "your" : "the"} goal.`);
     }
-    if (o?.high) return o.low ? t(`${span(o)} im Jahr kommen wahrscheinlich dazu.`, `${span(o)} a year are likely to come on top.`) : t(`Bis zu ${round(o.high)} im Jahr können dazukommen.`, `Up to ${round(o.high)} a year may come on top.`);
+    if (o?.high) return o.low ? t(`${span(o)} im Jahr kommen wahrscheinlich dazu.`, `${span(o)} a year is likely to come on top.`) : t(`Bis zu ${round(o.high)} im Jahr können dazukommen.`, `Up to ${round(o.high)} a year could come on top.`);
     if (o?.once.high) return t(`Einmalig können bis zu ${round(o.once.high)} dazukommen.`, `Up to ${round(o.once.high)} may come in one time.`);
     return live.length ? (live.length === 1 ? t("Ein Geschäft ist offen.", "One deal is open.") : t(`${Num(live.length)} Geschäfte sind offen.`, `${Num(live.length)} deals are open.`)) : t("Gerade ist nichts offen.", "Nothing is open right now.");
   });
@@ -134,10 +134,10 @@
     {:else if whose.sub}
       <section class="card"><Empty mood="neutral" title={who ? t(`Bei ${who} ist gerade nichts offen.`, `Nothing is open with ${who} right now.`) : t("Bei dir ist gerade nichts offen.", "Nothing is open with you right now.")} text={t("Was gewonnen wurde und was nicht, steht im Rückblick.", "What was won and what was not is in the look back.")}><button class="b p" onclick={() => (whose.sub = "")}>{t("Alle im Team ansehen", "See all of the team")}</button></Empty></section>
     {:else}
-      <section class="card"><Empty mood="think" title={t("Wen möchtest du gewinnen?", "Whom do you want to win?")} text={t("Sag mir, wer gut zu euch passt. Ich suche passende Firmen und bereite die erste Ansprache vor.", "Tell me who fits you well. I look for companies and prepare the first approach.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>
+      <section class="card"><Empty mood="think" title={t("Wen möchtest du gewinnen?", "Who do you want to win?")} text={t("Sag mir, wer gut zu euch passt. Ich suche passende Firmen und bereite die erste Ansprache vor.", "Tell me who fits you well. I will look for companies and prepare the first approach.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></Empty></section>
       {#if o?.coming.some((c) => c.sure)}<Coming {o} {deals} open={(s) => (behind = s)} />{/if}
     {/if}
-    {#if all.value.deals.length}<p class="along"><a class="lk" href={tableURL("exportDeals", {})}>{t("Alle Geschäfte als Excel mitnehmen", "Take all deals along as Excel")}</a></p>{/if}
+    {#if all.value.deals.length}<p class="along"><a class="lk" href={tableURL("exportDeals", {})}>{t("Alle Geschäfte als Excel mitnehmen", "Export all deals to Excel")}</a></p>{/if}
   {/if}
 </div>
 {#if behind}<Behind sum={behind} onclose={() => (behind = undefined)} />{/if}

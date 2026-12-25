@@ -91,7 +91,7 @@ func (c *CRM) open(ctx context.Context, id int64) (*mail.Box, error) {
 	if errors.Is(err, store.ErrNone) || err == nil && sealed == "" {
 		return nil, fault.New(409, "mailbox-locked",
 			"Das Passwort für "+b.Address+" ist nicht mehr da. | Beim Trennen habe ich es gelöscht. | Gib es noch einmal ein, dann geht es weiter, wo es aufgehört hat.",
-			"The password for "+b.Address+" is no longer here. | I deleted it when the mailbox was disconnected. | Enter it once more, and it goes on where it stopped.").Then("connectMailbox")
+			"The password for "+b.Address+" is no longer here. | I deleted it when the mailbox was disconnected. | Enter it again, and I will pick up where I left off.").Then("connectMailbox")
 	}
 	if err != nil {
 		return nil, err
@@ -153,7 +153,7 @@ func (c *CRM) mailboxes() {
 					return Mailbox{}, noCellBox(err)
 				}
 				if !contains(shared, address) {
-					return Mailbox{}, fault.New(404, "not-shared", "Dieses Postfach ist für das CRM nicht freigegeben. | Eine Freigabe gibt jemand aus der Verwaltung. | In der Console, bei Mail unter dem Postfach, lässt sich das CRM hinzufügen.", "This mailbox is not shared with the CRM. | An admin shares it. | In the console, under Mail at the mailbox, the CRM can be added.")
+					return Mailbox{}, fault.New(404, "not-shared", "Dieses Postfach ist für das CRM nicht freigegeben. | Eine Freigabe gibt jemand aus der Verwaltung. | In der Console, bei Mail unter dem Postfach, lässt sich das CRM hinzufügen.", "This mailbox is not shared with the CRM. | Only an admin can share it. | In the console, under Mail, they open the mailbox and add the CRM.")
 				}
 			}
 			return c.connect(ctx, Mailbox{Kind: kind, Address: address, Name: name, Sub: p.Sub}, "")
@@ -537,7 +537,7 @@ func (c *CRM) returned(ctx context.Context, r mail.Returned) error {
 			}
 			continue
 		}
-		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "A mail did not arrive"), func(ctx context.Context, _ *store.Tx) error {
+		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "An email did not arrive"), func(ctx context.Context, _ *store.Tx) error {
 			store.Note(ctx, ref("company", m.CompanyID), m.Company)
 			return c.DB.Update(ctx, "moment", m.ID, store.Set{"back": js(Back{To: to, Why: r.Why})})
 		})
@@ -653,7 +653,7 @@ func (c *CRM) welcome(ctx context.Context, k string, v verdict) error {
 	if err != nil {
 		return err
 	}
-	ctx = act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Taken in from your mail")
+	ctx = act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Added from your mail")
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		if c.known(ctx, k) != "relation" || !c.has(ctx, k) {
 			if _, err := c.fromSender(ctx, k, or(v.Name, k), v.Sole); err != nil {
@@ -682,7 +682,7 @@ func (c *CRM) has(ctx context.Context, k string) bool {
 func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail.Mail) error {
 	dir, list := others(ours, m)
 	if store.Current(ctx) == nil {
-		ctx = act(ctx, "readMail", "Mail hereingeholt", "Took in mail")
+		ctx = act(ctx, "readMail", "Mail hereingeholt", "Read new mail")
 	}
 	var company int64
 	err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {

@@ -10,21 +10,21 @@
   const doing = new Doing();
   const why: Record<string, string> = {
     trap: t("Ein Programm hat es ausgefüllt.", "A program filled it in."),
-    fast: t("In unter zwei Sekunden ausgefüllt, das schafft kein Mensch.", "Filled in within two seconds, no person can."),
+    fast: t("In unter zwei Sekunden ausgefüllt, das schafft kein Mensch.", "Filled in within two seconds, which no person can do."),
     links: t("Voller Links.", "Full of links."),
     again: t("Derselbe Text kam schon mehrmals.", "The same text came several times before."),
-    crowd: t("Kam mit sehr vielen anderen in derselben Stunde.", "Came with very many others in the same hour."),
+    crowd: t("Kam mit sehr vielen anderen in derselben Stunde.", "Came with a great many others in the same hour."),
     ad: t("Klingt nach Werbung.", "Sounds like advertising."),
-    you: t("Ihr habt es aussortiert.", "You threw it out."),
+    you: t("Ihr habt es aussortiert.", "You filtered it out."),
   };
   const keep = (id: number) => doing.do(async () => (await api.sortEnquiry({ id, ad: false }), tell(t("Ist jetzt bei euren Kunden. Die Antwort bereite ich gleich vor.", "It is with your customers now. I will prepare the answer."), { undo: true })), true);
 </script>
 
-<Sheet wide title={t("Aussortiert", "Thrown out")} {onclose}>
+<Sheet wide title={t("Aussortiert", "Filtered out")} {onclose}>
   {#if all.fault && !all.value}<Fault fault={all.fault} again={all.again} small />
   {:else if !all.value}<div class="wait" style:height="160px"></div>
   {:else}
-    <p class="t2 top">{t("Das hielt ich für Werbung. Nach 30 Tagen ist es weg.", "I took these for advertising. After 30 days they are gone.")}</p>
+    <p class="t2 top">{t("Das hielt ich für Werbung. Nach 30 Tagen ist es weg.", "I took these for advertising. They are deleted after 30 days.")}</p>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     <ul>
       {#each all.value.enquiries as e (e.id)}

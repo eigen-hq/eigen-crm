@@ -21,7 +21,7 @@ type Readers struct {
 }
 
 func (c *CRM) readers() {
-	op.Add(c.R, op.Op{Name: "getReaders", Kind: op.Read, Title: words.T{De: "Wer die Mails liest", En: "Who reads the mail"},
+	op.Add(c.R, op.Op{Name: "getReaders", Kind: op.Read, Title: words.T{De: "Wer die Mails liest", En: "Who reads your mail"},
 		About: "Who reads the mail that comes in here: which AI and where it runs, what is not kept, and which colleagues see it. For \"who looks in here\", \"where does our data go\". Give its three sentences as they are."},
 		func(ctx context.Context, _ none) (Readers, error) {
 			ps, err := c.Auth.People(ctx)
@@ -38,14 +38,14 @@ func (c *CRM) readers() {
 			}
 			out.AI, out.Models, out.Outside = c.thinks(ctx)
 			out.Kept = said(ctx, "Was nicht zu Kunden gehört, nehme ich nicht auf. Von Privatem, Werbung und Lieferanten bleibt nur die Adresse und ein Stichwort, warum.",
-				"What has nothing to do with customers is not taken in. Of private mail, advertising and suppliers only the address stays, with a word on why.")
+				"Anything that has nothing to do with customers stays out. From private email, advertising and suppliers I keep only the address and a word on why.")
 			switch n := len(others); {
 			case n == 0:
-				out.Seen = said(ctx, "Mails mit Kunden siehst hier bisher nur du, und jeder, den eure Verwaltung später ins CRM lässt.", "So far only you see mails with customers here, and anyone an admin lets into the CRM later.")
+				out.Seen = said(ctx, "Mails mit Kunden siehst hier bisher nur du, und jeder, den eure Verwaltung später ins CRM lässt.", "So far only you see emails with customers here, and anyone an admin lets into the CRM later.")
 			case n > 6:
-				out.Seen = said(ctx, "Mails mit Kunden sehen auch deine "+itoa(n)+" Kollegen, die das CRM öffnen dürfen.", "The "+itoa(n)+" colleagues who may open the CRM see mails with customers too.")
+				out.Seen = said(ctx, "Mails mit Kunden sehen auch deine "+itoa(n)+" Kollegen, die das CRM öffnen dürfen.", "The "+itoa(n)+" colleagues who may open the CRM see emails with customers too.")
 			default:
-				out.Seen = said(ctx, "Mails mit Kunden sehen auch deine Kollegen im CRM: ", "Your colleagues in the CRM see mails with customers too: ") + andList(others, said(ctx, " und ", " and ")) + "."
+				out.Seen = said(ctx, "Mails mit Kunden sehen auch deine Kollegen im CRM: ", "Your colleagues in the CRM see emails with customers too: ") + andList(others, said(ctx, " und ", " and ")) + "."
 			}
 			return out, nil
 		})

@@ -527,7 +527,7 @@ func (c *CRM) outdated(ctx context.Context, company int64) error {
 	if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), ref("company", company), stepBrief); err != nil {
 		return err
 	}
-	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not left yet."}.Both()
+	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not gone out yet."}.Both()
 	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='open', until='', why=trim(why||' '||?) WHERE state='timed' AND ref=?`, said, ref("company", company))
 	return err
 }

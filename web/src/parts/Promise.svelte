@@ -11,7 +11,7 @@
   const set = (state: "kept" | "open" | "dropped") =>
     doing.do(async () => {
       await api.updatePromise({ id: p.id, state });
-      if (state !== "open") tell(state === "dropped" ? t("Weggelassen.", "Left out.") : p.ours ? t("Gehalten. Schön.", "Kept. Nice.") : t("Gut, ist da.", "Good, it is here."), { undo: true });
+      if (state !== "open") tell(state === "dropped" ? t("Weggelassen.", "Left out.") : p.ours ? t("Gehalten. Schön.", "Promise kept. Nice.") : t("Gut, ist da.", "Good, it has arrived."), { undo: true });
     });
 </script>
 

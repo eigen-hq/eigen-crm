@@ -21,7 +21,7 @@
   {:else}
     <header class="head">
       <h1 class="headline">{late.length ? (late.length === 1 ? t("Eine Zusage ist überfällig.", "One promise is overdue.") : t(`${Num(late.length)} Zusagen sind überfällig.`, `${Num(late.length)} promises are overdue.`)) : owed.length ? (owed.length === 1 ? t(`${owed[0]!.company} ist uns noch etwas schuldig.`, `${owed[0]!.company} still owes us something.`) : t(`${Num(owed.length)} Zusagen an uns sind überfällig.`, `${Num(owed.length)} promises to us are overdue.`)) : soon.length ? (soon.length === 1 ? t("Eine Zusage wird bald fällig.", "One promise is due soon.") : t(`${Num(soon.length)} Zusagen werden bald fällig.`, `${Num(soon.length)} promises are due soon.`)) : all.value.kept ? t("Ihr haltet Wort.", "You keep your word.") : list.length ? t("Nichts ist überfällig.", "Nothing is overdue.") : t("Noch hat niemand etwas versprochen.", "Nobody has promised anything yet.")}</h1>
-      <p class="lead">{t("Ich lese sie aus Mails, Telefonaten und Terminen und hake sie ab, sobald ich sehe, dass sie erledigt sind.", "I read them from mail, calls and meetings, and tick them off as soon as I see they are done.")}</p>
+      <p class="lead">{t("Ich lese sie aus Mails, Telefonaten und Terminen und hake sie ab, sobald ich sehe, dass sie erledigt sind.", "I find them in emails, calls and meetings, and tick them off as soon as I see they are done.")}</p>
     </header>
     {#if !list.length}
       <section class="card">

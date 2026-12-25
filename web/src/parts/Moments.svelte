@@ -35,7 +35,7 @@
     </li>
   {/each}
 </ol>
-{#if many < known.length || (more && !end)}<button class="b" disabled={doing.now} onclick={load}>{t("Was davor war", "What was before")}</button>{/if}
+{#if many < known.length || (more && !end)}<button class="b" disabled={doing.now} onclick={load}>{t("Was davor war", "What came before")}</button>{/if}
 
 <style>
   ol {

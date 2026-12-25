@@ -80,7 +80,7 @@ func (c *CRM) sendToMany(ctx context.Context, in goIn) (OnItsWay, error) {
 	}
 	switch {
 	case m.State == "going":
-		return OnItsWay{}, fault.New(409, "is-out", "Diese Mail ist schon unterwegs. | Jeder bekommt sie nur einmal. | Schau dir an, wie weit sie ist.", "This mail is already on its way. | Everybody gets it only once. | See how far it is.").Then("getMany")
+		return OnItsWay{}, fault.New(409, "is-out", "Diese Mail ist schon unterwegs. | Jeder bekommt sie nur einmal. | Schau dir an, wie weit sie ist.", "This email is already on its way. | Everybody gets it only once. | See how far it has got.").Then("getMany")
 	case m.State == "done" || m.State == "off":
 		return OnItsWay{}, fault.New(409, "decided", "Diese Rundmail ist abgeschlossen. | | Schreib eine neue, wenn es noch etwas zu sagen gibt.", "This message is finished. | | Write a new one if there is more to say.").Then("prepareToMany")
 	case in.Seen != m.Version:
@@ -91,7 +91,7 @@ func (c *CRM) sendToMany(ctx context.Context, in goIn) (OnItsWay, error) {
 		return OnItsWay{}, err
 	}
 	if w.Writing > 0 {
-		return OnItsWay{}, fault.New(409, "still-writing", "Einen Moment noch. | Ich schreibe gerade die Sätze, die nur für einzelne sind. | In einer Minute kann sie hinaus.", "One moment. | I am still writing the sentences that are only for some of them. | In a minute it can go out.")
+		return OnItsWay{}, fault.New(409, "still-writing", "Einen Moment noch. | Ich schreibe gerade die Sätze, die nur für einzelne sind. | In einer Minute kann sie hinaus.", "One moment. | I am still writing the sentences that are only for some of them. | It can go out in a minute.")
 	}
 	b, err := c.sender(ctx, in.From, nil)
 	if err != nil {
@@ -106,7 +106,7 @@ func (c *CRM) sendToMany(ctx context.Context, in goIn) (OnItsWay, error) {
 			return err
 		}
 		if m.Count.Left == 0 {
-			return fault.New(409, "nobody-left", "Da ist niemand mehr, der sie bekommt. | Alle sind herausgenommen, oder sie dürfen diese Mail nicht bekommen. | Nimm jemanden wieder dazu, oder ändere den Text.", "There is nobody left to get it. | All of them were taken out, or may not get this mail. | Take somebody in again, or change the text.")
+			return fault.New(409, "nobody-left", "Da ist niemand mehr, der sie bekommt. | Alle sind herausgenommen, oder sie dürfen diese Mail nicht bekommen. | Nimm jemanden wieder dazu, oder ändere den Text.", "There is nobody left to get it. | All of them were taken out, or may not get this email. | Put somebody back in, or change the text.")
 		}
 		store.Note(ctx, ref("many", m.ID), m.Title)
 		s := store.Set{"state": "going", "fault": "", "waits": 0, "mailbox_id": b.ID, "by_sub": me(ctx)}
@@ -390,7 +390,7 @@ func (c *CRM) stuck(ctx context.Context, m Many, g Getter, err error) error {
 		if err := put(""); err != nil {
 			return err
 		}
-		return c.hold(ctx, m, fault.New(502, "taken-for-spam", "Dein Mailanbieter hält das für unerwünschte Post. | Er nimmt gerade nichts mehr davon an. Was schon hinaus ist, bleibt hinaus. | Warte am besten bis morgen. Sieht er es dann noch so, frag dort nach.", "Your mail provider takes this for unwanted mail. | It accepts no more of it right now. What is out stays out. | Best wait until tomorrow. If it still sees it that way, ask them.").With(err))
+		return c.hold(ctx, m, fault.New(502, "taken-for-spam", "Dein Mailanbieter hält das für unerwünschte Post. | Er nimmt gerade nichts mehr davon an. Was schon hinaus ist, bleibt hinaus. | Warte am besten bis morgen. Sieht er es dann noch so, frag dort nach.", "Your mail provider thinks this is spam. | It accepts no more of it right now. What has gone out has gone out. | It is best to wait until tomorrow. If nothing changes, ask them.").With(err))
 	case answered && tooMany.MatchString(said) && (smtpErr.Code/100 == 5 || m.Waits >= 4): // an hour's limit is over sooner
 		if err := put(""); err != nil {
 			return err
@@ -399,7 +399,7 @@ func (c *CRM) stuck(ctx context.Context, m Many, g Getter, err error) error {
 			return c.hold(ctx, m, f)
 		}
 		at := c.midnight(1).Add(8 * time.Hour)
-		return c.pause(ctx, m, at, fault.New(502, "limit", "Dein Mailanbieter nimmt heute keine weiteren an. | Das ist seine Grenze für einen Tag. Es geht nichts verloren. | Morgen um 8 geht es von selbst weiter.", "Your mail provider takes no more today. | That is its limit for a day. Nothing is lost. | It goes on by itself tomorrow at 8.").With(err))
+		return c.pause(ctx, m, at, fault.New(502, "limit", "Dein Mailanbieter nimmt heute keine weiteren an. | Das ist seine Grenze für einen Tag. Es geht nichts verloren. | Morgen um 8 geht es von selbst weiter.", "Your mail provider accepts no more today. | That is its limit for a day. Nothing is lost. | It carries on by itself tomorrow at 8.").With(err))
 	case f.Code == "mailbox-away":
 		if err := put(""); err != nil {
 			return err
@@ -452,7 +452,7 @@ func (c *CRM) hold(ctx context.Context, m Many, f *fault.Fault) error {
 		}
 		in, _ := json.Marshal(goIn{ID: m.ID, Seen: m.Version})
 		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendToMany", Kind: heldMany, Input: in, Ref: ref("many", m.ID), For: m.By, Rank: 100,
-			Title: words.T{De: "Steht still: " + m.Title, En: "Stands still: " + m.Title}.Both(), Why: strings.Join(strings.Fields(s.Error+" "+s.Detail+" "+s.Next), " "),
+			Title: words.T{De: "Steht still: " + m.Title, En: "On hold: " + m.Title}.Both(), Why: strings.Join(strings.Fields(s.Error+" "+s.Detail+" "+s.Next), " "),
 			Without: words.T{De: itoa(n.Left) + " bekommen die Mail dann nicht.", En: itoa(n.Left) + " will not get the mail then."}.Both()})
 		return err
 	})
@@ -486,7 +486,7 @@ func (c *CRM) sumUp(ctx context.Context, in one) error {
 	if m.Count, err = c.tally(ctx, m.ID); err != nil || m.Count.Sent == 0 {
 		return err
 	}
-	ctx = act(ctx, "prepare", "Zusammengefasst, was aus der Rundmail wurde", "Summed up what came of the message")
+	ctx = act(ctx, "prepare", "Zusammengefasst, was aus der Rundmail wurde", "Summed up what came of the email")
 	store.Note(ctx, ref("many", m.ID), m.Title)
 	raw, _ := json.Marshal(manyID{m.ID})
 	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepMany, Input: raw, Ref: ref("many", m.ID), For: m.By, Rank: 1, Title: m.Title, Why: m.Count.says().Both()})

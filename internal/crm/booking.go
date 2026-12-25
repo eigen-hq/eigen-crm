@@ -82,7 +82,7 @@ func (c *CRM) hoursFor(ctx context.Context, p who.Person) (Hours, error) {
 	if first == "" || first == "api" {
 		first = "termin"
 	}
-	ctx = act(who.As(ctx, who.Rule), "getMeetingLink", "Terminlink angelegt", "Made a link for picking a time")
+	ctx = act(who.As(ctx, who.Rule), "getMeetingLink", "Terminlink angelegt", "Set up a booking link")
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		slug := first
 		for n := 1; ; n++ {
@@ -157,7 +157,7 @@ func (c *CRM) bookings() {
 	type whose struct {
 		Sub op.Mate `json:"sub,omitempty" jsonschema:"a colleague's, by name; left out: this person's own"`
 	}
-	op.Add(c.R, op.Op{Name: "getMeetingLink", Kind: op.Read, Title: words.T{De: "Terminlink ansehen", En: "See the link for picking a time"},
+	op.Add(c.R, op.Op{Name: "getMeetingLink", Kind: op.Read, Title: words.T{De: "Terminlink ansehen", En: "See the booking link"},
 		About: "The link of this person where a customer picks a free time themselves, for a call or a meeting, with the hours it offers and the next free times. Put it into a mail that proposes to talk without an agreed time, instead of asking when it suits. Also for: when am I free, my booking page."},
 		func(ctx context.Context, in whose) (MeetingLink, error) {
 			p, err := c.Auth.Active(ctx, or(string(in.Sub), me(ctx)))
@@ -176,7 +176,7 @@ func (c *CRM) bookings() {
 		Ahead   *int       `json:"daysAhead,omitempty"`
 		Place   *string    `json:"place,omitempty" jsonschema:"where, as the customer reads it, or a link to a video call; empty: this person calls them"`
 	}
-	op.Add(c.R, op.Op{Name: "saveMeetingLink", Kind: op.Write, Title: words.T{De: "Terminlink geändert", En: "Changed the link for picking a time"},
+	op.Add(c.R, op.Op{Name: "saveMeetingLink", Kind: op.Write, Title: words.T{De: "Terminlink geändert", En: "Changed the booking link"},
 		About: "Changes when customers may pick a time with this person, how long it takes and where. For sentences such as: only Tuesdays and Thursdays in the afternoon; I am away next week; by video, here is the link. Give only what changes."},
 		func(ctx context.Context, in in) (MeetingLink, error) {
 			p, err := c.Auth.Active(ctx, me(ctx))
@@ -195,7 +195,7 @@ func (c *CRM) bookings() {
 					from, a := clock(d.From)
 					to, b := clock(d.To)
 					if !a || !b || from >= to || d.Day < 1 || d.Day > 7 {
-						return MeetingLink{}, fault.Bad("Diese Zeiten verstehe ich nicht. | Jeder Abschnitt braucht einen Tag, einen Anfang und ein späteres Ende. | Zum Beispiel dienstags von 13:00 bis 17:00.", "I do not understand these hours. | Every stretch needs a day, a start and a later end. | Such as Tuesdays from 13:00 to 17:00.")
+						return MeetingLink{}, fault.Bad("Diese Zeiten verstehe ich nicht. | Jeder Abschnitt braucht einen Tag, einen Anfang und ein späteres Ende. | Zum Beispiel dienstags von 13:00 bis 17:00.", "I do not understand these hours. | Each slot needs a day, a start and a later end. | For example: Tuesdays from 13:00 to 17:00.")
 					}
 				}
 				s["week"] = js(*in.Days)
@@ -203,7 +203,7 @@ func (c *CRM) bookings() {
 			if in.Away != nil {
 				for _, o := range *in.Away {
 					if o.From == "" || o.To < o.From {
-						return MeetingLink{}, fault.Bad("Von wann bis wann bist du weg? | | Nenn den ersten und den letzten Tag.", "From when until when are you away? | | Name the first and the last day.")
+						return MeetingLink{}, fault.Bad("Von wann bis wann bist du weg? | | Nenn den ersten und den letzten Tag.", "When are you away? | | Give me the first and the last day.")
 					}
 				}
 				s["away"] = js(*in.Away)
@@ -216,7 +216,7 @@ func (c *CRM) bookings() {
 					continue
 				}
 				if *v.v < v.min || *v.v > v.max {
-					return MeetingLink{}, fault.Bad("So kann ich das nicht einstellen. | Ein Gespräch dauert 10 Minuten bis 4 Stunden, und buchen kann man bis zu 90 Tage voraus. | Nenn einen Wert dazwischen.", "I cannot set it like that. | A talk takes from 10 minutes to 4 hours, and one can book up to 90 days ahead. | Name something in between.")
+					return MeetingLink{}, fault.Bad("So kann ich das nicht einstellen. | Ein Gespräch dauert 10 Minuten bis 4 Stunden, und buchen kann man bis zu 90 Tage voraus. | Nenn einen Wert dazwischen.", "I cannot set it like that. | An appointment lasts from 10 minutes to 4 hours, and people can book up to 90 days ahead. | Choose something in between.")
 				}
 				s[col] = *v.v
 			}
@@ -297,7 +297,7 @@ type booking struct {
 	Took  int    `json:"took"`
 }
 
-var timeGone = fault.New(409, "taken", "Diese Zeit ist gerade vergeben worden. | | Bitte eine andere wählen, die freien stehen gleich da.", "This time has just been taken. | | Please pick another, the free ones are there in a moment.")
+var timeGone = fault.New(409, "taken", "Diese Zeit ist gerade vergeben worden. | | Bitte eine andere wählen, die freien stehen gleich da.", "This time has just been taken. | | Please pick another. The free ones will be here in a moment.")
 
 func (c *CRM) bookingDoors(mux *http.ServeMux) {
 	front := c.Front(app.Front{File: "meet.html", Title: words.T{De: "Termin aussuchen", En: "Pick a time"}, Inside: c.inside})
@@ -384,7 +384,7 @@ func (c *CRM) bookingDoors(mux *http.ServeMux) {
 			return meetPage{}, err
 		}
 		if m.State == "off" || !store.Parse(m.At).After(time.Now()) {
-			return meetPage{}, fault.New(409, "over", "Dieser Termin ist schon vorbei oder abgesagt. | | Ein neuer lässt sich jederzeit aussuchen.", "This appointment is over or was called off. | | A new one can be picked any time.")
+			return meetPage{}, fault.New(409, "over", "Dieser Termin ist schon vorbei oder abgesagt. | | Ein neuer lässt sich jederzeit aussuchen.", "This appointment is over or was cancelled. | | You can pick a new one any time.")
 		}
 		if b.Seq >= 12 {
 			return meetPage{}, fault.New(409, "enough", "Dieser Termin wurde schon sehr oft geändert. | | Am besten kurz direkt melden.", "This appointment has been changed very often. | | It is best to get in touch directly.")
@@ -421,7 +421,7 @@ func (c *CRM) bookingDoors(mux *http.ServeMux) {
 	app.Visit(c.Kit, mux, app.Door{At: "POST /meet/api/{name}/{token}/move", PerMinute: 6, Title: words.T{De: "Gebuchten Termin verschoben", En: "Moved a booked time"}}, func(ctx context.Context, v app.Visitor, in to) (meetPage, error) {
 		return alter(ctx, v, in.Start, false)
 	})
-	app.Visit(c.Kit, mux, app.Door{At: "POST /meet/api/{name}/{token}/cancel", PerMinute: 6, Title: words.T{De: "Gebuchten Termin abgesagt", En: "Called off a booked time"}}, func(ctx context.Context, v app.Visitor, _ none) (meetPage, error) {
+	app.Visit(c.Kit, mux, app.Door{At: "POST /meet/api/{name}/{token}/cancel", PerMinute: 6, Title: words.T{De: "Gebuchten Termin abgesagt", En: "Cancelled a booked time"}}, func(ctx context.Context, v app.Visitor, _ none) (meetPage, error) {
 		return alter(ctx, v, "", true)
 	})
 	// For their own calendar, also where no mail could be sent.
@@ -468,7 +468,7 @@ func (c *CRM) book(ctx context.Context, h Hours, p who.Person, lang string, in b
 	case name == "":
 		return meetPage{}, fault.New(400, "name", "Mit wem ist der Termin? | | Der Name fehlt noch.", "Who is the appointment with? | | The name is missing.")
 	case address == "":
-		return meetPage{}, fault.New(400, "mail", "Wohin geht die Bestätigung? | Die Mailadresse fehlt oder ist nicht vollständig. | Sie sieht zum Beispiel so aus: name@example.com", "Where should the confirmation go? | The mail address is missing or not complete. | One looks like this: name@example.com")
+		return meetPage{}, fault.New(400, "mail", "Wohin geht die Bestätigung? | Die Mailadresse fehlt oder ist nicht vollständig. | Sie sieht zum Beispiel so aus: name@example.com", "Where should the confirmation go? | The email address is missing or incomplete. | It should look like this: name@example.com")
 	case h.Place == "" && phone == "":
 		return meetPage{}, fault.New(400, "phone", "Unter welcher Nummer passt der Anruf? | | Die Telefonnummer fehlt noch.", "Which number should be called? | | The phone number is missing.")
 	case markup.MatchString(text) || len(links.FindAllString(text+" "+name, 2)) > 1 || links.MatchString(name):
@@ -494,7 +494,7 @@ func (c *CRM) book(ctx context.Context, h Hours, p who.Person, lang string, in b
 			return err
 		}
 		if n.Open >= 2 || n.Day >= 4 || n.Here >= 30 {
-			return fault.New(409, "enough", "Mehr Termine gehen hier gerade nicht. | | Ein gebuchter lässt sich über den Link in der Mail verschieben.", "No more appointments can be made here right now. | | One that is booked can be moved with the link in the mail.")
+			return fault.New(409, "enough", "Mehr Termine gehen hier gerade nicht. | | Ein gebuchter lässt sich über den Link in der Mail verschieben.", "No more appointments can be made here right now. | | You can still move a booked one with the link in the email.")
 		}
 		if err := c.stillFree(ctx, h, start, 0, elsewhere); err != nil {
 			return err
@@ -714,7 +714,7 @@ func (c *CRM) tellHost(ctx context.Context, sub string, moment int64, what, was 
 	if err != nil {
 		name = m.Company
 	}
-	title := map[string]words.T{"booked": {De: " hat einen Termin gebucht", En: " booked a time"}, "moved": {De: " hat den Termin verschoben", En: " moved the appointment"}, "off": {De: " hat den Termin abgesagt", En: " called off the appointment"}}[what]
+	title := map[string]words.T{"booked": {De: " hat einen Termin gebucht", En: " booked a time"}, "moved": {De: " hat den Termin verschoben", En: " moved the appointment"}, "off": {De: " hat den Termin abgesagt", En: " cancelled the appointment"}}[what]
 	said, _ := store.One[int64](ctx, c.DB, `SELECT id FROM moment WHERE source='booked:'||substr(?,5)`, m.Source)
 	raw, _ := json.Marshal(picked{m.CompanyID, m.ID, what, was, told, said})
 	_, err = c.Desk.Propose(ctx, desk.Proposal{Kind: stepBooked, Input: raw, Title: tame(name, 80) + title.Both(), Ref: ref("moment", m.ID), For: sub, Rank: 4})

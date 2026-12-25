@@ -47,7 +47,7 @@
     doing.do(async () => {
       const r = await api.keepPaper({ fileId: g.file.id, name: g.name });
       given = given.filter((x) => x !== g);
-      if (r) tell(t(`Liegt jetzt bei euren Unterlagen: ${r.paper.name}.`, `Now with your papers: ${r.paper.name}.`), { undo: true });
+      if (r) tell(t(`Liegt jetzt bei euren Unterlagen: ${r.paper.name}.`, `Now with your documents: ${r.paper.name}.`), { undo: true });
     }, true);
 </script>
 
@@ -59,18 +59,18 @@
 {#if !done}
   {#each missing as what, i (what)}
     <div class="gap" class:over={over && !i}>
-      <p>{#if over && !i}{t("Einfach loslassen, ich hänge es an.", "Just let go, I will attach it.")}{:else}<b>{what}</b> {t("habe ich nicht.", "is not here.")} <span class="far">{t("Zieh die Datei hierher oder such sie aus.", "Drop the file or choose it.")}</span><span class="near">{t("Gib sie mir von deinem Handy, oder schick die Mail ohne.", "Give it to me from your phone, or send the mail without.")}</span>{/if}</p>
+      <p>{#if over && !i}{t("Einfach loslassen, ich hänge es an.", "Just let go, I will attach it.")}{:else}<b>{what}</b> {t("habe ich nicht.", "is not here.")} <span class="far">{t("Zieh die Datei hierher oder such sie aus.", "Drop the file or choose it.")}</span><span class="near">{t("Gib sie mir von deinem Handy, oder schick die Mail ohne.", "Send it to me from your phone, or send the email without it.")}</span>{/if}</p>
       <div class="acts">
         <button type="button" class="b p" disabled={doing.now} aria-label={t(`Datei auswählen: ${what}`, `Choose a file: ${what}`)} onclick={() => choose(what)}>{doing.now ? t("Kommt …", "Coming …") : t("Datei auswählen", "Choose a file")}</button>
-        <button type="button" class="b" disabled={doing.now} aria-label={t(`Geht auch ohne: ${what}`, `Fine without: ${what}`)} onclick={() => without(what)}>{t("Geht auch ohne", "Fine without")}</button>
+        <button type="button" class="b" disabled={doing.now} aria-label={t(`Geht auch ohne: ${what}`, `Fine without: ${what}`)} onclick={() => without(what)}>{t("Geht auch ohne", "Fine without it")}</button>
       </div>
     </div>
   {/each}
-  {#if stale !== undefined && stale === input.text}<p class="mute small">{t("Schau kurz in den Text, ob dort noch steht, dass es anhängt.", "Have a look at the text, it may still say that it is attached.")}</p>{/if}
+  {#if stale !== undefined && stale === input.text}<p class="mute small">{t("Schau kurz in den Text, ob dort noch steht, dass es anhängt.", "Check the text, it may still say that it is attached.")}</p>{/if}
   {#each open as g (g.file.id)}
     <div class="ask">
       <span>{t(`${g.name} fürs nächste Mal behalten?`, `Keep ${g.name} for the next time?`)}</span>
-      <button type="button" class="b" disabled={doing.now} onclick={() => keep(g)}>{t("Zu den Unterlagen", "Put with our papers")}</button>
+      <button type="button" class="b" disabled={doing.now} onclick={() => keep(g)}>{t("Zu den Unterlagen", "Kept with our documents")}</button>
       <button type="button" class="b" disabled={doing.now} onclick={() => (given = given.filter((x) => x !== g))}>{t("Nur dieses Mal", "Only this time")}</button>
     </div>
   {/each}

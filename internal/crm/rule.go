@@ -81,7 +81,7 @@ func (c *CRM) contact(ctx context.Context, x Company, people []Person) (Contact,
 // onlyAsked is for people who came by our website and with whom nobody has spoken yet.
 var onlyAsked = func() contact {
 	w := words.T{De: "Sie haben über die Webseite gefragt. Die Antwort darauf ist erlaubt, Werbung für anderes braucht weiterhin ihre Zustimmung.", En: "They asked through the website. Answering that is fine, advertising anything else still needs their consent."}
-	return contact{Answer, []way{{Mail, "care", w}, {Call, "care", w}, {Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine as long as nobody objects."}}}}
+	return contact{Answer, []way{{Mail, "care", w}, {Call, "care", w}, {Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine unless they object."}}}}
 }()
 
 type way struct {
@@ -111,27 +111,27 @@ func approach(country string, sole, spoke, won, agreed, against bool) contact {
 		no := words.T{De: "Sie haben gesagt, dass sie nicht angesprochen werden möchten.", En: "They said they do not want to be approached."}
 		return contact{"", []way{{Mail, "no", no}, {Call, "no", no}, {Letter, "no", no}}}
 	case spoke:
-		w := words.T{De: "Ihr seid schon im Gespräch.", En: "You are already talking."}
+		w := words.T{De: "Ihr seid schon im Gespräch.", En: "You are already in touch."}
 		return contact{Answer, []way{{Mail, "yes", w}, {Call, "yes", w}, {Letter, "yes", w}}}
 	case won:
-		w := words.T{De: "Sie sind Kunde. Für ähnliche Angebote reicht das, mit dem Hinweis, dass sie jederzeit widersprechen können.", En: "They are a customer. That is enough for similar offers, with a line that they can object at any time."}
+		w := words.T{De: "Sie sind Kunde. Für ähnliche Angebote reicht das, mit dem Hinweis, dass sie jederzeit widersprechen können.", En: "They are a customer. That is enough for similar offers, with a line saying they can opt out at any time."}
 		return contact{Customer, []way{{Mail, "yes", w}, {Call, "yes", w}, {Letter, "yes", w}}}
 	case agreed:
 		w := words.T{De: "Sie haben zugestimmt, das ist festgehalten.", En: "They agreed, and it is noted."}
 		return contact{Consent, []way{{Mail, "yes", w}, {Call, "yes", w}, {Letter, "yes", w}}}
 	}
-	letter := way{Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine as long as nobody objects."}}
-	call := way{Call, "care", words.T{De: "Ein Anruf geht mit einem konkreten Grund, warum es genau diese Firma interessiert. Ein Pauschalanruf nicht.", En: "A call is fine with a concrete reason why this very company would care. A bulk call is not."}}
-	mail := way{Mail, "no", words.T{De: "Eine erste Werbemail braucht hier vorher ihre Zustimmung, auch zwischen Firmen.", En: "A first advertising mail needs their consent beforehand here, between companies too."}}
+	letter := way{Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine unless they object."}}
+	call := way{Call, "care", words.T{De: "Ein Anruf geht mit einem konkreten Grund, warum es genau diese Firma interessiert. Ein Pauschalanruf nicht.", En: "A call is fine with a concrete reason why this particular company would care. Bulk calling is not."}}
+	mail := way{Mail, "no", words.T{De: "Eine erste Werbemail braucht hier vorher ihre Zustimmung, auch zwischen Firmen.", En: "A first advertising email needs their consent beforehand here, even between companies."}}
 	switch {
 	case sole:
 		call = way{Call, "no", words.T{De: "Privatleute und alle, die allein arbeiten, dürft ihr nur mit ihrer Zustimmung zur Werbung anrufen.", En: "You may only make a sales call to private people, and to anyone who works alone, if they have agreed to it."}}
 		return contact{"", []way{letter, call, mail}}
 	case country == "AT":
-		call = way{Call, "no", words.T{De: "In Österreich braucht auch ein Werbeanruf bei Firmen vorher die Zustimmung.", En: "In Austria an advertising call needs consent first, to companies too."}}
+		call = way{Call, "no", words.T{De: "In Österreich braucht auch ein Werbeanruf bei Firmen vorher die Zustimmung.", En: "In Austria a sales call needs consent first, even to companies."}}
 		return contact{"", []way{letter, call, mail}}
 	case mailBetweenCompanies[country]:
-		mail = way{Mail, "care", words.T{De: "Zwischen Firmen ist eine erste Mail hier erlaubt. Sie sagt, wer schreibt und wie man widerspricht.", En: "Between companies a first mail is fine here. It says who writes and how to object."}}
+		mail = way{Mail, "care", words.T{De: "Zwischen Firmen ist eine erste Mail hier erlaubt. Sie sagt, wer schreibt und wie man widerspricht.", En: "Between companies a first email is fine here. It says who is writing and how to opt out."}}
 		return contact{"", []way{mail, call, letter}}
 	}
 	return contact{"", []way{call, letter, mail}}
@@ -149,14 +149,14 @@ func backInTouch(country string, sole, agreed, against bool) contact {
 	if against || agreed {
 		return approach(country, sole, false, true, agreed, against)
 	}
-	mail := way{Mail, "yes", words.T{De: "Eine Mail ist hier erlaubt, weil sie bei euch gekauft haben. Darin steht, dass sie widersprechen können.", En: "A mail is fine here because they bought from you. It says that they can object."}}
+	mail := way{Mail, "yes", words.T{De: "Eine Mail ist hier erlaubt, weil sie bei euch gekauft haben. Darin steht, dass sie widersprechen können.", En: "An email is fine here because they bought from you. It says that they can opt out."}}
 	call := way{Call, "care", words.T{De: "Ein Anruf ist in Ordnung, weil es um ihre eigene Sache geht.", En: "A call is fine because it is about their own matter."}}
-	letter := way{Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine as long as nobody objects."}}
+	letter := way{Letter, "yes", words.T{De: "Ein Brief ist erlaubt, solange niemand widerspricht.", En: "A letter is fine unless they object."}}
 	switch {
 	case sole:
 		call = way{Call, "no", words.T{De: "Privatleute und alle, die allein arbeiten, dürft ihr nur mit ihrer Zustimmung zur Werbung anrufen.", En: "You may only make a sales call to private people, and to anyone who works alone, if they have agreed to it."}}
 	case country == "AT":
-		call = way{Call, "no", words.T{De: "In Österreich braucht ein Werbeanruf auch bei Kunden vorher die Zustimmung.", En: "In Austria an advertising call needs consent first, to customers too."}}
+		call = way{Call, "no", words.T{De: "In Österreich braucht ein Werbeanruf auch bei Kunden vorher die Zustimmung.", En: "In Austria a sales call needs consent first, even to customers."}}
 	}
 	return contact{Customer, []way{mail, call, letter}}
 }

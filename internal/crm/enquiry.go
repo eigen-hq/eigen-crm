@@ -110,7 +110,7 @@ func formOf(at, website string, de bool) string {
 
 func (c *CRM) enquiries() {
 	jobs.Handle(c.Jobs, "enquiry", 2, 6, c.sortOut)
-	op.Add(c.R, op.Op{Name: "getEnquiryPage", Kind: op.Read, Title: words.T{De: "Anfrageseite ansehen", En: "See the page for enquiries"},
+	op.Add(c.R, op.Op{Name: "getEnquiryPage", Kind: op.Read, Title: words.T{De: "Anfrageseite ansehen", En: "See the enquiry page"},
 		About: "Our own page where people who do not know us yet ask something: its address for a link or a QR code, the HTML to put into our website, and where a form the website already has can send to. What is sent there is with a customer seconds later, with an answer prepared. For: how do enquiries from our website get in here, contact form, lead form, QR code for the fair."},
 		func(ctx context.Context, _ none) (EnquiryPage, error) {
 			if err := c.lookForLegal(ctx); err != nil {
@@ -124,7 +124,7 @@ func (c *CRM) enquiries() {
 		Privacy *string  `json:"privacy,omitempty" jsonschema:"address of our privacy notice; empty: the one found on our website"`
 		Imprint *string  `json:"imprint,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the page for enquiries"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the enquiry page"}, Lasting: "settings are set anew",
 		About: "Changes who gets new enquiries from the website, which privacy notice the pages for visitors link, or closes the page."},
 		func(ctx context.Context, in in) (EnquiryPage, error) {
 			for _, v := range []*string{in.Privacy, in.Imprint} {
@@ -135,7 +135,7 @@ func (c *CRM) enquiries() {
 					*v = "https://" + *v
 				}
 				if host(*v) == "" {
-					return EnquiryPage{}, fault.Bad("Das ist keine Adresse einer Seite. | | Sie sieht zum Beispiel so aus: example.com/datenschutz", "This is no address of a page. | | One looks like this: example.com/privacy")
+					return EnquiryPage{}, fault.Bad("Das ist keine Adresse einer Seite. | | Sie sieht zum Beispiel so aus: example.com/datenschutz", "That is not the address of a page. | | It should look like this: example.com/privacy")
 				}
 			}
 			on := (*string)(nil)
@@ -298,11 +298,11 @@ func (c *CRM) enquire(ctx context.Context, lang string, in ask) (thanks, error) 
 	address, phone := reachable(in.Reach)
 	switch {
 	case in.Text == "":
-		return thanks{}, fault.New(400, "text", "Hier fehlt noch, worum es geht. | | Ein Satz genügt.", "What it is about is still missing here. | | One sentence is enough.")
+		return thanks{}, fault.New(400, "text", "Hier fehlt noch, worum es geht. | | Ein Satz genügt.", "What is it about? | | One sentence is enough.")
 	case len([]rune(in.Text)) > mostWords:
-		return thanks{}, fault.New(400, "text", "Das ist etwas zu lang. | Hier passen 4.000 Zeichen hinein. | Das Wichtigste genügt, alles Weitere klärt sich danach.", "This is a little too long. | There is room for 4,000 characters. | The main point is enough, the rest comes after.")
+		return thanks{}, fault.New(400, "text", "Das ist etwas zu lang. | Hier passen 4.000 Zeichen hinein. | Das Wichtigste genügt, alles Weitere klärt sich danach.", "This is a little too long. | There is room for 4,000 characters. | The main point is enough. The rest can follow later.")
 	case address == "" && phone == "":
-		return thanks{}, fault.New(400, "reach", "Wie kommt die Antwort an? | Das sieht weder nach einer Mailadresse noch nach einer Telefonnummer aus. | Eines von beiden genügt.", "Where should the answer go? | This looks neither like a mail address nor like a phone number. | One of the two is enough.")
+		return thanks{}, fault.New(400, "reach", "Wie kommt die Antwort an? | Das sieht weder nach einer Mailadresse noch nach einer Telefonnummer aus. | Eines von beiden genügt.", "Where should we reply? | This does not look like an email address or a phone number. | One of the two is enough.")
 	}
 	t := c.thank(ctx, thanks{To: or(address, phone), Phone: address == ""})
 	plain := strings.ToLower(strings.Join(strings.Fields(in.Text), " "))
@@ -443,7 +443,7 @@ type inquired struct {
 
 // noConsent stands below every enquiry. Somebody who asks wants an answer and nothing else: that is
 // what their address is there for (Art. 6 (1) b GDPR), and it is no consent to advertising (rule.go).
-var noConsent = words.T{De: "Über die Webseite gefragt. Das ist keine Einwilligung in Werbung.", En: "Asked through the website. That is no consent to advertising."}
+var noConsent = words.T{De: "Über die Webseite gefragt. Das ist keine Einwilligung in Werbung.", En: "Asked through the website. That is not consent to advertising."}
 
 // letEnquiry makes a moment of an enquiry, with the company and the person it is from.
 func (c *CRM) letEnquiry(ctx context.Context, e Enquiry, a asked) error {

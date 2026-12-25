@@ -43,7 +43,7 @@
   $effect(() => {
     if (!looks || !site || site === "looking") return;
     looks = false;
-    tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it. I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website of theirs I can trust.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look. What was missing and stands there is here now."));
+    tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it, so I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website that is surely theirs.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look and filled in what was missing."));
   });
   titled(() => c?.name);
   let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
@@ -62,15 +62,15 @@
   // I told it by the name and was wrong.
   const is = (sole: boolean) => doing.do(async () => (await api.updateCompany({ id, sole }), tell(sole ? t(`${c?.name} ist jetzt ein Mensch. Wer Menschen zum ersten Mal anspricht, braucht ihre Einwilligung, darauf achte ich.`, `${c?.name} is a person now. Approaching people for the first time needs their consent, I watch that.`) : t(`${c?.name} ist jetzt eine Firma.`, `${c?.name} is a company now.`), { undo: true })));
   const items = $derived<Item[]>([
-    { label: t("Daten ändern", "Change the data"), press: () => (change = true) },
-    { label: t("Auf ihrer Webseite nachsehen", "Look at their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
+    { label: t("Daten ändern", "Edit the details"), press: () => (change = true) },
+    { label: t("Auf ihrer Webseite nachsehen", "Read their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
     { label: t("Weiteres Geschäft", "Another deal"), press: () => (newDeal = true) },
     { label: t("Mit einer anderen Firma zusammenlegen", "Merge with another company"), press: () => (merge = true) },
     c?.sole
       ? { label: t("Das ist eine Firma, kein einzelner Mensch", "This is a company, not a single person"), press: () => is(false) }
       : { label: t("Das ist ein Mensch, keine Firma", "This is a person, not a company"), press: () => is(true) },
     "-",
-    { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I leave out new mail from there.`), { undo: true }), go("/companies"))) },
+    { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I will ignore new mail from them.`), { undo: true }), go("/companies"))) },
     ...(mayTake(c?.owner) ? [{ label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) }] : []),
   ]);
   const promises = $derived(v?.promises.filter((p) => p.state === "open") ?? []);
@@ -80,7 +80,7 @@
     doing.do(async () => {
       await api.setFact({ id: f.id, value });
       fact = undefined;
-      tell(value ? t("Gespeichert.", "Saved.") : t("Weg.", "Gone."), { undo: true });
+      tell(value ? t("Gespeichert.", "Saved.") : t("Weg.", "Deleted."), { undo: true });
     });
   let factText = $state("");
   // Two that are one.
@@ -115,14 +115,14 @@
           <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
         </div>
         <span class="do">
-          <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
+          <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell me something")}</button>
           {#if lead}<Phone class="b" phone={lead} companyId={id} company={c.name} label={t(`${c.name} anrufen`, `Call ${c.name}`)}><Icon name="phone" size={14} />{t("Anrufen", "Call")}</Phone>{/if}
           <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
         </span>
       </div>
       {#if c.standing}
         <div class="standing"><Mascot mood={v.reading ? "think" : c.mood === "upset" ? "worry" : c.mood === "good" ? "happy" : "neutral"} size={32} ring /><div class="lead ink"><Prose text={c.standing} /></div></div>
-      {:else if site === "looking"}<div class="standing"><Mascot mood="think" size={32} ring /><p class="lead">{t("Ich lese gerade auf ihrer Webseite nach, wer sie sind.", "I am reading on their website who they are.")}</p></div>
+      {:else if site === "looking"}<div class="standing"><Mascot mood="think" size={32} ring /><p class="lead">{t("Ich lese gerade auf ihrer Webseite nach, wer sie sind.", "I am reading their website to see who they are.")}</p></div>
       {:else if c.about && !v.reading}<div class="standing"><Mascot mood="neutral" size={32} ring /><div class="lead ink"><p>{c.about}</p></div></div>
       {:else if v.reading}<div class="standing"><Mascot mood="think" size={32} ring /><p class="lead">{t("Ich lese gerade, was ihr miteinander geschrieben habt.", "I am reading what you wrote to each other.")}</p></div>{/if}
       {#if c.mood && c.mood !== "fine"}<p class="mood small"><span class="tag">{say(moods[c.mood]!)}</span>{#if c.moodWhy}<span class="mute">{c.moodWhy}</span>{/if}</p>{/if}
@@ -188,9 +188,9 @@
         {/if}
         <section class="card n9">
           <h2 class="ct"><Icon name="shield" />{t("So dürft ihr sie ansprechen", "How you may approach them")}</h2>
-          {#if v.contact.ways.every((w) => w.may === "yes" && w.why === v.contact.ways[0]!.why)}<p class="t2">{t("Mail, Anruf und Brief sind in Ordnung.", "Mail, calls and letters are fine.")} {v.contact.ways[0]?.why}</p>
+          {#if v.contact.ways.every((w) => w.may === "yes" && w.why === v.contact.ways[0]!.why)}<p class="t2">{t("Mail, Anruf und Brief sind in Ordnung.", "Emails, calls and letters are fine.")} {v.contact.ways[0]?.why}</p>
           {:else}<ul class="ways">
-            {#each v.contact.ways as w (w.kind)}<li class={w.may}><Icon name={w.may === "yes" ? "check" : w.may === "no" ? "x" : "info"} size={14} /><span><b>{w.kind === "mail" ? t("Mail", "Mail") : w.kind === "call" ? t("Anruf", "Call") : t("Brief", "Letter")}</b>{" "}<span class="t2">{w.why}</span></span></li>{/each}
+            {#each v.contact.ways as w (w.kind)}<li class={w.may}><Icon name={w.may === "yes" ? "check" : w.may === "no" ? "x" : "info"} size={14} /><span><b>{w.kind === "mail" ? t("Mail", "Email") : w.kind === "call" ? t("Anruf", "Call") : t("Brief", "Letter")}</b>{" "}<span class="t2">{w.why}</span></span></li>{/each}
           </ul>{/if}
           {#if v.contact.note}<p class="mute small">{v.contact.note}</p>{/if}
         </section>
@@ -210,7 +210,7 @@
       {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.fileId}<Source of={fact.file} quote={fact.file} press={() => view({ id: fact!.fileId!, name: fact!.file ?? "" })} />{:else if fact.momentId}<Source press={() => ((moment = fact!.momentId!), (fact = undefined))} />{:else if fact.url}<Source href={fact.url} of={t("ihre Webseite", "their website")} />{/if}</blockquote>
       {:else}<p class="mute small">{t("Das hat jemand von euch eingetragen.", "One of you added this.")}</p>{/if}
     </form>
-    {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, drop it")}</button>{/snippet}
+    {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, remove it")}</button>{/snippet}
   </Sheet>
 {/if}
 {#if hand && c}<HandOver company={c} onclose={() => (hand = false)} />{/if}
@@ -220,7 +220,7 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="in" autofocus bind:value={q} placeholder={t("Name der anderen Firma", "Name of the other company")} aria-label={t("Name der anderen Firma", "Name of the other company")} />
       <div class="rows">{#each (others.value?.companies ?? []).filter((x) => x.id !== id) as x (x.id)}<button class="row" disabled={doing.now} onclick={() => join(x)}><Avatar name={x.name} company size={32} web={x.domain || x.website} /><span class="mid"><b>{x.name}</b><small>{x.domain || x.city || ""}</small></span></button>{/each}</div>
-      <p class="mute small">{t(`Alles von dort kommt zu ${c?.name}. Das lässt sich zurücknehmen.`, `Everything from there moves to ${c?.name}. You can take that back.`)}</p>
+      <p class="mute small">{t(`Alles von dort kommt zu ${c?.name}. Das lässt sich zurücknehmen.`, `Everything from there moves to ${c?.name}. You can undo that.`)}</p>
     </div>
   </Sheet>
 {/if}

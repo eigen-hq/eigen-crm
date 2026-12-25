@@ -25,7 +25,7 @@
 <div class="page">
   <header class="head">
     <h1 class="headline">{t("Frag alle auf einmal.", "Ask everyone at once.")}</h1>
-    <p class="lead">{t("Ich lese dafür alles, was sie je geschrieben oder gesagt haben, und halte die Antworten von da an aktuell.", "I read everything they ever wrote or said for it, and keep the answers up to date from then on.")}</p>
+    <p class="lead">{t("Ich lese dafür alles, was sie je geschrieben oder gesagt haben, und halte die Antworten von da an aktuell.", "I go through everything they ever wrote or said, and keep the answers up to date from then on.")}</p>
   </header>
   <section class="card">
     <form onsubmit={(e) => (e.preventDefault(), go())}>
@@ -46,7 +46,7 @@
           </li>
         {:else}<li class="mute">{q.left ? t("Ich lese gerade nach.", "I am looking it up.") : t("Dazu hat bisher niemand etwas gesagt.", "Nobody has said anything about it so far.")}</li>{/each}
       </ul>
-      {#if q.left && q.answers.length}<p class="mute small">{t(`Noch ${q.left} Firmen zu lesen.`, `${q.left} companies still to read.`)}</p>{/if}
+      {#if q.left && q.answers.length}<p class="mute small">{t(`Noch ${q.left} Firmen zu lesen.`, `${q.left} companies still to go through.`)}</p>{/if}
     </section>
   {/each}
 </div>

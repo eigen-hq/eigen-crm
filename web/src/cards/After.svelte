@@ -17,13 +17,13 @@
 {#each meets as m, i (m.momentId)}
   <div class="m" class:many={day && meets.length > 1}>
     {#if day}<p class="co"><Avatar name={m.company ?? ""} company size={28} /><b>{m.company}</b>{#if m.at}<small>{time(m.at)}</small>{/if}</p>{/if}
-    {#if m.off}<p class="off">{t("Fand nicht statt. Ich bereite einen neuen Termin vor.", "It did not take place. I prepare a new date.")}</p>
+    {#if m.off}<p class="off">{t("Fand nicht statt. Ich bereite einen neuen Termin vor.", "It did not take place. I will suggest a new date.")}</p>
     {:else if done}{#if m.said}<p class="t2">{m.said}</p>{/if}
-    {:else}<Tell label={t(`Wie war es bei ${m.company}?`, `How was it with ${m.company}?`)} quiet value={m.said ?? ""} set={(said) => set(i, { said })} tapes={m.tapes} keep={(tapes) => set(i, { tapes })} hint={i ? "" : hint} />{/if}
-    {#if !done}<button class="lk" aria-pressed={!!m.off} onclick={() => set(i, { off: !m.off })}>{m.off ? t("Doch, er war", "It did, after all") : t("Der Termin fand nicht statt", "The meeting did not take place")}</button>{/if}
+    {:else}<Tell label={t(`Wie war es bei ${m.company}?`, `How did it go with ${m.company}?`)} quiet value={m.said ?? ""} set={(said) => set(i, { said })} tapes={m.tapes} keep={(tapes) => set(i, { tapes })} hint={i ? "" : hint} />{/if}
+    {#if !done}<button class="lk" aria-pressed={!!m.off} onclick={() => set(i, { off: !m.off })}>{m.off ? t("Doch, er war", "It did take place") : t("Der Termin fand nicht statt", "The meeting did not take place")}</button>{/if}
   </div>
 {/each}
-{#if !done && !day}<p class="mute small">{t("Zusagen, Termine und den nächsten Schritt lese ich heraus.", "I read promises, dates and the next step from it.")}</p>{/if}
+{#if !done && !day}<p class="mute small">{t("Zusagen, Termine und den nächsten Schritt lese ich heraus.", "I will find the promises, dates and the next step in it.")}</p>{/if}
 
 <style>
   .m {

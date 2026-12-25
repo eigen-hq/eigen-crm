@@ -606,7 +606,7 @@ func (c *CRM) aside(ctx context.Context, x Company, fresh []Moment, which []int)
 			continue
 		}
 		m := fresh[n-1]
-		out := act(ctx, "leaveOut", "Private Mail wieder herausgenommen", "Took a private mail out again")
+		out := act(ctx, "leaveOut", "Private Mail wieder herausgenommen", "Took out a private email")
 		store.Note(out, ref("company", x.ID), x.Name)
 		if err := c.DB.Do(out, func(ctx context.Context, _ *store.Tx) error {
 			if err := c.staysOut(ctx, m); err != nil {

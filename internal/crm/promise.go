@@ -191,7 +191,7 @@ func (c *CRM) promises() {
 				return Done{}, err
 			}
 			if in.Key == "" || in.Value == "" {
-				return Done{}, fault.Bad("Was soll ich mir merken? | | Sag, worum es geht und was gilt.", "What shall I keep in mind? | | Say what it is about and what holds.")
+				return Done{}, fault.Bad("Was soll ich mir merken? | | Sag, worum es geht und was gilt.", "What should I keep in mind? | | Tell me what it is about and what is true.")
 			}
 			store.Note(ctx, ref("company", x.ID), in.Key)
 			s["company_id"], s["person_id"], s["key"] = x.ID, in.PersonID, in.Key

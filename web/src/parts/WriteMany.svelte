@@ -25,8 +25,8 @@
 <form onsubmit={(e) => (e.preventDefault(), ready && void write())}>
   <!-- svelte-ignore a11y_autofocus -->
   <textarea class="in" autofocus={focus} bind:value={say} readonly={doing.now} rows="2" placeholder={t("Wir haben vom 24. Dezember bis 2. Januar zu. Bestellungen bitte bis zum 18.", "We are closed from 24 December to 2 January. Please order by the 18th.")} aria-label={t("Was sollen sie erfahren?", "What should they know?")} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), ready && void write())}></textarea>
-  {#if doing.now}<p class="on"><Mascot mood="think" size={28} /><span class="agentv">{t("Ich schreibe sie und schaue bei jedem nach, wie ihr sonst miteinander redet.", "I write it and look up how you usually talk to each of them.")}</span></p>
-  {:else}<div class="acts"><button class="b p l" disabled={!ready}>{t("Vorbereiten", "Prepare it")}</button><span class="mute small">{t("Hinaus geht erst etwas, wenn du es gelesen hast und Ja sagst.", "Nothing goes out before you have read it and say yes.")}</span></div>{/if}
+  {#if doing.now}<p class="on"><Mascot mood="think" size={28} /><span class="agentv">{t("Ich schreibe sie und schaue bei jedem nach, wie ihr sonst miteinander redet.", "I will write it and look up how you usually talk to each of them.")}</span></p>
+  {:else}<div class="acts"><button class="b p l" disabled={!ready}>{t("Vorbereiten", "Prepare it")}</button><span class="mute small">{t("Hinaus geht erst etwas, wenn du es gelesen hast und Ja sagst.", "Nothing goes out until you have read it and said yes.")}</span></div>{/if}
   {#if doing.fault}<Fault fault={doing.fault} small>{#if doing.fault.code === "no-customers"}<a class="b p" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><a class="b" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a>{/if}</Fault>{/if}
 </form>
 

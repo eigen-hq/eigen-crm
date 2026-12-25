@@ -44,7 +44,7 @@
   />
   <p class="k small">
     {#if o.coming.some((c) => c.sure)}<span><i class="base"></i>{t("zahlen Kunden schon", "customers pay already")}</span>{/if}
-    {#if o.coming.some((c) => c.low)}<span><i class="sure"></i>{t("kommt fast sicher dazu", "almost surely on top")}</span>{/if}
+    {#if o.coming.some((c) => c.low)}<span><i class="sure"></i>{t("kommt fast sicher dazu", "almost certain, on top")}</span>{/if}
     {#if o.coming.some((c) => c.high)}<span><i class="maybe"></i>{t("wenn es gut läuft", "if it goes well")}</span>{/if}
   </p>
   {#if month}
@@ -65,8 +65,8 @@
     {#if due.length > 6 && !all}<button class="b" onclick={() => (all = true)}>{t(`Alle ${due.length} zeigen`, `Show all ${due.length}`)}</button>{/if}
   {/if}
   <details>
-    <summary>{t("Wie ich rechne", "How I reckon")}</summary>
-    <p>{o.chances.some((c) => c.learned) ? t(`Aus euren eigenen abgeschlossenen Geschäften der letzten zwei Jahre: wie viele von dort aus gewonnen wurden und wie lange das dauerte.`, `From your own closed deals of the last two years: how many were won from there, and how long it took.`) : t("Noch mit üblichen Werten. Sobald acht Geschäfte abgeschlossen sind, rechne ich mit euren eigenen.", "With usual values for now. Once eight deals are closed, I reckon with your own.")} {t("In acht von zehn Fällen liegt das Ergebnis in der Spanne.", "In eight of ten cases the result lies within the range.")}</p>
+    <summary>{t("Wie ich rechne", "How I work this out")}</summary>
+    <p>{o.chances.some((c) => c.learned) ? t(`Aus euren eigenen abgeschlossenen Geschäften der letzten zwei Jahre: wie viele von dort aus gewonnen wurden und wie lange das dauerte.`, `From your own closed deals of the last two years: how many were won from there, and how long it took.`) : t("Noch mit üblichen Werten. Sobald acht Geschäfte abgeschlossen sind, rechne ich mit euren eigenen.", "From typical figures for now. Once eight deals are closed, I will use your own.")} {t("In acht von zehn Fällen liegt das Ergebnis in der Spanne.", "Eight times out of ten the result falls within this range.")}</p>
     <dl>{#each o.chances as c (c.stage)}<div><dt>{say(stage(c.stage)!.name)}</dt><dd><i style:width="{c.percent}%"></i><b>{c.percent} %</b></dd></div>{/each}</dl>
     <p>{t("Ist es bei einem Geschäft so lange still, wie es sonst an dieser Stelle steht, halbiert sich seine Chance, und mit jedem weiteren Mal wieder. Einmal mehr, wenn der Tag der Entscheidung vorbei ist.", "When a deal has been silent for as long as deals usually stay there, its chance halves, and again each time that passes once more. Once more when the day of the decision is over.")}</p>
     {#if o.without}<p>{o.without === 1 ? t("Bei einem offenen Geschäft fehlt der Betrag, es zählt hier nicht mit.", "One open deal has no amount and does not count here.") : t(`Bei ${o.without} offenen Geschäften fehlt der Betrag, sie zählen hier nicht mit.`, `${o.without} open deals have no amount and do not count here.`)}</p>{/if}

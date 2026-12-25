@@ -150,7 +150,7 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 			me = p
 		}
 	}
-	err := c.DB.Do(when(act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Taken in from your mail"), lately.Add(-9*time.Minute)), func(ctx context.Context, _ *store.Tx) error {
+	err := c.DB.Do(when(act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Added from your mail"), lately.Add(-9*time.Minute)), func(ctx context.Context, _ *store.Tx) error {
 		d.company["standing_at"], d.company["source"] = store.Now(), "mail"
 		if d.company["at"] == nil {
 			d.company["at"] = store.Time(at(-80, "09:00"))

@@ -106,11 +106,11 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 			continue
 		}
 		if _, err := mail.ParseAddress(m); err != nil {
-			return fault.Bad("„"+m+"“ ist keine Mailadresse. | | Schau noch einmal nach.", "\""+m+"\" is no mail address. | | Have another look.")
+			return fault.Bad("„"+m+"“ ist keine Mailadresse. | | Schau noch einmal nach.", "\""+m+"\" is not an email address. | | Have another look.")
 		}
 		if other, err := store.One[Person](ctx, c.DB, personCols+`JOIN address a ON a.person_id=p.id WHERE a.mail=? AND p.id<>?`, m, person); err == nil {
 			return fault.New(409, "address-taken", "Diese Adresse gehört schon jemandem. | "+m+" steht bei "+other.Name+". | Trag sie dort aus, oder nimm den vorhandenen Eintrag.",
-				"This address belongs to someone already. | "+m+" is with "+other.Name+". | Remove it there, or use the entry that exists.")
+				"This address already belongs to someone. | "+m+" is with "+other.Name+". | Remove it there, or use the entry that exists.")
 		}
 		if !slices.Contains(good, m) {
 			good = append(good, m)
@@ -216,10 +216,10 @@ func (c *CRM) people() {
 		func(ctx context.Context, in personIn) (Person, error) {
 			s := in.set()
 			if n, _ := s["name"].(string); n == "" {
-				return Person{}, fault.Bad("Wie heißt der Mensch? | | Gib einen Namen an.", "What is this person called? | | Give a name.")
+				return Person{}, fault.Bad("Wie heißt der Mensch? | | Gib einen Namen an.", "What is this person called? | | Give me a name.")
 			}
 			if in.CompanyID == nil {
-				return Person{}, fault.Bad("Zu welcher Firma gehört der Mensch? | Hier hängt jeder an einer Firma, auch wer allein arbeitet. | Such die Firma oder leg sie an.", "Which company do they belong to? | Everyone here belongs to a company, also those who work alone. | Find the company or add it.").Then("createCompany")
+				return Person{}, fault.Bad("Zu welcher Firma gehört der Mensch? | Hier hängt jeder an einer Firma, auch wer allein arbeitet. | Such die Firma oder leg sie an.", "Which company do they belong to? | Everyone here belongs to a company, even people who work alone. | Find the company or add it.").Then("createCompany")
 			}
 			x, err := c.company(ctx, *in.CompanyID)
 			if err != nil {
@@ -282,7 +282,7 @@ func (c *CRM) people() {
 				return p, err
 			}
 			if strings.TrimSpace(in.How) == "" {
-				return p, fault.Bad("Wie haben sie das gesagt? | Ohne diesen Satz ist es kein Nachweis. | Schreib kurz auf, wann und wie.", "How did they say so? | Without that sentence it proves nothing. | Write down when and how, in short.")
+				return p, fault.Bad("Wie haben sie das gesagt? | Ohne diesen Satz ist es kein Nachweis. | Schreib kurz auf, wann und wie.", "How did they say so? | Without that sentence it proves nothing. | Write down briefly when and how.")
 			}
 			store.Note(ctx, ref("company", p.CompanyID), p.Name)
 			if !in.Yes {

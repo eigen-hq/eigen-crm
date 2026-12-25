@@ -191,7 +191,7 @@ func (c *CRM) enclosed(ctx context.Context, ids []int64) ([]Attached, error) {
 		size += f.Size
 	}
 	if size > enclosedMost {
-		return nil, fault.New(413, "too-big-for-many", "Das ist zu groß, um es an viele zu schicken. | Mehr als 8 MB nehmen manche Postfächer nicht an. | Nimm eine kleinere Datei, oder schreib einen Link dazu.", "That is too big to send to many. | Some mailboxes do not take more than 8 MB. | Use a smaller file, or put a link in.")
+		return nil, fault.New(413, "too-big-for-many", "Das ist zu groß, um es an viele zu schicken. | Mehr als 8 MB nehmen manche Postfächer nicht an. | Nimm eine kleinere Datei, oder schreib einen Link dazu.", "That is too big to send to many. | Some mailboxes do not accept more than 8 MB. | Use a smaller file, or send a link.")
 	}
 	return fs, err
 }
@@ -224,15 +224,15 @@ type manyID struct {
 
 func (c *CRM) toMany() {
 	op.Enum(c.R, TopicNews, TopicOffer, TopicOther)
-	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared a message to many"},
+	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared an email to many"},
 		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead."}, c.prepareToMany)
-	op.Add(c.R, op.Op{Name: "getMany", Kind: op.Read, Title: words.T{De: "Rundmail ansehen", En: "See a message to many"},
+	op.Add(c.R, op.Op{Name: "getMany", Kind: op.Read, Title: words.T{De: "Rundmail ansehen", En: "See an email to many"},
 		About: "One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together."},
 		func(ctx context.Context, in manyID) (ManyWhole, error) { return c.wholeMany(ctx, in.ID) })
 	type list struct {
 		Many []Many `json:"many"`
 	}
-	op.Add(c.R, op.Op{Name: "listMany", Kind: op.Read, Title: words.T{De: "Rundmails ansehen", En: "See messages to many"},
+	op.Add(c.R, op.Op{Name: "listMany", Kind: op.Read, Title: words.T{De: "Rundmails ansehen", En: "See emails to many"},
 		About: "The messages that went or are to go to many customers, newest first: how many got them, how many answered, which addresses were dead. Nobody counts who opened one."},
 		func(ctx context.Context, _ none) (list, error) {
 			ms, err := store.All[Many](ctx, c.DB, manyCols+`WHERE m.state<>'off' ORDER BY m.id DESC LIMIT 100`)
@@ -243,13 +243,13 @@ func (c *CRM) toMany() {
 			}
 			return list{ms}, err
 		})
-	op.Add(c.R, op.Op{Name: "changeMany", Kind: op.Write, Title: words.T{De: "Rundmail geändert", En: "Changed a message to many"},
+	op.Add(c.R, op.Op{Name: "changeMany", Kind: op.Write, Title: words.T{De: "Rundmail geändert", En: "Changed an email to many"},
 		About: "Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version."}, c.changeMany)
-	op.Add(c.R, op.Op{Name: "changeOneOfMany", Kind: op.Write, Title: words.T{De: "Eine Mail der Rundmail geändert", En: "Changed one mail of a message to many"},
+	op.Add(c.R, op.Op{Name: "changeOneOfMany", Kind: op.Write, Title: words.T{De: "Eine Mail der Rundmail geändert", En: "Changed one of the emails to many"},
 		About: "Changes the mail of one company in a message to many before it goes out: takes them out or back in, picks another person there, or gives them a text of their own."}, c.changeOne)
-	op.Add(c.R, op.Op{Name: "tryMany", Kind: op.Write, Lasting: "it is in your own mailbox", Title: words.T{De: "Probe an sich selbst geschickt", En: "Sent a sample to oneself"},
+	op.Add(c.R, op.Op{Name: "tryMany", Kind: op.Write, Lasting: "it is in your own mailbox", Title: words.T{De: "Probe an sich selbst geschickt", En: "Sent a sample to their own mailbox"},
 		About: "Sends the person themself one mail of a message to many, exactly as this company would get it. Nobody else gets anything."}, c.tryMany)
-	op.Add(c.R, op.Op{Name: "sendToMany", Kind: op.Reach, Title: words.T{De: "Rundmail losgeschickt", En: "Sent a message to many"},
+	op.Add(c.R, op.Op{Name: "sendToMany", Kind: op.Reach, Title: words.T{De: "Rundmail losgeschickt", En: "Sent an email to many"},
 		About: "Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there."},
 		c.sendToMany, op.Card(func(ctx context.Context, in goIn) (string, string) {
 			m, err := c.theMany(ctx, in.ID)
@@ -259,7 +259,7 @@ func (c *CRM) toMany() {
 			m.Count, _ = c.tally(ctx, m.ID)
 			return m.named(who.From(ctx).Lang), ref("many", m.ID)
 		}))
-	op.Add(c.R, op.Op{Name: "stopMany", Kind: op.Write, Counter: "sendToMany", Lasting: "sendToMany goes on with the rest", Title: words.T{De: "Rundmail angehalten", En: "Stopped a message to many"},
+	op.Add(c.R, op.Op{Name: "stopMany", Kind: op.Write, Counter: "sendToMany", Lasting: "sendToMany goes on with the rest", Title: words.T{De: "Rundmail angehalten", En: "Stopped an email to many"},
 		About: "Stops a message to many that is going out. Whoever has not got it yet does not get it."}, c.stopMany)
 	jobs.Handle(c.Jobs, "many", 1, 20, c.goOn)
 	jobs.Handle(c.Jobs, "manyeach", 2, 3, c.each)
@@ -273,9 +273,9 @@ func (m Many) named(lang string) string {
 		n = m.Count.To
 	}
 	if n == 1 {
-		return words.T{De: "Mail an eine Firma: ", En: "Mail to one company: "}.In(lang) + m.Title
+		return words.T{De: "Mail an eine Firma: ", En: "Email to one company: "}.In(lang) + m.Title
 	}
-	return words.T{De: "Mail an " + itoa(n) + " Firmen: ", En: "Mail to " + itoa(n) + " companies: "}.In(lang) + m.Title
+	return words.T{De: "Mail an " + itoa(n) + " Firmen: ", En: "Email to " + itoa(n) + " companies: "}.In(lang) + m.Title
 }
 
 func (c *CRM) tally(ctx context.Context, id int64) (Tally, error) {
@@ -352,10 +352,10 @@ func (c *CRM) word(ctx context.Context, m *Many, change string, typed string) er
 			l = m.Texts[w]
 		}
 		if texts[w] = l; l.Subject == "" || l.Text == "" {
-			return fault.New(502, "no-text", "Daraus ist noch kein Text geworden. | Es ist nichts hinausgegangen. | Sag in einem ganzen Satz, was eure Kunden wissen sollen.", "No text came of that yet. | Nothing has gone out. | Say in one whole sentence what your customers should know.")
+			return fault.New(502, "no-text", "Daraus ist noch kein Text geworden. | Es ist nichts hinausgegangen. | Sag in einem ganzen Satz, was eure Kunden wissen sollen.", "I could not make an email of that. | Nothing has gone out. | Tell me in one full sentence what your customers should know.")
 		}
 		if g := gap.FindString(l.Subject + "\n" + l.Text); g != "" && w != typed {
-			return fault.New(409, "gap", "Da fehlt noch etwas: "+strings.Trim(g, "[]{}<>")+" | Das kam in dem, was du gesagt hast, nicht vor, und raten möchte ich es nicht. | Sag es dazu, dann schreibe ich die Mail.", "Something is still missing: "+strings.Trim(g, "[]{}<>")+" | It was not in what you said, and I would rather not guess. | Add it, then I write the mail.")
+			return fault.New(409, "gap", "Da fehlt noch etwas: "+strings.Trim(g, "[]{}<>")+" | Das kam in dem, was du gesagt hast, nicht vor, und raten möchte ich es nicht. | Sag es dazu, dann schreibe ich die Mail.", "Something is still missing: "+strings.Trim(g, "[]{}<>")+" | It was not in what you said, and I would rather not guess. | Add it, and I will write the email.")
 		}
 	}
 	m.Texts, m.Title, m.Varies = texts, or(cut(d.Title, 70), m.Title), cut(d.Varies, 300)
@@ -406,7 +406,7 @@ func (c *CRM) whomOf(ctx context.Context, in manyIn) ([]Company, string, error) 
 func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 	in.Say = strings.TrimSpace(in.Say)
 	if len(strings.Fields(in.Say)) < 3 {
-		return Prepared{}, fault.Bad("Was sollen deine Kunden erfahren? | | Ein Satz genügt, zum Beispiel: Wir haben vom 24. Dezember bis 2. Januar zu.", "What should your customers know? | | One sentence is enough, such as: we are closed from 24 December to 2 January.")
+		return Prepared{}, fault.Bad("Was sollen deine Kunden erfahren? | | Ein Satz genügt, zum Beispiel: Wir haben vom 24. Dezember bis 2. Januar zu.", "What should your customers know? | | One sentence is enough, for example: we are closed from 24 December to 2 January.")
 	}
 	xs, whom, err := c.whomOf(ctx, in)
 	if err != nil {
@@ -416,7 +416,7 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company`); err != nil || n == 0 {
 			return Prepared{}, errors.Join(err, fault.New(404, "no-customers", "Ihr habt hier noch keine Kunden. | | Gib mir eure Kundenliste, so wie sie ist. Oder verbinde ein Postfach, dann finde ich sie selbst.", "You have no customers here yet. | | Give me your customer list just as it is. Or connect a mailbox and I will find them myself.").Then("readContacts"))
 		}
-		return Prepared{}, fault.New(404, "nobody", "Da ist gerade niemand. | "+whom+": Dazu habe ich keine Firma gefunden. | Such dir bei den Kunden andere aus, oder sag mir, wen du meinst.", "There is nobody right now. | "+whom+": I found no company for that. | Pick others on the customers page, or tell me who you mean.")
+		return Prepared{}, fault.New(404, "nobody", "Da ist gerade niemand. | "+whom+": Dazu habe ich keine Firma gefunden. | Such dir bei den Kunden andere aus, oder sag mir, wen du meinst.", "There is nobody right now. | "+whom+": I found no company like that. | Pick others on the customers page, or tell me who you mean.")
 	}
 	m := Many{Said: in.Say, Whom: whom, State: "draft", By: me(ctx), At: store.Now()}
 	if m.Files, err = c.enclosed(ctx, in.FileIDs); err != nil {
@@ -464,10 +464,10 @@ func nobodyMay(rows []Getter) error {
 	then := words.T{De: "Sag es ohne Werbung, oder erzähl es ihnen beim nächsten Gespräch.", En: "Say it without advertising, or tell them when you next talk."}
 	switch no {
 	case "asleep", "nothing":
-		then = words.T{De: "Nimm einen anderen Kreis, zum Beispiel alle Kunden.", En: "Take another circle, such as all customers."}
+		then = words.T{De: "Nimm einen anderen Kreis, zum Beispiel alle Kunden.", En: "Choose another group, such as all customers."}
 	case "address", "dead":
-		said = words.T{De: "Davon erreiche ich gerade niemanden mit einer Mail.", En: "I reach none of them by mail right now."}
-		then = words.T{De: "Trag bei der Firma eine andere Adresse ein, dann geht es.", En: "Enter another address with the company, then it works."}
+		said = words.T{De: "Davon erreiche ich gerade niemanden mit einer Mail.", En: "I cannot reach any of them by email right now."}
+		then = words.T{De: "Trag bei der Firma eine andere Adresse ein, dann geht es.", En: "Add another address at the company, and it will work."}
 	}
 	why := whyNot[no]
 	if len(n) > 1 {
@@ -804,7 +804,7 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 func (c *CRM) drafting(ctx context.Context, id int64) (Many, error) {
 	m, err := c.theMany(ctx, id)
 	if err == nil && m.State != "draft" {
-		err = fault.New(409, "is-out", "Diese Mail ist schon unterwegs. | Was hinaus ist, lässt sich nicht mehr ändern. | Halt sie an, oder schreib eine neue.", "This mail is already on its way. | What is out can no longer be changed. | Stop it, or write a new one.").Then("stopMany")
+		err = fault.New(409, "is-out", "Diese Mail ist schon unterwegs. | Was hinaus ist, lässt sich nicht mehr ändern. | Halt sie an, oder schreib eine neue.", "This email is already on its way. | What is out can no longer be changed. | Stop it, or write a new one.").Then("stopMany")
 	}
 	return m, err
 }
@@ -835,7 +835,7 @@ func (c *CRM) changeMany(ctx context.Context, in changeManyIn) (Prepared, error)
 	if in.Text != "" || in.Subject != "" {
 		old, ok := m.Texts[in.Way]
 		if !ok {
-			return Prepared{}, fault.Bad("Welche Fassung ist das? | | Nenn du, sie oder en.", "Which version is this? | | Name du, sie or en.")
+			return Prepared{}, fault.Bad("Welche Fassung ist das? | | Nenn du, sie oder en.", "Which version is this? | | It is one of du, sie or en.")
 		}
 		m.Texts[in.Way], typed = Letters{or(in.Subject, old.Subject), or(in.Text, old.Text)}, in.Way
 	}
@@ -933,7 +933,7 @@ func (c *CRM) newCard(ctx context.Context, id int64) error {
 }
 
 func seenOld() error {
-	return fault.New(409, "changed-since", "Die Mail hat sich gerade geändert. | Dein Ja galt der Fassung davor, deshalb ging nichts hinaus. | Schau sie dir noch einmal an.", "The mail has just changed. | Your yes was to the version before, so nothing went out. | Have another look at it.").Then("getMany")
+	return fault.New(409, "changed-since", "Die Mail hat sich gerade geändert. | Dein Ja galt der Fassung davor, deshalb ging nichts hinaus. | Schau sie dir noch einmal an.", "The email has just changed. | You said yes to the previous version, so nothing went out. | Have another look at it.").Then("getMany")
 }
 
 type changeOneIn struct {
@@ -961,7 +961,7 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 		s["no"] = "out"
 	case in.Out != nil && g.No != "" && g.No != "out":
 		w := whyNot[g.No]
-		return Prepared{}, fault.New(409, "may-not", g.Company+" darf diese Mail nicht bekommen. | "+w.De+". | Ruf an, oder halt fest, wann und wie sie zugestimmt haben.", g.Company+" may not get this mail. | "+w.En+". | Give them a call, or note when and how they agreed.").Then("noteConsent")
+		return Prepared{}, fault.New(409, "may-not", g.Company+" darf diese Mail nicht bekommen. | "+w.De+". | Ruf an, oder halt fest, wann und wie sie zugestimmt haben.", g.Company+" may not get this email. | "+w.En+". | Give them a call, or note when and how they agreed.").Then("noteConsent")
 	case in.Out != nil:
 		s["no"] = ""
 	}
@@ -982,7 +982,7 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 			return Prepared{}, err
 		}
 		if g.Mail = c.live(ctx, people[0]); g.Mail == "" {
-			return Prepared{}, fault.New(409, "no-address", "Von "+people[0].Name+" gibt es hier keine Adresse, die ankommt. | | Trag eine ein, oder nimm jemand anderen dort.", "There is no address here that reaches "+people[0].Name+". | | Enter one, or take somebody else there.").Then("updatePerson")
+			return Prepared{}, fault.New(409, "no-address", "Von "+people[0].Name+" gibt es hier keine Adresse, die ankommt. | | Trag eine ein, oder nimm jemand anderen dort.", "There is no address here that reaches "+people[0].Name+". | | Add one, or choose somebody else there.").Then("updatePerson")
 		}
 		g.PersonID = in.PersonID
 		if err := c.greetedAs(ctx, &g, x, people); err != nil {
@@ -992,7 +992,7 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 	}
 	if in.Way != "" && in.Way != g.Way {
 		if _, ok := m.Texts[in.Way]; !ok {
-			return Prepared{}, fault.Bad("Wie soll ich sie ansprechen? | | Nenn du, sie oder en.", "How should I speak to them? | | Name du, sie or en.")
+			return Prepared{}, fault.Bad("Wie soll ich sie ansprechen? | | Nenn du, sie oder en.", "How should I speak to them? | | Choose du, sie or en.")
 		}
 		g.Way = in.Way
 		s["way"], s["hello"], s["learned"], s["fixed"], s["more"], s["quote"] = in.Way, greet(in.Way, g.Name), "", true, "", ""

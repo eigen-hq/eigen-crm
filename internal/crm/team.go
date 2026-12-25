@@ -290,7 +290,7 @@ func (c *CRM) mates(ctx context.Context) (Team, error) {
 		} else if m := at(h.Sub); m != nil {
 			m.Customers = h.N
 		} else {
-			out.People = append(out.People, Mate{Sub: h.Sub, Name: or(c.somebody(ctx, h.Sub), said(ctx, "Jemand, der nicht mehr da ist", "Someone who is gone")), Customers: h.N, Gone: true})
+			out.People = append(out.People, Mate{Sub: h.Sub, Name: or(c.somebody(ctx, h.Sub), said(ctx, "Jemand, der nicht mehr da ist", "Someone who has left")), Customers: h.N, Gone: true})
 		}
 	}
 	for _, w := range waits {
@@ -316,7 +316,7 @@ func (c *CRM) handOver(ctx context.Context, in handIn) (Handover, error) {
 		}
 		h.From, h.Company = x.Owner, x.Name
 	} else if in.From == "" {
-		return h, fault.Bad("Wessen Kunden sollen weitergehen? | | Nenn den Menschen, oder eine einzelne Firma.", "Whose customers should go? | | Name the person, or a single company.")
+		return h, fault.Bad("Wessen Kunden sollen weitergehen? | | Nenn den Menschen, oder eine einzelne Firma.", "Whose customers should move? | | Name the person, or a single company.")
 	}
 	switch several := h.To == "" && len(h.Among) != 1; {
 	case several && (h.Away || h.CompanyID != 0):
@@ -353,10 +353,10 @@ func (c *CRM) handOver(ctx context.Context, in handIn) (Handover, error) {
 			return h, err
 		}
 		if h.From == sub {
-			return h, fault.Bad(to.Name+" kümmert sich schon darum. | | Nimm jemand anderen.", to.Name+" looks after them already. | | Choose someone else.")
+			return h, fault.Bad(to.Name+" kümmert sich schon darum. | | Nimm jemand anderen.", to.Name+" already looks after them. | | Choose someone else.")
 		}
 		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM handover WHERE from_sub=? AND company_id IS NULL AND state<>'over' AND away AND start<=? AND (until='' OR until>=?)`, sub, or(h.Until, h.Start), h.Start); err != nil || n > 0 {
-			return h, errors.Join(err, fault.New(409, "away-too", to.Name+" ist in dieser Zeit selbst nicht da. | Jemand vertritt "+to.Name+" dann schon. | Nimm jemand anderen.", to.Name+" is away then too. | Someone stands in for them already. | Choose someone else."))
+			return h, errors.Join(err, fault.New(409, "away-too", to.Name+" ist in dieser Zeit selbst nicht da. | Jemand vertritt "+to.Name+" dann schon. | Nimm jemand anderen.", to.Name+" is away then too. | Someone is already covering for them. | Choose someone else."))
 		}
 	}
 	h.State = "on"
@@ -658,7 +658,7 @@ func (c *CRM) successor(ctx context.Context, gone string, people []who.Person) (
 		Title: words.T{De: "Wer übernimmt die Kunden von " + name + "?", En: "Who takes over the customers of " + name + "?"}.Both(),
 		Why: words.T{De: "Das Konto ist gesperrt oder gelöscht, und " + few(s.Customers, "eine Firma hat", "Firmen haben") + " jetzt niemanden, der sich kümmert. ",
 			En: "The account is locked or gone, and nobody looks after " + itoa(s.Customers) + " of your companies now. "}.Both() + why.Both(),
-		Without: words.T{De: "Was dort ansteht, sieht jeder und fühlt sich niemand zuständig.", En: "Everyone sees what comes up there, and nobody feels it is theirs."}.Both()}, true, nil
+		Without: words.T{De: "Was dort ansteht, sieht jeder und fühlt sich niemand zuständig.", En: "Everyone sees what comes up there, and nobody feels responsible."}.Both()}, true, nil
 }
 
 // few writes a small number with its word: eine Firma, 4 Firmen.

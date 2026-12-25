@@ -31,8 +31,8 @@ const demoSpeech = "example"
 
 func demoSpoken(lang string) map[string]string {
 	return map[string]string{
-		"":        words.T{De: "Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke morgen das Angebot.", En: "Just called Jan at Werft 9, they take 40 kg a month. I will send the offer tomorrow."}.In(lang),
-		"company": words.T{De: "Lief gut, sie nehmen 40 Kilo im Monat. Ich schicke morgen das Angebot.", En: "Went well, they take 40 kg a month. I will send the offer tomorrow."}.In(lang),
+		"":        words.T{De: "Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat. Ich schicke morgen das Angebot.", En: "Just called Jan at Werft 9, they will take 40 kg a month. I will send the offer tomorrow."}.In(lang),
+		"company": words.T{De: "Lief gut, sie nehmen 40 Kilo im Monat. Ich schicke morgen das Angebot.", En: "Went well, they will take 40 kg a month. I will send the offer tomorrow."}.In(lang),
 	}
 }
 

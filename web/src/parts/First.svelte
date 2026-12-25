@@ -32,10 +32,10 @@
 
 <section class="card came">
   <p class="far">
-    <span>{f.looking ? t(`${some(f.mails, "Mail", "Mails")} angesehen, drei Monate zurück`, `${some(f.mails, "mail", "mails")} looked at, going back three months`) : t(`${some(f.mails, "Mail", "Mails")} angesehen`, `${some(f.mails, "mail", "mails")} looked at`)}</span>
-    {#if f.senders}<span class="mute">{t(`noch ${some(f.senders, "Absender", "Absender")} zu sortieren`, `${some(f.senders, "sender", "senders")} still to sort`)}</span>{:else if !f.looking}<span class="mute">{t("alle Absender sortiert, jetzt lese ich", "all senders sorted, now I am reading")}</span>{/if}
+    <span>{f.looking ? t(`${some(f.mails, "Mail", "Mails")} angesehen, drei Monate zurück`, `${some(f.mails, "email", "emails")} looked at, going back three months`) : t(`${some(f.mails, "Mail", "Mails")} angesehen`, `${some(f.mails, "email", "emails")} looked at`)}</span>
+    {#if f.senders}<span class="mute">{t(`noch ${some(f.senders, "Absender", "Absender")} zu sortieren`, `${some(f.senders, "sender", "senders")} still to sort`)}</span>{:else if !f.looking}<span class="mute">{t("alle Absender sortiert, jetzt lese ich", "all senders sorted, reading now")}</span>{/if}
   </p>
-  {#if f.senders}<span class="bar" role="progressbar" aria-label={t("Wie weit ich bin", "How far I am")} aria-valuemin={0} aria-valuemax={done + f.senders} aria-valuenow={done} style:--w="{(done / (done + f.senders)) * 100}%"><i></i></span>{/if}
+  {#if f.senders}<span class="bar" role="progressbar" aria-label={t("Wie weit ich bin", "How far I have got")} aria-valuemin={0} aria-valuemax={done + f.senders} aria-valuenow={done} style:--w="{(done / (done + f.senders)) * 100}%"><i></i></span>{/if}
   {#if f.newest.length}
     <div class="who">
       {#each f.newest as c (c.id)}
@@ -44,7 +44,7 @@
     </div>
     {#if f.found > f.newest.length}<a class="lk" href="/companies">{t(`Alle ${num(f.found)} ansehen`, `See all ${num(f.found)}`)}</a>{/if}
   {/if}
-  {#if f.out}<p class="mute small">{t(`${some(f.out, "Absender ist kein Kunde", "Absender sind keine Kunden")}: Werbung, Lieferanten, Privates. Deren Mails nehme ich nicht auf.`, `${some(f.out, "sender is no customer", "senders are no customers")}: advertising, suppliers, private mail. I do not take in what they wrote.`)}</p>{/if}
+  {#if f.out}<p class="mute small">{t(`${some(f.out, "Absender ist kein Kunde", "Absender sind keine Kunden")}: Werbung, Lieferanten, Privates. Deren Mails nehme ich nicht auf.`, `${some(f.out, "sender is no customer", "senders are no customers")}: advertising, suppliers, private email. I do not take in what they wrote.`)}</p>{/if}
 </section>
 
 <style>

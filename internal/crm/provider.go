@@ -43,7 +43,7 @@ var providers = []provider{
 		hint: words.T{De: "Apple will hier ein app-spezifisches Passwort statt deines eigenen. Du legst es im Apple Account unter „Anmeldung und Sicherheit“ an.", En: "Apple wants an app-specific password here instead of your own. You create it in your Apple Account, under \"Sign-In and Security\"."}},
 	{name: "GMX", own: []string{"gmx.de", "gmx.net", "gmx.at", "gmx.ch"}, hint: words.T{De: "Bei GMX schaltest du zuerst in den Einstellungen unter „POP3/IMAP Abruf“ den Zugriff für andere Programme ein.", En: "At GMX, first switch on access for other programs in the settings, under \"POP3/IMAP\"."}},
 	{name: "WEB.DE", own: []string{"web.de"}, hint: words.T{De: "Bei WEB.DE schaltest du zuerst in den Einstellungen unter „POP3/IMAP Abruf“ den Zugriff für andere Programme ein.", En: "At WEB.DE, first switch on access for other programs in the settings, under \"POP3/IMAP\"."}},
-	{name: "Telekom", own: []string{"t-online.de", "magenta.de"}, hint: words.T{De: "Die Telekom will hier das Passwort für E-Mail-Programme. Das ist ein eigenes, du legst es im E-Mail Center an.", En: "Telekom wants the password for e-mail programs here. It is a separate one that you create in its E-Mail Center."}},
+	{name: "Telekom", own: []string{"t-online.de", "magenta.de"}, hint: words.T{De: "Die Telekom will hier das Passwort für E-Mail-Programme. Das ist ein eigenes, du legst es im E-Mail Center an.", En: "Telekom wants the password for email programs here. It is a separate one that you create in its E-Mail Center."}},
 }
 
 // mailHosts are the servers that take a domain's mail, the first choice first. Behind a filter another

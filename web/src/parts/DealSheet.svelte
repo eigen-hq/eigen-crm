@@ -36,8 +36,8 @@
 <Sheet title={deal ? t("Geschäft", "Deal") : t("Neues Geschäft", "New deal")} {onclose}>
   <form id="deal" onsubmit={(e) => (e.preventDefault(), save())}>
     <label class="field"><span>{t("Worum geht es?", "What is it about?")}</span><input required bind:value={f.title} placeholder={t("Büro am Hafen, 20 kg im Monat", "Office at the harbour, 20 kg a month")} /></label>
-    <div class="field"><span>{t("Wo steht es?", "Where does it stand?")}</span>
-      <div class="chips" role="radiogroup" aria-label={t("Wo steht es?", "Where does it stand?")}>{#each stages as s (s.id)}<button type="button" class="b" class:p={f.stage === s.id} role="radio" aria-checked={f.stage === s.id} onclick={() => (f.stage = s.id)}>{say(s.name)}</button>{/each}</div>
+    <div class="field"><span>{t("Wo steht es?", "Where is it at?")}</span>
+      <div class="chips" role="radiogroup" aria-label={t("Wo steht es?", "Where is it at?")}>{#each stages as s (s.id)}<button type="button" class="b" class:p={f.stage === s.id} role="radio" aria-checked={f.stage === s.id} onclick={() => (f.stage = s.id)}>{say(s.name)}</button>{/each}</div>
     </div>
     <div class="two">
       <label class="field"><span>{t("Wert in Euro", "Worth in euros")}</span><input inputmode="decimal" bind:value={f.amount} /></label>
@@ -49,8 +49,8 @@
           <label class="field"><span>{t("Danach", "After that")}</span><select bind:value={f.renews}><option value={0}>{t("endet es", "it ends")}</option>{#each [...new Set([1, 3, 6, 12, was.renews])].filter(Boolean).sort((a, b) => a - b) as n (n)}<option value={n}>{n === 12 ? t("geht es ein Jahr weiter", "it goes on for a year") : n === 1 ? t("geht es einen Monat weiter", "it goes on for a month") : t(`geht es ${n} Monate weiter`, `it goes on for ${n} months`)}</option>{/each}</select></label>
         {/if}
       {:else if f.stage !== "lost"}
-        <label class="field"><span>{t("Entscheidung bis", "Decision by")}</span><input type="date" bind:value={f.closeOn} /></label>
-        <label class="field"><span>{t("Ruht bis", "Rests until")}</span><input type="date" bind:value={f.restUntil} /></label>
+        <label class="field"><span>{t("Entscheidung bis", "Decision due")}</span><input type="date" bind:value={f.closeOn} /></label>
+        <label class="field"><span>{t("Ruht bis", "Paused until")}</span><input type="date" bind:value={f.restUntil} /></label>
       {/if}
     </div>
     {#if terms && deal?.termsQuote}<p class="t2 q">„{deal.termsQuote}“{#if deal.noticeBy}{" "}{t(`Kündigen kann man bis ${onDay(deal.noticeBy).replace(/^am /, "zum ")}.`, `Notice can be given until ${onDay(deal.noticeBy).replace(/^on /, "")}.`)}{/if}</p>{/if}
@@ -59,7 +59,7 @@
         <div class="chips" role="radiogroup" aria-label={t("Woran lag es?", "What decided it?")}>{#each [...new Set([f.reason, ...(usual.value ?? [])].filter(Boolean))] as r (r)}<button type="button" class="b" class:p={f.reason === r} role="radio" aria-checked={f.reason === r} onclick={() => (f.reason = f.reason === r ? "" : r)}>{r}</button>{/each}</div>
       </div>
     {/if}
-    <label class="field"><span>{f.stage === "lost" ? t("Mehr dazu", "More about it") : t("Warum steht es dort?", "Why does it stand there?")}</span><textarea bind:value={f.why}></textarea></label>
+    <label class="field"><span>{f.stage === "lost" ? t("Mehr dazu", "More about it") : t("Warum steht es dort?", "Why is it there?")}</span><textarea bind:value={f.why}></textarea></label>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
   {#snippet foot()}<button class="b p l" form="deal" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{#if deal?.runs && terms}<button class="b q l" type="button" onclick={() => (leaves = true)}>{t("Sie hören auf", "They stop")}</button>{/if}{/snippet}

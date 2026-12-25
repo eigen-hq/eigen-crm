@@ -25,9 +25,9 @@
     <p><b>{cap(day(at))}, {time(at)}</b>{#if was && was !== at && !off}<small>{t("Vorher", "Before")}: {day(was)}, {time(was)}</small>{:else if m.place && !phone}<small>{m.place}</small>{/if}</p>
   </div>
   {#if words.value?.text}<blockquote>{words.value.text}</blockquote>{/if}
-  {#if ours}<p class="t2">{off ? t("Die Absage geht per Mail raus, auch an den Kalender dort.", "The cancellation leaves by mail, also for the calendar there.") : t("Die neue Einladung geht per Mail raus.", "The new invitation leaves by mail.")}</p>
+  {#if ours}<p class="t2">{off ? t("Die Absage geht per Mail raus, auch an den Kalender dort.", "The cancellation goes out by email and clears their calendar too.") : t("Die neue Einladung geht per Mail raus.", "The new invitation goes out by email.")}</p>
   {:else}
-    {#if !done && !input.told}<p class="t2">{off ? t("Eine Mail dazu ging nicht raus, weil kein Postfach verbunden ist.", "No mail about it went out, because no mailbox is connected.") : t("Die Bestätigung ging nicht per Mail raus, weil kein Postfach verbunden ist. Der Termin steht trotzdem.", "The confirmation did not go out by mail, because no mailbox is connected. The appointment stands all the same.")} <a class="lk" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></p>{/if}
+    {#if !done && !input.told}<p class="t2">{off ? t("Eine Mail dazu ging nicht raus, weil kein Postfach verbunden ist.", "No email about it went out, because no mailbox is connected.") : t("Die Bestätigung ging nicht per Mail raus, weil kein Postfach verbunden ist. Der Termin steht trotzdem.", "No confirmation went out, because no mailbox is connected. The appointment still stands.")} <a class="lk" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></p>{/if}
     {#if !done && !off && Date.parse(at) > Date.now()}<Change {m}>{#if phone}<a class="b" href="tel:{phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={14} />{phone}</a>{/if}</Change>{/if}
   {/if}
 {:else if it.fault}<p class="mute">{it.fault.message}</p>

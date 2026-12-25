@@ -129,7 +129,7 @@ func (c *CRM) tidy(ctx context.Context) error {
 	}
 	_, err := c.Desk.Propose(act(ctx, "prepare", "Vorschlag gemacht", "Made a suggestion"), desk.Proposal{Kind: stepDoor, Rank: 1,
 		Title: words.T{De: "Anfragen von eurer Webseite direkt hierher", En: "Enquiries from your website, right here"}.Both(),
-		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your page for enquiries is ready. Whoever writes there is here seconds later, with an answer ready to send."}.Both()})
+		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your enquiry page is ready. Anyone who writes there is here seconds later, with a reply ready to send."}.Both()})
 	return err
 }
 
@@ -242,7 +242,7 @@ func (c *CRM) clearTries(ctx context.Context) error {
 		if slices.ContainsFunc(t.Mails, func(m string) bool { return !ours[key(m)] }) {
 			continue
 		}
-		if err := c.DB.Do(act(ctx, "clearTry", "Probeanfrage weggeräumt", "Cleared away a test enquiry"), func(ctx context.Context, _ *store.Tx) error {
+		if err := c.DB.Do(act(ctx, "clearTry", "Probeanfrage weggeräumt", "Deleted a test enquiry"), func(ctx context.Context, _ *store.Tx) error {
 			store.Note(ctx, ref("company", t.Company), t.Name)
 			if err := c.outdated(ctx, t.Company); err != nil {
 				return err

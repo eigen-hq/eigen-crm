@@ -32,20 +32,20 @@
 {#if v && m}
   <div class="top">
     <p class="at"><b>{dayOnly(m) ? day(m.at) : time(m.at)}</b><span>{dayOnly(m) ? hour(m) : soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
-    {#if there && !done}<a class="b" href={there} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
+    {#if there && !done}<a class="b" href={there} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "Directions")}</a>{/if}
     {#if v.phone && !done && mins < 180 && !dayOnly(m)}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
   </div>
   {#if m.companyId && !done}<Mind company={m.companyId} />{/if}
   {#if v.aim && !input.points}<p>{v.aim}</p>{/if}
   {#if points.length}
     <section>
-      <h3>{t("Was du mitnehmen solltest", "What to come away with")}</h3>
+      <h3>{t("Was du mitnehmen solltest", "What to get out of it")}</h3>
       <ol>{#each points as x, i (i)}<li><span class="nr" aria-hidden="true">{i + 1}</span><span>{x}</span></li>{/each}</ol>
     </section>
   {/if}
   {#if v.guests.length}
     <section>
-      <h3>{v.sure ? t("Wer kommt", "Who comes") : t("Wen du dort kennst", "Whom you know there")}</h3>
+      <h3>{v.sure ? t("Wer kommt", "Who is coming") : t("Wen du dort kennst", "Who you know there")}</h3>
       <div class="who">
         {#each v.guests as g (g.id)}
           <div class="g">

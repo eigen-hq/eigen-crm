@@ -328,7 +328,7 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 			cross = append(cross, r)
 			t.State = said(ctx, "Reklamation, offen "+since, "Complaint, open "+since)
 		case r.State == "waiting":
-			t.State = said(ctx, "Anfrage, wartet auf ihre Antwort", "Request, waiting for their answer")
+			t.State = said(ctx, "Anfrage, wartet auf ihre Antwort", "Request, waiting for their reply")
 		default:
 			wait = append(wait, r)
 			t.State = said(ctx, "Anfrage, wartet "+since+" auf euch", "Request, waiting for you "+since)
@@ -342,7 +342,7 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 		r := cross[0]
 		a.Upset = or(r.since(), store.Now())
 		since := c.since(ctx, r.since())
-		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID), Tip: said(ctx, "Klär das zuerst, alles andere kann warten.", "Settle this first, everything else can wait.")}
+		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID), Tip: said(ctx, "Klär das zuerst, alles andere kann warten.", "Sort this out first, everything else can wait.")}
 		if n == 1 {
 			s.Text = said(ctx, upper(since)+" ist eine Reklamation offen", "A complaint has been open "+since) + gist(r)
 		} else {
@@ -355,9 +355,9 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 		since := c.since(ctx, r.since())
 		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID)}
 		if n == 1 {
-			s.Text = said(ctx, upper(since)+" wartet eine Anfrage von dort auf Antwort", "A request of theirs has been waiting for an answer "+since) + gist(r)
+			s.Text = said(ctx, upper(since)+" wartet eine Anfrage von dort auf Antwort", "A request of theirs has been waiting for a reply "+since) + gist(r)
 		} else {
-			s.Text = said(ctx, inWords("de", n)+" Anfragen von dort warten auf Antwort, die älteste "+since+".", inWords("en", n)+" requests of theirs are waiting for an answer, the oldest "+since+".")
+			s.Text = said(ctx, inWords("de", n)+" Anfragen von dort warten auf Antwort, die älteste "+since+".", inWords("en", n)+" requests of theirs are waiting for a reply, the oldest "+since+".")
 		}
 		a.Says = append(a.Says, s)
 	}
@@ -443,7 +443,7 @@ func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company
 		what := strings.TrimSpace(said(ctx, "Angebot ", "Offer ") + name)
 		switch p.State {
 		case "draft":
-			t.State = said(ctx, "Entwurf eines Angebots, noch nicht gesendet", "Draft of an offer, not sent yet")
+			t.State = said(ctx, "Entwurf eines Angebots, noch nicht gesendet", "Draft offer, not sent yet")
 			if deal != nil {
 				a.Says = append(a.Says, Saying{Kind: "offer", URL: link, Text: said(ctx, "Euer Angebot liegt noch als Entwurf in "+app.Title+" und wartet darauf, dass es jemand abschickt.", "Your offer is still a draft in "+app.Title+", waiting for somebody to send it.")})
 			}

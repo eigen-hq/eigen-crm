@@ -26,12 +26,12 @@
   const again = (b: Boxes["mailboxes"][number]) => (b.kind === "other" ? void ((other = true), (address = b.address)) : void own(b.kind === "shared" ? b.address : ""));
   const says = (b: Boxes["mailboxes"][number]) =>
     b.state === "rests"
-      ? t("Ruht, solange das Konto dieses Menschen gesperrt ist.", "Rests as long as this person's account is locked.")
+      ? t("Ruht, solange das Konto dieses Menschen gesperrt ist.", "On hold while this person's account is locked.")
       : b.state === "trouble"
         ? b.fault || t("Ich komme gerade nicht hinein.", "I cannot get in right now.")
         : b.state === "first"
-          ? t(`Ich lese die letzten drei Monate, ${some(b.seen, "Mail", "Mails")} bisher.`, `I am reading the last three months, ${some(b.seen, "mail", "mails")} so far.`)
-          : t(`${some(b.seen, "Mail", "Mails")} angesehen${b.lookedAt ? `, zuletzt ${ago(b.lookedAt)}` : ""}`, `${some(b.seen, "mail", "mails")} looked at${b.lookedAt ? `, last ${ago(b.lookedAt)}` : ""}`);
+          ? t(`Ich lese die letzten drei Monate, ${some(b.seen, "Mail", "Mails")} bisher.`, `I am reading the last three months, ${some(b.seen, "email", "emails")} so far.`)
+          : t(`${some(b.seen, "Mail", "Mails")} angesehen${b.lookedAt ? `, zuletzt ${ago(b.lookedAt)}` : ""}`, `${some(b.seen, "email", "emails")} looked at${b.lookedAt ? `, last ${ago(b.lookedAt)}` : ""}`);
   const connect = () =>
     doing.do(async () => {
       try {
@@ -63,7 +63,7 @@
     {/each}
     {#if other || (!v.mailboxes.length && !v.offers.length)}
       <form onsubmit={(e) => (e.preventDefault(), connect())}>
-        <label class="field"><span>{t("Mailadresse", "Mail address")}</span><input type="email" required autocomplete="off" bind:value={address} placeholder="hallo@example.com" /></label>
+        <label class="field"><span>{t("Mailadresse", "Email address")}</span><input type="email" required autocomplete="off" bind:value={address} placeholder="hallo@example.com" /></label>
         {#if at?.shut}
           <div class="wide shut">
             <Fault small fault={{ message: at.shut.error, detail: at.shut.detail ?? "", next: at.shut.next ?? "", raw: "", code: "input" }}><a class="b p" href="/list">{t("Kundenliste hereinholen", "Bring in a customer list")}</a>{#if other}<button type="button" class="b" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</Fault>

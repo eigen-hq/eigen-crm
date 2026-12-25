@@ -40,7 +40,7 @@
       );
       onclose();
     }, true);
-  const title = $derived(company ? t(`Wer kümmert sich um ${company.name}?`, `Who looks after ${company.name}?`) : !mate ? t("Wer kümmert sich um sie?", "Who looks after them?") : long === "good" ? t(`Wer übernimmt von ${mine ? "dir" : first(mate.name)}?`, `Who takes over from ${mine ? "you" : first(mate.name)}?`) : mine ? t("Wer vertritt dich?", "Who stands in for you?") : t(`Wer vertritt ${first(mate.name)}?`, `Who stands in for ${first(mate.name)}?`));
+  const title = $derived(company ? t(`Wer kümmert sich um ${company.name}?`, `Who looks after ${company.name}?`) : !mate ? t("Wer kümmert sich um sie?", "Who looks after them?") : long === "good" ? t(`Wer übernimmt von ${mine ? "dir" : first(mate.name)}?`, `Who takes over from ${mine ? "you" : first(mate.name)}?`) : mine ? t("Wer vertritt dich?", "Who covers for you?") : t(`Wer vertritt ${first(mate.name)}?`, `Who covers for ${first(mate.name)}?`));
 </script>
 
 <Sheet {title} {onclose}>
@@ -64,7 +64,7 @@
         {#if people.length > 1}<p class="t2">{t("So passt es am besten: Zuerst zählt, wer wen schon kennt, dann, wer am meisten Platz hat.", "This fits best: who knows whom counts first, then who has the most room.")}</p>{/if}
         <Split from={mate?.sub ?? "nobody"} {people} {among} set={(a) => (among = a)} />
       {:else}<Colleagues {people} picked={[to]} pick={(s) => (picked = s)} label={t("Wer übernimmt?", "Who takes over?")} />{/if}
-      <p class="mute small">{t("Was dazu auf dem Tisch liegt, offene Zusagen und Termine gehen mit.", "What is on the desk for them, open promises and meetings go along.")}{" "}{#if long === "until"}{t("Am Tag danach kommt alles von selbst zurück.", "On the day after, everything comes back by itself.")}{:else if long === "away"}{t("Mit „Wieder da“ kommt alles zurück.", "“Back again” brings everything back.")}{/if}</p>
+      <p class="mute small">{t("Was dazu auf dem Tisch liegt, offene Zusagen und Termine gehen mit.", "Prepared steps, open promises and meetings go with them.")}{" "}{#if long === "until"}{t("Am Tag danach kommt alles von selbst zurück.", "The day after, everything comes back by itself.")}{:else if long === "away"}{t("Mit „Wieder da“ kommt alles zurück.", "“Back again” brings everything back.")}{/if}</p>
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>

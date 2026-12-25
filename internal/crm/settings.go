@@ -74,7 +74,7 @@ func (c *CRM) settings() {
 			if v := who.From(ctx).Via; in.Alone != nil && *in.Alone == "answers" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
 				return Settings{}, fault.New(403, "needs-yes",
 					"Das braucht ein Ja auf einer Karte. | Danach gehen Mails ohne Rückfrage raus. | Ich lege die Karte hin.",
-					"This needs a yes on a card. | From then on mails leave without asking. | Call answerAlone: it lays that card down.")
+					"This needs a yes on a card. | From then on emails go out without asking. | Call answerAlone: it lays that card down.")
 			}
 			days := (*string)(nil)
 			if in.QuietDays != nil {
@@ -110,7 +110,7 @@ func (c *CRM) settings() {
 		func(ctx context.Context, in website) (Settings, error) {
 			d := host(in.Website)
 			if d == "" {
-				return Settings{}, fault.Bad("Das ist keine Adresse einer Webseite. | | Sie sieht zum Beispiel so aus: example.com", "This is no website address. | | One looks like this: example.com")
+				return Settings{}, fault.Bad("Das ist keine Adresse einer Webseite. | | Sie sieht zum Beispiel so aus: example.com", "That is not a website address. | | It should look like this: example.com")
 			}
 			ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 			defer cancel()
@@ -120,7 +120,7 @@ func (c *CRM) settings() {
 			}
 			ps, err := about(ctx, read, in.Website)
 			if err != nil {
-				return Settings{}, fault.New(502, "site-away", "Ich komme nicht auf eure Webseite. | "+d+" antwortet mir nicht. | Prüf die Adresse, oder erzähl mir in zwei Sätzen, was ihr macht.", "I cannot get to your website. | "+d+" does not answer me. | Check the address, or tell me in two sentences what you do.").With(err)
+				return Settings{}, fault.New(502, "site-away", "Ich komme nicht auf eure Webseite. | "+d+" antwortet mir nicht. | Prüf die Adresse, oder erzähl mir in zwei Sätzen, was ihr macht.", "I cannot reach your website. | "+d+" does not answer. | Check the address, or tell me in two sentences what you do.").With(err)
 			}
 			type us struct {
 				Company string `json:"company" jsonschema:"the company's name, without the legal form"`

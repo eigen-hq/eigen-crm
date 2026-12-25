@@ -53,7 +53,7 @@ type Sent struct {
 }
 
 func (c *CRM) sending() {
-	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent a mail"},
+	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent an email"},
 		About: "Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said."},
 		c.sendMail, op.Card(func(ctx context.Context, in mailIn) (string, string) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -65,9 +65,9 @@ func (c *CRM) sending() {
 				return said(ctx, "Einladung an "+to, "Invitation to "+to), ref("company", x.ID)
 			}
 			if in.ReplyTo != 0 {
-				return said(ctx, "Antwort an "+to, "Answer to "+to), ref("company", x.ID)
+				return said(ctx, "Antwort an "+to, "Reply to "+to), ref("company", x.ID)
 			}
-			return said(ctx, "Mail an "+to, "Mail to "+to), ref("company", x.ID)
+			return said(ctx, "Mail an "+to, "Email to "+to), ref("company", x.ID)
 		}))
 	jobs.Handle(c.Jobs, "send", 2, 1, c.goOut)
 }
@@ -115,10 +115,10 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 	}
 	in.Cc = slices.DeleteFunc(in.Cc, func(a string) bool { return slices.Contains(in.To, a) })
 	if len(in.To) == 0 {
-		return Sent{}, fault.Bad("An wen geht die Mail? | | Nenn eine Adresse.", "Who is this mail for? | | Name an address.")
+		return Sent{}, fault.Bad("An wen geht die Mail? | | Nenn eine Adresse.", "Who is this email for? | | Give me an address.")
 	}
 	if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
-		return Sent{}, fault.Bad("Die Mail ist noch leer. | | Schreib etwas hinein, oder lass sie mich schreiben.", "This mail is still empty. | | Write something, or let me write it.")
+		return Sent{}, fault.Bad("Die Mail ist noch leer. | | Schreib etwas hinein, oder lass sie mich schreiben.", "This email is still empty. | | Write something, or let me write it.")
 	}
 	if len(in.Missing) > 0 {
 		return Sent{}, missing(in.Missing)
@@ -136,7 +136,7 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 		if m.CompanyID != x.ID { // what they wrote would stand below it
 			return Sent{}, fault.New(409, "other-company",
 				"Diese Antwort gehört zu einer anderen Firma. | Darunter stünde, was "+m.Company+" euch geschrieben hat. | Schreib "+x.Name+" eine eigene Mail.",
-				"This answer belongs to another company. | Below it would stand what "+m.Company+" wrote to you. | Write "+x.Name+" a mail of their own.")
+				"This reply belongs to another company. | It would quote what "+m.Company+" wrote to you. | Write "+x.Name+" an email of their own.")
 		}
 		answers = &m
 	}
@@ -291,7 +291,7 @@ func (c *CRM) mayBegin(ctx context.Context, x Company) error {
 	best := map[Kind][2]string{Call: {"Ruf an, ich schreibe dir auf, was du sagst", "Give them a call, I write down what to say"}, Letter: {"Schick einen Brief, ich schreibe ihn dir", "Send a letter, I write it for you"}}[k.Ways[0].Kind]
 	return fault.New(409, "needs-consent",
 		"Eine erste Werbemail an "+x.Name+" ist nicht erlaubt. | Sie haben euch noch nie geschrieben und nicht zugestimmt. Das kann abgemahnt werden, auch zwischen Firmen. | "+best[0]+". Haben sie doch zugestimmt, sag mir wann und wie.",
-		"A first advertising mail to "+x.Name+" is not allowed. | They never wrote to you and did not agree to it. That can get you a warning letter, between companies too. | "+best[1]+". If they did agree, tell me when and how.").Then("noteConsent")
+		"A first advertising email to "+x.Name+" is not allowed. | They never wrote to you and did not agree to it. That can bring you a legal warning, even between companies. | "+best[1]+". If they did agree, tell me when and how.").Then("noteConsent")
 }
 
 type box struct {
@@ -339,7 +339,7 @@ func (c *CRM) sender(ctx context.Context, address string, answers *Moment) (box,
 func (c *CRM) invite(ctx context.Context, x Company, mailID string, m Meet, people []int64) (int64, error) {
 	start := store.Parse(string(m.Start))
 	if start.IsZero() || start.Before(time.Now()) {
-		return 0, fault.Bad("Wann ist der Termin? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When is the meeting? | The time is missing or already past. | Name a day and a time.")
+		return 0, fault.Bad("Wann ist der Termin? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When is the meeting? | The time is missing or already past. | Give me a day and a time.")
 	}
 	if m.Minutes <= 0 {
 		m.Minutes = 30
@@ -368,7 +368,7 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 	if err != nil || m.State != "leaving" {
 		return nil // taken back
 	}
-	ctx = store.Begin(ctx, &store.Act{Op: "send", Title: words.T{De: "Mail hinausgegangen", En: "Mail went out"}, Lasting: "it is out"})
+	ctx = store.Begin(ctx, &store.Act{Op: "send", Title: words.T{De: "Mail hinausgegangen", En: "An email went out"}, Lasting: "it is out"})
 	if l.Booked == nil { // the time they picked themselves
 		var answers *Moment
 		if q, err := c.moment(ctx, l.In.ReplyTo); err == nil {
@@ -505,7 +505,7 @@ func (c *CRM) cameBack(ctx context.Context, m Moment, l leaving, f *fault.Fault)
 		}
 		in, _ := json.Marshal(l.In)
 		_, err := c.Desk.Propose(ctx, desk.Proposal{Op: "sendMail", Kind: "sendMail", Input: in, Ref: ref("company", m.CompanyID), For: m.By, Rank: 100,
-			Title: words.T{De: "Diese Mail an " + m.Company + " ging nicht hinaus", En: "This mail to " + m.Company + " did not go out"}.Both(), Why: strings.TrimSpace(why.Error + " " + why.Detail + " " + why.Next)})
+			Title: words.T{De: "Diese Mail an " + m.Company + " ging nicht hinaus", En: "This email to " + m.Company + " did not go out"}.Both(), Why: strings.TrimSpace(why.Error + " " + why.Detail + " " + why.Next)})
 		return err
 	})
 }

@@ -23,21 +23,21 @@
   const people = (l: { name?: string; address: string }[] | null | undefined) => (l ?? []).map((w) => w.name || w.address).join(", ");
   const why = (b: { to: string[] | null; why: string }) => {
     const to = (b.to ?? []).join(", ");
-    return b.why === "gone" ? t(`Die Adresse ${to} gibt es nicht oder nicht mehr.`, `The address ${to} does not exist, or no longer.`) : b.why === "full" ? t(`Das Postfach ${to} ist voll.`, `The mailbox ${to} is full.`) : t(`Der Mailserver von ${to} hat sie nicht angenommen.`, `The mail server of ${to} did not take it.`);
+    return b.why === "gone" ? t(`Die Adresse ${to} gibt es nicht oder nicht mehr.`, `The address ${to} does not exist, or not any more.`) : b.why === "full" ? t(`Das Postfach ${to} ist voll.`, `The mailbox ${to} is full.`) : t(`Der Mailserver von ${to} hat sie nicht angenommen.`, `The mail server of ${to} did not accept it.`);
   };
   const unread: Record<string, { de: string; en: string }> = {
-    locked: { de: "Sie will ein Passwort, deshalb weiß ich nicht, was darin steht.", en: "It wants a password, so I do not know what is in it." },
+    locked: { de: "Sie will ein Passwort, deshalb weiß ich nicht, was darin steht.", en: "It needs a password, so I do not know what is in it." },
     broken: { de: "Die Datei ist beschädigt, ich konnte sie nicht lesen.", en: "The file is damaged, I could not read it." },
     big: { de: "Die Datei ist sehr groß, ich habe sie nicht gelesen.", en: "The file is very big, I did not read it." },
     strange: { de: "Dieses Format kann ich nicht lesen.", en: "I cannot read this format." },
-    blind: { de: "Auf dem Bild konnte ich nichts erkennen.", en: "I could not make anything out in the picture." },
+    blind: { de: "Auf dem Bild konnte ich nichts erkennen.", en: "I could not make out anything in the picture." },
     many: { de: "Es kamen viele Dateien auf einmal, diese habe ich nicht gelesen.", en: "Many files came at once, I did not read this one." },
   };
   const out = () =>
     doing.do(async () => {
       await api.leaveOut({ momentId: id });
       onclose();
-      tell(t("Gehört nicht mehr dazu.", "No longer part of it."), { undo: true });
+      tell(t("Gehört nicht mehr dazu.", "Taken out."), { undo: true });
     });
 </script>
 
@@ -55,8 +55,8 @@
       </div>{/if}
       {#if x.back}
         <div class="back">
-          <b>{t("Diese Mail kam nicht an", "This mail did not arrive")}</b>
-          <p>{why(x.back)} {t("Dort hat sie also niemand gelesen.", "So nobody there has read it.")}{#if daysTo(x.at) > -14}{" "}{t("Den nächsten Schritt dazu lege ich dir auf Heute.", "I put the next step for it on Today.")}{/if}</p>
+          <b>{t("Diese Mail kam nicht an", "This email did not arrive")}</b>
+          <p>{why(x.back)} {t("Dort hat sie also niemand gelesen.", "So nobody there has read it.")}{#if daysTo(x.at) > -14}{" "}{t("Den nächsten Schritt dazu lege ich dir auf Heute.", "I have put the next step for it on Today.")}{/if}</p>
         </div>
       {/if}
       {#if x.many}<p class="t2">{t("Das ging an viele auf einmal.", "This went to many at once.")} <a class="lk" href="/many/{x.many}" onclick={onclose}>{t("Die ganze Rundmail", "The whole message")}</a></p>{/if}
@@ -67,7 +67,7 @@
       {#if x.files.length}
         <div class="acts">
           {#each x.files as f, i (i)}
-            {#if f.id}<button class="tag" onclick={() => view({ id: f.id!, name: f.name, mime: f.mime }, x.files.flatMap((y) => (y.id ? [{ id: y.id, name: y.name, mime: y.mime }] : [])))}><Icon name="clip" size={12} /><span class="cut">{f.name}</span></button>{:else}<span class="tag" title={t("Liegt im Postfach", "Lies in the mailbox")}><Icon name="clip" size={12} />{f.name}</span>{/if}
+            {#if f.id}<button class="tag" onclick={() => view({ id: f.id!, name: f.name, mime: f.mime }, x.files.flatMap((y) => (y.id ? [{ id: y.id, name: y.name, mime: y.mime }] : [])))}><Icon name="clip" size={12} /><span class="cut">{f.name}</span></button>{:else}<span class="tag" title={t("Liegt im Postfach", "Still in the mailbox")}><Icon name="clip" size={12} />{f.name}</span>{/if}
           {/each}
         </div>
         {#each x.files.filter((f) => f.unread) as f, i (i)}<p class="mute small unread">{f.name}: {unread[f.unread!] ? say(unread[f.unread!]!) : ""}</p>{/each}

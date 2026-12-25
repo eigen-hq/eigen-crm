@@ -30,7 +30,7 @@
   {#if step === 1}
     {#if known || self}
       <h1 class="headline">{known ? t("Habe ich euch richtig verstanden?", "Did I get you right?") : t("Was macht ihr?", "What do you do?")}</h1>
-      <p class="lead">{known ? t("Das habe ich auf eurer Seite gelesen. Danach schreibe ich Mails und erkenne, wer zu euch passt. Ändere, was nicht stimmt.", "This is what I read on your site. I go by it when I write mail and look for people who suit you. Change whatever is wrong.") : t("Zwei Sätze reichen: was ihr anbietet, für wen, und was es kostet.", "Two sentences will do: what you offer, who it is for, and what it costs.")}</p>
+      <p class="lead">{known ? t("Das habe ich auf eurer Seite gelesen. Danach schreibe ich Mails und erkenne, wer zu euch passt. Ändere, was nicht stimmt.", "This is what I read on your site. I go by it when I write emails and look for people who suit you. Change whatever is wrong.") : t("Zwei Sätze reichen: was ihr anbietet, für wen, und was es kostet.", "Two sentences will do: what you offer, who it is for, and what it costs.")}</p>
       <form onsubmit={(e) => (e.preventDefault(), save())}>
         <!-- svelte-ignore a11y_autofocus -->
         <textarea class="in" autofocus={self} bind:value={about} aria-label={t("Über euch", "About you")}></textarea>
@@ -56,7 +56,7 @@
     <Page src="/ask#{new URLSearchParams({ name: me.person.name, reach: me.person.email })}" title={t("Eure Anfrageseite", "Your enquiry page")} />
     <button class="lk" onclick={() => (skip = true)}>{t("Lieber gleich ein Postfach verbinden", "Connect a mailbox right away instead")}</button>
   {:else}
-    <h1 class="headline">{t("Wo schreibt ihr mit euren Kunden?", "Where do you write with your customers?")}</h1>
+    <h1 class="headline">{t("Wo schreibt ihr mit euren Kunden?", "Which mailbox do you use with customers?")}</h1>
     <p class="lead">{t("Verbinde ein Postfach. Ich lese die letzten drei Monate und trage Firmen, Menschen und offene Zusagen von selbst ein.", "Connect a mailbox. I read the last three months and add companies, people and open promises by myself.")}</p>
     <section class="card box"><Mailboxes first /></section>
     <a class="card way" href="/list"><Icon name="files" size={20} /><span><b>{t("Ihr habt schon eine Kundenliste?", "Do you already have a customer list?")}</b><small>{t("Excel, Kontakte vom Handy oder ein Export: Gib sie mir, wie sie ist.", "Excel, contacts from a phone or an export: give it to me just as it is.")}</small></span><Icon name="arrow" size={16} /></a>

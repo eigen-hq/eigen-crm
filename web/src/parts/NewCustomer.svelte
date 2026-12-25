@@ -33,7 +33,7 @@
       </div>
     {/if}
     <label class="field"><span>{t("Telefon", "Phone")}</span><input type="tel" autocomplete="off" bind:value={f.phone} /></label>
-    <label class="field"><span>{t("Mail", "Mail")}</span><input type="email" autocomplete="off" bind:value={f.mail} /></label>
+    <label class="field"><span>{t("Mail", "Email")}</span><input type="email" autocomplete="off" bind:value={f.mail} /></label>
     <label class="field"><span>{t("Ort oder Anschrift", "Town or address")}</span><input autocomplete="off" bind:value={f.city} /></label>
     <p class="mute small">{t("Der Name oder die Webadresse genügt. Ob das ein Mensch oder eine Firma ist, erkenne ich selbst, und was fehlt, suche ich in euren Mails und auf ihrer Webseite.", "The name or the web address is enough. Whether it is a person or a company I can tell, and what is missing I look for in your mail and on their website.")}</p>
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}

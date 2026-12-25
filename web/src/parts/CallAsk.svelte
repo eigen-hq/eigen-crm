@@ -18,9 +18,9 @@
       const r = await forCard(c.card ?? 0, () => api.logCall({ companyId: c.companyId, who: c.who || undefined, reached: yes, said: said.trim() || undefined, recordings: tapes.length ? tapes.map((x) => x.id) : undefined }));
       calls.over();
       if (!r) return; // it waits for the network, and that was said
-      if (yes) tell(said.trim() ? t("Notiert. Zusagen und den nächsten Schritt lese ich heraus.", "Noted. I read the promises and the next step from it.") : t("Notiert.", "Noted."), { undo: true });
-      else if (r.mail) tell(t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I prepare a short mail instead.`), { undo: true });
-      else tell(r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. The call is back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true });
+      if (yes) tell(said.trim() ? t("Notiert. Zusagen und den nächsten Schritt lese ich heraus.", "Noted. I will find the promises and the next step in it.") : t("Notiert.", "Noted."), { undo: true });
+      else if (r.mail) tell(t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I will write a short email instead.`), { undo: true });
+      else tell(r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. I will bring the call back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true });
     }, true);
   const drop = () => {
     const c = d!;
@@ -31,12 +31,12 @@
 
 {#if d && !talk.open}
   <section class="ask" aria-label={t(`Anruf bei ${whom}`, `Call to ${whom}`)}>
-    <p><Icon name="phone" size={16} /><span>{reached ? t(`Was habt ihr besprochen, du und ${whom}?`, `What did you and ${whom} talk about?`) : t(`${whom} erreicht?`, `Did you reach ${whom}?`)}</span><button class="b q round sm" aria-label={t("Kein Anruf, nichts notieren", "No call, note nothing")} title={t("Kein Anruf, nichts notieren", "No call, note nothing")} onclick={drop}><Icon name="x" size={12} /></button></p>
+    <p><Icon name="phone" size={16} /><span>{reached ? t(`Was habt ihr besprochen, du und ${whom}?`, `What did you and ${whom} talk about?`) : t(`${whom} erreicht?`, `Did you reach ${whom}?`)}</span><button class="b q round sm" aria-label={t("Kein Anruf, nichts notieren", "No call, do not note anything")} title={t("Kein Anruf, nichts notieren", "No call, do not note anything")} onclick={drop}><Icon name="x" size={12} /></button></p>
     {#if reached}
-      <Tell label={t("Was wurde besprochen?", "What was said?")} quiet focus={typed()} value={said} set={(said) => calls.tell({ said })} {tapes} keep={(tapes) => calls.tell({ tapes })} hint={t("Ein Satz reicht. Den Rest mache ich.", "One sentence is enough. I do the rest.")} />
+      <Tell label={t("Was wurde besprochen?", "What was said?")} quiet focus={typed()} value={said} set={(said) => calls.tell({ said })} {tapes} keep={(tapes) => calls.tell({ tapes })} hint={t("Ein Satz reicht. Den Rest mache ich.", "One sentence is enough. I will do the rest.")} />
       <div class="acts"><button class="b p" disabled={doing.now} onclick={() => done(true)}>{said.trim() || tapes.length ? t("Merken", "Keep it") : t("Nur notieren", "Just note it")}</button><button class="b q" onclick={() => calls.tell({ reached: false })}>{t("Zurück", "Back")}</button></div>
     {:else}
-      <div class="acts"><button class="b" disabled={doing.now} onclick={() => calls.tell({ reached: true })}>{t("Ja, erreicht", "Yes, reached")}</button><button class="b" disabled={doing.now} onclick={() => done(false)}>{t("Niemand da", "Nobody there")}</button></div>
+      <div class="acts"><button class="b" disabled={doing.now} onclick={() => calls.tell({ reached: true })}>{t("Ja, erreicht", "Yes, we spoke")}</button><button class="b" disabled={doing.now} onclick={() => done(false)}>{t("Niemand da", "Nobody there")}</button></div>
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </section>

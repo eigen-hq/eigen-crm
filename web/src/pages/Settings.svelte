@@ -59,7 +59,7 @@
       { id: "times", icon: "calendar", name: t("Dein Terminlink", "Your booking link"), is: times.value?.on ? inWords(times.value.days ?? []) || t("Keine Zeiten", "No times") : t("Aus", "Off") },
     ]],
     [t("Wie ich arbeite", "How I work"), [
-      { id: "alone", icon: "ai", name: t("Was ich allein darf", "What I may do alone"), is: v?.alone === "answers" ? t("Antworten schicke ich selbst", "I send replies myself") : t("Jede Mail wartet auf euer Ja", "Every mail waits for your yes") },
+      { id: "alone", icon: "ai", name: t("Was ich allein darf", "What I may do alone"), is: v?.alone === "answers" ? t("Antworten schicke ich selbst", "I send replies by myself") : t("Jede Mail wartet auf euer Ja", "Every email waits for your yes") },
       { id: "routines", icon: "clock", name: t("Feste Aufträge", "Standing orders"), is: runs.length ? some(runs.length, t("Auftrag", "order"), t("Aufträge", "orders")) + (next ? t(`, der nächste ${when(next)}`, `, next ${when(next)}`) : "") : t("Gerade keine", "None right now") },
     ]],
     [t("Du", "You"), [
@@ -115,7 +115,7 @@
             <section class="card" id={open.id}>
               <h2 class="ct" class:said={alone}><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
               {#if open.id === "us"}
-                <p class="t2 intro">{t("Danach schreibe ich Mails, erkenne passende Kunden und nenne Preise. Je genauer, desto besser.", "I go by this when I write mail, spot good customers and quote prices. The more precise, the better.")}</p>
+                <p class="t2 intro">{t("Danach schreibe ich Mails, erkenne passende Kunden und nenne Preise. Je genauer, desto besser.", "I go by this when I write emails, spot good customers and quote prices. The more precise, the better.")}</p>
                 <textarea class="in" bind:value={about} onchange={() => keep("aboutUs", about)} aria-label={t("Über euch", "About you")} placeholder={t("Was macht ihr, für wen, und was kostet es?", "What do you do, for whom, and what does it cost?")}></textarea>
                 <form class="web" onsubmit={(e) => (e.preventDefault(), read())}>
                   <label class="field"><span>{t("Eure Webseite", "Your website")}</span><input bind:value={website} placeholder="example.com" autocapitalize="none" spellcheck="false" /></label>
@@ -130,18 +130,18 @@
               {:else if open.id === "times"}<MyTimes />
               {:else if open.id === "alone"}
                 <div class="ways" role="radiogroup" aria-label={t("Was ich allein darf", "What I may do alone")}>
-                  {#each [["ask", t("Jede Mail wartet auf euer Ja", "Every mail waits for your yes"), t("Ich schreibe alles fertig, ihr schaut kurz drauf.", "I write everything, you take a quick look.")], ["answers", t("Antworten schicke ich selbst", "I send replies myself"), t("Wer euch schreibt, bekommt nach einer halben Stunde meine Antwort. Bis dahin könnt ihr sie aufhalten. Neue Kontakte warten weiter auf euer Ja.", "Anyone who writes to you gets my reply after half an hour. Until then you can stop it. New contacts still wait for your yes.")]] as const as [k, l, d] (k)}
+                  {#each [["ask", t("Jede Mail wartet auf euer Ja", "Every email waits for your yes"), t("Ich schreibe alles fertig, ihr schaut kurz drauf.", "I write everything, you take a quick look.")], ["answers", t("Antworten schicke ich selbst", "I send replies by myself"), t("Wer euch schreibt, bekommt nach einer halben Stunde meine Antwort. Bis dahin könnt ihr sie aufhalten. Neue Kontakte warten weiter auf euer Ja.", "Anyone who writes to you gets my reply after half an hour. Until then you can stop it. New contacts still wait for your yes.")]] as const as [k, l, d] (k)}
                     <button role="radio" aria-checked={v.alone === k} disabled={doing.now} onclick={() => v.alone !== k && save({ alone: k })}><i></i><span><b>{l}</b><small>{d}</small></span></button>
                   {/each}
                 </div>
                 <label class="line"><span>{t("Wenn jemand nicht antwortet, bereite ich eine freundliche Nachfrage vor nach", "When someone does not reply, I prepare a friendly follow-up after")}</span><select value={v.quietDays} onchange={(e) => save({ quietDays: Number(e.currentTarget.value) })}>{#each days.includes(v.quietDays) ? days : [...days, v.quietDays].sort((a, b) => a - b) as d (d)}<option value={d}>{d} {t("Tagen", "days")}</option>{/each}</select></label>
                 <label class="line"><span>{t("Ich schreibe im CRM auf", "In the CRM I write in")}</span><select value={v.lang} onchange={(e) => save({ lang: e.currentTarget.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
-                <p class="mute small">{t("Mails schreibe ich immer in der Sprache, in der man euch schreibt.", "I always write mail in the language people write to you in.")}</p>
+                <p class="mute small">{t("Mails schreibe ich immer in der Sprache, in der man euch schreibt.", "I always write emails in the language people write to you in.")}</p>
               {:else if open.id === "routines"}
                 <p class="t2 intro">{t("Das mache ich für dich von selbst, immer wieder. Was ich finde, liegt dann auf Heute.", "I do these for you by myself, again and again. What I find then waits on Today.")}</p>
                 <Routines ideas={[t("Sag mir jeden Montag um 8, wer sich seit zwei Wochen nicht gemeldet hat", "Tell me every Monday at 8 who has not been in touch for two weeks"), t("Jeden Freitag um 15 Uhr: Was ist diese Woche reingekommen und was ist offen?", "Every Friday at 3 pm: what came in this week, and what is still open?"), t("Am 1. jedes Monats: Welche Angebote liegen schon länger als vier Wochen?", "On the 1st of every month: which offers have been out for more than four weeks?")]} />
               {:else if open.id === "me"}
-                <label class="field"><span>{t("Unter deinen Mails steht", "At the end of your mails")}</span><textarea bind:value={signature} onchange={() => keep("signature", signature)}></textarea></label>
+                <label class="field"><span>{t("Unter deinen Mails steht", "At the end of your emails")}</span><textarea bind:value={signature} onchange={() => keep("signature", signature)}></textarea></label>
               {:else if open.id === "look"}<Look />{/if}
               {#if doing.fault}<Fault fault={doing.fault} small />{/if}
             </section>

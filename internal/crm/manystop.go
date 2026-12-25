@@ -29,7 +29,7 @@ type stopPage struct {
 var noMore = words.T{De: "Möchte keine Werbung mehr", En: "Wants no more advertising"}
 
 func (c *CRM) stopDoors(mux *http.ServeMux) {
-	mux.HandleFunc("GET /stop/{token}", c.Front(app.Front{File: "stop.html", Title: words.T{De: "Keine Mails mehr", En: "No more mails"}}))
+	mux.HandleFunc("GET /stop/{token}", c.Front(app.Front{File: "stop.html", Title: words.T{De: "Keine Mails mehr", En: "No more advertising"}}))
 	app.Visit(c.Kit, mux, app.Door{At: "GET /stop/api/{token}", PerMinute: 40}, func(ctx context.Context, v app.Visitor, _ none) (stopPage, error) {
 		return c.stopping(ctx, v.PathValue("token"), false)
 	})
@@ -75,7 +75,7 @@ func (c *CRM) stopping(ctx context.Context, token string, press bool) (stopPage,
 	store.Note(ctx, ref("company", g.CompanyID), g.Company)
 	at := store.Parse(g.SentAt).In(c.Config.Zone)
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		if err := c.object(ctx, p, store.Now(), words.T{De: "Über den Link in der Mail vom " + at.Format("02.01.2006"), En: "Through the link in the mail of " + at.Format("2 January 2006")}.In(c.Lang())); err != nil {
+		if err := c.object(ctx, p, store.Now(), words.T{De: "Über den Link in der Mail vom " + at.Format("02.01.2006"), En: "Through the link in the email of " + at.Format("2 January 2006")}.In(c.Lang())); err != nil {
 			return err
 		}
 		if !slices.Contains(p.Mails, g.Mail) { // they have another address by now, and mean this one too

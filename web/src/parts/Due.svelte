@@ -13,7 +13,7 @@
   const rests = $derived(!!d.restUntil && daysTo(d.restUntil) > 0);
   const hot = $derived(d.lastDir === "them" && !rests && !d.less);
   const how = $derived(
-    rests ? t(`Ruht bis ${day(d.restUntil!)}`, `Rests until ${day(d.restUntil!)}`)
+    rests ? t(`Ruht bis ${day(d.restUntil!)}`, `Paused until ${day(d.restUntil!)}`)
     : d.closeOn && !late && daysTo(d.closeOn) < 15 ? t(`Entscheidung ${day(d.closeOn)}`, `Decision ${day(d.closeOn)}`)
     : d.ahead && daysTo(d.ahead) < 8 ? t(`Termin ${day(d.ahead)}`, `Meeting ${day(d.ahead)}`)
     : d.lastAt ? (d.lastDir === "them" ? t(`Schrieb ${ago(d.lastAt)}`, `Wrote ${ago(d.lastAt)}`) : t(`Kontakt ${ago(d.lastAt)}`, `Contact ${ago(d.lastAt)}`))

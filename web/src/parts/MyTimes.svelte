@@ -23,7 +23,7 @@
   const ask = (e: Event) => {
     e.preventDefault();
     if (!wish.trim()) return;
-    void talk.say(t(`Mein Terminlink: ${wish.trim()}`, `My link for picking a time: ${wish.trim()}`));
+    void talk.say(t(`Mein Terminlink: ${wish.trim()}`, `My booking link: ${wish.trim()}`));
     wish = "";
   };
 </script>
@@ -31,17 +31,17 @@
 {#if it.fault && !v}<Fault fault={it.fault} again={it.again} small />
 {:else if !v}<div class="wait" style:height="264px"></div>
 {:else if !v.on}
-  <p class="t2">{t("Dein Link ist aus. Wer ihn öffnet, findet dort nichts.", "Your link is off. Whoever opens it finds nothing there.")}</p>
+  <p class="t2">{t("Dein Link ist aus. Wer ihn öffnet, findet dort nichts.", "Your link is off. Anyone who opens it finds nothing there.")}</p>
   <div class="acts on"><button class="b p" disabled={doing.now} onclick={() => save({ on: true }, t("Dein Link gilt wieder.", "Your link works again."))}>{t("Wieder einschalten", "Turn it on again")}</button></div>
   {#if doing.fault}<Fault fault={doing.fault} small />{/if}
 {:else}
   <div class="mine">
     {#key looks}<Peek src={new URL(v.url).pathname} title={t("So sieht dein Terminlink aus", "What your link looks like")} />{/key}
     <div class="side">
-      <p>{t("Statt fünf Mails wegen eines Termins: Der Kunde sucht sich hier selbst eine freie Zeit aus. Schlage ich ein Gespräch vor, setze ich den Link in die Mail.", "Instead of five mails about a date: the customer picks a free time here. When I propose to talk, I put the link into the mail.")}</p>
+      <p>{t("Statt fünf Mails wegen eines Termins: Der Kunde sucht sich hier selbst eine freie Zeit aus. Schlage ich ein Gespräch vor, setze ich den Link in die Mail.", "No more five emails to find a date: your customer picks a free time here. When I suggest a call, I put the link into the email.")}</p>
       <div class="acts">
         <Copy main text={v.url} label={t("Link kopieren", "Copy the link")} />
-        <button class="b" onclick={() => (code = true)}>{t("Als Code", "As a code")}</button>
+        <button class="b" onclick={() => (code = true)}>{t("Als Code", "As a QR code")}</button>
         <a class="b" href={v.url} target="_blank" rel="noreferrer">{t("Ansehen", "Open it")}</a>
       </div>
       <p class="mute small url">{v.url.replace(/^https?:\/\//, "")}</p>
@@ -59,8 +59,8 @@
       <button class="b l" disabled={!wish.trim() || talk.busy}><Icon name="ai" size={14} />{t("Ändern", "Change it")}</button>
     </form>
   </div>
-  <form class="place" onsubmit={(e) => (e.preventDefault(), save({ place }, place.trim() ? t("Steht jetzt in jeder Einladung.", "It is in every invitation now.") : t("Du rufst an.", "You call them.")))}>
-    <label class="field"><span>{t("Wo? Leer heißt: Du rufst an.", "Where? Empty means: you call.")}</span><input bind:value={place} maxlength="300" placeholder={t("Link zu deinem Videoraum, oder: bei uns, Hafenstraße 12", "Link to your video room, or: at our place, 12 Harbour Street")} /></label>
+  <form class="place" onsubmit={(e) => (e.preventDefault(), save({ place }, place.trim() ? t("Steht jetzt in jeder Einladung.", "It goes into every invitation from now on.") : t("Du rufst an.", "You will call them.")))}>
+    <label class="field"><span>{t("Wo? Leer heißt: Du rufst an.", "Where? Leave it empty and you will call them.")}</span><input bind:value={place} maxlength="300" placeholder={t("Link zu deinem Videoraum, oder: bei uns, Hafenstraße 12", "Link to your video room, or: at our place, 12 Harbour Street")} /></label>
     <button class="b l" disabled={doing.now || place.trim() === (v.place ?? "")}>{t("Speichern", "Save")}</button>
   </form>
   {#if !v.mail}<p class="t2 small">{t("Bestätigungen kann ich erst schicken, wenn ein Postfach verbunden ist. Gebucht werden kann schon jetzt.", "I can send confirmations only once a mailbox is connected. Booking works already.")}</p>{/if}

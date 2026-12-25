@@ -15,7 +15,7 @@
   const meet = $derived(v.ahead[0]);
   const cap = (x: string) => x.replace(/^./, (c) => c.toUpperCase());
   const missing = $derived.by(() => {
-    const names: Record<string, { de: string; en: string }> = { mail: { de: "Mailadresse", en: "mail address" }, phone: { de: "Telefonnummer", en: "phone number" }, address: { de: "Anschrift", en: "postal address" } };
+    const names: Record<string, { de: string; en: string }> = { mail: { de: "Mailadresse", en: "email address" }, phone: { de: "Telefonnummer", en: "phone number" }, address: { de: "Anschrift", en: "postal address" } };
     return new Intl.ListFormat(t("de-DE", "en-GB"), { type: "disjunction" }).format((s?.lacks ?? []).map((x) => word(names[x]!)));
   });
   const next = (what = "") => doing.do(async () => (await api.prepareNext({ companyId: v.company.id, what: what || undefined }), tell(t("Ich bereite etwas vor. Es liegt gleich hier.", "I am preparing something. It will be here in a moment."))));
@@ -32,7 +32,7 @@
         {#if missing}{t(`Um den nächsten Schritt vorzubereiten, fehlt mir von dort eine ${missing}.`, `To prepare the next step, I need a ${missing} from there.`)}
         {:else if owed}{t("Rechtzeitig davor lege ich dir alles dafür hierher.", "I put everything for it here in good time.")}
         {:else if meet}{t(`Als Nächstes seht ihr euch ${onDay(meet.at)}${dayOnly(meet) ? "" : ` um ${time(meet.at)}`}. Am Tag davor bereite ich dich darauf vor.`, `Next you meet ${onDay(meet.at)}${dayOnly(meet) ? "" : ` at ${time(meet.at)}`}. I prepare you for it the day before.`)}
-        {:else if rests}{t(`Ruht bis ${day(rests)}. Ich melde mich dann von selbst.`, `Rests until ${day(rests)}. I will come back to it by myself.`)}
+        {:else if rests}{t(`Ruht bis ${day(rests)}. Ich melde mich dann von selbst.`, `Paused until ${day(rests)}. I will come back to it by myself.`)}
         {:else if s?.why}{s.why}
         {:else if s?.again}{t(`Ich sehe ${onDay(s.again)} wieder nach und bereite dann etwas vor.`, `I look again ${onDay(s.again)} and prepare something then.`)}
         {:else if v.rhythm.quiet}{t("Es ist länger still als sonst. Soll ich etwas vorbereiten?", "It has been quiet for longer than usual. Shall I prepare something?")}

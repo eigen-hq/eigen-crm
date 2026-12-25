@@ -10,7 +10,7 @@
   let f = $state(Object.fromEntries(text.map((k) => [k, company[k] ?? ""])) as Record<(typeof text)[number], string>);
   const doing = new Doing();
   // Which page of their website says what of this, as long as it stands as it came.
-  const said: Record<string, string> = { name: t("Name", "name"), about: t("was sie machen", "what they do"), industry: t("Branche", "industry"), size: t("Größe", "size"), street: t("Anschrift", "address"), phone: t("Telefon", "phone"), vat: t("USt-IdNr.", "VAT id") };
+  const said: Record<string, string> = { name: t("Name", "name"), about: t("was sie machen", "what they do"), industry: t("Branche", "industry"), size: t("Größe", "size"), street: t("Anschrift", "address"), phone: t("Telefon", "phone"), vat: t("USt-IdNr.", "VAT ID") };
   const pages = $derived([...new Set(site?.from.map((x) => x.url))].map((url) => ({ url, what: site!.from.filter((x) => x.url === url && said[x.field]).map((x) => said[x.field]!) })).filter((x) => x.what.length));
   const save = () =>
     doing.do(async () => {
@@ -38,12 +38,12 @@
     {@render field("city", t("Ort", "City"))}
     {@render field("phone", t("Telefon", "Phone"))}
     {@render field("country", t("Land (zwei Buchstaben)", "Country (two letters)"), { hint: "DE" })}
-    {@render field("vat", t("USt-IdNr.", "VAT id"))}
+    {@render field("vat", t("USt-IdNr.", "VAT ID"))}
     {@render field("billingMail", t("Rechnungen an", "Invoices to"), { type: "email" })}
     {@render field("came", t("Wie kamen sie zu euch?", "How did they come to you?"), { hint: t("Empfehlung, Messe, Webseite", "Recommended, fair, website") })}
     {#if pages.length}
       <div class="wide from">
-        <p>{t("Das habe ich auf ihrer Webseite gelesen:", "This I read on their website:")}</p>
+        <p>{t("Das habe ich auf ihrer Webseite gelesen:", "I read this on their website:")}</p>
         <ul>{#each pages as x (x.url)}<li><a class="lk" href={x.url} target="_blank" rel="noreferrer">{x.url.replace(/^https?:\/\/(www\.)?|\/$/g, "")}</a>{" "}{list(x.what)}</li>{/each}</ul>
       </div>
     {/if}

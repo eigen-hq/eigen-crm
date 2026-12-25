@@ -11,7 +11,7 @@
 <script lang="ts" module>
   /** What there is to say of a colleague, for whoever chooses one. */
   export const how = (m: Mate): string =>
-    m.away?.state === "on" ? t(`ist weg, ${first(m.away.toName)} vertritt`, `is away, ${first(m.away.toName)} stands in`)
+    m.away?.state === "on" ? t(`ist weg, ${first(m.away.toName)} vertritt`, `is away, ${first(m.away.toName)} covers for them`)
     : !m.customers ? t("kümmert sich noch um keine Firma", "looks after no company yet")
     : m.customers === 1 ? t("kümmert sich um eine Firma", "looks after one company")
     : t(`kümmert sich um ${m.customers} Firmen`, `looks after ${m.customers} companies`);

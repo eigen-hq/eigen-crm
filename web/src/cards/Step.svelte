@@ -33,7 +33,7 @@
     doing.do(async () => {
       const r = await forCard(p.id, () => api.logCall({ companyId: company, who: input.who || undefined, reached: false }));
       if (!r) return;
-      tell(r.mail ? t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I prepare a short mail instead.`) : r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. The call is back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true, about: p.title });
+      tell(r.mail ? t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I will write a short email instead.`) : r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. I will bring the call back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true, about: p.title });
     });
   // Just called from here: what came of it is asked at the bottom (CallAsk.svelte).
   const asking = $derived(!done && !!company && calls.now?.companyId === company);
@@ -80,7 +80,7 @@
   <div class="paper" id="letter">
     <address>{input.address}</address>
     <time>{new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(today))}</time>
-    <textarea aria-label={t("Text des Briefs", "Text of the letter")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
+    <textarea aria-label={t("Text des Briefs", "The letter")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
   </div>
   <div class="acts">
     <button class="b" onclick={print}><Icon name="book" size={14} />{t("Drucken", "Print")}</button>

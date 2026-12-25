@@ -138,7 +138,7 @@ func (e *elsewhere) use(ctx context.Context, tool string, in, out any) error {
 				}
 			}
 		}
-		return fault.New(404, "no-document", "Diesen Beleg gibt es hier nicht. | |", "There is no such paper here. | |")
+		return fault.New(404, "no-document", "Diesen Beleg gibt es hier nicht. | |", "There is no such document here. | |")
 	}
 	l := []request{}
 	for _, r := range e.requests() {

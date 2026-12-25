@@ -61,7 +61,7 @@ export const monthName = (m: string, long = true) => new Intl.DateTimeFormat(t("
 export const span = (r: { low: number; high: number }) => (r.low === r.high ? round(r.high) : r.low ? t(`${round(r.low)} bis ${round(r.high)}`, `${round(r.low)} to ${round(r.high)}`) : t(`bis zu ${round(r.high)}`, `up to ${round(r.high)}`));
 
 export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
-  mail: { icon: "mail", name: { de: "Mail", en: "Mail" } },
+  mail: { icon: "mail", name: { de: "Mail", en: "Email" } },
   meeting: { icon: "team", name: { de: "Termin", en: "Meeting" } },
   call: { icon: "phone", name: { de: "Telefonat", en: "Call" } },
   note: { icon: "write", name: { de: "Notiz", en: "Note" } },
@@ -72,7 +72,7 @@ export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
 
 export const moods: Record<string, T> = {
   good: { de: "Gute Stimmung", en: "In good spirits" },
-  fine: { de: "Sachlich", en: "Matter of fact" },
+  fine: { de: "Sachlich", en: "Neutral" },
   unsure: { de: "Unsicher", en: "Not sure yet" },
   upset: { de: "Verärgert", en: "Upset" },
 };
