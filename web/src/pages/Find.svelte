@@ -68,7 +68,7 @@
           {#each news as p (p.id)}
             <article class="card">
               <header>
-                <Avatar name={p.name} company size={44} />
+                <Avatar name={p.name} company size={44} web={p.domain} />
                 <div><h3>{p.name}</h3><p class="mute small">{[p.city, p.person].filter(Boolean).join(", ")}{#if p.city || p.person}{" "}|{" "}{/if}<a class="lk" href={p.url} target="_blank" rel="noreferrer">{p.domain}</a></p></div>
               </header>
               <p>{p.about}</p>

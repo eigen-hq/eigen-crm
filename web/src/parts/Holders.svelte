@@ -52,7 +52,7 @@
     <ul class="rows">
       {#each rows as c (c.companyId)}
         <li class="row">
-          <Avatar name={c.company} company size={32} />
+          <Avatar name={c.company} company size={32} web={c.web} />
           <span class="mid"><a href="/companies/{c.companyId}?m={c.momentId}">{c.company}</a><small>{same ? sinceDay(c.at).replace(/^./, (x) => x.toUpperCase()) : `${c.file}, ${sinceDay(c.at)}`}{#if c.people?.length && c.people.every((p) => p.objected)}{t(", möchte keine Angebote", ", wants no offers")}{/if}</small></span>
           {#if c.old && (c.waits || asked.includes(c.companyId))}<span class="tag"><Icon name="check" size={12} />{c.waits ? t("Liegt auf Heute", "Is on Today") : t("Kommt auf Heute", "Coming to Today")}</span>
           {:else if c.old && !c.people?.every((p) => p.objected && c.people!.length)}<button class="b" disabled={doing.now} aria-label={t(`Neue schicken an ${c.company}`, `Send the new one to ${c.company}`)} onclick={() => send(c)}>{t("Neue schicken", "Send the new one")}</button>{/if}

@@ -15,7 +15,7 @@
 <ul>
   {#each v.to.slice(0, most) as g, n (g.companyId)}
     <li class:wait={out && !g.state} class:dead={g.dead} style:--n={n}>
-      <button class:on={n === i} aria-current={n === i ? "true" : undefined} aria-label={[g.company, how(g)].filter(Boolean).join(", ")} title={[g.company, how(g)].filter(Boolean).join(", ")} onclick={() => pick(n)}><Avatar name={g.company} company size={36} /></button>
+      <button class:on={n === i} aria-current={n === i ? "true" : undefined} aria-label={[g.company, how(g)].filter(Boolean).join(", ")} title={[g.company, how(g)].filter(Boolean).join(", ")} onclick={() => pick(n)}><Avatar name={g.company} company size={36} web={g.web} /></button>
       {#if g.dead}<i class="bad"><Icon name="x" size={9} /></i>{:else if g.answer}<i class:wants={g.answer.wants}><Icon name="chat" size={9} /></i>{/if}
     </li>
   {/each}

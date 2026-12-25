@@ -44,6 +44,7 @@ type Share struct {
 	ID        int64  `json:"id"`
 	CompanyID int64  `json:"companyId"`
 	Company   string `json:"company"`
+	Web       string `json:"web,omitempty" jsonschema:"their website, for the logo"`
 	Amount    int64  `json:"amount" jsonschema:"in cents"`
 	Per       Per    `json:"per"`
 	Percent   int    `json:"percent"`
@@ -78,6 +79,7 @@ type Past struct {
 type Was struct {
 	CompanyID int64  `json:"companyId"`
 	Company   string `json:"company"`
+	Web       string `json:"web,omitempty" jsonschema:"their website, for the logo"`
 	Won       bool   `json:"won"`
 	Amount    int64  `json:"amount" jsonschema:"in cents, counted for a year"`
 }
@@ -317,7 +319,7 @@ func (o *Outlook) coming(deals []Deal, now time.Time) {
 		at := month(on.In(now.Location()))
 		for i := range months {
 			if i == at {
-				o.Coming[i].Deals = append(o.Coming[i].Deals, Share{d.ID, d.CompanyID, d.Company, *d.Amount, d.Per, k.Percent, on.Format(time.DateOnly), said})
+				o.Coming[i].Deals = append(o.Coming[i].Deals, Share{d.ID, d.CompanyID, d.Company, d.Web, *d.Amount, d.Per, k.Percent, on.Format(time.DateOnly), said})
 				if once > 0 {
 					months[i] = append(months[i], bet{once, p})
 				}
@@ -384,7 +386,7 @@ func (o *Outlook) past(deals []Deal, now time.Time) {
 			default:
 				continue
 			}
-			m.Deals = append(m.Deals, Was{d.CompanyID, d.Company, d.Stage == Won, yearly(d.Amount, d.Per)})
+			m.Deals = append(m.Deals, Was{d.CompanyID, d.Company, d.Web, d.Stage == Won, yearly(d.Amount, d.Per)})
 		}
 		slices.SortStableFunc(m.Deals, func(a, b Was) int { return cmp.Compare(b.Amount, a.Amount) })
 		m.Deals = m.Deals[:min(atMost, len(m.Deals))]

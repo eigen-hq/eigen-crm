@@ -42,7 +42,7 @@
   <div class="rows">
     {#each all ? deals : few as d (d.id)}
       <a class="row" href="/companies/{d.companyId}">
-        <Avatar name={d.company} company size={32} />
+        <Avatar name={d.company} company size={32} web={d.web} />
         <span class="mid"><b class="cut">{d.company}</b><small>{d.said ? t(`Entscheidung ${shortDay(d.on)}`, `Decision ${shortDay(d.on)}`) : t(`gegen ${shortDay(d.on)}`, `around ${shortDay(d.on)}`)}</small></span>
         <span class="r"><Amount amount={d.amount} per={d.per} /><small>{t(`zu ${d.percent} %`, `${d.percent}% likely`)}</small></span>
       </a>

@@ -55,6 +55,7 @@ type Deal struct {
 	ID        int64  `json:"id"`
 	CompanyID int64  `json:"companyId" db:"company_id"`
 	Company   string `json:"company"`
+	Web       string `json:"web,omitempty" jsonschema:"their website, for the logo"`
 	Title     string `json:"title" jsonschema:"what it is about"`
 	Stage     Stage  `json:"stage"`
 	Amount    *int64 `json:"amount,omitempty" jsonschema:"in cents; absent: not known yet"`
@@ -74,7 +75,7 @@ type Deal struct {
 	Next      string `json:"next,omitempty" jsonschema:"the step that is prepared or planned"`
 }
 
-const dealCols = `SELECT d.id, d.company_id, c.name AS company, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner, d.reason, d.reason_quote, d.reason_moment, d.doc,
+const dealCols = `SELECT d.id, d.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner, d.reason, d.reason_quote, d.reason_moment, d.doc,
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir,
   coalesce((SELECT title FROM proposal WHERE ref='company/'||d.company_id AND state='open' ORDER BY rank DESC LIMIT 1),'') AS next
   FROM deal d JOIN company c ON c.id=d.company_id

@@ -29,7 +29,7 @@
   <div class="rows">
     {#each all || picked ? shown : shown.slice(0, 4) as d (d.id)}
       <div class="row">
-        <a class="ln" href="/companies/{d.companyId}"><Avatar name={d.company} company size={32} /><span class="mid"><b class="cut">{d.company}</b><small class="cut">{picked || !d.reason ? d.title : d.reason}, {ago(d.stageAt)}</small></span></a>
+        <a class="ln" href="/companies/{d.companyId}"><Avatar name={d.company} company size={32} web={d.web} /><span class="mid"><b class="cut">{d.company}</b><small class="cut">{picked || !d.reason ? d.title : d.reason}, {ago(d.stageAt)}</small></span></a>
         {#if !won && !d.reason}<button class="b" onclick={() => reason(d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
         {@render menu(d)}
       </div>

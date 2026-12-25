@@ -56,7 +56,7 @@
   <section class="card">
     <h2 class="ct"><Icon name="card" />{t("Was wahrscheinlich hereinkommt", "What is likely to come in")}</h2>
     <p class="t2">{t("Hier steht Monat für Monat, womit ihr rechnen könnt. Dafür brauche ich von einem offenen Geschäft, was es wert ist.", "This shows month by month what you can count on. For that I need to know what one open deal is worth.")}</p>
-    <div class="rows">{#each blank.slice(0, 4) as d (d.id)}<button class="row" onclick={() => (edit = d)}><Avatar name={d.company} company size={32} /><span class="mid"><b class="cut">{d.company}</b><small class="cut">{d.title}</small></span><small>{t("Wert eintragen", "Add its worth")}</small></button>{/each}</div>
+    <div class="rows">{#each blank.slice(0, 4) as d (d.id)}<button class="row" onclick={() => (edit = d)}><Avatar name={d.company} company size={32} web={d.web} /><span class="mid"><b class="cut">{d.company}</b><small class="cut">{d.title}</small></span><small>{t("Wert eintragen", "Add its worth")}</small></button>{/each}</div>
   </section>
 {/snippet}
 
@@ -99,7 +99,7 @@
             {#each here as d (d.id)}
               <article class="deal" draggable="true" ondragstart={(e) => ((drag = d), e.dataTransfer?.setData("text/plain", d.company))} ondragend={() => ((drag = undefined), (over = ""))} class:lift={drag?.id === d.id}>
                 <a href="/companies/{d.companyId}" draggable="false">
-                  <span class="hd"><Avatar name={d.company} company size={28} /><b class="cut">{d.company}</b></span>
+                  <span class="hd"><Avatar name={d.company} company size={28} web={d.web} /><b class="cut">{d.company}</b></span>
                   <span class="t2">{d.title}</span>
                   <span class="ft"><Amount amount={d.amount} per={d.per} /><small class:hot={d.lastDir === "them" || (d.closeOn && daysTo(d.closeOn) < 0)}>{lately(d)}</small></span>
                 </a>

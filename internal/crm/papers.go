@@ -74,6 +74,7 @@ const (
 type Holder struct {
 	CompanyID int64     `json:"companyId"`
 	Company   string    `json:"company"`
+	Web       string    `json:"web,omitempty" jsonschema:"their website, for the logo"`
 	Stage     Stage     `json:"stage,omitempty"`
 	At        string    `json:"at" jsonschema:"when they got it"`
 	File      string    `json:"file" jsonschema:"the version they got"`
@@ -405,7 +406,7 @@ func (c *CRM) holders(ctx context.Context) (map[int64][]Holder, error) {
 			if x := firms[w.Company]; x.ID == 0 || x.Stage == Lost || i < 0 && (w.At >= now.At || !slices.Contains(keys, nameKey(w.Name, our))) {
 				continue
 			}
-			h := Holder{CompanyID: w.Company, Company: firms[w.Company].Name, Stage: firms[w.Company].Stage, At: w.At, File: w.Name, Old: w.SHA != now.SHA, MomentID: w.Moment}
+			h := Holder{CompanyID: w.Company, Company: firms[w.Company].Name, Web: or(firms[w.Company].Domain, firms[w.Company].Website), Stage: firms[w.Company].Stage, At: w.At, File: w.Name, Old: w.SHA != now.SHA, MomentID: w.Moment}
 			if had, ok := best[w.Company]; !ok || had.Old || !h.Old {
 				best[w.Company] = h
 			}

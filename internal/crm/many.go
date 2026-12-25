@@ -88,6 +88,7 @@ type Getter struct {
 	ID        int64      `json:"-" db:"id"`
 	CompanyID int64      `json:"companyId" db:"company_id"`
 	Company   string     `json:"company"`
+	Web       string     `json:"web,omitempty" jsonschema:"their website, for the logo"`
 	PersonID  int64      `json:"personId,omitempty" db:"person_id"`
 	Name      string     `json:"name,omitempty"`
 	Mail      string     `json:"mail,omitempty"`
@@ -148,7 +149,7 @@ type ManyWhole struct {
 
 const manyCols = `SELECT m.id, m.title, m.said, m.whom, m.about, m.why, m.varies, m.texts, m.files, m.state, m.fault, m.version, m.by_sub, m.at, m.started_at, m.done_at, coalesce(m.mailbox_id,0) AS mailbox_id, m.waits FROM many m `
 
-const getterCols = `SELECT t.id, t.company_id, c.name AS company, coalesce(t.person_id,0) AS person_id, coalesce(p.name,'') AS name, t.mail, t.way, t.hello, t.learned, t.fixed, t.no, t.more, t.quote, t.own_subject, t.own_text, t.state, t.at, t.mail_id, coalesce(t.moment_id,0) AS moment_id,
+const getterCols = `SELECT t.id, t.company_id, c.name AS company, coalesce(nullif(c.domain,''),c.website) AS web, coalesce(t.person_id,0) AS person_id, coalesce(p.name,'') AS name, t.mail, t.way, t.hello, t.learned, t.fixed, t.no, t.more, t.quote, t.own_subject, t.own_text, t.state, t.at, t.mail_id, coalesce(t.moment_id,0) AS moment_id,
   coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at,
   t.state='refused' OR coalesce((SELECT m.back FROM moment m WHERE m.id=t.moment_id),'null')<>'null' AS dead, t.at<>'' AND coalesce(p.objected_at,'')>t.at AS off
   FROM many_to t JOIN company c ON c.id=t.company_id LEFT JOIN person p ON p.id=t.person_id `

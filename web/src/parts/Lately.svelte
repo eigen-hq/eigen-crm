@@ -19,7 +19,7 @@
           {@const to = place(m.deal.stage)}
           {@const from = m.from ? place(m.from) : -1}
           <a class="row" href="/companies/{m.deal.companyId}">
-            <Avatar name={m.deal.company} company size={32} />
+            <Avatar name={m.deal.company} company size={32} web={m.deal.web} />
             <span class="mid"><b class="cut">{m.deal.company}</b><small>{m.from ? `${say(stage(m.from)!.name)}, ${t("jetzt", "now")} ${say(stage(m.deal.stage)!.name)}` : t(`Neu: ${say(stage(m.deal.stage)!.name)}`, `New: ${say(stage(m.deal.stage)!.name)}`)}</small></span>
             <span class="way" class:lost={m.deal.stage === "lost"} aria-hidden="true">{#each stages.slice(0, 5) as s, k (s.id)}<i class:was={m.deal.stage !== "lost" && k <= from} class:new={m.deal.stage !== "lost" && k > from && k <= to}></i>{/each}</span>
           </a>

@@ -26,7 +26,7 @@
         <p class="t2">{reason}</p>
         <p class="names">
           {#each gs.slice(0, most) as g (g.companyId)}
-            <span class="tag"><a href="/companies/{g.companyId}"><Avatar name={g.company} company size={16} />{g.company}</a>{#if edit && g.no === "out"}<button disabled={doing.now} aria-label={t(`${g.company} doch dazunehmen`, `Take ${g.company} in after all`)} title={t("Doch dazu", "Take in after all")} onclick={() => put(g, false)}><Icon name="plus" size={12} /></button>{/if}</span>
+            <span class="tag"><a href="/companies/{g.companyId}"><Avatar name={g.company} company size={16} web={g.web} />{g.company}</a>{#if edit && g.no === "out"}<button disabled={doing.now} aria-label={t(`${g.company} doch dazunehmen`, `Take ${g.company} in after all`)} title={t("Doch dazu", "Take in after all")} onclick={() => put(g, false)}><Icon name="plus" size={12} /></button>{/if}</span>
           {/each}
           {#if gs.length > most}<button class="lk" onclick={() => (most = 500)}>{t(`und ${num(gs.length - most)} weitere`, `and ${num(gs.length - most)} more`)}</button>{/if}
         </p>
@@ -37,7 +37,7 @@
   <div class="rows">
     {#each list.slice(0, most) as g, i (g.companyId)}
       <div class="line">
-        <button class="row" onclick={() => pick?.(i)}><Avatar name={g.company} company size={28} /><span class="mid"><b class="cut">{g.company}</b><small class="cut">{g.name || g.mail}</small></span></button>
+        <button class="row" onclick={() => pick?.(i)}><Avatar name={g.company} company size={28} web={g.web} /><span class="mid"><b class="cut">{g.company}</b><small class="cut">{g.name || g.mail}</small></span></button>
         {#if edit}<button class="b round out" disabled={doing.now} aria-label={t(`${g.company} herausnehmen`, `Take out ${g.company}`)} title={t("Herausnehmen", "Take out")} onclick={() => put(g, true)}><Icon name="x" size={12} /></button>{/if}
       </div>
     {/each}

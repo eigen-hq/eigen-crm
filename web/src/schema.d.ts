@@ -3089,6 +3089,8 @@ export interface operations {
                         id: number;
                         companyId: number;
                         company: string;
+                        /** @description their website, for the logo */
+                        web?: string;
                         /** @description what it is about */
                         title: string;
                         /** @enum {string} */
@@ -3774,6 +3776,8 @@ export interface operations {
                                 id: number;
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 /** @description what it is about */
                                 title: string;
                                 /** @enum {string} */
@@ -4744,6 +4748,8 @@ export interface operations {
                             id: number;
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             /** @description what it is about */
                             title: string;
                             /** @enum {string} */
@@ -5161,6 +5167,8 @@ export interface operations {
                         to: {
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             personId?: number;
                             name?: string;
                             mail?: string;
@@ -5216,6 +5224,8 @@ export interface operations {
                         not: {
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             personId?: number;
                             name?: string;
                             mail?: string;
@@ -5828,6 +5838,8 @@ export interface operations {
                                 id: number;
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 /** @description in cents */
                                 amount: number;
                                 /** @enum {string} */
@@ -5847,6 +5859,8 @@ export interface operations {
                                 id: number;
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 /** @description what it is about */
                                 title: string;
                                 /** @enum {string} */
@@ -5888,6 +5902,8 @@ export interface operations {
                                 id: number;
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 /** @description what it is about */
                                 title: string;
                                 /** @enum {string} */
@@ -5937,6 +5953,8 @@ export interface operations {
                             deals: {
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 won: boolean;
                                 /** @description in cents, counted for a year */
                                 amount: number;
@@ -5955,6 +5973,8 @@ export interface operations {
                                 id: number;
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 /** @description what it is about */
                                 title: string;
                                 /** @enum {string} */
@@ -5992,6 +6012,8 @@ export interface operations {
                             id: number;
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             /** @description what it is about */
                             title: string;
                             /** @enum {string} */
@@ -6137,6 +6159,8 @@ export interface operations {
                             id: number;
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             /** @description what it is about */
                             title: string;
                             /** @enum {string} */
@@ -6857,6 +6881,8 @@ export interface operations {
                                 id: number;
                                 companyId: number;
                                 company: string;
+                                /** @description their website, for the logo */
+                                web?: string;
                                 /** @description what it is about */
                                 title: string;
                                 /** @enum {string} */
@@ -7356,6 +7382,8 @@ export interface operations {
                             id: number;
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             /** @description what it is about */
                             title: string;
                             /** @enum {string} */
@@ -10478,6 +10506,8 @@ export interface operations {
                         id: number;
                         companyId: number;
                         company: string;
+                        /** @description their website, for the logo */
+                        web?: string;
                         /** @description what it is about */
                         title: string;
                         /** @enum {string} */
@@ -11018,6 +11048,8 @@ export interface operations {
                         companies: {
                             companyId: number;
                             company: string;
+                            /** @description their website, for the logo */
+                            web?: string;
                             /** @enum {string} */
                             stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                             /** @description when they got it */

@@ -14,7 +14,7 @@
   <div class="rows">
     {#each all ? back : back.slice(0, most) as g (g.companyId)}
       <div class="line">
-        <button class="row" onclick={() => (moment = g.answer!.momentId)}><Avatar name={g.company} company size={36} /><span class="mid"><b class="cut">{g.company}</b><small>{g.answer!.gist}</small></span><small class="r">{ago(g.answer!.at)}</small></button>
+        <button class="row" onclick={() => (moment = g.answer!.momentId)}><Avatar name={g.company} company size={36} web={g.web} /><span class="mid"><b class="cut">{g.company}</b><small>{g.answer!.gist}</small></span><small class="r">{ago(g.answer!.at)}</small></button>
         {#if g.answer!.card}<a class="b" href="/proposals/{g.answer!.card}">{t("Liegt bereit", "It is ready")}</a>{:else if g.answer!.wants}<span class="tag">{t("Ist geregelt", "Taken care of")}</span>{/if}
       </div>
     {/each}
