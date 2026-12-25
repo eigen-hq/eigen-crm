@@ -49,7 +49,7 @@
       {/if}
       {#if x.text}<div class="text">{#if mail}{x.text}{:else}<Prose text={x.text} />{/if}</div>
         {#if x.foot}<div class="text below">{x.foot}</div>{/if}
-      {:else}<p class="mute">{x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
+      {:else}<p class="mute">{x.kind === "meeting" && x.state === "off" ? t("Der Termin fand nicht statt.", "The meeting did not take place.") : x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : x.dir === "none" ? t("Niemand ging ran.", "Nobody picked up.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}
       {#if x.files.length}
         <div class="acts">
           {#each x.files as f, i (i)}

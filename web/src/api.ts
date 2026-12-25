@@ -8,6 +8,7 @@ export const api = ops<paths>();
 type Out<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>;
 
 export type Today = Out<"getToday">;
+export type Card = Today["cards"][number];
 export type Whole = Out<"getCompany">;
 export type Company = Whole["company"];
 export type Person = Whole["people"][number];
@@ -63,3 +64,8 @@ export const round = (cents: number) => {
 /** A number at the start of a sentence. */
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
 export const some = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export type Meeting = Out<"getMeeting">;
+export type Outlook = Out<"getOutlook">;
+export type Team = Out<"getTeam">;
+export type Mate = Team["people"][number];

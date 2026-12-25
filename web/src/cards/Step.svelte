@@ -1,22 +1,31 @@
 <script lang="ts">
   // A step a person does away from here: a call with what to say, a letter
-  // to post, something to do, a meeting to be ready for. What came of it is
-  // told in one field, and the rest follows from that.
-  import { say, t, tell, when, type CardProps } from "@cell/app";
+  // to post, something to do. What came of it is told in one field, and the
+  // rest follows from that.
+  import { day, Doing, list, t, tell, time, when, type CardProps } from "@cell/app";
+  import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, type Moment } from "../api";
+  import { api } from "../api";
+  import Phone from "../parts/Phone.svelte";
+  import Tell from "../parts/Tell.svelte";
 
   let { p, input, change, done }: CardProps = $props();
   let ticked = $state<Record<number, boolean>>({});
-  let meeting = $state.raw<Moment>();
-  $effect(() => {
-    if (p.kind === "brief" && input.momentId) void api.getMoment({ id: input.momentId }).then((m) => (meeting = m), () => {});
-  });
   const points = $derived((input.points ?? []) as string[]);
   const copy = async (text: string) => {
     await navigator.clipboard.writeText(text);
     tell(t("Kopiert.", "Copied."));
   };
+  // Nobody picked up: kept, and the call comes back at another time of day.
+  const company = $derived(Number(input.companyId || /^company\/(\d+)$/.exec(p.ref ?? "")?.[1]) || 0);
+  const missed = $derived((input.missed ?? []) as string[]);
+  const doing = new Doing();
+  const nobody = () =>
+    doing.do(async () => {
+      const r = await api.logCall({ companyId: company, who: input.who || undefined, reached: false });
+      if (!r) return;
+      tell(r.mail ? t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I prepare a short mail instead.`) : r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. The call is back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true });
+    });
   const today = new Date().toISOString();
   function print() {
     document.documentElement.classList.add("letter");
@@ -26,10 +35,12 @@
 </script>
 
 {#if p.kind === "call" && input.phone}
-  <a class="phone" href="tel:{input.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></a>
-{/if}
-{#if meeting}
-  <p class="phone"><Icon name="calendar" size={18} /><span><b>{when(meeting.at)}</b>{#if meeting.place}<small>{meeting.place}</small>{/if}</span></p>
+  <div class="ring">
+    <Phone class="phone" phone={input.phone} companyId={company} company={input.who || ""} who={input.who}><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></Phone>
+    {#if !done}<button class="b l" disabled={doing.now} onclick={nobody}>{t("Niemand da", "Nobody there")}</button>{/if}
+  </div>
+  {#if missed.length && !done}<p class="mute small">{t(`Schon versucht: ${list(missed.map((x) => `${day(x)} um ${time(x)}`))}.`, `Tried already: ${list(missed.map((x) => `${day(x)} at ${time(x)}`))}.`)}</p>{/if}
+  {#if doing.fault}<Fault fault={doing.fault} small />{/if}
 {/if}
 {#if points.length}
   <ol class:steps={p.kind === "call"}>
@@ -53,18 +64,21 @@
     <button class="b" onclick={print}><Icon name="book" size={14} />{t("Drucken", "Print")}</button>
     <button class="b" onclick={() => copy(`${input.address}\n\n${input.text}`)}><Icon name="copy" size={14} />{t("Kopieren", "Copy")}</button>
   </div>
-{:else if input.address && p.kind !== "call" && p.kind !== "brief"}
+{:else if input.address && p.kind !== "call"}
   <button class="addr" onclick={() => copy(input.address)} title={t("Adresse kopieren", "Copy the address")}><span>{input.address}</span><Icon name="copy" size={14} /></button>
 {/if}
 {#if p.kind === "call" && !done}
-  <label class="field">
-    <span>{t("Was kam dabei heraus?", "What came of it?")}</span>
-    <textarea value={input.said ?? ""} placeholder={t("Ein paar Worte reichen. Zusagen und den nächsten Schritt lese ich heraus.", "A few words are enough. I will find the promises and the next step in it.")} oninput={(e) => change({ said: e.currentTarget.value })}></textarea>
-  </label>
+  <Tell label={t("Was kam dabei heraus?", "What came of it?")} value={input.said ?? ""} set={(said) => change({ said })} hint={t("Ein paar Worte reichen. Zusagen und den nächsten Schritt lese ich heraus.", "A few words are enough. I will find the promises and the next step in it.")} />
 {:else if input.said}<p class="t2">{input.said}</p>{/if}
 
 <style>
-  .phone {
+  .ring {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .ring :global(.phone) {
     display: inline-flex;
     align-items: center;
     gap: 14px;
@@ -74,13 +88,13 @@
     border-radius: var(--r-pill);
     background: var(--field);
   }
-  a.phone:hover {
+  .ring :global(.phone:hover) {
     background: var(--tint2);
   }
-  .phone span {
+  .ring :global(.phone span) {
     display: grid;
   }
-  .phone b {
+  .ring :global(.phone b) {
     font-size: var(--t-lead);
     font-variant-numeric: tabular-nums;
   }
@@ -172,8 +186,5 @@
     text-align: left;
     line-height: 1.5;
     white-space: pre-line;
-  }
-  .field textarea {
-    min-height: 76px;
   }
 </style>
