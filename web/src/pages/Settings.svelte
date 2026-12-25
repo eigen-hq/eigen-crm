@@ -73,7 +73,7 @@
   ]);
   const parts = $derived(groups.flatMap(([, l]) => l)), known = $derived(!!v && !!boxes.value && !!door.value);
   // At a desk something is always open: what needs somebody comes first.
-  const wide = new MediaQuery("min-width: 1100px");
+  const wide = new MediaQuery("min-width: 68.75em");
   const open = $derived(parts.find((p) => p.id === at.part) ?? (wide.current && known ? (parts.find((p) => p.need) ?? parts[0]) : undefined));
   // Where one takes the other's place, the keyboard goes along: to the way back, and back to the row.
   let box = $state<HTMLElement>(), was = at.part;
@@ -229,7 +229,7 @@
     padding-top: 0;
   }
   /* Where there is room for one of the two: the parts, or the one that was opened. */
-  @media (max-width: 1099.9px) {
+  @media (max-width: 68.74em) {
     .both {
       grid-template-columns: minmax(0, 1fr);
       max-width: 760px;

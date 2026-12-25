@@ -17,7 +17,7 @@
   const address = $derived(a.value?.address ?? ""), webcal = $derived(address.replace(/^https?:/, "webcal:"));
   const code = $derived(webcal && qr(webcal));
 
-  const device = navigator.userAgent, phone = /iPhone|iPad/.test(device) || matchMedia("(max-width: 720px)").matches;
+  const device = navigator.userAgent, phone = /iPhone|iPad/.test(device) || matchMedia("(max-width: 45em)").matches;
   let way = $state(/Android/.test(device) ? "google" : /Windows/.test(device) ? "outlook" : "apple");
   const ways = [["apple", "iPhone, Mac"], ["google", "Google"], ["outlook", "Outlook"]];
   let sure = $state<"renew" | "drop">(), copied = $state(false), field = $state<HTMLInputElement>(), byHand = $state(false);
@@ -158,7 +158,7 @@
     flex: 1 1 320px;
     max-width: 56ch;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .qr {
       display: none;
     }

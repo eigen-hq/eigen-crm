@@ -105,7 +105,7 @@
   .near small {
     display: block;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .gap {
       flex-direction: column;
       gap: 0;

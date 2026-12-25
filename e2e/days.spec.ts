@@ -101,7 +101,7 @@ test.describe("in the field", () => {
     await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toBeFocused();
     await expect(areas).toBeHidden();
     await page.keyboard.type("Harms will");
-    await page.getByRole("heading", { level: 1 }).click();
+    await page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" }).blur();
     await areas.getByRole("link", { name: "Kunden", exact: true }).click();
     await expect(page).toHaveURL(/\/companies$/);
     await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toHaveValue("Harms will");

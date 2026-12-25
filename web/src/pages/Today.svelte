@@ -399,7 +399,7 @@
     font-variant-numeric: tabular-nums;
   }
   /* On a low screen the thing itself needs the room. */
-  @media (max-height: 820px) and (min-width: 721px) {
+  @media (max-height: 820px) and (min-width: 45.01em) {
     .day {
       padding-top: var(--s5);
     }
@@ -443,7 +443,7 @@
       padding: 0;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .day {
       padding-top: var(--s4);
     }

@@ -105,7 +105,7 @@
   const root = document.documentElement;
   // On a phone the keyboard leaves half the window: while one writes on the page, the line is not in the way.
   // It comes back after the press that ended it, so that no button moves away under the finger.
-  const small = new MediaQuery("max-width: 720px");
+  const small = new MediaQuery("max-width: 45em");
   let writes = $state(false), asks = $state(false), ends: ReturnType<typeof setTimeout> | undefined;
   const wrote = (e: FocusEvent) => {
     const to = small.current && e.type === "focusin" ? (e.target as Element) : undefined;
@@ -475,7 +475,7 @@
     animation: fadein 0.2s ease both;
     pointer-events: none;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .dock {
       left: 0;
       bottom: 0;
@@ -503,7 +503,8 @@
       color: var(--t2);
     }
     .face small {
-      font-size: var(--t-cap);
+      font-size: min(var(--t-cap), 13px);
+      white-space: nowrap;
       line-height: 14px;
     }
     .over {

@@ -218,7 +218,7 @@
     border-top: 1px solid var(--hl);
     color: var(--t2);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .said {
       gap: 8px;
     }

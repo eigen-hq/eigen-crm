@@ -359,7 +359,7 @@
       display: none;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .ago {
       display: none;
     }

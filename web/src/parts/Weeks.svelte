@@ -99,7 +99,7 @@
   .k b {
     margin-left: 8px;
   }
-  @media (max-width: 480px) {
+  @media (max-width: 30em) {
     figcaption {
       flex-wrap: wrap;
     }

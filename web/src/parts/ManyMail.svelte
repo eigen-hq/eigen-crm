@@ -213,7 +213,7 @@
     font-size: var(--t-sm);
     line-height: 1.5;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .paper {
       padding: 16px;
     }

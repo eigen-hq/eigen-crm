@@ -223,7 +223,7 @@
     display: grid;
     gap: 14px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     ul {
       grid-template-columns: minmax(0, 1fr);
     }

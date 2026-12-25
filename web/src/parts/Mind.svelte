@@ -66,7 +66,7 @@
     display: none;
   }
   /* Where little room is, the first words and what to do about it have to do. */
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .mind {
       position: relative;
       gap: 10px;

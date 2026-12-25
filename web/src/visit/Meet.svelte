@@ -281,7 +281,7 @@
     background: none;
     font: inherit;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .end .b {
       justify-content: center;
       width: 100%;

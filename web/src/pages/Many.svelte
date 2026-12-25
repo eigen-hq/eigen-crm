@@ -67,7 +67,7 @@
     padding: var(--s4) var(--s5);
     line-height: 1.5;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     p.end {
       padding: var(--s3) var(--s4);
     }

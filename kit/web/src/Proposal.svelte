@@ -339,7 +339,7 @@
   .short {
     display: none;
   }
-  @media (max-width: 480px) {
+  @media (max-width: 30em) {
     .no.at .in {
       flex-basis: 100%;
     }
@@ -353,7 +353,7 @@
       display: none;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     /* A long yes has a line of its own, the rest goes below. */
     .bar {
       gap: 6px;

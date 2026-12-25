@@ -115,7 +115,7 @@
   .off {
     margin-top: var(--s3);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .ask,
     .place {
       flex-wrap: wrap;

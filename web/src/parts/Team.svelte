@@ -114,7 +114,7 @@
     gap: 8px 14px;
     min-height: var(--h-m);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .faces {
       flex-wrap: nowrap;
       margin: 0 calc(var(--s4) * -1);

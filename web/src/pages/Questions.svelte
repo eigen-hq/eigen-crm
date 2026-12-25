@@ -130,7 +130,7 @@
   .who a:hover {
     color: var(--ink);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     li {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -489,7 +489,7 @@
       order: 9;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .id {
       gap: 12px;
     }

@@ -176,7 +176,7 @@
     padding-bottom: 10px;
     border-bottom: 1px solid var(--edge);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .paper {
       padding: 16px;
     }

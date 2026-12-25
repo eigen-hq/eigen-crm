@@ -89,7 +89,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    max-width: 480px;
+    max-width: 30em;
   }
   .one label {
     flex: 1 0 100%;
