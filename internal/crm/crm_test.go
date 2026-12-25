@@ -458,6 +458,14 @@ func TestAnAssistantPreparesAndAPersonDecides(t *testing.T) {
 	} else if do[any](b, "acceptProposal", map[string]any{"id": w.Proposal}); b.DB.Setting(t.Context(), "alone", "ask") != "answers" {
 		t.Error("the yes changed nothing")
 	}
+	// Agreed for tomorrow, and then they write: it does not leave without another look.
+	do[any](b, "acceptProposal", map[string]any{"id": w.Proposal, "at": store.Time(time.Now().Add(20 * time.Hour))})
+	if err := b.outdated(ida(t.Context(), who.Auto), x.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ps := b.cards(x.ID); len(ps) != 1 || !strings.Contains(ps[0].Why, "Inzwischen haben sie geschrieben") || count(b, `moment WHERE state='leaving'`) != 0 {
+		t.Errorf("%+v", ps)
+	}
 }
 
 func TestSearching(t *testing.T) {

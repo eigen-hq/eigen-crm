@@ -22,7 +22,8 @@ async function show(url: URL, top: number) {
     path = url.pathname;
     query = url.searchParams;
     await tick();
-    scrollTo(0, top);
+    const part = top || !url.hash ? null : document.getElementById(url.hash.slice(1));
+    part ? part.scrollIntoView() : scrollTo(0, top);
   };
   if (url.pathname === path || !document.startViewTransition || !moves()) return set();
   const root = document.documentElement;

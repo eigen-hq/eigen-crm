@@ -564,6 +564,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/handProposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Handed on
+         * @description Hands a prepared step to a colleague, takes one over (to: me), or leaves it to whoever comes first.
+         */
+        post: operations["handProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/judgeProspect": {
         parameters: {
             query?: never;
@@ -824,6 +844,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listWaiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What waits for me
+         * @description Everything in this app that waits for this person to decide or do, most important first. Use it for: what is waiting for me, what do I have to do here.
+         */
+        post: operations["listWaiting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mergeCompanies": {
         parameters: {
             query?: never;
@@ -875,7 +915,7 @@ export interface paths {
         put?: never;
         /**
          * Put off
-         * @description Puts a prepared step off until a day or time; it comes back by itself.
+         * @description Puts a prepared step off until a day or time; it comes back by itself. With a time that has passed it is back at once, also one agreed for later.
          */
         post: operations["postponeProposal"];
         delete?: never;
@@ -1197,6 +1237,8 @@ export interface operations {
                 "application/json": {
                     /** @description the proposal's number */
                     id: number;
+                    /** @description when to do it, if not now: a time in UTC (RFC 3339) */
+                    at?: string;
                     /** @description fields of its input the person changed on the page, by name */
                     changes?: {
                         [key: string]: unknown;
@@ -1235,11 +1277,11 @@ export interface operations {
                             /** @description higher comes first */
                             rank: number;
                             /**
-                             * @description open, later, done, no, gone (no longer needed) or failed
+                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                              * @enum {string}
                              */
-                            state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later */
+                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                            /** @description when it comes back, for later; when it is done, for timed */
                             until?: string;
                             /** @description what the person said to it */
                             answer?: string;
@@ -1949,11 +1991,11 @@ export interface operations {
                         /** @description higher comes first */
                         rank: number;
                         /**
-                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                          * @enum {string}
                          */
-                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
                         until?: string;
                         /** @description what the person said to it */
                         answer?: string;
@@ -3005,6 +3047,8 @@ export interface operations {
                         speech: boolean;
                         /** @description other apps of the cell can be used from here */
                         tools: boolean;
+                        /** @description people see each other's prepared steps here and can hand them on */
+                        team: boolean;
                         more: {
                             [key: string]: unknown;
                         };
@@ -3380,11 +3424,11 @@ export interface operations {
                         /** @description higher comes first */
                         rank: number;
                         /**
-                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                          * @enum {string}
                          */
-                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
                         until?: string;
                         /** @description what the person said to it */
                         answer?: string;
@@ -3572,11 +3616,11 @@ export interface operations {
                                 /** @description higher comes first */
                                 rank: number;
                                 /**
-                                 * @description open, later, done, no, gone (no longer needed) or failed
+                                 * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                                  * @enum {string}
                                  */
-                                state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                                /** @description when it comes back, for later */
+                                state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                                /** @description when it comes back, for later; when it is done, for timed */
                                 until?: string;
                                 /** @description what the person said to it */
                                 answer?: string;
@@ -3806,6 +3850,80 @@ export interface operations {
                         }[];
                         /** @description the CRM knows what we do */
                         settled: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    handProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the proposal's number */
+                    id: number;
+                    /** @description the colleague's sub from listPeople, or me; left out: whoever comes first */
+                    to?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
+                        op?: string;
+                        /** @description what it runs with */
+                        input: {
+                            [key: string]: unknown;
+                        };
+                        /** @description what sort of step it is, for its card */
+                        kind: string;
+                        title: string;
+                        /** @description why this, why now */
+                        why?: string;
+                        /** @description what happens without it */
+                        without?: string;
+                        /** @description the thing it is about, such as company/12 */
+                        ref?: string;
+                        /** @description whose decision it is; empty: anyone's */
+                        for?: string;
+                        talk?: number;
+                        /** @description higher comes first */
+                        rank: number;
+                        /**
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
+                         * @enum {string}
+                         */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
+                        until?: string;
+                        /** @description what the person said to it */
+                        answer?: string;
+                        result?: string;
+                        by?: string;
+                        at: string;
+                        decidedBy?: string;
+                        decidedAt?: string;
                     };
                 };
             };
@@ -4365,8 +4483,10 @@ export interface operations {
                 "application/json": {
                     /** @description only those about this thing, such as company/12 */
                     ref?: string;
-                    /** @description open (when left out), later, done, no, gone, failed or all */
+                    /** @description open (when left out), later, timed, done, no, gone, failed or all */
                     state?: string;
+                    /** @description also those that wait for a colleague (for says whom), where the app lets the person see them */
+                    team?: boolean;
                 };
             };
         };
@@ -4401,11 +4521,11 @@ export interface operations {
                             /** @description higher comes first */
                             rank: number;
                             /**
-                             * @description open, later, done, no, gone (no longer needed) or failed
+                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                              * @enum {string}
                              */
-                            state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later */
+                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                            /** @description when it comes back, for later; when it is done, for timed */
                             until?: string;
                             /** @description what the person said to it */
                             answer?: string;
@@ -4576,6 +4696,68 @@ export interface operations {
                             ref?: string;
                             at: string;
                             lastAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listWaiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tasks: {
+                            "@type": string;
+                            /** @description the same as long as it is the same matter */
+                            uid: string;
+                            title: string;
+                            /** @description why, and what happens without it */
+                            description?: string;
+                            progress: string;
+                            /** @description 1 is urgent, 9 can wait longest */
+                            priority: number;
+                            due?: string;
+                            timeZone?: string;
+                            updated: string;
+                            links: {
+                                [key: string]: {
+                                    "@type": string;
+                                    href: string;
+                                };
+                            };
+                            /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
+                            "cell.internal:actions"?: {
+                                title: string;
+                                tool: string;
+                                arguments: {
+                                    [key: string]: unknown;
+                                };
+                            }[];
                         }[];
                     };
                 };
@@ -4784,11 +4966,11 @@ export interface operations {
                         /** @description higher comes first */
                         rank: number;
                         /**
-                         * @description open, later, done, no, gone (no longer needed) or failed
+                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
                          * @enum {string}
                          */
-                        state: "open" | "later" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later */
+                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+                        /** @description when it comes back, for later; when it is done, for timed */
                         until?: string;
                         /** @description what the person said to it */
                         answer?: string;

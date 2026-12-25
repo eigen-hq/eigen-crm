@@ -41,6 +41,22 @@ home, and what leaves the house becomes a card there; the yes is given there,
 never from here. In any other app it only reads. A link to a thing in another
 app is `<its address>/to/company/12`.
 
+**A yes can be for later.** `acceptProposal` takes a time (`at`): the step is
+done then, as the person who agreed, and comes back with the reason if it does
+not work. A better version of the same matter stops it and says so. The page
+offers it where the look of a card says `later`.
+
+**Cards go round a team** where the app calls `k.Desk.Share(may)`: people see
+what waits for a colleague, take it over or hand it on (`handProposal`).
+
+**What waits shows in one place for all apps.** The platform asks every app's
+`listWaiting` as the person, every few minutes, tells them of what is urgent
+and puts the rest into their morning mail. So no app sends its own notices.
+Cards are in it by themselves; `App.Short` says which are urgent and which can
+be decided from title and reason alone (without a word for the yes they open the
+app, as a letter to a customer should), `App.Waiting` adds what is no card.
+`/to/proposal/12` opens that one card in every app, decided or not.
+
 **Everything is logged and undone.** Triggers in the database write down every
 change with the operation, the person and the way it came in. Nobody has to
 think of it. `undo` takes back any act; an operation that must not be taken

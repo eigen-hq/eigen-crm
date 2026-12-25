@@ -31,7 +31,7 @@ import "@cell/app/app.css";
 export const api = ops<paths>();   // types: <app> openapi | openapi-typescript
 const notes = data(() => api.listNotes({ q }), ["note"]);  // reads again when a note changes
 things((ref) => ref.startsWith("note/") ? "/notes/" + ref.slice(5) : undefined);
-cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" } } });
+cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" }, later: true } });
 ```
 
 | Part | What it is |
