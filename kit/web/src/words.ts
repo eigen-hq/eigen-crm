@@ -53,8 +53,8 @@ export function spoke(): boolean {
   }
 }
 
-/** The text in the person's language. */
-export const t = (de: string, en: string): string => (lang === "de" ? de : en);
+/** The text in the person's language. A name that ends in a full stop, such as "Sportverein e.V.", ends the sentence with it. */
+export const t = (de: string, en: string): string => (lang === "de" ? de : en).replace(/(?<!\.)\.\.(?!\.)/g, ".");
 export const say = (x: T): string => x[lang];
 
 const locale = lang === "de" ? "de-DE" : "en-GB";
