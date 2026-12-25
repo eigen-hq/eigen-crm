@@ -27,7 +27,7 @@ test("it opens without a network, and what one enters goes out once, with its ti
   await leave(page, context);
   await page.reload();
   await expect(page.getByRole("navigation").getByRole("link", { name: "Pipeline" }).first()).toBeVisible();
-  await expect(edge(page)).toHaveText(/Kein Netz\. Was du mir schreibst, merke ich mir\./);
+  await expect(edge(page)).toHaveText(/Kein Netz\. Anrufe und was du mir schreibst, merke ich mir\./);
 
   await line(page).fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat.");
   await line(page).press("Enter");

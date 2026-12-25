@@ -70,8 +70,9 @@ test("how do we stand: a range, the deals behind it, and why one was lost", asyn
   await page.getByRole("button", { name: /^Mehr zu Kanzlei Brandis/ }).click();
   await page.getByRole("menuitem", { name: "Nicht geworden" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Preis", exact: true }).click();
-  await page.getByRole("button", { name: /^Preis/ }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   const lost = page.locator("section").filter({ has: page.getByRole("heading", { name: "Diesmal nicht, und warum" }) });
+  await lost.getByRole("button", { name: /^Preis/ }).click();
   await expect(lost.getByRole("link", { name: /Kanzlei Brandis/ })).toBeVisible();
   await expect(page.getByText("der Preis je Kilo ist uns zu hoch")).toBeVisible();
 });
