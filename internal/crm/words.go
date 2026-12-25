@@ -359,9 +359,9 @@ func (c *CRM) filled(ctx context.Context, ms []Moment, each int) error {
 	return nil
 }
 
-// hold keeps the files of a mail whose sender is not judged yet. Only what one would read: the rest of
+// holdFiles keeps the files of a mail whose sender is not judged yet. Only what one would read: the rest of
 // what a stranger sends has no business here.
-func (c *CRM) hold(ctx context.Context, m mail.Mail) error {
+func (c *CRM) holdFiles(ctx context.Context, m mail.Mail) error {
 	n := 0
 	for i, f := range m.Files {
 		if len(f.Data) == 0 || n == filesOfMail || len(f.Data) > hugeFile || readable(f.Name, f.Mime, int64(len(f.Data))) == "" {

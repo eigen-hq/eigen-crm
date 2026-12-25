@@ -4,7 +4,7 @@ import { audit } from "@cell/ui/a11y";
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ mode: "parallel" });
-const pages = ["/", "/deals", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/settings", "/settings/log"];
+const pages = ["/", "/deals", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", "/settings/log"];
 
 for (const phone of [false, true])
   test.describe(phone ? "phone" : "desk", () => {
@@ -22,7 +22,7 @@ for (const phone of [false, true])
 for (const phone of [false, true])
   test.describe(phone ? "visitor, phone" : "visitor, desk", () => {
     test.use({ bypassCSP: true, ...(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {}) });
-    for (const path of ["/ask", "/ask?sent=mail", "/meet/ida"])
+    for (const path of ["/ask", "/ask?sent=mail", "/meet/ida", "/stop/probe"])
       test(`${path} holds together`, async ({ page }) => expect(await audit(page, { name: path, path }, { phone, lang: "de" })).toEqual([]));
   });
 

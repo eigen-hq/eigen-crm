@@ -35,8 +35,8 @@ const (
 	readDone   = "read"
 
 	// A list with thousands comes in at once and is looked up slowly: whoever buys or may buy soon first.
-	perDay  = 120
-	perTurn = 4
+	readsPerDay  = 120
+	readsPerTurn = 4
 )
 
 // Site is what a company's website gave.
@@ -97,7 +97,7 @@ func (c *CRM) lookUp(ctx context.Context, id int64) {
 	if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM x_site WHERE company_id=?`, id); n > 0 || err != nil {
 		return
 	}
-	if n, err := c.readToday(ctx); in.By == "" && n >= perDay || err != nil {
+	if n, err := c.readToday(ctx); in.By == "" && n >= readsPerDay || err != nil {
 		return // whoever matters gets their turn tomorrow (visits)
 	}
 	if err := c.Jobs.Add(ctx, "visit", ref("company", id), in, time.Time{}); err != nil {
@@ -150,12 +150,12 @@ func (c *CRM) visits(ctx context.Context) error {
 		return nil
 	}
 	n, err := c.readToday(ctx)
-	if err != nil || n >= perDay {
+	if err != nil || n >= readsPerDay {
 		return err
 	}
 	ids, err := store.All[int64](ctx, c.DB, `SELECT c.id FROM company c JOIN deal d ON d.company_id=c.id
 		WHERE c.sole=0 AND c.domain<>'' AND (c.about='' OR c.industry='' OR c.street='' OR c.zip='' OR c.city='') AND d.stage<>'lost' AND NOT EXISTS (SELECT 1 FROM x_site s WHERE s.company_id=c.id)
-		GROUP BY c.id ORDER BY max(d.stage='won') DESC, max(coalesce(d.amount,0)) DESC, c.id LIMIT ?`, min(perTurn, perDay-n))
+		GROUP BY c.id ORDER BY max(d.stage='won') DESC, max(coalesce(d.amount,0)) DESC, c.id LIMIT ?`, min(readsPerTurn, readsPerDay-n))
 	if err != nil {
 		return err
 	}

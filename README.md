@@ -30,6 +30,10 @@ The name is a working title. In the code it is only `crm`.
 - **Knows what the other apps know.** An overdue invoice or an open complaint stands beside the call and
   the mail, for whoever may see it, and is stored nowhere here. When they ask for an offer, one yes writes
   the draft in Eigen ERP, and the deal moves along with it.
+- **Tells everyone.** "Write to all customers that we are closed from 24 December": one card with the text,
+  who gets it and who does not and why. Each gets a mail of their own, greeted as you always greet them,
+  from your own mailbox, one after another. The law decides whom news and whom advertising may reach
+  (`internal/crm/manylaw.go`), and nobody is watched opening it.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
 - **Stands beside you in the field.** Before a meeting: who comes, what was said, what is owed, what to

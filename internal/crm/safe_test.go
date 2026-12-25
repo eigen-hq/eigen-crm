@@ -227,8 +227,12 @@ func TestForgettingLeavesNothing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := b.DB.Insert(ctx, "deal", store.Set{"company_id": x.ID, "stage": "won", "stage_at": store.Now(), "title": "Kaffee", "at": store.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	do[Prepared](b, "prepareToMany", map[string]any{"say": "Schreib allen Kunden, dass Petra Quast vom 24. Dezember bis 2. Januar nicht da ist."})
 	e := do[Export](b, "exportPerson", map[string]any{"id": p.ID})
-	if len(e.Moments) != 1 || !strings.Contains(e.Moments[0].Files[0].Words, "klingeln") || len(e.Sorted) == 0 || len(e.Found) != 1 || len(e.Asked) != 1 {
+	if len(e.Moments) != 1 || !strings.Contains(e.Moments[0].Files[0].Words, "klingeln") || len(e.Sorted) == 0 || len(e.Found) != 1 || len(e.Asked) != 1 || len(e.Many) != 1 {
 		t.Errorf("the report leaves something out: %d mails, %d judgements, %d finds, %d enquiries", len(e.Moments), len(e.Sorted), len(e.Found), len(e.Asked))
 	}
 	do[any](b, "forgetPerson", map[string]any{"id": p.ID})

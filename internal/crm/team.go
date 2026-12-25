@@ -129,7 +129,7 @@ func (c *CRM) whose(ctx context.Context, x Company) error {
 		Sub string `json:"sub" db:"by_sub"`
 		N   int    `json:"n"`
 	}
-	hands, err := store.All[hand](ctx, c.DB, `SELECT by_sub, sum(dir<>'them') AS n FROM moment WHERE company_id=? AND by_sub<>'' AND dir<>'none' AND state<>'off' AND at>=? GROUP BY by_sub ORDER BY n DESC, count(*) DESC, max(at) DESC`, x.ID, ago(365))
+	hands, err := store.All[hand](ctx, c.DB, `SELECT by_sub, sum(dir<>'them') AS n FROM moment WHERE company_id=? AND by_sub<>'' AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at>=? GROUP BY by_sub ORDER BY n DESC, count(*) DESC, max(at) DESC`, x.ID, ago(365))
 	if err != nil {
 		return err
 	}

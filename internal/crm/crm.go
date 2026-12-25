@@ -18,6 +18,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -35,6 +36,8 @@ type CRM struct {
 	*app.Kit
 	// Leave is how long a mail waits before it goes out, so that undo reaches it.
 	Leave time.Duration
+	// Pace is the pause between two mails of a message to many.
+	Pace time.Duration
 	// web asks a search engine, fetch reads a page.
 	web   func(ctx context.Context, q string, n int) ([]cell.Hit, error)
 	fetch func(ctx context.Context, address string) (page, error)
@@ -45,6 +48,8 @@ type CRM struct {
 	// apps lists the cell's other apps for the person in the context, seen is what they said a moment ago.
 	apps func(ctx context.Context) []agent.OtherApp
 	seen glances
+	// post takes the mails of a message to many instead of a mail server; nil: they go out.
+	post func(ctx context.Context, m mail.Out) error
 }
 
 // App describes the product to the kit.
@@ -53,7 +58,10 @@ func App(ui fs.FS, version string) app.App {
 	return app.App{
 		Name: "crm", Title: "CRM", Version: version, WorksWith: []string{"erp", "service"}, Migrations: migrations, UI: ui,
 		Setup: func(k *app.Kit) error {
-			c = &CRM{Kit: k, Leave: 10 * time.Second}
+			c = &CRM{Kit: k, Leave: 10 * time.Second, Pace: pace}
+			if k.Demo {
+				c.Pace = 900 * time.Millisecond // so that one sees it move
+			}
 			return c.setup()
 		},
 		Public: func(_ *app.Kit, mux *http.ServeMux) { c.doors(mux) }, House: func(ctx context.Context, _ *app.Kit) app.House { return c.house(ctx) },
@@ -87,7 +95,7 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
 	case stepAfter, stepEvening: // told here, in a field
 		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
-	case stepBrief, stepBooked, stepDoor:
+	case stepBrief, stepBooked, stepDoor, stepMany:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s
@@ -117,6 +125,7 @@ func (c *CRM) setup() error {
 	c.moments()
 	c.promises()
 	c.sending()
+	c.toMany()
 	c.mailboxes()
 	c.readings()
 	c.stepping()

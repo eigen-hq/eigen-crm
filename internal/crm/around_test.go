@@ -308,7 +308,7 @@ func TestAListIsLookedUpSlowly(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.settle()
-	if n := count(b, `x_site`); n != perTurn {
+	if n := count(b, `x_site`); n != readsPerTurn {
 		t.Errorf("%d in one turn", n)
 	}
 	if n := count(b, `x_site s JOIN deal d ON d.company_id=s.company_id AND d.stage='won'`); n != 2 {

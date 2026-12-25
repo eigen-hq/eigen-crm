@@ -58,7 +58,7 @@ const companyCols = `SELECT c.id, c.name, c.domain, c.website, c.about, c.indust
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir
   FROM company c
   LEFT JOIN deal d ON d.id = (SELECT id FROM deal WHERE company_id=c.id ORDER BY CASE stage WHEN 'lost' THEN 2 WHEN 'won' THEN 1 ELSE 0 END, coalesce(amount,0) DESC, id DESC LIMIT 1)
-  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
+  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
 
 // warmth is how alive a contact is, by a rule: customers may be quiet longer.
 func warmth(last string, stage Stage) string {
@@ -337,7 +337,7 @@ func (c *CRM) weeks(ctx context.Context, id int64) ([]Week, error) {
 		At  string `json:"at"`
 		Dir string `json:"dir"`
 	}
-	rows, err := store.All[row](ctx, c.DB, `SELECT at, dir FROM moment WHERE company_id=? AND at>=? AND at<=? AND dir<>'none' AND state<>'off'`, id, store.Time(start), store.Now())
+	rows, err := store.All[row](ctx, c.DB, `SELECT at, dir FROM moment WHERE company_id=? AND at>=? AND at<=? AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%'`, id, store.Time(start), store.Now())
 	out := make([]Week, n)
 	for i := range out {
 		out[i].From = start.AddDate(0, 0, 7*i).Format(time.DateOnly)
@@ -542,7 +542,7 @@ func (c *CRM) merge(ctx context.Context, keep, gone int64) (Company, error) {
 	}
 	store.Note(ctx, ref("company", a.ID), a.Name+" + "+b.Name)
 	err = c.DB.Do(ctx, func(ctx context.Context, tx *store.Tx) error {
-		for _, t := range []string{"person", "deal", "moment", "fact", "promise", "prospect"} {
+		for _, t := range []string{"person", "deal", "moment", "fact", "promise", "prospect", "many_to"} {
 			if _, err := tx.ExecContext(ctx, `UPDATE `+t+` SET company_id=? WHERE company_id=?`, a.ID, b.ID); err != nil {
 				return err
 			}

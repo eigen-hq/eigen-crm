@@ -39,6 +39,7 @@ func (c *CRM) outside() {
 func (c *CRM) doors(mux *http.ServeMux) {
 	c.enquiryDoors(mux)
 	c.bookingDoors(mux)
+	c.stopDoors(mux)
 }
 
 func (c *CRM) house(ctx context.Context) app.House {
@@ -106,6 +107,9 @@ func (c *CRM) tidy(ctx context.Context) error {
 		return err
 	}
 	if err := c.letGoHeld(ctx); err != nil {
+		return err
+	}
+	if err := c.tidyMany(ctx); err != nil {
 		return err
 	}
 	// Somebody who works here for some days and has a website: worth one hint, once.

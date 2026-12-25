@@ -20,6 +20,7 @@ export default defineConfig({
     { name: "list", testMatch: "list.spec.ts", use: { baseURL: `http://localhost:${port + 6}` } },
     { name: "around", testMatch: "around.spec.ts", use: { baseURL: `http://localhost:${port + 7}` } },
     { name: "papers", testMatch: "papers.spec.ts", use: { baseURL: `http://localhost:${port + 8}` } },
+    { name: "many", testMatch: "many.spec.ts", use: { baseURL: `http://localhost:${port + 9}` } },
   ],
-  webServer: ["", "", "-empty", "", "", "", "", "", ""].map((flag, i) => ({ command: `go run . demo ${flag} -port ${port + i}`, url: `http://localhost:${port + i}/healthz`, reuseExistingServer: false })),
+  webServer: ["", "", "-empty", "", "", "", "", "", "", ""].map((flag, i) => ({ command: `go run . demo ${flag} -port ${port + i}`, url: `http://localhost:${port + i}/healthz`, reuseExistingServer: false })),
 });

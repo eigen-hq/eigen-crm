@@ -144,6 +144,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/changeMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed a message to many
+         * @description Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version.
+         */
+        post: operations["changeMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/changeOneOfMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changed one mail of a message to many
+         * @description Changes the mail of one company in a message to many before it goes out: takes them out or back in, picks another person there, or gives them a text of their own.
+         */
+        post: operations["changeOneOfMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/connectCellMailbox": {
         parameters: {
             query?: never;
@@ -684,6 +724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See a message to many
+         * @description One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together.
+         */
+        post: operations["getMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getMe": {
         parameters: {
             query?: never;
@@ -1124,6 +1184,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See messages to many
+         * @description The messages that went or are to go to many customers, newest first: how many got them, how many answered, which addresses were dead. Nobody counts who opened one.
+         */
+        post: operations["listMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listMoments": {
         parameters: {
             query?: never;
@@ -1444,6 +1524,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/prepareToMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepared a message to many
+         * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead.
+         */
+        post: operations["prepareToMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/readContacts": {
         parameters: {
             query?: never;
@@ -1624,6 +1724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sendToMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sent a message to many
+         * @description Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there.
+         */
+        post: operations["sendToMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/setFact": {
         parameters: {
             query?: never;
@@ -1684,6 +1804,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stopMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stopped a message to many
+         * @description Stops a message to many that is going out. Whoever has not got it yet does not get it.
+         */
+        post: operations["stopMany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stopTalk": {
         parameters: {
             query?: never;
@@ -1718,6 +1858,26 @@ export interface paths {
          * @description Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers) with a link to [the list](#list/NUMBER OF THE FILE), and call this after their yes. One undo takes all of it back.
          */
         post: operations["takeInContacts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tryMany": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sent a sample to oneself
+         * @description Sends the person themself one mail of a message to many, exactly as this company would get it. Nobody else gets anything.
+         */
+        post: operations["tryMany"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2144,6 +2304,8 @@ export interface operations {
                         enquiryId?: number;
                         /** @description the customer picked this time through a link: only changeAppointment moves it */
                         booked?: boolean;
+                        /** @description the message to many (getMany) this mail was part of */
+                        many?: number;
                     };
                 };
             };
@@ -2489,6 +2651,156 @@ export interface operations {
                         enquiryId?: number;
                         /** @description the customer picked this time through a link: only changeAppointment moves it */
                         booked?: boolean;
+                        /** @description the message to many (getMany) this mail was part of */
+                        many?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    changeMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the message's number */
+                    id: number;
+                    /** @description what should be different, in the person's words */
+                    say?: string;
+                    /** @description with subject and text: which version they typed: du, sie or en */
+                    way?: string;
+                    subject?: string;
+                    /** @description the whole text of this version, without greeting and closing line */
+                    text?: string;
+                    /** @description companies that should get it too */
+                    addCompanyIds?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what sendToMany wants as seen */
+                        version: number;
+                        /** @description how many get it */
+                        to: number;
+                        /** @description who does not, by reason. Tell the person */
+                        not: {
+                            why: string;
+                            n: number;
+                            /** @description the first of them */
+                            names: string[];
+                        }[];
+                        /** @enum {string} */
+                        about: "news" | "offer" | "other";
+                        law: string;
+                        why: string;
+                        texts: {
+                            [key: string]: {
+                                subject: string;
+                                /** @description without greeting, closing line and name: each mail gets its own */
+                                text: string;
+                            };
+                        };
+                        look: string[];
+                        /** @description the card that waits for the person's yes. Nothing has gone out */
+                        proposal?: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    changeOneOfMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the message's number */
+                    id: number;
+                    companyId: number;
+                    /** @description true: they do not get it. false: they do after all */
+                    out?: null | boolean;
+                    /** @description somebody else there */
+                    personId?: number;
+                    /** @description how to speak to them from now on: du, sie or en */
+                    way?: string;
+                    /** @description a subject only for them */
+                    subject?: null | string;
+                    /** @description a text only for them, with its greeting, without closing line and name; empty: the common one again */
+                    text?: null | string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what sendToMany wants as seen */
+                        version: number;
+                        /** @description how many get it */
+                        to: number;
+                        /** @description who does not, by reason. Tell the person */
+                        not: {
+                            why: string;
+                            n: number;
+                            /** @description the first of them */
+                            names: string[];
+                        }[];
+                        /** @enum {string} */
+                        about: "news" | "offer" | "other";
+                        law: string;
+                        why: string;
+                        texts: {
+                            [key: string]: {
+                                subject: string;
+                                /** @description without greeting, closing line and name: each mail gets its own */
+                                text: string;
+                            };
+                        };
+                        look: string[];
+                        /** @description the card that waits for the person's yes. Nothing has gone out */
+                        proposal?: number;
                     };
                 };
             };
@@ -3550,6 +3862,8 @@ export interface operations {
                                 enquiryId?: number;
                                 /** @description the customer picked this time through a link: only changeAppointment moves it */
                                 booked?: boolean;
+                                /** @description the message to many (getMany) this mail was part of */
+                                many?: number;
                             }[];
                             /** @description open ones */
                             promises: {
@@ -3658,6 +3972,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         }[];
                         /** @description what their address was taken for when mail came in */
                         sorted: {
@@ -3689,6 +4005,20 @@ export interface operations {
                             mail: string;
                             phone?: string;
                             text: string;
+                        }[];
+                        /** @description messages to many they were or were not part of */
+                        many: {
+                            title: string;
+                            /** @description when it went to them; empty: it did not */
+                            at?: string;
+                            mail?: string;
+                            hello?: string;
+                            /** @description what was written only for them */
+                            more?: string;
+                            /** @description a mail only for them that has not gone out */
+                            text?: string;
+                            /** @description why they do not get it */
+                            no?: string;
                         }[];
                     };
                 };
@@ -4502,6 +4832,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         }[];
                         /** @description what was said, newest first, each in one line; getMoment has the whole text, listMoments the older ones */
                         moments: {
@@ -4562,6 +4894,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         }[];
                         /** @description there are older moments */
                         more: boolean;
@@ -4715,6 +5049,230 @@ export interface operations {
                         in: number;
                         /** @description how many were thrown out as advertising in the last 30 days */
                         out: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the message's number: 3 for many/3 */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what they asked for, in their words */
+                        said: string;
+                        /** @description whom they meant */
+                        whom: string;
+                        /**
+                         * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
+                         * @enum {string}
+                         */
+                        about: "news" | "offer" | "other";
+                        /** @description why it counts as that */
+                        why: string;
+                        /** @description what differs from customer to customer, if they asked for it */
+                        varies?: string;
+                        /** @description by way of speaking: du, sie, en */
+                        texts: {
+                            [key: string]: {
+                                subject: string;
+                                /** @description without greeting, closing line and name: each mail gets its own */
+                                text: string;
+                            };
+                        };
+                        /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
+                        state: string;
+                        stuck?: {
+                            error: string;
+                            code: string;
+                            detail?: string;
+                            next?: string;
+                            operation?: string;
+                            raw?: string;
+                            /** @description when it goes on by itself; empty: it takes a person */
+                            until?: string;
+                        };
+                        /** @description goes up with each change; sendToMany wants the one the person saw */
+                        version: number;
+                        by: string;
+                        at: string;
+                        startedAt?: string;
+                        doneAt?: string;
+                        count: {
+                            /** @description how many get it or got it */
+                            to: number;
+                            sent: number;
+                            /** @description still to go out */
+                            left: number;
+                            /** @description companies that wrote back */
+                            answered: number;
+                            /** @description of those, how many want something: a step is prepared for them */
+                            wants: number;
+                            /** @description addresses it did not reach */
+                            dead: number;
+                            /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
+                            unsure: number;
+                            /** @description people who want no such mail any more since */
+                            off: number;
+                        };
+                        /** @description who gets it, one person at each company */
+                        to: {
+                            companyId: number;
+                            company: string;
+                            personId?: number;
+                            name?: string;
+                            mail?: string;
+                            /** @description du, sie or en */
+                            way?: string;
+                            /** @description how their mail greets them */
+                            hello?: string;
+                            /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
+                            learned?: string;
+                            /** @description a person said how to speak to them */
+                            fixed?: boolean;
+                            /** @description the last contact with this person: they are the one there one last had to do with */
+                            lastAt?: string;
+                            /** @description why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
+                            no?: string;
+                            /** @description the same in words */
+                            why?: string;
+                            /** @description a sentence only for them */
+                            more?: string;
+                            /** @description what that sentence rests on */
+                            quote?: string;
+                            ownSubject?: string;
+                            /** @description a mail only for them, with its greeting, instead of the common one */
+                            ownText?: string;
+                            /** @description empty: waits. sending, sent, unsure or refused */
+                            state?: string;
+                            sentAt?: string;
+                            momentId?: number;
+                            /** @description it did not reach them */
+                            dead?: boolean;
+                            /** @description they want no such mail any more since */
+                            off?: boolean;
+                            answer?: {
+                                momentId: number;
+                                at: string;
+                                gist: string;
+                                /** @description a step is prepared for them */
+                                wants: boolean;
+                                /** @description the prepared step, while it waits */
+                                card?: number;
+                            };
+                            /** @description who else could get it there */
+                            others?: {
+                                personId: number;
+                                name: string;
+                                role?: string;
+                                lastAt?: string;
+                                /** @description why they cannot get it, in words */
+                                no?: string;
+                            }[];
+                        }[];
+                        /** @description who does not, and why */
+                        not: {
+                            companyId: number;
+                            company: string;
+                            personId?: number;
+                            name?: string;
+                            mail?: string;
+                            /** @description du, sie or en */
+                            way?: string;
+                            /** @description how their mail greets them */
+                            hello?: string;
+                            /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
+                            learned?: string;
+                            /** @description a person said how to speak to them */
+                            fixed?: boolean;
+                            /** @description the last contact with this person: they are the one there one last had to do with */
+                            lastAt?: string;
+                            /** @description why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
+                            no?: string;
+                            /** @description the same in words */
+                            why?: string;
+                            /** @description a sentence only for them */
+                            more?: string;
+                            /** @description what that sentence rests on */
+                            quote?: string;
+                            ownSubject?: string;
+                            /** @description a mail only for them, with its greeting, instead of the common one */
+                            ownText?: string;
+                            /** @description empty: waits. sending, sent, unsure or refused */
+                            state?: string;
+                            sentAt?: string;
+                            momentId?: number;
+                            /** @description it did not reach them */
+                            dead?: boolean;
+                            /** @description they want no such mail any more since */
+                            off?: boolean;
+                            answer?: {
+                                momentId: number;
+                                at: string;
+                                gist: string;
+                                /** @description a step is prepared for them */
+                                wants: boolean;
+                                /** @description the prepared step, while it waits */
+                                card?: number;
+                            };
+                            /** @description who else could get it there */
+                            others?: {
+                                personId: number;
+                                name: string;
+                                role?: string;
+                                lastAt?: string;
+                                /** @description why they cannot get it, in words */
+                                no?: string;
+                            }[];
+                        }[];
+                        /** @description what the law makes of it */
+                        law: string;
+                        /** @description what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person */
+                        look: string[];
+                        /** @description the line on the right to object that stands below each mail, by way of speaking. It cannot be taken out */
+                        hints?: {
+                            [key: string]: string;
+                        };
+                        /** @description the address it goes out from; empty: this person has no mailbox here yet */
+                        from?: string;
+                        signature: string;
+                        /** @description about how long it takes until the last one is out */
+                        minutes: number;
+                        /** @description over how many days it is spread; 1: all in one go */
+                        days: number;
+                        /** @description how many still get their own sentence written */
+                        writing?: number;
+                        /** @description the card that waits for a yes */
+                        proposal?: number;
                     };
                 };
             };
@@ -4884,6 +5442,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         };
                         guests: {
                             id: number;
@@ -4956,6 +5516,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         };
                         /** @description what we owe them */
                         ours: {
@@ -5179,6 +5741,8 @@ export interface operations {
                         enquiryId?: number;
                         /** @description the customer picked this time through a link: only changeAppointment moves it */
                         booked?: boolean;
+                        /** @description the message to many (getMany) this mail was part of */
+                        many?: number;
                     };
                 };
             };
@@ -5650,6 +6214,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         }[];
                         /** @description open ones */
                         promises: {
@@ -6142,6 +6708,8 @@ export interface operations {
                                 enquiryId?: number;
                                 /** @description the customer picked this time through a link: only changeAppointment moves it */
                                 booked?: boolean;
+                                /** @description the message to many (getMany) this mail was part of */
+                                many?: number;
                             };
                             /** @description the colleague it waits for, by name */
                             whose?: string;
@@ -6207,6 +6775,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         }[];
                         /** @description what we promised, due within a week or overdue */
                         ours: {
@@ -7009,6 +7579,100 @@ export interface operations {
             };
         };
     };
+    listMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        many: {
+                            id: number;
+                            title: string;
+                            /** @description what they asked for, in their words */
+                            said: string;
+                            /** @description whom they meant */
+                            whom: string;
+                            /**
+                             * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
+                             * @enum {string}
+                             */
+                            about: "news" | "offer" | "other";
+                            /** @description why it counts as that */
+                            why: string;
+                            /** @description what differs from customer to customer, if they asked for it */
+                            varies?: string;
+                            /** @description by way of speaking: du, sie, en */
+                            texts: {
+                                [key: string]: {
+                                    subject: string;
+                                    /** @description without greeting, closing line and name: each mail gets its own */
+                                    text: string;
+                                };
+                            };
+                            /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
+                            state: string;
+                            stuck?: {
+                                error: string;
+                                code: string;
+                                detail?: string;
+                                next?: string;
+                                operation?: string;
+                                raw?: string;
+                                /** @description when it goes on by itself; empty: it takes a person */
+                                until?: string;
+                            };
+                            /** @description goes up with each change; sendToMany wants the one the person saw */
+                            version: number;
+                            by: string;
+                            at: string;
+                            startedAt?: string;
+                            doneAt?: string;
+                            count: {
+                                /** @description how many get it or got it */
+                                to: number;
+                                sent: number;
+                                /** @description still to go out */
+                                left: number;
+                                /** @description companies that wrote back */
+                                answered: number;
+                                /** @description of those, how many want something: a step is prepared for them */
+                                wants: number;
+                                /** @description addresses it did not reach */
+                                dead: number;
+                                /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
+                                unsure: number;
+                                /** @description people who want no such mail any more since */
+                                off: number;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     listMoments: {
         parameters: {
             query?: never;
@@ -7095,6 +7759,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         }[];
                     };
                 };
@@ -7725,6 +8391,8 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         };
                         /** @description how often nobody picked up since the last contact */
                         missed?: number;
@@ -8057,6 +8725,85 @@ export interface operations {
                 content: {
                     "application/json": {
                         ok: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    prepareToMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description what it should say, in the person's own words, with every day and number they named. For something that differs from customer to customer, say what */
+                    say: string;
+                    /** @description which companies; customers when nothing else is given */
+                    only?: string;
+                    /**
+                     * @description only those whose deal is at this stage
+                     * @enum {string}
+                     */
+                    stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                    /** @description only those this colleague looks after (sub from listPeople, or me) */
+                    owner?: string;
+                    /** @description only those a search with findCompanies finds */
+                    q?: string;
+                    /** @description everyone here, not only customers. The law still leaves out who may not get it */
+                    all?: boolean;
+                    /** @description exactly these companies, such as those an answer or a list named */
+                    companyIds?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what sendToMany wants as seen */
+                        version: number;
+                        /** @description how many get it */
+                        to: number;
+                        /** @description who does not, by reason. Tell the person */
+                        not: {
+                            why: string;
+                            n: number;
+                            /** @description the first of them */
+                            names: string[];
+                        }[];
+                        /** @enum {string} */
+                        about: "news" | "offer" | "other";
+                        law: string;
+                        why: string;
+                        texts: {
+                            [key: string]: {
+                                subject: string;
+                                /** @description without greeting, closing line and name: each mail gets its own */
+                                text: string;
+                            };
+                        };
+                        look: string[];
+                        /** @description the card that waits for the person's yes. Nothing has gone out */
+                        proposal?: number;
                     };
                 };
             };
@@ -8988,9 +9735,60 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                            /** @description the message to many (getMany) this mail was part of */
+                            many?: number;
                         };
                         /** @description when it goes out; undo reaches it until then */
                         leaves: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    sendToMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the message's number */
+                    id: number;
+                    /** @description the version (getMany) the person said yes to */
+                    seen: number;
+                    /** @description which of our mailboxes sends it; left out: the person's own */
+                    from?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        /** @description how many get it */
+                        to: number;
+                        /** @description when the first one goes out; undo reaches it until then, stopMany the rest */
+                        leaves: string;
+                        /** @description about how long it takes until the last one is out */
+                        minutes: number;
+                        days: number;
                     };
                 };
             };
@@ -9166,6 +9964,101 @@ export interface operations {
             };
         };
     };
+    stopMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the message's number: 3 for many/3 */
+                    id: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: number;
+                        title: string;
+                        /** @description what they asked for, in their words */
+                        said: string;
+                        /** @description whom they meant */
+                        whom: string;
+                        /**
+                         * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
+                         * @enum {string}
+                         */
+                        about: "news" | "offer" | "other";
+                        /** @description why it counts as that */
+                        why: string;
+                        /** @description what differs from customer to customer, if they asked for it */
+                        varies?: string;
+                        /** @description by way of speaking: du, sie, en */
+                        texts: {
+                            [key: string]: {
+                                subject: string;
+                                /** @description without greeting, closing line and name: each mail gets its own */
+                                text: string;
+                            };
+                        };
+                        /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
+                        state: string;
+                        stuck?: {
+                            error: string;
+                            code: string;
+                            detail?: string;
+                            next?: string;
+                            operation?: string;
+                            raw?: string;
+                            /** @description when it goes on by itself; empty: it takes a person */
+                            until?: string;
+                        };
+                        /** @description goes up with each change; sendToMany wants the one the person saw */
+                        version: number;
+                        by: string;
+                        at: string;
+                        startedAt?: string;
+                        doneAt?: string;
+                        count: {
+                            /** @description how many get it or got it */
+                            to: number;
+                            sent: number;
+                            /** @description still to go out */
+                            left: number;
+                            /** @description companies that wrote back */
+                            answered: number;
+                            /** @description of those, how many want something: a step is prepared for them */
+                            wants: number;
+                            /** @description addresses it did not reach */
+                            dead: number;
+                            /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
+                            unsure: number;
+                            /** @description people who want no such mail any more since */
+                            off: number;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     stopTalk: {
         parameters: {
             query?: never;
@@ -9292,6 +10185,46 @@ export interface operations {
                         name?: string;
                         /** @description a mailbox is connected: the mail of the last three months is looked through for them now. false: connecting one helps most now */
                         mail: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    tryMany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the message's number */
+                    id: number;
+                    /** @description whose mail; left out: the first one */
+                    companyId?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
                     };
                 };
             };
@@ -9636,6 +10569,8 @@ export interface operations {
                         enquiryId?: number;
                         /** @description the customer picked this time through a link: only changeAppointment moves it */
                         booked?: boolean;
+                        /** @description the message to many (getMany) this mail was part of */
+                        many?: number;
                     };
                 };
             };

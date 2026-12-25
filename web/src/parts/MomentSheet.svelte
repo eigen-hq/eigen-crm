@@ -56,6 +56,7 @@
           <p>{why(x.back)} {t("Dort hat sie also niemand gelesen.", "So nobody there has read it.")}{#if daysTo(x.at) > -14}{" "}{t("Den nächsten Schritt dazu lege ich dir auf Heute.", "I put the next step for it on Today.")}{/if}</p>
         </div>
       {/if}
+      {#if x.many}<p class="t2">{t("Das ging an viele auf einmal.", "This went to many at once.")} <a class="lk" href="/many/{x.many}" onclick={onclose}>{t("Die ganze Rundmail", "The whole message")}</a></p>{/if}
       {#if x.text}<div class="text">{#if mail}{x.text}{:else}<Prose text={x.text} />{/if}</div>
         {#if x.foot}<div class="text below">{x.foot}</div>{/if}
       {:else}<p class="mute">{x.kind === "meeting" && x.state === "off" ? t("Der Termin fand nicht statt.", "The meeting did not take place.") : x.kind === "meeting" ? t("Dazu steht noch nichts hier. Erzähl mir nach dem Termin, wie es war.", "Nothing here yet. Tell me how it went after the meeting.") : x.dir === "none" ? t("Niemand ging ran.", "Nobody picked up.") : t("Hier steht kein Text.", "There is no text here.")}</p>{/if}

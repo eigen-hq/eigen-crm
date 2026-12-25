@@ -171,6 +171,10 @@ func demoForm(f map[string]bool, _, text string) any {
 		return demoSeen(strings.TrimSuffix(after(text, "The pages of "), ":"), text)
 	case f["number"] && len(f) == 1:
 		return demoPick(text)
+	case f["sie"]:
+		return demoWording(text)
+	case f["sentence"]:
+		return demoOnly(text)
 	case f["topic"]:
 		return demoAsked(text)
 	case f["keptIds"]:
@@ -438,6 +442,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		_ = json.Unmarshal([]byte(ran[len(ran)-1].Content), &f)
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
 	}
+	if m, ok := demoToMany(ask, result); ok {
+		return m
+	}
 	if m, ok := demoRoutine(ask, has, result); ok {
 		return m
 	}
@@ -492,6 +499,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 			Input map[string]any `json:"input"`
 		}
 		_ = json.Unmarshal([]byte(r), &p)
+		if p.Op == "sendToMany" {
+			return demoOther(p.Input, ask, result)
+		}
 		if p.Op != "sendMail" {
 			if _, ok := result("prepareNext"); !ok {
 				return call("prepareNext", map[string]any{"companyId": p.Input["companyId"], "what": ask})

@@ -131,7 +131,7 @@ func (c *CRM) meetingLink(ctx context.Context, p who.Person) (MeetingLink, error
 // picksWith is whose link goes into a mail to a company: whoever looks after them or spoke with them
 // last, or the only one there is.
 func (c *CRM) picksWith(ctx context.Context, x Company) (MeetingLink, bool) {
-	last, _ := store.One[string](ctx, c.DB, `SELECT by_sub FROM moment WHERE company_id=? AND by_sub<>'' AND dir IN ('us','both') ORDER BY at DESC LIMIT 1`, x.ID)
+	last, _ := store.One[string](ctx, c.DB, `SELECT by_sub FROM moment WHERE company_id=? AND by_sub<>'' AND dir IN ('us','both') AND thread NOT LIKE 'many:%' ORDER BY at DESC LIMIT 1`, x.ID)
 	only := ""
 	if ps, err := c.Auth.People(ctx); err == nil && len(ps) == 1 {
 		only = ps[0].Sub

@@ -77,3 +77,8 @@ export type Meeting = Out<"getMeeting">;
 export type Outlook = Out<"getOutlook">;
 export type Team = Out<"getTeam">;
 export type Mate = Team["people"][number];
+
+/** One message to many customers. */
+export type Many = Out<"listMany">["many"][number];
+export type ManyWhole = Out<"getMany">;
+export type Getter = ManyWhole["to"][number];

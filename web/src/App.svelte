@@ -18,7 +18,9 @@
   import Double from "./cards/Double.svelte";
   import Mail from "./cards/Mail.svelte";
   import Offer from "./cards/Offer.svelte";
+  import ManyDone from "./cards/ManyDone.svelte";
   import Step from "./cards/Step.svelte";
+  import ToMany from "./cards/ToMany.svelte";
   import { ideas } from "./ideas";
   import CallAsk from "./parts/CallAsk.svelte";
   import Shell from "./Shell.svelte";
@@ -28,6 +30,8 @@
   import Elsewhere from "./pages/Elsewhere.svelte";
   import Find from "./pages/Find.svelte";
   import Lead from "./pages/Lead.svelte";
+  import Many from "./pages/Many.svelte";
+  import ManyOne from "./pages/ManyOne.svelte";
   import Promises from "./pages/Promises.svelte";
   import Questions from "./pages/Questions.svelte";
   import Settings from "./pages/Settings.svelte";
@@ -38,6 +42,9 @@
   cards({
     sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length },
     keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your papers." }, icon: "files" },
+    sendToMany: { card: ToMany, yes: { de: "Senden", en: "Send" }, did: { de: "Es geht los. Die erste geht in zehn Sekunden raus.", en: "Here it goes. The first one leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.hold },
+    manyHeld: { card: ToMany, yes: { de: "Weiter senden", en: "Go on sending" }, did: { de: "Es geht weiter.", en: "It goes on." }, icon: "mail", fixed: true, later: true },
+    manyDone: { card: ManyDone, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "mail", fixed: true },
     call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone" },
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
@@ -63,7 +70,7 @@
       const [op, q] = id.split("?");
       return tableURL(op!, Object.fromEntries(new URLSearchParams(q)));
     }
-    return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
+    return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, many: `/many/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
@@ -83,7 +90,8 @@
           ? { href: `/settings?file=${f.id}#papers`, title: t("Zu euren Unterlagen legen", "Put it with your papers"), sub: t("Wer danach fragt, bekommt es mit der Antwort", "Whoever asks for it gets it with the answer"), icon: "files" }
           : undefined;
   const id = $derived(Number(/^\/companies\/(\d+)$/.exec(at.path)?.[1] ?? 0));
-  const customers = $derived(["/companies", "/promises", "/questions"].includes(at.path));
+  const many = $derived(Number(/^\/many\/(\d+)$/.exec(at.path)?.[1] ?? 0));
+  const customers = $derived(["/companies", "/promises", "/questions", "/many"].includes(at.path));
 </script>
 
 <Start>
@@ -102,8 +110,8 @@
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
             { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
           ]}
-          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|list)/.test(at.path) : a.href === at.path)}
-          tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }] : []}
+          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === at.path)}
+          tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : []}
         >
           {#if at.path === "/"}<Today {me} />
           {:else if at.path === "/deals"}<Deals />
@@ -111,6 +119,8 @@
           {:else if id}{#key id}<Company {id} />{/key}
           {:else if at.path === "/promises"}<Promises />
           {:else if at.path === "/questions"}<Questions />
+          {:else if at.path === "/many"}<Many />
+          {:else if many}{#key many}<ManyOne id={many} />{/key}
           {:else if at.path === "/list"}<Take {me} />
           {:else if at.path === "/find"}<Find />
           {:else if at.path.startsWith("/settings")}<Settings {me} />

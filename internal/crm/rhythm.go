@@ -51,7 +51,7 @@ func beat(days []time.Time, now time.Time) Rhythm {
 }
 
 func (c *CRM) rhythm(ctx context.Context, company int64) (Rhythm, error) {
-	days, err := store.All[string](ctx, c.DB, `SELECT DISTINCT date(at) FROM moment WHERE company_id=? AND dir<>'none' AND state<>'off' AND at<=? AND at>=? ORDER BY 1`, company, store.Now(), ago(730))
+	days, err := store.All[string](ctx, c.DB, `SELECT DISTINCT date(at) FROM moment WHERE company_id=? AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=? AND at>=? ORDER BY 1`, company, store.Now(), ago(730))
 	if err != nil {
 		return Rhythm{}, err
 	}
