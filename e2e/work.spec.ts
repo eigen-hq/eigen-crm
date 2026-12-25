@@ -21,7 +21,7 @@ test("a prepared mail goes out with one yes and comes back with undo", async ({ 
 
 test("not now puts it off, and no asks why", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /^Alster Digital/ }).click();
+  await page.getByRole("button", { name: /^Stadtbäckerei Harms/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Morgen wieder" }).click();
   await expect(page.getByText("1 für später zurückgelegt")).toBeVisible();
@@ -63,7 +63,7 @@ test("a found company that fits becomes a call, not a mail", async ({ page }) =>
 });
 
 test("a deal moves by hand and by its menu, and back by undo", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1600 }); // so that nothing scrolls under the pointer
+  await page.setViewportSize({ width: 1440, height: 3600 }); // so that nothing scrolls under the pointer
   await page.goto("/deals");
   const lane = (name: string) => page.getByRole("group", { name, exact: true });
   const deal = page.getByRole("article").filter({ hasText: "Werft 9" });
