@@ -1,60 +1,94 @@
 <script lang="ts">
   // Everyone we do business with: first who is close and who drifts away,
-  // then the names.
-  import { ago, data, go, say, t } from "@cell/app";
+  // then the names. Counted by the server, so it is the same with ten and with
+  // ten thousand of them.
+  import { ago, data, go, num, say, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
+  import Menu from "@cell/app/Menu.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, Num, stage, type Company } from "../api";
+  import { api, Num, some, stage, type Person } from "../api";
   import Amount from "../parts/Amount.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
-
   import Near from "../parts/Near.svelte";
-  let q = $state(""), only = $state<"all" | "won" | "open" | "quiet">("all"), add = $state(false);
-  const all = data(() => api.findCompanies({ limit: 500 }), ["company", "moment", "deal"]);
-  const hits = data(() => (q.trim() ? api.findCompanies({ q: q.trim(), limit: 100 }) : Promise.resolve({ companies: [] as Company[], total: 0 })), ["company"]);
+  import TableSheet from "../parts/TableSheet.svelte";
+
+  let q = $state(""), only = $state<"" | "customers" | "open" | "quiet">(""), add = $state(false), out = $state(false), most = $state(60);
+  const word = $derived(q.trim());
+  const c = data(() => api.getCircle(), ["company", "moment", "deal"]);
+  const all = data(() => api.findCompanies(word ? { q: word, limit: most } : { only: only || undefined, limit: most }), ["company", "moment", "deal"]);
+  // Somebody called: who it was matters more than where they work.
+  const called = $derived(/^[+\d(][\d\s()/.–-]{4,}$/.test(word));
+  const who = data(async () => (called ? await api.findPeople({ q: word }) : { people: [] as Person[] }), ["person"]);
   const list = $derived(all.value?.companies ?? []);
-  const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : 0);
-  const quiet = $derived(list.filter((c) => c.stage !== "lost" && since(c) > 31));
-  const shown = $derived(q.trim() ? (hits.value?.companies ?? []) : only === "won" ? list.filter((c) => c.stage === "won") : only === "quiet" ? quiet : only === "open" ? list.filter((c) => c.stage && c.stage !== "won" && c.stage !== "lost") : list);
-  const customers = $derived(list.filter((c) => c.stage === "won").length);
+  $effect(() => {
+    void [word, only];
+    most = 60;
+  });
+  /** The next ones come when one gets there. */
+  function end(node: HTMLElement) {
+    const o = new IntersectionObserver((e) => e[0]!.isIntersecting && list.length < (all.value?.total ?? 0) && (most = Math.max(most, list.length * 2)), { rootMargin: "600px" });
+    o.observe(node);
+    return { destroy: () => o.disconnect() };
+  }
+  const v = $derived(c.value), heard = $derived(v ? v.total - v.never : 0);
 </script>
 
 <div class="page">
-  {#if all.fault && !all.value}<Fault fault={all.fault} again={all.again} />
-  {:else if !all.value}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="420px"></div>
-  {:else if !list.length}
-    <section class="card"><Empty mood="hello" title={t("Noch kennt das CRM niemanden.", "The CRM does not know anyone yet.")} text={t("Verbinde ein Postfach, dann trage ich alle Firmen und Menschen von selbst ein. Oder erzähl mir unten von einem Kunden.", "Connect a mailbox and I add all companies and people by myself. Or tell me about a customer below.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a><button class="b" onclick={() => (add = true)}>{t("Selbst eintragen", "Add one myself")}</button></Empty></section>
+  {#if c.fault && !v}<Fault fault={c.fault} again={c.again} />
+  {:else if !v}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="420px"></div>
+  {:else if !v.total}
+    <section class="card"><Empty mood="hello" title={t("Noch kennt das CRM niemanden.", "The CRM does not know anyone yet.")} text={t("Verbinde ein Postfach, dann trage ich alle Firmen und Menschen von selbst ein. Oder gib mir eure Kundenliste, wie sie ist.", "Connect a mailbox and I add all companies and people by myself. Or give me your customer list as it is.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a><a class="b" href="/list">{t("Liste hereinholen", "Bring in a list")}</a><button class="b" onclick={() => (add = true)}>{t("Selbst eintragen", "Add one myself")}</button></Empty></section>
   {:else}
     <header class="head">
-      <h1 class="headline">{quiet.length ? (quiet.length === 1 ? t(`Von ${quiet[0]!.name} habt ihr länger nichts gehört.`, `You have not heard from ${quiet[0]!.name} in a while.`) : t(`Bei ${Num(quiet.length).toLowerCase()} ist es still geworden.`, `${Num(quiet.length)} have gone quiet.`)) : t("Ihr seid mit allen in Kontakt.", "You are in touch with everyone.")}</h1>
-      <p class="lead">{t(`${list.length} Firmen, ${customers} davon kaufen bei euch.`, `${list.length} companies, ${customers} of them buy from you.`)}</p>
+      <h1 class="headline">
+        {#if v.quietest}{t(`Von ${v.quietest.name} habt ihr länger nichts gehört.`, `You have not heard from ${v.quietest.name} in a while.`)}
+        {:else if v.quiet}{t(`Bei ${v.quiet < 13 ? Num(v.quiet).toLowerCase() : num(v.quiet)} ist es still geworden.`, `${v.quiet < 13 ? Num(v.quiet) : num(v.quiet)} have gone quiet.`)}
+        {:else if !v.never}{t("Ihr seid mit allen in Kontakt.", "You are in touch with everyone.")}
+        {:else if heard}{t(`Mit ${heard === 1 ? "einer Firma" : num(heard)} seid ihr gerade in Kontakt.`, `You are in touch with ${heard === 1 ? "one company" : num(heard)} right now.`)}
+        {:else}{t(`${some(v.total, "Firma ist", "Firmen sind").replace(/^\d+/, num(v.total))} hier.`, `${some(v.total, "company is", "companies are").replace(/^\d+/, num(v.total))} here.`)}{/if}
+      </h1>
+      <p class="lead">
+        {t(`${num(v.total)} ${v.total === 1 ? "Firma" : "Firmen"}, ${num(v.customers)} davon kaufen bei euch.`, `${num(v.total)} ${v.total === 1 ? "company" : "companies"}, ${num(v.customers)} of them buy from you.`)}
+        {#if v.never}{heard ? t(`Von ${num(v.never)} weiß ich nicht, wann ihr zuletzt gesprochen habt.`, `For ${num(v.never)} I do not know when you last spoke.`) : t("Wann ihr zuletzt gesprochen habt, sehe ich in euren Mails, sobald ein Postfach verbunden ist.", "When you last spoke I see in your mail, once a mailbox is connected.")}{/if}
+      </p>
     </header>
-    <section class="card"><h2 class="ct"><Icon name="team" />{t("Wie nah sie gerade sind", "How close they are right now")}</h2><Near companies={list} /></section>
+    {#if heard}<section class="card"><h2 class="ct"><Icon name="team" />{t("Wie nah sie gerade sind", "How close they are right now")}</h2><Near of={v.rings} /></section>{/if}
     <section class="card">
+      <h2 class="vh">{t("Alle Firmen", "All companies")}</h2>
       <div class="bar">
-        <label class="find"><Icon name="search" size={16} /><input type="search" bind:value={q} placeholder={t("Firma, Mensch oder Ort", "Company, person or place")} aria-label={t("Firma, Mensch oder Ort finden", "Find a company, person or place")} onkeydown={(e) => e.key === "Enter" && shown[0] && go(`/companies/${shown[0].id}`)} /></label>
+        <label class="find"><Icon name="search" size={16} /><input type="search" bind:value={q} placeholder={t("Firma, Mensch, Ort oder Nummer", "Company, person, place or number")} aria-label={t("Firma, Mensch, Ort oder Telefonnummer finden", "Find a company, person, place or phone number")} onkeydown={(e) => e.key === "Enter" && (who.value?.people.length === 1 && !who.value.near ? go(`/companies/${who.value.people[0]!.companyId}?p=${who.value.people[0]!.id}`) : list[0] && go(`/companies/${list[0].id}`))} /></label>
         <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Whom to show?")}>
-          {#each [["all", t("Alle", "All")], ["won", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (k)}<button role="radio" aria-checked={only === k && !q.trim()} onclick={() => ((only = k), (q = ""))}>{l}</button>{/each}
+          {#each [["", t("Alle", "All")], ["customers", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (k)}<button role="radio" aria-checked={only === k && !word} onclick={() => ((only = k), (q = ""))}>{l}</button>{/each}
         </div>
-        <button class="b round end" aria-label={t("Firma eintragen", "Add a company")} title={t("Firma eintragen", "Add a company")} onclick={() => (add = true)}><Icon name="plus" size={16} /></button>
+        <span class="end acts">
+          <button class="b round" aria-label={t("Als Tabelle mitnehmen", "Take it along as a table")} title={t("Als Tabelle mitnehmen", "Take it along as a table")} onclick={() => (out = true)}><span class="down"><Icon name="up" size={16} /></span></button>
+          <Menu label={t("Dazu", "Add")} items={[{ label: t("Liste hereinholen", "Bring in a list"), hint: t("Excel, Kontakte, Exporte", "Excel, contacts, exports"), press: () => void go("/list") }, { label: t("Visitenkarte oder Signatur", "Business card or signature"), hint: t("Ein Foto oder der Text", "A photo or the text"), press: () => void go("/list") }, { label: t("Firma eintragen", "Add a company"), press: () => (add = true) }]}><Icon name="plus" size={16} /></Menu>
+        </span>
       </div>
       <div class="rows">
-        {#each shown as c (c.id)}
-          <a class="row" href="/companies/{c.id}">
-            <Avatar name={c.name} company size={36} />
-            <span class="mid"><b class="cut">{c.name}</b><small class="cut">{c.standing || c.about || [c.industry, c.city].filter(Boolean).join(", ")}</small></span>
-            <span class="r">{#if c.stage}<span class="tag">{say(stage(c.stage)!.short)}</span>{/if}</span>
-            <span class="r am"><Amount amount={c.amount} per={c.per} /></span>
-            <small class="r ago">{c.lastAt ? ago(c.lastAt) : ""}</small>
-          </a>
-        {:else}<p class="mute none">{q.trim() ? t(`Zu „${q.trim()}“ habe ich niemanden.`, `I have nobody for “${q.trim()}”.`) : t("Hier ist gerade niemand.", "Nobody here right now.")}</p>{/each}
+        {#if called && who.value?.people.length && !who.value.near}
+          {#each who.value.people as p (p.id)}<a class="row" href="/companies/{p.companyId}?p={p.id}"><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{[p.role, p.company].filter(Boolean).join(", ")}</small></span></a>{/each}
+        {:else}
+          {#if all.value?.near}<p class="t2 none">{t("Genau diese Nummer kenne ich nicht. Es ist aber ein Anschluss bei:", "I do not know this very number. But it is an extension at:")}</p>{/if}
+          {#each list as x (x.id)}
+            <a class="row" href="/companies/{x.id}">
+              <Avatar name={x.name} company size={36} />
+              <span class="mid"><b class="cut">{x.name}</b><small class="cut">{x.standing || x.about || [x.industry, x.city].filter(Boolean).join(", ")}</small></span>
+              <span class="r">{#if x.stage}<span class="tag">{say(stage(x.stage)!.short)}</span>{/if}</span>
+              <span class="r am"><Amount amount={x.amount} per={x.per} /></span>
+              <small class="r ago">{x.lastAt ? ago(x.lastAt) : ""}</small>
+            </a>
+          {:else}{#if all.value}<p class="mute none">{called ? t("Diese Nummer kenne ich nicht.", "I do not know this number.") : word ? t(`Zu „${word}“ habe ich niemanden.`, `I have nobody for “${word}”.`) : t("Hier ist gerade niemand.", "Nobody here right now.")}</p>{/if}{/each}
+        {/if}
+        <div use:end></div>
       </div>
     </section>
   {/if}
 </div>
 {#if add}<CompanySheet onclose={() => (add = false)} />{/if}
+{#if out}<TableSheet q={word} {only} onclose={() => (out = false)} />{/if}
 
 <style>
   .bar {
@@ -90,6 +124,14 @@
   }
   .end {
     margin-left: auto;
+  }
+  .down {
+    display: flex;
+    rotate: 180deg;
+  }
+  .row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
   }
   .mid {
     display: grid;

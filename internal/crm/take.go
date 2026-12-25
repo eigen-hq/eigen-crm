@@ -218,8 +218,8 @@ func (s *source) build(listIn) error {
 		s.firms = append(s.firms, f)
 	}
 	s.aloneC = s.nAlone > 0 && (book(s.name, s.cols) || !s.o.alone)
-	if len(s.firms) == 0 && len(s.left) == 0 {
-		return noOne
+	if len(s.firms) == 0 && len(s.left) == 0 && len(s.cols) < 2 {
+		return noOne // with columns one can say which of them holds the names
 	}
 	return nil
 }

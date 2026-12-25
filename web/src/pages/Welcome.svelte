@@ -4,6 +4,7 @@
   import { Doing, t, talk, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { first } from "@cell/app/words";
+  import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { api, some, type Settings, type Today } from "../api";
   import Mailboxes from "../parts/Mailboxes.svelte";
@@ -43,7 +44,8 @@
     <h1 class="headline">{t("Wo schreibt ihr mit euren Kunden?", "Where do you write with your customers?")}</h1>
     <p class="lead">{t("Verbinde ein Postfach. Ich lese die letzten drei Monate und trage Firmen, Menschen und offene Zusagen von selbst ein. Privates, Werbung und Rundschreiben lasse ich liegen.", "Connect a mailbox. I read the last three months and add companies, people and open promises by myself. I leave private mail, advertising and newsletters alone.")}</p>
     <section class="card box"><Mailboxes first /></section>
-    <p class="mute">{t("Lieber ohne Mail? ", "Rather without mail? ")}<button class="lk" onclick={() => talk.begin(undefined)}>{t("Erzähl mir von eurem ersten Kunden.", "Tell me about your first customer.")}</button></p>
+    <a class="card way" href="/list"><Icon name="files" size={20} /><span><b>{t("Ihr habt schon eine Kundenliste?", "You have a customer list already?")}</b><small>{t("Excel, Kontakte vom Handy oder ein Export: Gib sie mir, wie sie ist.", "Excel, contacts from a phone or an export: give it to me as it is.")}</small></span><Icon name="arrow" size={16} /></a>
+    <p class="mute">{t("Lieber ohne beides? ", "Rather without either? ")}<button class="lk" onclick={() => talk.begin(undefined)}>{t("Erzähl mir von eurem ersten Kunden.", "Tell me about your first customer.")}</button></p>
   {/if}
   {#if doing.fault}<Fault fault={doing.fault} small><button class="b" onclick={() => (self = true)}>{t("Ich erzähle es dir", "I will tell you")}</button></Fault>{/if}
   {#if today.reading.now && today.reading.mails}<p class="mute">{t(`${some(today.reading.mails, "Mail", "Mails")} angesehen`, `${some(today.reading.mails, "mail", "mails")} looked at`)}</p>{/if}
@@ -95,5 +97,25 @@
     width: 100%;
     margin-top: 12px;
     text-align: left;
+  }
+  .way {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    text-align: left;
+  }
+  .way > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .way b {
+    font-weight: 600;
+  }
+  .way small {
+    display: block;
+    margin-top: 2px;
+    color: var(--mute);
+    font-size: var(--t-sm);
   }
 </style>

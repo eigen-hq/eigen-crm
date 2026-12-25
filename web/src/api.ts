@@ -21,6 +21,10 @@ export type Search = Out<"listSearches">["searches"][number];
 export type Found = Search["found"][number];
 export type Boxes = Out<"listMailboxes">;
 export type Settings = Out<"getSettings">;
+export type Preview = Out<"readContacts">;
+export type Shown = Preview["examples"][number];
+export type Given = NonNullable<Preview["entries"]>[number];
+export type Circle = Out<"getCircle">;
 
 /** The way a deal goes. Everything open stands on the first four. */
 export const stages: { id: Deal["stage"]; name: T; short: T }[] = [

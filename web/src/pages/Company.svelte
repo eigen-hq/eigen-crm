@@ -68,7 +68,7 @@
   <button class="deal" onclick={() => (deal = d)}>
     <span class="dt"><b>{d.title}</b><Amount amount={d.amount} per={d.per} /></span>
     <span class="tr" class:lost={d.stage === "lost"} aria-hidden="true">{#each stages.slice(0, 5) as s, k (s.id)}<i class:on={d.stage !== "lost" && k <= i} style:--at="{k * 25}%"></i>{/each}</span>
-    <span class="dt"><small>{say(stage(d.stage)!.name)} {t("seit", "since")} {day(d.stageAt)}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{/if}</span>
+    <span class="dt"><small>{say(stage(d.stage)!.name)}{#if d.stageAt}{" "}{t("seit", "since")} {day(d.stageAt)}{/if}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{/if}</span>
     {#if d.why}<span class="t2 small">{d.why}</span>{/if}
   </button>
 {/snippet}
