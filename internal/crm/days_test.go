@@ -776,13 +776,13 @@ func TestADayIsPutOff(t *testing.T) {
 		}
 		return b.row("proposal", v)
 	}
+	meet := b.row("moment", store.Set{"company_id": x, "kind": "meeting", "dir": "none", "title": "Verkostung", "at": from(30 * time.Minute), "by_sub": "ida", "state": "here"})
 	open, keep := card("Anrufen", nil), card("Bleibt hier", nil)
-	brief, bens, anyones := card("Dein Termin", store.Set{"kind": stepBrief}), card("Bens", store.Set{"for_sub": "ben"}), card("Wer zuerst kommt", store.Set{"for_sub": ""})
+	brief, bens, anyones := card("Dein Termin", store.Set{"kind": stepBrief, "ref": ref("moment", meet)}), card("Bens", store.Set{"for_sub": "ben"}), card("Wer zuerst kommt", store.Set{"for_sub": ""})
 	due := func(day string, owner string) int64 {
 		return b.row("promise", store.Set{"company_id": x, "ours": 1, "text": "Muster schicken", "due": day, "owner": owner, "at": store.Now()})
 	}
 	late, next, his := due(b.day(-3), "ida"), due(b.day(2), "ida"), due(b.day(0), "ben")
-	b.row("moment", store.Set{"company_id": x, "kind": "meeting", "dir": "none", "title": "Verkostung", "at": from(30 * time.Minute), "by_sub": "ida", "state": "here"})
 	to := b.day(7)
 	out := do[PutOff](b, "postponeDay", map[string]any{"to": to, "except": []int64{keep}})
 	if len(out.Steps) != 1 || out.Steps[0] != "Anrufen" || len(out.Promises) != 1 || len(out.Meetings) > 1 || !strings.Contains(out.Note, "Ein Schritt und eine Zusage kommen am ") {

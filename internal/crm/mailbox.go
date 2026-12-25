@@ -117,20 +117,28 @@ func (c *CRM) mailboxes() {
 			for _, b := range out.Mailboxes {
 				has[b.Address] = true
 			}
-			if b, err := c.ownBox(who.From(ctx)); err == nil && !has[b.Address] {
-				out.Offers = append(out.Offers, Offered{"cell", b.Address})
-			}
 			quick, cancel := context.WithTimeout(ctx, 4*time.Second)
 			defer cancel()
-			if shared, err := c.Cell.Shared(quick); err == nil {
-				for _, a := range shared {
+			own, shared := make(chan []Offered, 1), []Offered(nil)
+			go func() {
+				defer close(own)
+				if b, err := c.Cell.Mailbox(who.From(ctx)); err == nil && has[b.Address] {
+					return // connected already, no need to knock
+				}
+				if b, err := c.ownBox(quick, who.From(ctx)); err == nil && !has[b.Address] {
+					own <- []Offered{{"cell", b.Address}}
+				}
+			}()
+			if all, err := c.Cell.Shared(quick); err == nil {
+				for _, a := range all {
 					if !has[a] {
-						out.Offers = append(out.Offers, Offered{"shared", a})
+						shared = append(shared, Offered{"shared", a})
 					}
 				}
 			} else if !errors.Is(err, cell.ErrOff) {
 				c.Log.Warn("shared mailboxes", "error", err)
 			}
+			out.Offers = append(<-own, shared...)
 			return out, nil
 		})
 	type cellBox struct {
@@ -141,7 +149,7 @@ func (c *CRM) mailboxes() {
 		func(ctx context.Context, in cellBox) (Mailbox, error) {
 			p := who.From(ctx)
 			kind, address, name := "cell", "", p.Name
-			if b, err := c.ownBox(p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
+			if b, err := c.ownBox(ctx, p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
 				if err != nil {
 					return Mailbox{}, noCellBox(err)
 				}
@@ -253,15 +261,18 @@ func (c *CRM) leftBoxes(ctx context.Context) error {
 	return err
 }
 
-// ownBox is the person's own mailbox in the cell.
-func (c *CRM) ownBox(p who.Person) (*mail.Box, error) {
+// ownBox is the person's own mailbox in the cell, when they have one.
+func (c *CRM) ownBox(ctx context.Context, p who.Person) (*mail.Box, error) {
 	if c.Demo {
 		return &mail.Box{Address: p.Email}, nil // see demoArrives
 	}
-	return c.Cell.Mailbox(p)
+	return c.Cell.Own(ctx, p)
 }
 
 func noCellBox(err error) error {
+	if errors.Is(err, cell.ErrNoBox) {
+		return fault.New(409, "no-own-mailbox", "Du hast in eurer Zelle noch kein Postfach. | Jemand aus der Verwaltung kann dir in der Console eins anlegen. Ein paar Minuten danach geht es hier. | Liegt deine Mail bei einem anderen Anbieter, dann verbinde dieses Postfach.", "You have no mailbox in your cell yet. | An admin can create one for you in the console. A few minutes later it works here. | If your mail is at another provider, connect that mailbox.").Then("connectMailbox")
+	}
 	if errors.Is(err, cell.ErrOff) {
 		return fault.New(409, "no-cell-mail", "Die Zelle hat noch keine Postfächer. | Mail ist dort nicht eingeschaltet, oder das CRM darf sie nicht lesen. | Verbinde stattdessen ein Postfach bei einem anderen Anbieter.", "The cell has no mailboxes yet. | Mail is not switched on there, or the CRM may not read it. | Connect a mailbox at another provider instead.").Then("connectMailbox")
 	}

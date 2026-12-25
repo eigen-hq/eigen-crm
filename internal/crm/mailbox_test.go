@@ -3,6 +3,7 @@ package crm
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -13,9 +14,11 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapserver"
 	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
+	"github.com/emersion/go-sasl"
 
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/auth"
+	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -253,5 +256,62 @@ func TestWhoReadsTheMail(t *testing.T) {
 	}
 	if r := do[Readers](b, "getReaders", nil); !r.Outside || !strings.Contains(r.AI, "claude-opus-5-5 von Anthropic") {
 		t.Fatalf("%+v", r)
+	}
+}
+
+// byToken is a mail server of the cell, which lets people in by their token.
+type byToken struct {
+	imapserver.Session
+	u *imapmemserver.User
+}
+
+func (byToken) AuthenticateMechanisms() []string { return []string{sasl.OAuthBearer} }
+
+func (o *byToken) Authenticate(string) (sasl.Server, error) {
+	return sasl.NewOAuthBearerServer(func(in sasl.OAuthBearerOptions) *sasl.OAuthBearerError {
+		if in.Token != "ida's" {
+			return &sasl.OAuthBearerError{Status: "invalid_token"}
+		}
+		o.Session = imapmemserver.NewUserSession(o.u)
+		return nil
+	}), nil
+}
+
+// The cell has a mail server, and not everybody has a mailbox there: it is offered to those who do.
+func TestOnlyAMailboxThatIsThereIsOffered(t *testing.T) {
+	u := imapmemserver.NewUser("ida@morgenrot.example", "")
+	if err := u.Create("INBOX", nil); err != nil {
+		t.Fatal(err)
+	}
+	srv := imapserver.New(&imapserver.Options{NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
+		return &byToken{Session: imapmemserver.New().NewSession(), u: u}, nil, nil
+	}, InsecureAuth: true, Caps: imap.CapSet{imap.CapIMAP4rev1: {}}})
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(l) }()
+	defer srv.Close()
+	b := start(t, false)
+	b.Demo = false
+	b.Cell = &cell.Cell{MailDomain: "morgenrot.example", IMAP: mail.Server{Host: "127.0.0.1", Port: l.Addr().(*net.TCPAddr).Port, TLS: "none"},
+		Token: func(_ context.Context, sub string) (string, error) { return sub + "'s", nil }}
+	as := func(name string) context.Context {
+		return who.With(t.Context(), who.Person{Sub: name, Username: name, Name: name, Via: who.Page, Lang: "en"})
+	}
+	for name, want := range map[string]int{"ida": 1, "ben": 0} {
+		if v, err := op.Call[Mailboxes](as(name), b.R, "listMailboxes", nil); err != nil || len(v.Offers) != want {
+			t.Errorf("%s is offered %v, %v", name, v.Offers, err)
+		}
+	}
+	if _, err := op.Call[Mailbox](as("ben"), b.R, "connectCellMailbox", nil); !strings.Contains(fmt.Sprint(err), "no mailbox in your cell yet") {
+		t.Errorf("connected to a mailbox that is not there: %v", err)
+	}
+	if v, err := op.Call[Mailbox](as("ida"), b.R, "connectCellMailbox", nil); err != nil || v.Address != "ida@morgenrot.example" {
+		t.Errorf("%+v %v", v, err)
+	}
+	b.settle()
+	if v, err := op.Call[Mailboxes](as("ida"), b.R, "listMailboxes", nil); err != nil || len(v.Offers) != 0 || v.Mailboxes[0].State != "on" {
+		t.Errorf("%+v %v", v, err)
 	}
 }
