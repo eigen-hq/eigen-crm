@@ -238,6 +238,7 @@ type Whole struct {
 	Facts    []Fact    `json:"facts" jsonschema:"what we know, each with the sentence that proves it"`
 	Promises []Promise `json:"promises" jsonschema:"open ones first"`
 	Weeks    []Week    `json:"weeks" jsonschema:"the last 26 weeks"`
+	Rhythm   Rhythm    `json:"rhythm" jsonschema:"how often you usually talk, and whether it has gone quiet"`
 	Reading  bool      `json:"reading" jsonschema:"new things are being read right now"`
 	Contact  Contact   `json:"contact" jsonschema:"how one may approach them"`
 }
@@ -298,6 +299,7 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 		return err
 	})
 	read(func() error { w.Weeks, err = c.weeks(ctx, id); return err })
+	read(func() error { w.Rhythm, err = c.rhythm(ctx, id); return err })
 	read(func() error { w.Contact, err = c.contact(ctx, w.Company, w.People); return err })
 	if err != nil {
 		return w, err

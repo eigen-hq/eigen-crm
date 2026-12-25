@@ -171,7 +171,7 @@ func (c *CRM) another(tried []string, last time.Time) time.Time {
 	for add := 0; ; add++ {
 		for _, slot := range []int{9*60 + 30, 11*60 + 30, 14 * 60, 16*60 + 30} {
 			t := time.Date(last.Year(), last.Month(), last.Day()+add, slot/60, slot%60, 0, 0, c.Config.Zone)
-			ok := t.Weekday() != time.Saturday && t.Weekday() != time.Sunday && t.Sub(last) >= 3*time.Hour
+			ok := !free(t) && t.Sub(last) >= 3*time.Hour
 			for _, s := range tried {
 				d := minutes(store.Parse(s).In(c.Config.Zone)) - slot
 				ok = ok && (d >= 100 || d <= -100)
@@ -184,4 +184,29 @@ func (c *CRM) another(tried []string, last time.Time) time.Time {
 			return last.AddDate(0, 0, 1)
 		}
 	}
+}
+
+// free says whether offices are closed that day: weekends, and the holidays of all of Germany, most of them Austria's too.
+func free(t time.Time) bool {
+	if t.Weekday() == time.Saturday || t.Weekday() == time.Sunday {
+		return true
+	}
+	switch t.Format("01-02") {
+	case "01-01", "05-01", "10-03", "12-25", "12-26":
+		return true
+	}
+	// Good Friday, Easter Monday, Ascension and Whit Monday move with Easter (Gauss, as good until 2099).
+	y := t.Year()
+	d := (19*(y%19) + 24) % 30
+	e := (2*(y%4) + 4*(y%7) + 6*d + 5) % 7
+	if d == 29 && e == 6 || d == 28 && e == 6 && y%19 > 10 {
+		e -= 7
+	}
+	easter := time.Date(y, 3, 22+d+e, 0, 0, 0, 0, t.Location())
+	for _, n := range []int{-2, 1, 39, 50} {
+		if h := easter.AddDate(0, 0, n); h.Month() == t.Month() && h.Day() == t.Day() {
+			return true
+		}
+	}
+	return false
 }

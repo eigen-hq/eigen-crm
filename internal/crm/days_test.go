@@ -180,6 +180,7 @@ func TestAnotherTimeOfDay(t *testing.T) {
 		{[]string{"Tue 2026-03-03 10:20"}, "Tue 2026-03-03 14:00"},
 		{[]string{"Tue 2026-03-03 10:20", "Tue 2026-03-03 14:05"}, "Wed 2026-03-04 16:30"},
 		{[]string{"Fri 2026-03-06 15:40"}, "Mon 2026-03-09 09:30"},
+		{[]string{"Thu 2026-04-02 15:40"}, "Tue 2026-04-07 09:30"}, // Easter
 	} {
 		var tried []string
 		for _, s := range c.tried {

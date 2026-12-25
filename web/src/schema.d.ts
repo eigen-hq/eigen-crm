@@ -3568,6 +3568,15 @@ export interface operations {
                             /** @description calls and meetings */
                             both: number;
                         }[];
+                        /** @description how often you usually talk, and whether it has gone quiet */
+                        rhythm: {
+                            /** @description the usual days between two contacts; absent: too few contacts to know */
+                            every?: number;
+                            /** @description days since the last contact */
+                            since: number;
+                            /** @description clearly longer than usual */
+                            quiet: boolean;
+                        };
                         /** @description new things are being read right now */
                         reading: boolean;
                         /** @description how one may approach them */
@@ -3978,6 +3987,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description what the open deals bring in a year, the careful number, in cents */
+                        low: number;
+                        /** @description the same, on average */
+                        likely: number;
+                        /** @description the same, if it goes well */
+                        high: number;
+                        /** @description open deals without an amount: they are missing in the numbers */
+                        without: number;
+                        /** @description what was won in a month on average before this one, for a year */
+                        before: number;
+                        chances: {
+                            /** @enum {string} */
+                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                            percent: number;
+                            /** @description counted from their own closed deals; false: a usual value, until enough are closed */
+                            learned: boolean;
+                            /** @description how many closed deals had got this far */
+                            of: number;
+                            /** @description how long a deal usually stays at this stage */
+                            days: number;
+                        }[];
                         /** @description this month and the next five */
                         coming: {
                             /** @description 2026-12 */
@@ -3990,7 +4020,7 @@ export interface operations {
                             likely: number;
                             /** @description on top, if it goes well */
                             high: number;
-                            /** @description the open deals that would be decided in this month */
+                            /** @description the open deals that would be decided in this month, the weightiest first, at most twelve */
                             deals: {
                                 id: number;
                                 companyId: number;
@@ -4005,25 +4035,49 @@ export interface operations {
                                 /** @description they named that day; false: reckoned from how long deals usually take */
                                 said: boolean;
                             }[];
+                            /** @description further ones beyond those */
+                            more?: number;
                         }[];
-                        /** @description what the open deals bring in a year, the careful number, in cents */
-                        low: number;
-                        /** @description the same, on average */
-                        likely: number;
-                        /** @description the same, if it goes well */
-                        high: number;
-                        chances: {
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            percent: number;
-                            /** @description counted from their own closed deals; false: a usual value, until enough are closed */
-                            learned: boolean;
-                            /** @description how many closed deals had got this far */
-                            of: number;
-                            /** @description how long a deal usually stays at this stage */
+                        /** @description the twelve that stand longest, longest first */
+                        stuck: {
+                            deal: {
+                                id: number;
+                                companyId: number;
+                                company: string;
+                                /** @description what it is about */
+                                title: string;
+                                /** @enum {string} */
+                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+                                /** @description in cents; absent: not known yet */
+                                amount?: null | number;
+                                /** @enum {string} */
+                                per: "once" | "month" | "year";
+                                /** @description the day a decision is expected */
+                                closeOn?: string;
+                                /** @description why it stands where it stands */
+                                why?: string;
+                                /** @description nothing to do before this day */
+                                restUntil?: string;
+                                /** @description since when it is at this stage */
+                                stageAt: string;
+                                owner?: string;
+                                /** @description won or lost: what decided it, in a word or two other deals share */
+                                reason?: string;
+                                /** @description the sentence that says so */
+                                quote?: string;
+                                /** @description where it stands */
+                                momentId?: null | number;
+                                warmth?: string;
+                                lastAt?: string;
+                                lastDir?: string;
+                                /** @description the step that is prepared or planned */
+                                next?: string;
+                            };
+                            /** @description at this stage */
                             days: number;
+                            usual: number;
                         }[];
-                        /** @description what moved in the last seven days */
+                        /** @description what moved in the last seven days, newest first, at most twelve */
                         moved: {
                             deal: {
                                 id: number;
@@ -4065,45 +4119,6 @@ export interface operations {
                             from?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
                             at: string;
                         }[];
-                        /** @description longest first */
-                        stuck: {
-                            deal: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description what it is about */
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents; absent: not known yet */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                /** @description the day a decision is expected */
-                                closeOn?: string;
-                                /** @description why it stands where it stands */
-                                why?: string;
-                                /** @description nothing to do before this day */
-                                restUntil?: string;
-                                /** @description since when it is at this stage */
-                                stageAt: string;
-                                owner?: string;
-                                /** @description won or lost: what decided it, in a word or two other deals share */
-                                reason?: string;
-                                /** @description the sentence that says so */
-                                quote?: string;
-                                /** @description where it stands */
-                                momentId?: null | number;
-                                warmth?: string;
-                                lastAt?: string;
-                                lastDir?: string;
-                                /** @description the step that is prepared or planned */
-                                next?: string;
-                            };
-                            /** @description at this stage */
-                            days: number;
-                            usual: number;
-                        }[];
                         /** @description this month and the six before, oldest first */
                         months: {
                             month: string;
@@ -4111,13 +4126,24 @@ export interface operations {
                             won: number;
                             wins: number;
                             lost: number;
+                            /** @description those it was, the biggest first, at most twelve */
+                            deals: {
+                                companyId: number;
+                                company: string;
+                                won: boolean;
+                                /** @description in cents, counted for a year */
+                                amount: number;
+                            }[];
                         }[];
-                        /** @description what was won in a month on average before this one, for a year */
-                        before: number;
+                        /** @description reasons to pick from for a lost deal: those used here first */
+                        usual: string[];
                         /** @description what decided the deals of the last twelve months, the most frequent first */
                         why: {
                             reason: string;
                             won: boolean;
+                            /** @description how many deals it decided */
+                            count: number;
+                            /** @description the latest of them */
                             deals: {
                                 id: number;
                                 companyId: number;
@@ -4186,10 +4212,6 @@ export interface operations {
                             /** @description the step that is prepared or planned */
                             next?: string;
                         }[];
-                        /** @description reasons to pick from for a lost deal: those used here first */
-                        usual: string[];
-                        /** @description open deals without an amount: they are missing in the numbers */
-                        without: number;
                     };
                 };
             };

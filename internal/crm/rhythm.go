@@ -22,12 +22,12 @@ var rhythmPrompt string
 
 // Rhythm is how often one talks with a customer, and how long it has been quiet.
 type Rhythm struct {
-	Every int  `json:"every" jsonschema:"the usual days between two contacts"`
+	Every int  `json:"every,omitempty" jsonschema:"the usual days between two contacts; absent: too few contacts to know"`
 	Since int  `json:"since" jsonschema:"days since the last contact"`
 	Quiet bool `json:"quiet" jsonschema:"clearly longer than usual"`
 }
 
-// beat finds the rhythm in the days one was in touch, oldest first. Few contacts say little: then a quarter is taken as usual.
+// beat finds the rhythm in the days one was in touch, oldest first. Few contacts have none: then half a year is long.
 func beat(days []time.Time, now time.Time) Rhythm {
 	if len(days) == 0 {
 		return Rhythm{}
@@ -38,7 +38,7 @@ func beat(days []time.Time, now time.Time) Rhythm {
 			gaps = append(gaps, g)
 		}
 	}
-	r := Rhythm{Every: 90, Since: int(now.Sub(days[len(days)-1]).Hours() / 24)}
+	r := Rhythm{Since: int(now.Sub(days[len(days)-1]).Hours() / 24)}
 	limit := 180
 	if len(gaps) >= 4 {
 		slices.Sort(gaps)
@@ -79,6 +79,9 @@ func spells(days int, since bool) words.T {
 
 func (r Rhythm) says(lang string) string {
 	usual, now := spells(r.Every, false), spells(r.Since, true)
+	if r.Every == 0 {
+		return words.T{De: "Seit " + now.De + " habt ihr nicht miteinander gesprochen.", En: "You have not talked for " + now.En + "."}.In(lang)
+	}
 	return words.T{De: "Sonst sprecht ihr etwa alle " + usual.De + ", jetzt ist es seit " + now.De + " still.", En: "You usually talk about every " + usual.En + ", now it has been quiet for " + now.En + "."}.In(lang)
 }
 

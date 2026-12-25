@@ -219,7 +219,19 @@ func demoYears() []demoCompany {
 		}
 		return d
 	}
+	// Approached, and no answer ever came.
+	cold := func(by, name, domain, about, industry, person, title string, kg int64, days int) demoCompany {
+		d := was(by, name, domain, about, industry, person, title, kg, -days, []demoStage{{days + 24, Contacted}}, "Keine Antwort", "")
+		d.company["standing"] = "Angeschrieben, aber es kam nie eine Antwort."
+		d.told = []told{{days: -days - 24, clock: "09:40", kind: Mail, dir: "us", title: "Kaffee aus der Nachbarschaft", gist: "Erste Ansprache", body: "Guten Tag,\n\nwir rösten ein paar Straßen weiter und bringen euch gern eine Kostprobe vorbei. Passt es nächste Woche?"}}
+		return d
+	}
 	return []demoCompany{
+		cold("ida", "Galerie Süderfleet", "suederfleet.example", "Galerie mit Ausstellungen und Lesungen.", "Kultur", "Isa Reimers", "Ausschank bei Eröffnungen, 6 kg im Monat", 6, 31),
+		cold("ben", "Reisebüro Windrose", "windrose-reisen.example", "Reisebüro mit vier Filialen.", "Handel", "Tomke Harder", "Vier Filialen, 9 kg im Monat", 9, 70),
+		cold("ida", "Kletterhalle Steilküste", "steilkueste.example", "Kletterhalle mit Bistro.", "Sport", "Nils Ovelgönne", "Bistro, 14 kg im Monat", 14, 88),
+		cold("mara", "Hausverwaltung Elbgrund", "elbgrund.example", "Hausverwaltung mit 30 Leuten.", "Immobilien", "Karin Stoever", "Büro, 8 kg im Monat", 8, 115),
+		cold("ben", "Tonstudio Nachtfalter", "nachtfalter-ton.example", "Tonstudio mit zwei Aufnahmeräumen.", "Medien", "Levin Marx", "Küche im Studio, 4 kg im Monat", 4, 140),
 		was("ben", "Weinhandlung Rebenreich", "rebenreich.example", "Weinhandlung mit Verkostungsraum.", "Handel", "Tilda Rebenreich", "Verkostungsraum, 20 kg im Monat", 20, 27, []demoStage{{61, Contacted}, {47, Talking}, {38, Offer}}, "Geschmack", "wir nehmen euch, der milde passt am besten zu unseren Gästen."),
 		was("mara", "Yogahaus Gezeiten", "gezeiten-yoga.example", "Yogastudio mit Café.", "Sport", "Runa Falk", "Café im Studio, 12 kg im Monat", 12, 56, []demoStage{{90, Contacted}, {77, Talking}, {66, Offer}}, "Schnelles Angebot", "ihr wart die Einzigen, die nach einem Tag ein Angebot geschickt haben. Das machen wir."),
 		was("ida", "Planwerk Nordheide", "planwerk-nordheide.example", "Ingenieurbüro für Brücken, 48 Leute.", "Planung", "Joris Hemken", "Büro, 26 kg im Monat", 26, 118, []demoStage{{160, Talking}, {135, Offer}}, "Regional", "dass der Kaffee aus der Nachbarschaft kommt, hat den Ausschlag gegeben. Wir sagen zu."),

@@ -310,7 +310,10 @@ func (c *CRM) giveTo(ctx context.Context, h *Handover) error {
 	if h.Until != "" {
 		end = store.Time(store.Parse(h.Until).AddDate(0, 0, 1))
 	}
-	run := func(q string, args ...any) (n int64, err error) { _, n, err = c.DB.Exec(ctx, q, args...); return n, err }
+	run := func(q string, args ...any) (n int64, err error) {
+		_, n, err = c.DB.Exec(ctx, q, args...)
+		return n, err
+	}
 	n, err := run(`INSERT INTO handed (handover_id,ref) SELECT ?,'company/'||id FROM company WHERE owner=? AND ? IN (0,id)`, h.ID, h.From, h.CompanyID)
 	if err != nil {
 		return err

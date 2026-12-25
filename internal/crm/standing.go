@@ -1,6 +1,7 @@
 package crm
 
 import (
+	"cmp"
 	"context"
 	"math"
 	"slices"
@@ -34,7 +35,8 @@ type Coming struct {
 	Low    int64   `json:"low" jsonschema:"on top from open deals, the careful number, in cents"`
 	Likely int64   `json:"likely" jsonschema:"on top, on average"`
 	High   int64   `json:"high" jsonschema:"on top, if it goes well"`
-	Deals  []Share `json:"deals" jsonschema:"the open deals that would be decided in this month"`
+	Deals  []Share `json:"deals" jsonschema:"the open deals that would be decided in this month, the weightiest first, at most twelve"`
+	More   int     `json:"more,omitempty" jsonschema:"further ones beyond those"`
 }
 
 // Share is an open deal with its chance.
@@ -69,31 +71,44 @@ type Past struct {
 	Won   int64  `json:"won" jsonschema:"in cents, counted for a year"`
 	Wins  int    `json:"wins"`
 	Lost  int    `json:"lost"`
+	Deals []Was  `json:"deals" jsonschema:"those it was, the biggest first, at most twelve"`
+}
+
+// Was is a deal that is decided.
+type Was struct {
+	CompanyID int64  `json:"companyId"`
+	Company   string `json:"company"`
+	Won       bool   `json:"won"`
+	Amount    int64  `json:"amount" jsonschema:"in cents, counted for a year"`
 }
 
 // Because is a reason with the deals it decided.
 type Because struct {
 	Reason string `json:"reason"`
 	Won    bool   `json:"won"`
-	Deals  []Deal `json:"deals"`
+	Count  int    `json:"count" jsonschema:"how many deals it decided"`
+	Deals  []Deal `json:"deals" jsonschema:"the latest of them"`
 }
 
-// Outlook answers how business stands.
+// Outlook answers how business stands. What answers most stands first, and no
+// list is long: the agent reads it whole.
 type Outlook struct {
-	Coming  []Coming  `json:"coming" jsonschema:"this month and the next five"`
 	Low     int64     `json:"low" jsonschema:"what the open deals bring in a year, the careful number, in cents"`
 	Likely  int64     `json:"likely" jsonschema:"the same, on average"`
 	High    int64     `json:"high" jsonschema:"the same, if it goes well"`
-	Chances []Chance  `json:"chances"`
-	Moved   []Moved   `json:"moved" jsonschema:"what moved in the last seven days"`
-	Stuck   []Stuck   `json:"stuck" jsonschema:"longest first"`
-	Months  []Past    `json:"months" jsonschema:"this month and the six before, oldest first"`
+	Without int       `json:"without" jsonschema:"open deals without an amount: they are missing in the numbers"`
 	Before  int64     `json:"before" jsonschema:"what was won in a month on average before this one, for a year"`
+	Chances []Chance  `json:"chances"`
+	Coming  []Coming  `json:"coming" jsonschema:"this month and the next five"`
+	Stuck   []Stuck   `json:"stuck" jsonschema:"the twelve that stand longest, longest first"`
+	Moved   []Moved   `json:"moved" jsonschema:"what moved in the last seven days, newest first, at most twelve"`
+	Months  []Past    `json:"months" jsonschema:"this month and the six before, oldest first"`
+	Usual   []string  `json:"usual" jsonschema:"reasons to pick from for a lost deal: those used here first"`
 	Why     []Because `json:"why" jsonschema:"what decided the deals of the last twelve months, the most frequent first"`
 	Unsaid  []Deal    `json:"unsaid" jsonschema:"lost lately and nobody has said why"`
-	Usual   []string  `json:"usual" jsonschema:"reasons to pick from for a lost deal: those used here first"`
-	Without int       `json:"without" jsonschema:"open deals without an amount: they are missing in the numbers"`
 }
+
+const atMost = 12 // deals in one list
 
 // So many closed deals, and so many steps from one stage to the next, say more than a rule of thumb.
 const learnFrom, paceFrom = 8, 5
@@ -313,6 +328,11 @@ func (o *Outlook) coming(deals []Deal, now time.Time) {
 		}
 	}
 	for i, m := range months {
+		c := &o.Coming[i]
+		weight := func(s Share) int64 { return yearly(&s.Amount, s.Per) * int64(s.Percent) }
+		slices.SortStableFunc(c.Deals, func(a, b Share) int { return cmp.Compare(weight(b), weight(a)) })
+		c.More = max(0, len(c.Deals)-atMost)
+		c.Deals = c.Deals[:len(c.Deals)-c.More]
 		o.Coming[i].Low, o.Coming[i].Likely, o.Coming[i].High = spread(m)
 	}
 	o.Low, o.Likely, o.High = spread(year)
@@ -338,11 +358,13 @@ func (o *Outlook) lately(deals []Deal, path map[int64][]stepped, now time.Time) 
 		}
 		days, usual := int(now.Sub(store.Parse(d.StageAt)).Hours()/24), o.chance(d.Stage).Days
 		quiet := d.LastAt == "" || now.Sub(store.Parse(d.LastAt)) > 7*24*time.Hour
-		if days > usual && quiet || d.CloseOn != "" && d.CloseOn < now.Format(time.DateOnly) {
+		// A day over the usual is nothing: clearly longer, and nobody has been heard of for a week.
+		if days > max(usual*3/2, usual+7) && quiet || d.CloseOn != "" && d.CloseOn < now.Format(time.DateOnly) {
 			o.Stuck = append(o.Stuck, Stuck{d, days, usual})
 		}
 	}
 	slices.SortStableFunc(o.Stuck, func(a, b Stuck) int { return b.Days - a.Days })
+	o.Stuck, o.Moved = o.Stuck[:min(atMost, len(o.Stuck))], o.Moved[:min(atMost, len(o.Moved))]
 }
 
 func (o *Outlook) past(deals []Deal, now time.Time) {
@@ -359,8 +381,13 @@ func (o *Outlook) past(deals []Deal, now time.Time) {
 				m.Won, m.Wins = m.Won+yearly(d.Amount, d.Per), m.Wins+1
 			case Lost:
 				m.Lost++
+			default:
+				continue
 			}
+			m.Deals = append(m.Deals, Was{d.CompanyID, d.Company, d.Stage == Won, yearly(d.Amount, d.Per)})
 		}
+		slices.SortStableFunc(m.Deals, func(a, b Was) int { return cmp.Compare(b.Amount, a.Amount) })
+		m.Deals = m.Deals[:min(atMost, len(m.Deals))]
 		if m.Wins+m.Lost > 0 {
 			begun = min(begun, 6-i)
 		}
@@ -395,9 +422,11 @@ func (o *Outlook) reasons(deals []Deal, lang string, now time.Time) {
 			at[k] = i
 			o.Why = append(o.Why, Because{Reason: d.Reason, Won: d.Stage == Won})
 		}
-		o.Why[i].Deals = append(o.Why[i].Deals, d)
+		if o.Why[i].Count++; o.Why[i].Count <= atMost {
+			o.Why[i].Deals = append(o.Why[i].Deals, d)
+		}
 	}
-	slices.SortStableFunc(o.Why, func(a, b Because) int { return len(b.Deals) - len(a.Deals) })
+	slices.SortStableFunc(o.Why, func(a, b Because) int { return b.Count - a.Count })
 	add := func(s string) {
 		if len(o.Usual) < 6 && !slices.ContainsFunc(o.Usual, func(u string) bool { return strings.EqualFold(u, s) }) {
 			o.Usual = append(o.Usual, s)

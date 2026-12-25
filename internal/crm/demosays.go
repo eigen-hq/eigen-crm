@@ -86,43 +86,142 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		}
 		return false
 	}
-	named := func() (subs, names []string) {
+	people := func() (subs, first []string) {
 		for _, p := range demoPeople {
 			f, _, _ := strings.Cut(p.Name, " ")
 			if i := strings.Index(low, strings.ToLower(f)); i >= 0 {
-				subs, names = append(subs, p.Sub), append(names, f)
+				subs, first = append(subs, p.Sub), append(first, f)
 			}
 		}
-		if len(subs) > 1 && strings.Index(low, strings.ToLower(names[0])) > strings.Index(low, strings.ToLower(names[1])) {
-			subs[0], subs[1], names[0], names[1] = subs[1], subs[0], names[1], names[0]
+		if len(subs) > 1 && strings.Index(low, strings.ToLower(first[0])) > strings.Index(low, strings.ToLower(first[1])) {
+			subs[0], subs[1], first[0], first[1] = subs[1], subs[0], first[1], first[0]
 		}
-		return subs, names
+		return subs, first
 	}
 	switch {
-	case says("wie stehen wir", "wie steht es um", "was kommt rein", "wie läuft das geschäft", "how do we stand"):
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "wie läuft das geschäft", "how do we stand", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
 		r, ok := result("getOutlook")
 		if !ok {
 			return call("getOutlook", struct{}{}), true
 		}
 		var o Outlook
-		_ = json.Unmarshal([]byte(strings.TrimSuffix(r, "… [cut here: ask for less or for the next part]")), &o)
-		euro := func(c int64) string { return demoThousand(c/100) + " Euro" }
+		_ = json.Unmarshal([]byte(r), &o)
+		euro := func(c int64) string { return demoThousand((c+5_000)/10_000*100) + " Euro" }
+		firm := func(d Deal) string { return "[" + d.Company + "](#" + ref("company", d.CompanyID) + ")" }
+		if says("verloren", "did we lose") {
+			var b strings.Builder
+			b.WriteString("Das kam am häufigsten vor:\n")
+			for _, w := range o.Why {
+				if w.Won || strings.Count(b.String(), "\n- ") == 3 {
+					continue
+				}
+				b.WriteString("\n- **" + w.Reason + "**, " + itoa(w.Count) + "-mal, zuletzt bei " + firm(w.Deals[0]))
+				if q := w.Deals[0].Quote; q != "" {
+					b.WriteString(": „" + q + "“")
+				}
+			}
+			return say(b.String()), true
+		}
+		var stuck strings.Builder
+		for i, k := range o.Stuck {
+			if i == 3 {
+				break
+			}
+			why := ", sonst sind es " + itoa(k.Usual)
+			if d := k.Deal.CloseOn; d != "" && d < demoDay(0) {
+				why = ", und der Tag der Entscheidung ist vorbei"
+			}
+			stuck.WriteString("\n- " + firm(k.Deal) + ", seit " + itoa(k.Days) + " Tagen" + why)
+		}
+		if says("hängt", "steckt fest", "is stuck") {
+			if stuck.Len() == 0 {
+				return say("Nichts hängt fest, alles ist so schnell unterwegs wie sonst."), true
+			}
+			return say("Diese stehen länger als üblich:\n" + stuck.String()), true
+		}
 		s := "Aus den offenen Geschäften kommen wahrscheinlich zwischen " + euro(o.Low) + " und " + euro(o.High) + " im Jahr dazu."
-		if len(o.Stuck) > 0 {
-			s += "\n\nAm längsten steht [" + o.Stuck[0].Deal.Company + "](#" + ref("company", o.Stuck[0].Deal.CompanyID) + "), seit " + itoa(o.Stuck[0].Days) + " Tagen."
+		if n := len(o.Months); n > 0 {
+			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before) + "."
+		}
+		if stuck.Len() > 0 {
+			s += "\n\nFest hängt gerade:\n" + stuck.String()
 		}
 		return say(s + "\n\nDie Bilder dazu stehen unter [Pipeline](/deals)."), true
-	case says("übernimmt", "vertritt", "takes over") && says("urlaub", "krank", "kunden", "ab ", "bis", "holiday"):
-		subs, names := named()
+	case says("nächsten termin", "next meeting"):
+		r, ok := result("getToday")
+		if !ok {
+			return call("getToday", struct{}{}), true
+		}
+		var t Today
+		_ = json.Unmarshal([]byte(r), &t)
+		if len(t.Ahead) == 0 {
+			return say("In den nächsten sieben Tagen steht kein Termin an."), true
+		}
+		if r, ok = result("getMeeting"); !ok {
+			return call("getMeeting", one{t.Ahead[0].ID}), true
+		}
+		var m Ready
+		_ = json.Unmarshal([]byte(r), &m)
+		var b strings.Builder
+		b.WriteString("Als Nächstes: **" + m.Meeting.Title + "** bei [" + m.Meeting.Company + "](#" + ref("company", m.Meeting.CompanyID) + ").\n")
+		for _, g := range m.Guests {
+			b.WriteString("\n- " + g.Name + " kommt" + map[bool]string{true: ", " + g.Know}[g.Know != ""])
+		}
+		if m.Last != nil {
+			b.WriteString("\n- Zuletzt: " + or(m.Last.Gist, m.Last.Title))
+		}
+		for _, p := range m.Ours {
+			b.WriteString("\n- Von uns offen: " + p.Text)
+		}
+		for _, p := range m.Theirs {
+			b.WriteString("\n- Von ihnen offen: " + p.Text)
+		}
+		return say(b.String()), true
+	case says("niemand ran", "keiner ran", "niemanden erreicht", "nicht erreicht", "nobody picked up"):
+		name := ""
+		for _, w := range names.FindAllString(ask, -1) {
+			if !common[w] && w != "Bei" {
+				name = w
+			}
+		}
+		r, ok := result("findCompanies")
+		if !ok {
+			return call("findCompanies", map[string]any{"q": name}), true
+		}
+		var f struct {
+			Companies []Company `json:"companies"`
+		}
+		if _ = json.Unmarshal([]byte(r), &f); len(f.Companies) == 0 {
+			return say("Wen hast du angerufen? Nenn mir die Firma."), true
+		}
+		if r, ok = result("logCall"); !ok {
+			return call("logCall", map[string]any{"companyId": f.Companies[0].ID, "reached": false}), true
+		}
+		var k Called
+		if _ = json.Unmarshal([]byte(r), &k); k.Mail {
+			return say("Notiert. Das war das dritte Mal, ich bereite lieber eine kurze Mail vor."), true
+		}
+		return say("Notiert. Der Anruf liegt zu einer anderen Tageszeit wieder auf Heute."), true
+	case says("übernimmt", "vertritt", "takes over") && says("urlaub", "krank", "kunden", "ab ", "bis", "weg", "holiday", "away"):
+		subs, names := people()
+		// "Ich bin weg, Ben übernimmt": from the one who says it.
+		if len(subs) == 1 && says("ich ", "i am") {
+			subs, names = append([]string{"me"}, subs...), append([]string{"dir"}, names...)
+		}
 		if len(subs) < 2 {
 			return say("Wer übernimmt von wem? Nenn mir beide Namen und, wenn es nicht für immer ist, den letzten Tag."), true
 		}
 		if r, ok := result("handOver"); ok {
 			var h Handover
 			_ = json.Unmarshal([]byte(r), &h)
-			return say(names[1] + " kümmert sich um die " + itoa(h.Customers) + " Kunden von " + names[0] + ", von " + demoWritten(h.Start) + " bis " + demoWritten(h.Until) + ". Danach geht alles von selbst zurück."), true
+			return say(names[1] + " kümmert sich um die " + itoa(h.Customers) + " Kunden von " + names[0] + ", von " + demoWritten(h.Start) + " bis " + strings.TrimSuffix(demoWritten(h.Until), ".") + ". Danach geht alles von selbst zurück."), true
 		}
 		in := map[string]any{"from": subs[0], "to": subs[1], "until": demoDay(14)}
+		if _, end, ok := strings.Cut(low, "bis "); ok {
+			if d := dueIn(end); d != "" {
+				in["until"] = d
+			}
+		}
 		if _, from, ok := strings.Cut(low, "ab "); ok {
 			in["start"] = dueIn(from)
 		}
