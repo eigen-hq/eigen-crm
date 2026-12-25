@@ -224,7 +224,7 @@ func (c *CRM) situation(ctx context.Context, x Company, skip int) (string, error
 				mails[i] += " (leads nowhere, a mail to it came back)"
 			}
 		}
-		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+p.Phone, ", "))
+		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+or(p.Phone, p.Mobile), ", "))
 	}
 	for _, d := range w.Deals {
 		a := ""
@@ -452,6 +452,9 @@ func (c *CRM) meet(ctx context.Context, x Company, people *[]Person, mail, name,
 		s := store.Set{}
 		if name != "" && strings.Contains(p.Name, "@") {
 			s["name"], p.Name = name, name
+		}
+		if p.Mobile != "" && dial(phone, "") == dial(p.Mobile, "") {
+			phone = "" // it is there already, as their own
 		}
 		for col, v := range map[string][2]string{"role": {p.Role, role}, "phone": {p.Phone, phone}, "lang": {p.Lang, strings.ToLower(lang)}} {
 			if v[0] == "" && strings.TrimSpace(v[1]) != "" {

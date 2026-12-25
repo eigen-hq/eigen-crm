@@ -63,7 +63,7 @@
     <div class="all" class:tall={!!word} bind:this={box}><section class="card">
       <h2 class="vh">{t("Alle Firmen", "All companies")}</h2>
       <div class="bar">
-        <label class="find"><Icon name="search" size={16} /><input type="search" bind:value={q} oninput={up} placeholder={t("Firma, Mensch, Ort oder Nummer", "Company, person, place or number")} aria-label={t("Firma, Mensch, Ort oder Telefonnummer finden", "Find a company, person, place or phone number")} onkeydown={(e) => e.key === "Enter" && (who.value?.people.length === 1 && !who.value.near ? go(`/companies/${who.value.people[0]!.companyId}?p=${who.value.people[0]!.id}`) : list[0] && go(`/companies/${list[0].id}`))} /></label>
+        <label class="find"><Icon name="search" size={16} /><input type="search" bind:value={q} oninput={up} placeholder={t("Name, Ort oder Nummer", "Name, place or number")} aria-label={t("Firma, Mensch, Ort oder Telefonnummer finden", "Find a company, person, place or phone number")} onkeydown={(e) => e.key === "Enter" && (who.value?.people.length === 1 && !who.value.near ? go(`/companies/${who.value.people[0]!.companyId}?p=${who.value.people[0]!.id}`) : list[0] && go(`/companies/${list[0].id}`))} /></label>
         <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Whom to show?")}>
           {#each [["", t("Alle", "All")], ["customers", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (k)}<button role="radio" aria-checked={only === k && !word} onclick={() => ((only = k), (q = ""))}>{l}</button>{/each}
         </div>

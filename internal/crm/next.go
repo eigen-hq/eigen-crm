@@ -257,7 +257,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, s ste
 	if len(s.To) > 0 {
 		for _, q := range people {
 			if strings.EqualFold(q.Name, s.To[0]) || contains(q.Mails, strings.ToLower(s.To[0])) {
-				mine.Who, mine.Phone = q.Name, or(q.Phone, x.Phone)
+				mine.Who, mine.Phone = q.Name, or(or(q.Phone, q.Mobile), x.Phone)
 			}
 		}
 	}
