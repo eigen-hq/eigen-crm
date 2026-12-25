@@ -210,6 +210,7 @@ only for who is signed in, and gone when they sign out.
 | `files` | files by their SHA-256, unchanged for good; the pages of a PDF as pictures: `Sizes`, `Page` (kept beside the files, at most 200 MB, gone with `Forget`); `files.Words`: what an Excel, Word or PowerPoint file, contacts or a text say, for a model |
 | `table` | lists people have, read and written: Excel, CSV, copied rows, contacts from a phone, see [Lists](#lists) |
 | `mail` | any mailbox over IMAP and SMTP: read, send, take apart, see [Mail from outside](#mail-from-outside) |
+| `ical` | calendars from elsewhere: `ical.Read` lays out a whole one day by day, with what repeats, what was moved and what was called off; `ical.Zones` knows the zones as Outlook and Exchange name them |
 | `cell` | the platform: `Own` (a person's mailbox in the cell, `ErrNoBox` where an admin gave them none), `Call` (its API), `Use` (other apps' tools), `Search` (the web), `Teach` (Knowledge), `Mail` |
 | `site` | web pages: `site.Read` (the internet only), `site.Ours(k.Config.URL, address).Read` (the company's own website, which may run in the same cell); `site.Polite`: like Read, for what a program looks up by itself, and it stays out where robots.txt says so; `site.Fetch`: a file from there; `site.Icon`: the picture a website gives itself; `site.Shared`: a mail provider's domain |
 | `auth` | sign-in, sessions, tokens of a person in the background, SCIM |
