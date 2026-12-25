@@ -23,7 +23,9 @@
   let field = $state<HTMLTextAreaElement>(), pick = $state<HTMLInputElement>(), dock = $state<HTMLElement>();
   let text = $state(""), hits = $state.raw<Hit[]>([]), at = $state(-1), over = $state(false), focused = $state(false);
   let ear = $state.raw<Listening>(), writing = $state(false), level = $state(0);
-  let idea = $state(0);
+  let turn = $state(0);
+  // The page may change them at any time: the first of the new ones shows.
+  const idea = $derived(ideas[turn % ideas.length] ?? t("Frag, erzähl oder such etwas", "Ask, tell or find something"));
 
   onTalk((e) => talk.heard(e), () => void (talk.id && talk.load(talk.id)));
   $effect(() => talk.resume());
@@ -36,7 +38,7 @@
   // At rest it shows what one can say, one after the other.
   $effect(() => {
     if (text || focused || !moves()) return;
-    const i = setInterval(() => (idea = (idea + 1) % ideas.length), 5200);
+    const i = setInterval(() => turn++, 5200);
     return () => clearInterval(i);
   });
   // Few words may be a name: what carries it shows above the line.
@@ -159,7 +161,7 @@
       </button>
       <div class="box">
         {#if !text}
-          {#key idea}<span class="ph" class:still={focused || ear || writing || talk.about} aria-hidden="true">{ear ? t("Ich höre zu …", "I am listening …") : writing ? t("Ich schreibe mit …", "Writing it down …") : talk.about ? (talk.about.ask ?? t("Was soll anders sein?", "What should be different?")) : talk.open && talk.turns.length ? t("Antworten …", "Answer …") : ideas[idea]}</span>{/key}
+          {#key idea}<span class="ph" class:still={focused || ear || writing || talk.about} aria-hidden="true">{ear ? t("Ich höre zu …", "I am listening …") : writing ? t("Ich schreibe mit …", "Writing it down …") : talk.about ? (talk.about.ask ?? t("Was soll anders sein?", "What should be different?")) : talk.open && talk.turns.length ? t("Antworten …", "Answer …") : idea}</span>{/key}
         {/if}
         <textarea bind:this={field} bind:value={text} rows="1" autocomplete="off" enterkeyhint="send" aria-label={t("Frag, erzähl oder such etwas", "Ask, tell or find something")} onkeydown={keys} onfocus={() => (focused = true)} onblur={() => (focused = false)} onpaste={(e) => e.clipboardData?.files.length && (e.preventDefault(), void talk.take(e.clipboardData.files))}></textarea>
       </div>
