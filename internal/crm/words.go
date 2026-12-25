@@ -162,6 +162,9 @@ func (c *CRM) readFile(ctx context.Context, m Moment, a Attached, more bool) (Wo
 	case errors.Is(err, scan.ErrLocked):
 		w.State = "locked"
 		return w, nil
+	case errors.Is(err, scan.ErrHeavy):
+		w.State = "big"
+		return w, nil
 	case err != nil:
 		c.Log.Warn("a PDF could not be read", "file", a.ID, "error", err)
 		w.State = "broken"
