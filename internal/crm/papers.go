@@ -387,8 +387,13 @@ func (c *CRM) holders(ctx context.Context) (map[int64][]Holder, error) {
 	if err != nil {
 		return nil, err
 	}
-	firms := map[int64]Company{}
-	xs, err := store.All[Company](ctx, c.DB, companyCols)
+	firms, ids := map[int64]Company{}, []int64{}
+	for _, w := range all {
+		if _, ok := firms[w.Company]; !ok {
+			firms[w.Company], ids = Company{}, append(ids, w.Company)
+		}
+	}
+	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE c.id IN (SELECT value FROM json_each(?))`, js(ids))
 	if err != nil {
 		return nil, err
 	}

@@ -3608,6 +3608,10 @@ export interface operations {
                         warmth?: string;
                         /** @description where the words you looked for stand, if not in the name or town */
                         hit?: string;
+                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                        mail?: string;
+                        /** @description opens them here */
+                        url?: string;
                     };
                 };
             };
@@ -4635,6 +4639,10 @@ export interface operations {
                             warmth?: string;
                             /** @description where the words you looked for stand, if not in the name or town */
                             hit?: string;
+                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                            mail?: string;
+                            /** @description opens them here */
+                            url?: string;
                         }[];
                         /** @description how many there are, also beyond this list */
                         total: number;
@@ -4703,6 +4711,10 @@ export interface operations {
                             warmth?: string;
                             /** @description where the words you looked for stand, if not in the name or town */
                             hit?: string;
+                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                            mail?: string;
+                            /** @description opens them here */
+                            url?: string;
                         }[];
                         /** @description other companies, where the words were said or stand in a file they sent */
                         said?: {
@@ -5274,6 +5286,10 @@ export interface operations {
                             warmth?: string;
                             /** @description where the words you looked for stand, if not in the name or town */
                             hit?: string;
+                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                            mail?: string;
+                            /** @description opens them here */
+                            url?: string;
                         };
                         /** @description without lost ones */
                         rings: {
@@ -5344,6 +5360,10 @@ export interface operations {
                                 warmth?: string;
                                 /** @description where the words you looked for stand, if not in the name or town */
                                 hit?: string;
+                                /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                                mail?: string;
+                                /** @description opens them here */
+                                url?: string;
                             }[];
                         }[];
                     };
@@ -5447,6 +5467,10 @@ export interface operations {
                             warmth?: string;
                             /** @description where the words you looked for stand, if not in the name or town */
                             hit?: string;
+                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                            mail?: string;
+                            /** @description opens them here */
+                            url?: string;
                         };
                         people: {
                             id: number;
@@ -7735,6 +7759,10 @@ export interface operations {
                             warmth?: string;
                             /** @description where the words you looked for stand, if not in the name or town */
                             hit?: string;
+                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                            mail?: string;
+                            /** @description opens them here */
+                            url?: string;
                         };
                         deals: {
                             id: number;
@@ -8466,6 +8494,10 @@ export interface operations {
                                 warmth?: string;
                                 /** @description where the words you looked for stand, if not in the name or town */
                                 hit?: string;
+                                /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                                mail?: string;
+                                /** @description opens them here */
+                                url?: string;
                             };
                             /** @description the meeting it is about */
                             meeting?: {
@@ -11069,6 +11101,10 @@ export interface operations {
                         warmth?: string;
                         /** @description where the words you looked for stand, if not in the name or town */
                         hit?: string;
+                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                        mail?: string;
+                        /** @description opens them here */
+                        url?: string;
                     };
                 };
             };
@@ -13313,6 +13349,10 @@ export interface operations {
                         warmth?: string;
                         /** @description where the words you looked for stand, if not in the name or town */
                         hit?: string;
+                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                        mail?: string;
+                        /** @description opens them here */
+                        url?: string;
                     };
                 };
             };
@@ -13598,6 +13638,10 @@ export interface operations {
                         warmth?: string;
                         /** @description where the words you looked for stand, if not in the name or town */
                         hit?: string;
+                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+                        mail?: string;
+                        /** @description opens them here */
+                        url?: string;
                     };
                 };
             };

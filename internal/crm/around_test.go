@@ -193,6 +193,59 @@ func TestAnOfferNextDoor(t *testing.T) {
 	}
 }
 
+// An offer somebody wrote in the other app itself moves the deal too, found at night or when somebody looks.
+func TestAnOfferWrittenElsewhere(t *testing.T) {
+	b := start(t, false)
+	day := func(n int) string { return time.Now().In(b.Config.Zone).AddDate(0, 0, n).Format(time.DateOnly) }
+	x := do[Company](b, "createCompany", map[string]any{"name": "Adler Apotheke"})
+	do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Regale", "stage": "talking"})
+	papers := []paper{{ID: 3, Kind: "quote", State: "accepted", Day: day(-40), Net: 90}, {ID: 4, Kind: "quote", State: "draft", Day: day(0), Net: 80}}
+	d := &door{says: map[string]func(map[string]any) (any, error){
+		"getPartner": func(map[string]any) (any, error) {
+			return map[string]any{"partner": map[string]any{"id": 7, "name": x.Name, "crm": ref("company", x.ID)}, "papers": papers}, nil
+		},
+		"getDocument": func(map[string]any) (any, error) { return papers[len(papers)-1], nil },
+	}}
+	b.nextDoor(d)
+	night := func() Deal {
+		t.Helper()
+		b.anew(x.ID)
+		if err := b.offersOut(b.rule()); err != nil {
+			t.Fatal(err)
+		}
+		return do[Whole](b, "getCompany", map[string]any{"id": x.ID}).Deals[0]
+	}
+	if got := night(); got.Doc != "" || got.Stage != Talking {
+		t.Fatalf("one from before the deal, and a draft: %+v", got)
+	}
+	// They wrote this morning, and the offer left yesterday: their mail still waits.
+	b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": store.Now(), "title": "Frage", "text": "Geht es auch in Weiß?"})
+	if _, _, err := b.DB.Exec(t.Context(), `UPDATE deal SET at=? WHERE company_id=?`, store.Time(time.Now().AddDate(0, 0, -3)), x.ID); err != nil {
+		t.Fatal(err)
+	}
+	papers = append(papers, paper{ID: 5, Kind: "quote", State: "sent", Day: day(-1), SentAt: day(-1), Net: 1250.5})
+	if got := night(); got.Doc != "books/document/5" || got.Stage != Offer || got.Amount == nil || *got.Amount != 125050 {
+		t.Fatalf("%+v", got)
+	}
+	if last, _ := store.One[string](t.Context(), b.DB, `SELECT title FROM moment WHERE company_id=? AND dir IN ('us','them') ORDER BY at DESC LIMIT 1`, x.ID); last != "Frage" {
+		t.Errorf("last was %q", last)
+	}
+	papers[2].State = "accepted"
+	if got := night(); got.Stage != Won {
+		t.Fatalf("%+v", got)
+	}
+	// Two deals under way: nobody can know whose it is.
+	y := do[Company](b, "createCompany", map[string]any{"name": "Adler Optik"})
+	for _, n := range []string{"Vitrine", "Theke"} {
+		do[Deal](b, "createDeal", map[string]any{"companyId": y.ID, "title": n, "stage": "talking"})
+	}
+	x, papers = y, []paper{{ID: 6, Kind: "quote", State: "sent", Day: day(0), Net: 10}}
+	do[Around](b, "getAround", map[string]any{"id": y.ID})
+	if n := count(b, `deal WHERE company_id=? AND doc<>''`, y.ID); n != 0 {
+		t.Error("it was given to one of two")
+	}
+}
+
 // Quantities count with their sentence, prices only when we said them, and without an app for offers
 // the step stays what it was.
 func TestWhatGoesIntoAnOffer(t *testing.T) {

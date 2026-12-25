@@ -86,7 +86,7 @@ func (c *CRM) writeOffer(ctx context.Context, in offerIn) (Written, error) {
 			"The offer could not be written. | The app for offers is not answering right now, or your account may not open it. Nothing is lost here. | Try again in a moment, or hand the step on.")
 	}
 	if app.Name != "" && strings.HasPrefix(d.Doc, app.Name+"/") {
-		if state, err := c.stateOf(ctx, d.Doc); err == nil && state == "draft" {
+		if p, err := c.docOf(ctx, d.Doc); err == nil && p.State == "draft" {
 			return Written{}, fault.New(409, "offer-there",
 				"Dazu gibt es schon einen Entwurf. | Er liegt in "+app.Title+" und ist noch nicht gesendet. | Ändere ihn dort, dann bleibt es bei einem.",
 				"There is already a draft for this. | It is in "+app.Title+" and has not been sent. | Change it there, so there is only one.")

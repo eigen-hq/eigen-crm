@@ -131,9 +131,9 @@ func (c *CRM) visitsOn(ctx context.Context, sub, on string) (Day, error) {
 // nearby finds whom one could see between two visits: a customer of one's own a few postcodes away, whom
 // nobody has talked to for long. Postcodes alone say how close, no map service is asked.
 func (c *CRM) nearby(ctx context.Context, sub string, a, b Stop) (*Nearby, error) {
-	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE c.owner IN ('',?1) AND c.zip<>'' AND c.id NOT IN (?2,?3)
+	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE c.owner IN ('',?1) AND length(c.zip)=5 AND substr(c.zip,1,2) IN (substr(?6,1,2),substr(?7,1,2)) AND c.id NOT IN (?2,?3)
 		AND EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage<>'lost' AND rest_until<=?4)
-		AND NOT EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND kind='meeting' AND state='here' AND at>?5)`, sub, a.CompanyID, b.CompanyID, c.day(0), store.Now())
+		AND NOT EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND kind='meeting' AND state='here' AND at>?5)`, sub, a.CompanyID, b.CompanyID, c.day(0), store.Now(), a.zip, b.zip)
 	if err != nil {
 		return nil, err
 	}

@@ -143,7 +143,20 @@ func (c *CRM) people() {
 	type findPeople struct {
 		Q string `json:"text,omitempty" also:"q" jsonschema:"words in any order: a name, and what else is known, such as the company, the town, a mail address; or a phone number. Empty: the latest contacts"`
 	}
-	op.Add(c.R, op.Op{Name: "findPeople", Kind: op.Read, Title: words.T{De: "Menschen suchen", En: "Find people"},
+	type found struct {
+		Person
+		URL string `json:"url"`
+	}
+	short := op.Short(func(_ context.Context, p People) any {
+		if len(p.People) > wholeUntil {
+			return p
+		}
+		return struct {
+			People
+			List []found `json:"people"`
+		}{p, each(p.People, func(x Person) found { return found{x, c.opens("person", x.ID)} })}
+	})
+	op.Add(c.R, op.Op{Name: "findPeople", Kind: op.Read, Brief: short, Title: words.T{De: "Menschen suchen", En: "Find people"},
 		About: "Finds people at the companies we know, by name, mail address, company, or by the phone number of someone who called. The number of a front desk leads to a company: findCompanies. Our own colleagues are in listPeople."},
 		func(ctx context.Context, in findPeople) (People, error) {
 			if cs, near, ok, err := c.callers(ctx, in.Q); ok || err != nil {

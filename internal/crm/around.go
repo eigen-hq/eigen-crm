@@ -391,7 +391,7 @@ func gist(r request) string {
 // owes says what they still have to pay, and how the last offers stand.
 func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company, acc account) {
 	a.URL = linkTo(app, "partner", acc.Partner.ID)
-	deals, err := c.dealsWhere(ctx, `WHERE d.company_id=? AND d.doc<>''`, x.ID)
+	deals, err := c.withOffers(ctx, app, x, acc.Papers)
 	if err != nil {
 		c.Log.Warn("offers of a company", "error", err)
 	}
@@ -426,11 +426,6 @@ func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company
 		for i := range deals {
 			if deals[i].Doc == app.Name+"/"+ref("document", p.ID) {
 				deal = &deals[i]
-			}
-		}
-		if deal != nil {
-			if err := c.follow(ctx, *deal, p.State); err != nil {
-				c.Log.Warn("an offer that went on", "error", err)
 			}
 		}
 		if offers++; offers > 2 && deal == nil || p.State == "declined" && p.Day < c.day(-90) {
@@ -549,7 +544,11 @@ func upper(s string) string {
 
 // follow moves a deal along with the offer written for it, once for each step: out, accepted, declined.
 // Whoever moves it elsewhere afterwards has the last word.
-func (c *CRM) follow(ctx context.Context, d Deal, state string) error {
+func (c *CRM) follow(ctx context.Context, d Deal, p paper) error {
+	state, at := p.State, store.Now()
+	if state == "sent" { // what they wrote since then is not answered by it
+		at = c.wentAt(p)
+	}
 	type news struct {
 		to       Stage
 		kind     Kind
@@ -578,7 +577,7 @@ func (c *CRM) follow(ctx context.Context, d Deal, state string) error {
 			return err
 		}
 		store.Note(ctx, ref("company", now.CompanyID), now.Company)
-		if _, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": now.CompanyID, "kind": string(n.kind), "dir": n.dir, "at": store.Now(), "title": n.what.In(c.Lang()), "gist": n.what.In(c.Lang()) + ": " + now.Title, "source": "doc:" + d.Doc + ":" + state}); err != nil {
+		if _, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": now.CompanyID, "kind": string(n.kind), "dir": n.dir, "at": at, "title": n.what.In(c.Lang()), "gist": n.what.In(c.Lang()) + ": " + now.Title, "source": "doc:" + d.Doc + ":" + state}); err != nil {
 			return err
 		}
 		if now.Stage == Won || now.Stage == Lost || now.Stage.rank() >= n.to.rank() {
@@ -593,6 +592,61 @@ func (c *CRM) follow(ctx context.Context, d Deal, state string) error {
 		return err
 	}
 	return c.Jobs.Add(ctx, "next", ref("company", d.CompanyID), nextIn{ID: d.CompanyID}, time.Time{})
+}
+
+// withOffers are a company's deals that have an offer in the other app, each moved to where its offer is.
+func (c *CRM) withOffers(ctx context.Context, app agent.OtherApp, x Company, papers []paper) ([]Deal, error) {
+	if err := c.offerFor(ctx, app, x, papers); err != nil {
+		return nil, err
+	}
+	deals, err := c.dealsWhere(ctx, `WHERE d.company_id=? AND d.doc<>''`, x.ID)
+	for _, d := range deals {
+		for _, p := range papers {
+			if p.Kind == "quote" && d.Doc == app.Name+"/"+ref("document", p.ID) {
+				err = errors.Join(err, c.follow(ctx, d, p))
+			}
+		}
+	}
+	return deals, err
+}
+
+// offerFor keeps with a deal the offer somebody wrote for it in the other app itself, so that the deal moves
+// along with it too. Only where there is no doubt: one deal under way, no offer of its own yet, and an offer that
+// went out since it began. Taken back, it is not done again.
+func (c *CRM) offerFor(ctx context.Context, app agent.OtherApp, x Company, papers []paper) error {
+	open, err := c.dealsWhere(ctx, `WHERE d.company_id=? AND d.stage NOT IN ('won','lost')`, x.ID)
+	if err != nil || len(open) != 1 || open[0].Doc != "" {
+		return err
+	}
+	d, p := open[0], paper{}
+	since := store.Parse(d.At).In(c.Config.Zone).Format(time.DateOnly)
+	for _, q := range papers {
+		if q.Kind == "quote" && (q.State == "sent" || q.State == "accepted") && q.Day >= since && q.Day >= p.Day {
+			p = q
+		}
+	}
+	doc := app.Name + "/" + ref("document", p.ID)
+	if n, err := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM deal WHERE doc=?1)+(SELECT count(*) FROM x_offer WHERE deal_id=?2 AND doc=?1)`, doc, d.ID); p.ID == 0 || n > 0 || err != nil {
+		return err
+	}
+	by := me(ctx)
+	return c.DB.Do(act(auto(ctx), "followOffer", "Angebot zum Geschäft gefunden", "Found the offer for a deal"), func(ctx context.Context, _ *store.Tx) error {
+		known := []string{"found"}
+		if d.Stage.rank() >= Offer.rank() { // somebody said so already
+			known = append(known, "sent")
+		}
+		for _, s := range known {
+			if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_offer (deal_id,doc,state) VALUES (?,?,?)`, d.ID, doc, s); err != nil {
+				return err
+			}
+		}
+		store.Note(ctx, ref("company", x.ID), x.Name)
+		s := store.Set{"doc": doc, "doc_by": by}
+		if net := cents(p.Net); d.Amount == nil && net > 0 {
+			s["amount"], s["per"] = net, string(Once)
+		}
+		return c.DB.Update(ctx, "deal", d.ID, s)
+	})
 }
 
 // offersOut looks each night how the offers under way stand, in the name of whoever wrote them or looks
@@ -620,32 +674,82 @@ func (c *CRM) offersOut(ctx context.Context) error {
 				continue
 			}
 			p.Via, p.Lang = who.Auto, c.Lang()
-			state, err := c.stateOf(who.With(ctx, p), d.Doc)
+			doc, err := c.docOf(who.With(ctx, p), d.Doc)
 			if err != nil {
 				c.hush(err, "an offer")
 				continue
 			}
-			if err := c.follow(ctx, d, state); err != nil {
+			if err := c.follow(ctx, d, doc); err != nil {
 				return err
 			}
 			break
 		}
 	}
-	return nil
+	return c.offersElsewhere(ctx)
 }
 
-// stateOf asks how a paper stands in the app it was written in.
-func (c *CRM) stateOf(ctx context.Context, doc string) (string, error) {
+// offersElsewhere looks whether deals without an offer have one in the other app by now.
+func (c *CRM) offersElsewhere(ctx context.Context) error {
+	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE (SELECT count(*) FROM deal WHERE company_id=c.id AND stage NOT IN ('won','lost'))=1
+		AND EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage NOT IN ('won','lost') AND doc='') ORDER BY c.id DESC LIMIT 500`)
+	if err != nil {
+		return err
+	}
+	for _, x := range xs {
+		p, err := c.Auth.Active(ctx, c.keeper(ctx, x))
+		if err != nil {
+			continue
+		}
+		p.Via, p.Lang = who.Auto, c.Lang()
+		if err := c.lookElsewhere(who.With(ctx, p), x); err != nil {
+			c.hush(err, "an offer")
+		}
+	}
+	return ctx.Err()
+}
+
+func (c *CRM) lookElsewhere(ctx context.Context, x Company) error {
+	app, _, ok := c.tool(ctx, "getPartner")
+	if !ok {
+		return nil
+	}
+	asking, cancel := context.WithTimeout(ctx, patience)
+	defer cancel()
+	acc, err := c.account(asking, x)
+	if err != nil {
+		return nil // said in the log already
+	}
+	_, err = c.withOffers(ctx, app, x, acc.Papers)
+	return err
+}
+
+// wentAt is when an offer left: the moment or the day the other app names, never later than now.
+func (c *CRM) wentAt(p paper) string {
+	for _, s := range []string{p.SentAt, p.Day} {
+		at, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			if at, err = time.ParseInLocation(time.DateOnly, s, c.Config.Zone); err != nil {
+				continue
+			}
+			at = at.Add(12 * time.Hour)
+		}
+		return min(store.Time(at), store.Now())
+	}
+	return store.Now()
+}
+
+// docOf asks how a paper stands in the app it was written in.
+func (c *CRM) docOf(ctx context.Context, doc string) (paper, error) {
 	app, at, _ := strings.Cut(doc, "/")
 	id := number(at, "document/")
 	if c.use == nil || id == 0 {
-		return "", cell.ErrOff
+		return paper{}, cell.ErrOff
 	}
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
 	var d paper
 	err := c.use(ctx, app+"_getDocument", map[string]any{"id": id}, &d)
-	return d.State, err
+	return d, err
 }
 
 // exact writes cents as the euros other apps take, without a detour over a fraction.

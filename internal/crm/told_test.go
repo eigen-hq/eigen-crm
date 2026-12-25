@@ -251,7 +251,7 @@ func TestAColleaguesPromiseIsTheirs(t *testing.T) {
 		t.Fatalf("%+v", ps)
 	}
 	if len(b.cards(x.ID)) != mine {
-		t.Error("it took the place of the step of whoever looks after them")
+		t.Errorf("it took the place of the step of whoever looks after them: %d, %+v", mine, b.cards(x.ID))
 	}
 	by[desk.Proposal](b, "ben", "handProposal", map[string]any{"id": ps[0].ID, "to": "jonas"})
 	if ps = b.waiting(stepTask, "ref=?", ref("promise", p)); ps[0].For != "jonas" || !strings.Contains(ps[0].Why, "Ben gibt dir das weiter.") {
