@@ -222,8 +222,14 @@ func (c *CRM) still(ctx context.Context, w Whole) (*Still, error) {
 	}
 	kind := ""
 	if open || slices.ContainsFunc(w.Promises, func(p Promise) bool { return p.State == Open && p.Ours && p.Due != "" && p.Due <= c.day(1) }) {
-		if why, _ := c.reasons(ctx, x, w, Around{}); len(why) > 0 && d.RestUntil <= c.day(0) {
+		rs, no, err := c.due(ctx, x, c.reasons(ctx, x, w, Around{}))
+		if err != nil {
+			return nil, err
+		}
+		if len(rs) > 0 && d.RestUntil <= c.day(0) {
 			kind = "next"
+		} else if no && s.Why == "" {
+			s.Why = saidNo.Both()
 		}
 	} else if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND at>?`, ref("company", x.ID), ago(max(30, w.Rhythm.Every))); err == nil && n == 0 && w.Rhythm.Quiet && x.Stage == Won {
 		kind = "quiet"

@@ -19,6 +19,9 @@ import (
 
 const enough = 3 // tries by phone
 
+// callsOf are the prepared calls of a company: the next step, and the talks about a contract that ends.
+const callsOf = `kind='call' AND ref IN (SELECT 'company/'||?1 UNION ALL SELECT 'deal/'||id FROM deal WHERE company_id=?1)`
+
 // Called is what became of a call.
 type Called struct {
 	Moment Moment `json:"moment"`
@@ -54,7 +57,7 @@ func (c *CRM) calling() {
 					if err := c.writeDown(ctx, id, in.Recordings); err != nil {
 						return err
 					}
-					if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='done', until='', decided_by=?, decided_at=? WHERE ref=? AND kind=? AND state IN ('open','later')`, me(ctx), store.Now(), ref("company", x.ID), stepCall); err != nil {
+					if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='done', until='', decided_by=?2, decided_at=?3 WHERE `+callsOf+` AND state IN ('open','later')`, x.ID, me(ctx), store.Now()); err != nil {
 						return err
 					}
 					out.Moment, err = c.moment(ctx, id)
@@ -102,9 +105,9 @@ func (c *CRM) along(ctx context.Context, moment, company int64, name string) err
 	return nil
 }
 
-// tries are the calls nobody answered since the last contact, oldest first.
+// tries are the calls nobody answered since they last spoke or wrote to us, oldest first. A mail of ours is no contact.
 func (c *CRM) tries(ctx context.Context, company int64) ([]string, error) {
-	return store.All[string](ctx, c.DB, `SELECT at FROM moment WHERE company_id=?1 AND kind='call' AND dir='none' AND at>coalesce((SELECT max(at) FROM moment WHERE company_id=?1 AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=?2),'') ORDER BY at`, company, store.Now())
+	return store.All[string](ctx, c.DB, `SELECT at FROM moment WHERE company_id=?1 AND kind='call' AND dir='none' AND at>coalesce((SELECT max(at) FROM moment WHERE company_id=?1 AND dir IN ('them','both') AND state<>'off' AND at<=?2),'') ORDER BY at`, company, store.Now())
 }
 
 func (c *CRM) missed(ctx context.Context, x Company, whom string, at time.Time) (Called, error) {
@@ -140,7 +143,7 @@ func (c *CRM) missed(ctx context.Context, x Company, whom string, at time.Time) 
 	}
 	again := c.another(tried, at)
 	out.Again = store.Time(again)
-	p, err := store.All[desk.Proposal](ctx, c.DB, `SELECT id, input FROM proposal WHERE ref=? AND kind=? AND state IN ('open','later') ORDER BY id DESC LIMIT 1`, at0, stepCall)
+	p, err := store.All[desk.Proposal](ctx, c.DB, `SELECT id, input FROM proposal WHERE `+callsOf+` AND state IN ('open','later') ORDER BY id DESC LIMIT 1`, x.ID)
 	if err != nil {
 		return out, err
 	}

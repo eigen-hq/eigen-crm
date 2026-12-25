@@ -413,9 +413,9 @@ func (k Expected) says(lang string) string {
 	case k.Once.High == 0:
 		return from(k.Year) + t(" im Jahr", " a year")
 	case k.Year.High == 0:
-		return t("einmalig ", "") + from(k.Once) + t("", " one time")
+		return once(from(k.Once), lang)
 	}
-	return from(k.Year) + t(" im Jahr und einmalig ", " a year and ") + from(k.Once) + t("", " one time")
+	return from(k.Year) + t(" im Jahr und ", " a year and ") + once(from(k.Once), lang)
 }
 
 func (w Worth) says(lang string) string {
@@ -456,4 +456,12 @@ func euros1(amount *int64, per Per) string {
 	}
 	unit := map[Per]words.T{Monthly: {De: " im Monat", En: " a month"}, Yearly: {De: " im Jahr", En: " a year"}, Once: {De: " einmalig", En: " one time"}}[per]
 	return words.T{De: money0(*amount, "de") + unit.De, En: money0(*amount, "en") + unit.En}.Both()
+}
+
+// once is an amount that comes one time. An empty half of words.T stands for the other language, so it is no T.
+func once(amount, lang string) string {
+	if lang == "de" {
+		return "einmalig " + amount
+	}
+	return amount + " one time"
 }

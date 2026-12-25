@@ -245,7 +245,7 @@ func (c *CRM) getInTouch(ctx context.Context, in one) error {
 		s.Text = mayObject(s.Text, c.langOf(w.People, s.To))
 	}
 	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
-	return c.lay(ctx, x, w, texts, nil, step{Do: s.Do, Title: s.Title, Why: why, Without: s.Without, Rank: 2, To: s.To, Subject: s.Subject, Text: s.Text, Points: s.Points}, 2, nextIn{ID: x.ID})
+	return c.lay(ctx, x, w, texts, nil, step{Do: s.Do, Title: s.Title, Why: why, Without: s.Without, Rank: 2, To: s.To, Subject: s.Subject, Text: s.Text, Points: s.Points}, 2, nextIn{ID: x.ID}, nil, false)
 }
 
 func (c *CRM) langOf(people []Person, to []string) string {
