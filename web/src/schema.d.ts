@@ -34,7 +34,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Noted
+         * Note what happened
          * @description Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. Facts, promises and the next step are then read from it by themselves: do not add those again.
          */
         post: operations["addMoment"];
@@ -54,7 +54,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Noted a promise
+         * Note a promise
          * @description Keeps something to do for a company, or something they said they would do. On its day it comes up by itself, for ours with the work prepared. Promises in mails and notes are kept by themselves.
          */
         post: operations["addPromise"];
@@ -114,7 +114,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked a question of every company
+         * Ask a question of every company
          * @description Keeps something the person wants to know of every company, and has it answered for each from everything that was said, now and whenever something new comes in. For a one-time question across companies use listMoments and findCompanies instead.
          */
         post: operations["askOfAll"];
@@ -134,7 +134,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a meeting
+         * Change a meeting
          * @description Moves or calls off a meeting, any of them. Who expects us at the old time gets a mail for it, with the changed invitation where they have one: it waits on Today for the person's yes. Only a time the customer picked through someone's link is answered by mail at once. note in the answer says what comes of it.
          */
         post: operations["changeAppointment"];
@@ -154,7 +154,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed an email to many
+         * Change an email to many
          * @description Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version.
          */
         post: operations["changeMany"];
@@ -174,7 +174,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed one of the emails to many
+         * Change one of the emails to many
          * @description Changes the mail of one company in a message to many before it goes out: takes them out or back in, picks another person there, or gives them a text of their own.
          */
         post: operations["changeOneOfMany"];
@@ -214,7 +214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Connected a mailbox
+         * Connect a mailbox
          * @description Connects the person's own mailbox in the cell, or one of its shared ones. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out.
          */
         post: operations["connectCellMailbox"];
@@ -234,7 +234,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Connected a mailbox
+         * Connect a mailbox
          * @description Connects a mailbox at any provider with its address and password. The servers are found by themselves. Not for an AI: the password is for the person to type
          */
         post: operations["connectMailbox"];
@@ -254,7 +254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Added a customer
+         * Add a customer
          * @description Adds a company or a single customer, with who one talks to there: a name is enough, or the web address in its place. Look with findCompanies first. What their website says about them is filled in by itself a moment later, and mail with them comes in once their website, domain or address is known. A person whose address belongs to a company that is here is entered there: the answer is that company.
          */
         post: operations["createCompany"];
@@ -274,7 +274,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Added a deal
+         * Add a deal
          * @description Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already.
          */
         post: operations["createDeal"];
@@ -294,7 +294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Added a person
+         * Add a person
          * @description Adds someone at a company we know. Look with findPeople first. A customer without a company gets a company of their own with sole set.
          */
         post: operations["createPerson"];
@@ -334,7 +334,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Disconnected a mailbox
+         * Disconnect a mailbox
          * @description Stops reading a mailbox and sending from it. What came in stays.
          */
         post: operations["disconnectMailbox"];
@@ -354,7 +354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted the calendar address
+         * Delete the calendar address
          * @description Ends the person's calendar subscription: the address stops at once, and their calendar gets nothing new from here.
          */
         post: operations["dropCalendarAddress"];
@@ -374,7 +374,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Removed a document
+         * Remove a document
          * @description Takes one of our papers away: it is not attached to answers any more, and does not come back by itself. Mails that went out with it stay as they are.
          */
         post: operations["dropPaper"];
@@ -394,7 +394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a question about everyone
+         * Delete a question about everyone
          * @description Stops asking something of every company. The answers go with it.
          */
         post: operations["dropQuestion"];
@@ -414,7 +414,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a standing order
+         * Delete a standing order
          * @description Ends a standing order of this person. For "you need not tell me that any more". To stop it only for a while, pause it with updateRoutine.
          */
         post: operations["dropRoutine"];
@@ -434,7 +434,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a search
+         * Delete a search
          * @description Deletes a search with those nobody said yes to. Companies taken over stay.
          */
         post: operations["dropSearch"];
@@ -454,7 +454,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Gave customers back
+         * Give customers back
          * @description A colleague is back, or a handover is not needed: ends it now, and everything that went along goes back. Its number is in getTeam.
          */
         post: operations["endHandover"];
@@ -614,7 +614,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted a company for good
+         * Delete a company for good
          * @description Deletes a company for good, with its people and everything that was said, also from the log. Nothing brings it back. To take something out that does not belong here, use leaveOut: that can be undone.
          */
         post: operations["forgetCompany"];
@@ -634,7 +634,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Deleted somebody's data
+         * Delete somebody's data
          * @description Deletes for good what nobody needs any more about somebody who asks for it (GDPR, article 17) or is in here by mistake: out of the history, the cards and the talks too, out of this one a little later. What a law wants stays, and goes by itself on the day the answer names. Call lookAtForgetting first. ref is person/12, with the id from findPeople.
          */
         post: operations["forgetPerson"];
@@ -694,7 +694,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Calendar address
+         * Get the calendar address
          * @description Whether the person sees their dates from here in their own calendar (phone, Google, Outlook), and the page where they add it. Use it for: how do I get this into my calendar. The page adds it with one button; you never get to see the address.
          */
         post: operations["getCalendarAddress"];
@@ -1154,7 +1154,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Handed over customers
+         * Hand over customers
          * @description Gives one company, or all customers of a colleague or of nobody, to somebody else: while a colleague is away (until, or away when nobody knows how long) or for good, then also to several who share them. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went to whom and when they come back.
          */
         post: operations["handOver"];
@@ -1194,7 +1194,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Decided about a find
+         * Decide about a find
          * @description Says yes or no to a company the search found. With yes it is taken over and the first approach is prepared, in a way the law allows.
          */
         post: operations["judgeProspect"];
@@ -1214,7 +1214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Kept with our documents
+         * Keep with our documents
          * @description Keeps a file as one of our own papers, for every answer that needs it ("this is our new price list"). It takes the place of the paper with the same name; the earlier version is remembered with everyone who got it. Never something about one customer, such as an offer or an invoice.
          */
         post: operations["keepPaper"];
@@ -1254,7 +1254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Left out of the CRM
+         * Leave out of the CRM
          * @description Takes something out that does not belong here: a company (a supplier, a private contact), whose mail then stays out for good, or one mail or note, or somebody who no longer works at a company. Undo brings it back.
          */
         post: operations["leaveOut"];
@@ -1614,7 +1614,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Noted a call
+         * Note a call
          * @description Keeps a call the person made and settles the prepared one. Reached: with what was said. Not reached: the call comes back by itself at another time of day, and after the third time a short mail is prepared instead. For "nobody picked up at Harms".
          */
         post: operations["logCall"];
@@ -1634,7 +1634,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Told about a meeting
+         * Tell about a meeting
          * @description Keeps how meetings that are over went, one entry for each, and settles the question about them. For "it went well at Harms, they take 20 kg".
          */
         post: operations["logMeetings"];
@@ -1654,7 +1654,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Looked at what can be deleted
+         * Look at what can be deleted
          * @description What forgetPerson would do with the same input: what goes for good, what has to stay, why and until when, which loose papers go too, what is better done before (first), and the answer they would get. It changes nothing. Tell the person before you ask for their yes. ref is person/12, with the id from findPeople.
          */
         post: operations["lookAtForgetting"];
@@ -1674,7 +1674,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Merged companies
+         * Merge companies
          * @description Two entries for one company become one: people, deals and everything said move over, gaps are filled.
          */
         post: operations["mergeCompanies"];
@@ -1694,7 +1694,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Merged two entries
+         * Merge two entries
          * @description Two entries for one person become one: addresses, numbers, mails and what we know move over, gaps are filled. If one of them objected to advertising, that stays.
          */
         post: operations["mergePeople"];
@@ -1714,7 +1714,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Noted a consent
+         * Note a consent
          * @description Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking.
          */
         post: operations["noteConsent"];
@@ -1754,7 +1754,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Asked for the next step
+         * Prepare the next step
          * @description Has the next step with a company worked out in the background and laid on the desk. For many companies at once or when the person does not wait for it; in a conversation write the mail yourself with sendMail instead.
          */
         post: operations["prepareNext"];
@@ -1774,7 +1774,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prepared an email to many
+         * Prepare an email to many
          * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead.
          */
         post: operations["prepareToMany"];
@@ -1814,7 +1814,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * New calendar address
+         * Make a new calendar address
          * @description Gives the person's calendar a new address, for when the old one got into the wrong hands. The old one stops at once, so they add the calendar anew on every device; the page has the new one.
          */
         post: operations["renewCalendarAddress"];
@@ -1834,7 +1834,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Did a standing order right away
+         * Do a standing order right away
          * @description Carries out a standing order once, now, in the background; what it finds lies on their desk in a few minutes. Its fixed times stay as they are. If they want to know right here, do the task yourself instead.
          */
         post: operations["runRoutine"];
@@ -1854,7 +1854,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed the enquiry page
+         * Change the enquiry page
          * @description Changes who gets new enquiries from the website, which privacy notice the pages for visitors link, or closes the page.
          */
         post: operations["saveEnquiryPage"];
@@ -1874,7 +1874,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed the booking link
+         * Change the booking link
          * @description Changes when customers may pick a time with this person, how long it takes and where. For sentences such as: only Tuesdays and Thursdays in the afternoon; I am away next week; by video, here is the link. Give only what changes.
          */
         post: operations["saveMeetingLink"];
@@ -1894,7 +1894,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed the settings
+         * Change the settings
          * @description Changes the settings given. To let the AI answer by itself use answerAlone.
          */
         post: operations["saveSettings"];
@@ -1954,7 +1954,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent an email
+         * Send an email
          * @description Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said.
          */
         post: operations["sendMail"];
@@ -1974,7 +1974,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent an email to many
+         * Send an email to many
          * @description Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there.
          */
         post: operations["sendToMany"];
@@ -1994,7 +1994,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Noted a fact
+         * Note a fact
          * @description Keeps, corrects or removes something we know about a company or a person there. What a person said is kept over what the AI read.
          */
         post: operations["setFact"];
@@ -2034,7 +2034,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sorted an enquiry
+         * Sort an enquiry
          * @description Corrects how an enquiry of the website was sorted: takes one in that was thrown out as advertising, or throws one out that is advertising after all, with the entry it had made.
          */
         post: operations["sortEnquiry"];
@@ -2054,7 +2054,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Started looking for new customers
+         * Look for new customers
          * @description Looks for companies on the web that would fit as new customers, and says why each does. It takes some minutes; they appear one by one, and the person says yes or no to each. It learns from that.
          */
         post: operations["startSearch"];
@@ -2074,7 +2074,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stopped an email to many
+         * Stop an email to many
          * @description Stops a message to many that is going out. Whoever has not got it yet does not get it.
          */
         post: operations["stopMany"];
@@ -2114,7 +2114,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Took in contacts
+         * Take in contacts
          * @description Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers, what per and owners assume) with a link to [the list](#list/NUMBERS OF THE FILES, such as 12,13), and call this after their yes. Afterwards say what compared and needs answer. One undo takes all of it back.
          */
         post: operations["takeInContacts"];
@@ -2134,7 +2134,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Taken in after all
+         * Take in after all
          * @description A sender who was left out belongs here after all: makes the company and brings in their mail of the last months.
          */
         post: operations["takeInSender"];
@@ -2154,7 +2154,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sent a sample to their own mailbox
+         * Send a sample to their own mailbox
          * @description Sends the person themself one mail of a message to many, exactly as this company would get it. Nobody else gets anything.
          */
         post: operations["tryMany"];
@@ -2214,7 +2214,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a company
+         * Change a company
          * @description Changes a company's details. Only the fields given change; an empty text clears one. What is set here stays: the AI does not write over it later.
          */
         post: operations["updateCompany"];
@@ -2234,7 +2234,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a deal
+         * Change a deal
          * @description Changes a deal: its stage (also won and lost), amount, expected day, or lets it rest until a day. For a won one: until when it runs, the notice period, whether it goes on by itself, and that they stop (left, leftWhy). Never set a won deal to lost because a customer leaves: it was won. Only the fields given change.
          */
         post: operations["updateDeal"];
@@ -2254,7 +2254,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed an entry
+         * Change an entry
          * @description Changes a call, a meeting or a note: completes what was said, puts right when and where it was. A meeting that is still to come moves with changeAppointment. Mails stay as they were written.
          */
         post: operations["updateMoment"];
@@ -2274,7 +2274,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Described a document
+         * Describe a document
          * @description Changes what one of our papers is called, or the sentence that says what it is for. What is set here stays, with later versions too.
          */
         post: operations["updatePaper"];
@@ -2294,7 +2294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a person
+         * Change a person
          * @description Changes someone's details or moves them to another company. Only the fields given change. What is set here stays: the AI does not write over it later.
          */
         post: operations["updatePerson"];
@@ -2314,7 +2314,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a promise
+         * Change a promise
          * @description Marks a promise as kept or no longer needed, or changes its day.
          */
         post: operations["updatePromise"];
@@ -2334,7 +2334,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a standing order
+         * Change a standing order
          * @description Changes a standing order of this person: what to do, the days, the time, or pauses it and lets it run again. Give only what is different. Say back when it runs from now on.
          */
         post: operations["updateRoutine"];
@@ -2354,7 +2354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Changed a search
+         * Change a search
          * @description Changes whom a search looks for, has it find more, or pauses it.
          */
         post: operations["updateSearch"];
@@ -2394,7 +2394,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Wrote an offer
+         * Write an offer
          * @description Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer: the person checks and sends it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent.
          */
         post: operations["writeOffer"];
