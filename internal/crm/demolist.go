@@ -40,6 +40,37 @@ func demoList(f map[string]bool, text string) any {
 	return nil
 }
 
+var undone = regexp.MustCompile(`(?i)[^.\n]*\b(?:klemmt|undicht|tropft|kaputt|locker|wackelt|hinfahren|nachschauen|zurückrufen|rückruf gewünscht|nachliefern|fehlt noch|jams|drive over|call back)\b[^.\n]*[.!]?`)
+
+// demoOld reads a remark out of an old list: what sounds broken is still to be done.
+func demoOld(l *learned, head, body string, n int) {
+	if !strings.Contains(head, "Aus eurer Liste") && !strings.Contains(head, "From your list") {
+		return
+	}
+	if q := strings.TrimSpace(undone.FindString(body)); q != "" {
+		l.Promises = append(l.Promises, struct {
+			Ours   bool   `json:"ours" jsonschema:"true: we said we would. false: they did"`
+			Text   string `json:"text" jsonschema:"what, as a short phrase without a subject: send the sample"`
+			Due    string `json:"due" jsonschema:"the day, 2026-01-31; empty when none was said"`
+			Person string `json:"person" jsonschema:"who on their side"`
+			N      int    `json:"n"`
+			Quote  string `json:"quote"`
+		}{Ours: true, Text: strings.Trim(q, ".! "), N: n, Quote: q})
+	}
+}
+
+// demoStill proposes a day for it.
+func demoStill(text, person string) (step, bool) {
+	_, q, ok := strings.Cut(text, "In our own old list stands: „")
+	if !ok {
+		return step{}, false
+	}
+	q, _, _ = strings.Cut(q, "“")
+	do := map[bool]string{true: "task", false: "call"}[strings.Contains(text, "\n- call: no") || person == ""]
+	return step{Do: do, Title: strings.Trim(q, ".! ") + ": Termin vorschlagen", Why: "Das steht so in eurer Liste, und einen Tag dafür gibt es noch nicht.", Without: "Es bleibt liegen, bis sie von selbst anrufen.", Rank: 4, To: []string{person},
+		Points: []string{"Frag, ob es noch so ist: „" + strings.Trim(q, " ") + "“", "Schlag zwei Tage vor, an denen du vorbeikommst.", "Frag, ob sonst noch etwas ansteht, dann lohnt sich die Fahrt."}}, true
+}
+
 var (
 	askedNumber = regexp.MustCompile(`(?:\+|\b0)[\d\s()/.–-]{6,}\d`)
 	givenList   = regexp.MustCompile(`(?i)File [^\n]+\.(?:csv|tsv|vcf|xlsx) \(number (\d+)\)`)

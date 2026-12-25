@@ -69,6 +69,12 @@ func mobile(s, country string) bool {
 	return false
 }
 
+// landline says whether a number is surely nobody's own phone, whatever column it stands in.
+func landline(s, country string) bool {
+	d := dial(s, country)
+	return strings.HasPrefix(d, "+49") && len(d) > 8 && !mobile(s, country)
+}
+
 // trunk is what all numbers of an office begin with: +497112345 of 0711 2345-0. Empty where one cannot tell.
 func trunk(s, country string) string {
 	g := dashed.FindStringSubmatch(strings.TrimSpace(s))
