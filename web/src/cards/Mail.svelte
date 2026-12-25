@@ -3,6 +3,7 @@
   // one can write on.
   import { data, when, t, type CardProps } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
+  import Files from "@cell/app/Files.svelte";
   import Menu from "@cell/app/Menu.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
@@ -16,7 +17,11 @@
   const last = data(async (): Promise<Moment | undefined> => (answers ? await api.getMoment({ id: answers }) : undefined));
   const said = $derived(last.value);
   const theirs = $derived(said?.dir === "them");
-  const to = $derived([...(input.to ?? []), ...(input.cc ?? [])].join(", "));
+  // Who gets it is part of the yes: people by their name, and whoever is not at this company stands out.
+  const firm = data(async () => (input.companyId ? await api.getCompany({ id: input.companyId }) : undefined), ["person", "address"]);
+  const named = (a: string) => firm.value?.people.find((p) => p.mails.includes(a.toLowerCase()))?.name || a;
+  const names = (l?: string[]) => (l ?? []).map(named).join(", ");
+  const strangers = $derived(firm.value ? [...(input.to ?? []), ...(input.cc ?? [])].filter((a: string) => named(a) === a && !(firm.value!.company.domain && a.toLowerCase().endsWith("@" + firm.value!.company.domain))) : []);
   const list = (v: string) => v.split(/[,;\s]+/).filter(Boolean);
   const boxes = $derived(mine.boxes.filter((b) => b.state !== "trouble"));
   const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
@@ -43,19 +48,23 @@
     <div class="top">
       <button class="to" disabled={done} onclick={() => (heads = true)} title={t("Empfänger und Betreff ändern", "Change recipient and subject")}>
         <b class="cut">{input.subject}</b>
-        <small class="cut">{t("an", "to")} {to}</small>
+        <small class="cut" title={(input.to ?? []).join(", ")}>{t("an", "to")} {names(input.to)}</small>
+        {#if input.cc?.length}<small class="cut" title={input.cc.join(", ")}>{t("Kopie an", "copy to")} {names(input.cc)}</small>{/if}
       </button>
       {#if boxes.length > 1 && !done}
         <Menu class="from" label={`${t("von", "from")} ${from}, ${t("anderen Absender wählen", "choose another sender")}`} items={boxes.map((b) => ({ label: b.address, press: () => change({ from: b.address }) }))}>{t("von", "from")} {from}<Icon name="caret" size={10} /></Menu>
       {/if}
     </div>
   {/if}
+  {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
   <textarea aria-label={t("Text der Mail", "Text of the mail")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
   {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
+  {#if input.fileIds?.length}<Files ids={input.fileIds} drop={done ? undefined : (id) => change({ fileIds: input.fileIds.filter((x: number) => x !== id) })} />{/if}
   {#if input.meeting}
     <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "Invitation goes along")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
   {/if}
 </div>
+{#if input.basis === "no-ad" && !answers && !done && firm.value && !firm.value.contact.basis}<p class="mute small">{t("Sie haben euch noch nie geschrieben. So eine erste Mail darf nichts anbieten und nichts verkaufen.", "They never wrote to you. A first mail like this may offer nothing and sell nothing.")}</p>{/if}
 {#if whole && said}<MomentSheet id={said.id} onclose={() => (whole = false)} />{/if}
 
 <style>
@@ -179,6 +188,14 @@
   .sig {
     color: var(--mute);
     white-space: pre-line;
+  }
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--t2);
+    font-size: var(--t-sm);
+    overflow-wrap: anywhere;
   }
   .meet {
     display: flex;

@@ -4,7 +4,7 @@
   import { ago, data, Doing, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, some } from "../api";
+  import { api, some, type Boxes } from "../api";
   let { first = false }: { first?: boolean } = $props();
   const all = data(() => api.listMailboxes(), ["mailbox", "x_box"]);
   const v = $derived(all.value);
@@ -12,6 +12,16 @@
   let imap = $state({ host: "", port: 993 }), smtp = $state({ host: "", port: 465 });
   const doing = new Doing();
   const own = (address: string) => doing.do(async () => void (await api.connectCellMailbox({ address })), true);
+  // One of the cell needs no password: its person is signed in, or it is shared with us.
+  const again = (b: Boxes["mailboxes"][number]) => (b.kind === "other" ? void ((other = true), (address = b.address)) : void own(b.kind === "shared" ? b.address : ""));
+  const says = (b: Boxes["mailboxes"][number]) =>
+    b.state === "rests"
+      ? t("Ruht, solange das Konto dieses Menschen gesperrt ist.", "Rests as long as this person's account is locked.")
+      : b.state === "trouble"
+        ? b.fault || t("Ich komme gerade nicht hinein.", "I cannot get in right now.")
+        : b.state === "first"
+          ? t(`Ich lese die letzten drei Monate, ${some(b.seen, "Mail", "Mails")} bisher.`, `I am reading the last three months, ${some(b.seen, "mail", "mails")} so far.`)
+          : t(`${some(b.seen, "Mail", "Mails")} angesehen${b.lookedAt ? `, zuletzt ${ago(b.lookedAt)}` : ""}`, `${some(b.seen, "mail", "mails")} looked at${b.lookedAt ? `, last ${ago(b.lookedAt)}` : ""}`);
   const connect = () =>
     doing.do(async () => {
       try {
@@ -32,8 +42,8 @@
     {#each v.mailboxes as b (b.id)}
       <div class="box">
         <Icon name="mail" size={18} />
-        <div><b>{b.address}</b><small>{b.state === "trouble" ? b.fault || t("Ich komme gerade nicht hinein.", "I cannot get in right now.") : b.state === "first" ? t(`Ich lese die letzten drei Monate, ${some(b.seen, "Mail", "Mails")} bisher.`, `I am reading the last three months, ${some(b.seen, "mail", "mails")} so far.`) : t(`${some(b.seen, "Mail", "Mails")} angesehen${b.lookedAt ? `, zuletzt ${ago(b.lookedAt)}` : ""}`, `${some(b.seen, "mail", "mails")} looked at${b.lookedAt ? `, last ${ago(b.lookedAt)}` : ""}`)}</small></div>
-        {#if b.state === "trouble"}<button class="b" onclick={() => ((other = true), (address = b.address))}>{t("Neu verbinden", "Connect again")}</button>{/if}
+        <div><b>{b.address}</b><small>{says(b)}</small></div>
+        {#if b.state === "trouble"}<button class="b" disabled={doing.now} onclick={() => again(b)}>{t("Neu verbinden", "Connect again")}</button>{/if}
         {#if !first}<button class="b" disabled={doing.now} onclick={() => drop(b.id, b.address)}>{t("Trennen", "Disconnect")}</button>{/if}
       </div>
     {/each}

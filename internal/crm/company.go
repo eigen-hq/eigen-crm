@@ -11,6 +11,7 @@ import (
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -89,22 +90,10 @@ func (c *CRM) company(ctx context.Context, id int64) (Company, error) {
 	return x, err
 }
 
-// freemail are the providers where an address says nothing about a company.
-var freemail = map[string]bool{}
-
-func init() {
-	for _, d := range strings.Fields(`gmail.com googlemail.com gmx.de gmx.net gmx.at gmx.ch web.de t-online.de freenet.de outlook.com outlook.de hotmail.com hotmail.de live.com live.de msn.com
-		yahoo.com yahoo.de ymail.com icloud.com me.com mac.com aol.com aol.de mail.de mail.com mailbox.org posteo.de posteo.net proton.me protonmail.com pm.me tutanota.com tuta.com tuta.io
-		arcor.de online.de vodafone.de kabelmail.de unitymedia.de o2online.de 1und1.de email.de bluewin.ch hispeed.ch sunrise.ch a1.net aon.at chello.at orange.fr free.fr laposte.net wanadoo.fr
-		libero.it tiscali.it virgilio.it ziggo.nl kpnmail.nl hetnet.nl wp.pl o2.pl onet.pl interia.pl seznam.cz fastmail.com zoho.com hey.com yandex.ru mail.ru qq.com 163.com`) {
-		freemail[d] = true
-	}
-}
-
-// domain is the part of an address that names a company; empty for freemail.
+// domain is the part of an address that names a company; empty at a mail provider.
 func domain(mail string) string {
 	_, d, ok := strings.Cut(strings.ToLower(strings.TrimSpace(mail)), "@")
-	if !ok || freemail[d] {
+	if !ok || site.Shared(d) {
 		return ""
 	}
 	if r, err := publicsuffix.EffectiveTLDPlusOne(d); err == nil {
@@ -114,15 +103,15 @@ func domain(mail string) string {
 }
 
 // host is the domain of a website as people type it.
-func host(site string) string {
-	site = strings.TrimSpace(strings.ToLower(site))
-	if site == "" {
+func host(address string) string {
+	address = strings.TrimSpace(strings.ToLower(address))
+	if address == "" {
 		return ""
 	}
-	if !strings.Contains(site, "://") {
-		site = "https://" + site
+	if !strings.Contains(address, "://") {
+		address = "https://" + address
 	}
-	u, err := url.Parse(site)
+	u, err := url.Parse(address)
 	if err != nil {
 		return ""
 	}
@@ -390,7 +379,19 @@ func (c *CRM) companies() {
 				return x, err
 			}
 			return c.company(ctx, x.ID)
-		})
+		}, op.Asks("Changing where their invoices go", func(ctx context.Context, in companyUpdate) bool {
+			if in.BillingMail == nil {
+				return false
+			}
+			x, err := c.company(ctx, in.ID)
+			return err == nil && !strings.EqualFold(x.BillingMail, strings.TrimSpace(*in.BillingMail))
+		}), op.Card(func(ctx context.Context, in companyUpdate) (string, string) {
+			x, err := c.company(ctx, in.ID)
+			if err != nil {
+				return "", ""
+			}
+			return said(ctx, "Rechnungen an "+x.Name+" gehen woandershin", "Invoices to "+x.Name+" go elsewhere"), ref("company", x.ID)
+		}))
 	type merge struct {
 		ID    int64 `json:"id" jsonschema:"the company that stays"`
 		Other int64 `json:"other" jsonschema:"the company that goes into it"`
@@ -411,7 +412,12 @@ func (c *CRM) companies() {
 					return Done{}, err
 				}
 				store.Note(ctx, ref("company", m.CompanyID), m.Title)
-				return done, c.letGo(ctx, `id=?`, m.ID, func(ctx context.Context) error { return c.DB.Delete(ctx, "moment", m.ID) })
+				return done, c.letGo(ctx, `id=?`, m.ID, func(ctx context.Context) error {
+					if err := c.staysOut(ctx, m); err != nil {
+						return err
+					}
+					return c.DB.Delete(ctx, "moment", m.ID)
+				})
 			}
 			x, err := c.company(ctx, in.CompanyID)
 			if err != nil {
@@ -419,6 +425,9 @@ func (c *CRM) companies() {
 			}
 			store.Note(ctx, "", x.Name)
 			return done, c.letGo(ctx, `company_id=?`, x.ID, func(ctx context.Context) error {
+				if err := c.keepNos(ctx, x.ID); err != nil {
+					return err
+				}
 				for _, k := range c.keysOf(ctx, x) {
 					if _, _, err := c.DB.Exec(ctx, `INSERT INTO judged (key,is_a,at) VALUES (?,'other',?) ON CONFLICT(key) DO UPDATE SET is_a='other'`, k, store.Now()); err != nil {
 						return err
@@ -477,7 +486,7 @@ func (c *CRM) newCompany(ctx context.Context, s store.Set) (id int64, err error)
 			if _, _, err := c.DB.Exec(ctx, `DELETE FROM judged WHERE key=?`, d); err != nil {
 				return err
 			}
-			if site, _ := s["website"].(string); site == "" {
+			if w, _ := s["website"].(string); w == "" {
 				s["website"] = d
 			}
 		}
@@ -535,6 +544,9 @@ func (c *CRM) merge(ctx context.Context, keep, gone int64) (Company, error) {
 			if v[0] == "" && v[1] != "" {
 				fill[col] = v[1]
 			}
+		}
+		if !who.From(ctx).Via.Hand() {
+			delete(fill, "billing_mail") // where invoices go a person says
 		}
 		if len(fill) > 0 {
 			if err := c.DB.Update(ctx, "company", a.ID, fill); err != nil {

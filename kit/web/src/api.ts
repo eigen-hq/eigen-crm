@@ -123,15 +123,24 @@ export const upload = (file: File) =>
 export const hear = async (sound: Blob) => (await send<{ text: string }>("/api/hear", sound, "said.webm")).text;
 export const fileURL = (id: number) => (id < 0 ? keptURL(id) : `/api/files/${id}`);
 
+const nameIn = (res: Response) => {
+  const [, wide, plain] = /filename\*=utf-8''([^;]+)|filename="?([^";]+)/i.exec(res.headers.get("Content-Disposition") ?? "") ?? [];
+  return wide ? decodeURIComponent(wide) : plain;
+};
+/** What a file is called, of which one knows only the number. */
+export async function fileOf(id: number): Promise<Uploaded> {
+  const res = await get(fileURL(id), { method: "HEAD" });
+  return { id, name: nameIn(res) ?? "", mime: res.headers.get("Content-Type") ?? "", size: Number(res.headers.get("Content-Length") ?? 0) };
+}
+
 /** Where a read operation that answers a table lies as a file. */
 export const tableURL = (name: string, input: object = {}, kind: "xlsx" | "csv" = "xlsx") => `/api/table/${name}.${kind}?in=${encodeURIComponent(JSON.stringify(input))}`;
 /** Downloads it. Behind a button and not a link: what did not work is thrown, a link would show it raw. */
 export async function download(name: string, input: object = {}, kind: "xlsx" | "csv" = "xlsx") {
   const res = await get(tableURL(name, input, kind));
-  const [, wide, plain] = /filename\*=utf-8''([^;]+)|filename="?([^";]+)/i.exec(res.headers.get("Content-Disposition") ?? "") ?? [];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await res.blob());
-  a.download = wide ? decodeURIComponent(wide) : (plain ?? `${name}.${kind}`);
+  a.download = nameIn(res) ?? `${name}.${kind}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
 }

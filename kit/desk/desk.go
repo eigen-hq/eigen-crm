@@ -242,7 +242,7 @@ func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 				"The person has to see this first. | Nobody has said anything since the card appeared. | Show it and wait for the answer.")
 		}
 	}
-	if o := d.r.Get(p.Op); len(in.Changes) > 0 && o != nil && o.Waits(me.Via) {
+	if o := d.r.Get(p.Op); len(in.Changes) > 0 && o != nil && o.Waits(ctx, changed(p.Input, in.Changes)) {
 		// Their yes was to what the card showed. What an AI changed since, nobody has seen.
 		return Accepted{}, fault.New(403, "not-seen-yet",
 			"So hat es der Mensch noch nicht gesehen. | Sein Ja galt dem, was auf der Karte steht. | Leg es geändert neu hin und warte auf die Antwort.",
@@ -252,14 +252,7 @@ func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 		if me.Via != who.Page {
 			run = ctx // an AI's change is its own call, with what it may do by itself
 		}
-		var m map[string]any
-		if err := json.Unmarshal(p.Input, &m); err != nil {
-			return Accepted{}, err
-		}
-		for k, v := range in.Changes {
-			m[k] = v
-		}
-		p.Input, _ = json.Marshal(m)
+		p.Input = changed(p.Input, in.Changes)
 	}
 	if at := store.Parse(in.At); in.At != "" {
 		if d.r.Get(p.Op) == nil || at.Before(time.Now().Add(-time.Minute)) || at.After(time.Now().AddDate(1, 0, 0)) {
@@ -286,6 +279,17 @@ func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 	}
 	p, err = d.settle(ctx, p.ID, store.Set{"state": "done", "until": "", "input": string(p.Input), "result": string(result)})
 	return Accepted{Proposal: p, Result: result}, err
+}
+
+// changed is a card's input with what somebody changed on it.
+func changed(input json.RawMessage, by map[string]any) json.RawMessage {
+	m := map[string]any{}
+	_ = json.Unmarshal(input, &m)
+	for k, v := range by {
+		m[k] = v
+	}
+	out, _ := json.Marshal(m)
+	return out
 }
 
 func (d *Desk) settle(ctx context.Context, id int64, s store.Set) (Proposal, error) {

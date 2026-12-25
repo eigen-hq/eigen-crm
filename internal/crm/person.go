@@ -108,6 +108,13 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 	if err != nil || slices.Equal(has, good) {
 		return err
 	}
+	p, err := c.person(ctx, person)
+	if err != nil {
+		return err
+	}
+	if err := c.keepNo(ctx, p.ObjectedAt, slices.DeleteFunc(has, func(m string) bool { return slices.Contains(good, m) })...); err != nil {
+		return err
+	}
 	if _, _, err := c.DB.Exec(ctx, `DELETE FROM address WHERE person_id=?`, person); err != nil {
 		return err
 	}
@@ -116,7 +123,7 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 			return err
 		}
 	}
-	return nil
+	return c.stillNo(ctx, person, good...)
 }
 
 func (c *CRM) people() {
@@ -237,7 +244,7 @@ func (c *CRM) people() {
 		How string `json:"how" jsonschema:"when and how they said so, such as: asked for our news at the fair on 3 March. This is the proof."`
 	}
 	op.Add(c.R, op.Op{Name: "noteConsent", Kind: op.Write, Title: words.T{De: "Einwilligung festgehalten", En: "Noted a consent"},
-		About: "Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for."},
+		About: "Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking."},
 		func(ctx context.Context, in consent) (Person, error) {
 			p, err := c.person(ctx, in.ID)
 			if err != nil {
@@ -247,13 +254,32 @@ func (c *CRM) people() {
 				return p, fault.Bad("Wie haben sie das gesagt? | Ohne diesen Satz ist es kein Nachweis. | Schreib kurz auf, wann und wie.", "How did they say so? | Without that sentence it proves nothing. | Write down when and how, in short.")
 			}
 			store.Note(ctx, ref("company", p.CompanyID), p.Name)
-			s := store.Set{"consent_at": store.Now(), "consent_how": in.How, "objected_at": ""}
 			if !in.Yes {
-				s = store.Set{"consent_at": "", "consent_how": in.How, "objected_at": store.Now()}
+				if err := c.object(ctx, p, store.Now(), in.How); err != nil {
+					return p, err
+				}
+				return c.person(ctx, p.ID)
 			}
-			if err := c.DB.Update(ctx, "person", p.ID, s); err != nil {
+			if err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+				for _, m := range p.Mails {
+					h, err := c.mark(ctx, m)
+					if err != nil {
+						return err
+					}
+					if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_never WHERE hash=?`, h); err != nil {
+						return err
+					}
+				}
+				return c.DB.Update(ctx, "person", p.ID, store.Set{"consent_at": store.Now(), "consent_how": in.How, "objected_at": ""})
+			}); err != nil {
 				return p, err
 			}
 			return c.person(ctx, p.ID)
-		})
+		}, op.Asks("Noting that they agreed", func(_ context.Context, in consent) bool { return in.Yes }), op.Card(func(ctx context.Context, in consent) (string, string) {
+			p, err := c.person(ctx, in.ID)
+			if err != nil {
+				return "", ""
+			}
+			return said(ctx, p.Name+" hat Angeboten zugestimmt?", "Did "+p.Name+" agree to offers?"), ref("person", p.ID)
+		}))
 }

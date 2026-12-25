@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,12 +56,7 @@ func (c *CRM) sending() {
 			if err != nil {
 				return "", ""
 			}
-			to := x.Name
-			if len(in.To) > 0 {
-				if n, err := store.One[string](ctx, c.DB, `SELECT p.name FROM person p JOIN address a ON a.person_id=p.id WHERE a.mail=?`, strings.ToLower(in.To[0])); err == nil {
-					to = n + ", " + x.Name
-				}
-			}
+			to := c.toWhom(ctx, x, in)
 			if in.Meeting != nil {
 				return said(ctx, "Einladung an "+to, "Invitation to "+to), ref("company", x.ID)
 			}
@@ -72,11 +68,48 @@ func (c *CRM) sending() {
 	jobs.Handle(c.Jobs, "send", 2, 1, c.goOut)
 }
 
+// toWhom names who gets a mail, all of them: one says yes to every name on a card.
+func (c *CRM) toWhom(ctx context.Context, x Company, in mailIn) string {
+	names, theirs := []string{}, false
+	for _, a := range append(slices.Clone(in.To), in.Cc...) {
+		a = strings.ToLower(strings.TrimSpace(a))
+		p, err := store.One[Person](ctx, c.DB, personCols+`JOIN address ad ON ad.person_id=p.id WHERE ad.mail=?`, a)
+		switch {
+		case err != nil:
+			names = append(names, a)
+		case p.CompanyID == x.ID:
+			names, theirs = append(names, p.Name), true
+		default:
+			names = append(names, p.Name+" ("+p.Company+")")
+		}
+	}
+	to := x.Name
+	if len(names) > 0 {
+		if to = names[0]; theirs && len(names) == 1 {
+			to += ", " + x.Name
+		}
+	}
+	switch n := len(names); {
+	case n == 2:
+		to += said(ctx, " und ", " and ") + names[1]
+	case n > 2:
+		to += said(ctx, " und "+itoa(n-1)+" weitere", " and "+itoa(n-1)+" more")
+	}
+	return to
+}
+
 func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 	x, err := c.company(ctx, in.CompanyID)
 	if err != nil {
 		return Sent{}, err
 	}
+	if in.To, err = addresses(in.To); err != nil {
+		return Sent{}, err
+	}
+	if in.Cc, err = addresses(in.Cc); err != nil {
+		return Sent{}, err
+	}
+	in.Cc = slices.DeleteFunc(in.Cc, func(a string) bool { return slices.Contains(in.To, a) })
 	if len(in.To) == 0 {
 		return Sent{}, fault.Bad("An wen geht die Mail? | | Nenn eine Adresse.", "Who is this mail for? | | Name an address.")
 	}
@@ -87,16 +120,21 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 	if err != nil {
 		return Sent{}, err
 	}
-	if err := c.mayWrite(ctx, x, people, in); err != nil {
-		return Sent{}, err
-	}
 	var answers *Moment
 	if in.ReplyTo != 0 {
 		m, err := c.moment(ctx, in.ReplyTo)
 		if err != nil {
 			return Sent{}, err
 		}
+		if m.CompanyID != x.ID { // what they wrote would stand below it
+			return Sent{}, fault.New(409, "other-company",
+				"Diese Antwort gehört zu einer anderen Firma. | Darunter stünde, was "+m.Company+" euch geschrieben hat. | Schreib "+x.Name+" eine eigene Mail.",
+				"This answer belongs to another company. | Below it would stand what "+m.Company+" wrote to you. | Write "+x.Name+" a mail of their own.")
+		}
 		answers = &m
+	}
+	if err := c.mayWrite(ctx, x, in, answers); err != nil {
+		return Sent{}, err
 	}
 	box, err := c.sender(ctx, in.From, answers)
 	if err != nil {
@@ -109,7 +147,7 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 	h, ids := Heads{From: mail.Who{Name: box.Name, Address: box.Address}, To: []mail.Who{}}, []int64{}
 	name := func(list []string) (out []mail.Who) {
 		for _, a := range list {
-			w := mail.Who{Address: strings.ToLower(strings.TrimSpace(a))}
+			w := mail.Who{Address: a}
 			for _, p := range people {
 				if contains(p.Mails, w.Address) {
 					w.Name, ids = p.Name, append(ids, p.ID)
@@ -192,26 +230,42 @@ func first(text string) string {
 	return strings.Join(strings.Fields(text), " ")
 }
 
-// mayWrite refuses a first mail that needs a consent nobody has noted.
-func (c *CRM) mayWrite(ctx context.Context, x Company, people []Person, in mailIn) error {
-	for _, p := range people {
-		for _, a := range in.To {
-			if p.ObjectedAt != "" && contains(p.Mails, strings.ToLower(a)) {
-				return fault.New(409, "objected",
-					p.Name+" möchte keine Mails von euch. | Das ist festgehalten: "+p.ConsentHow+". | Schreib jemand anderem dort, oder ändere es, falls sich das geklärt hat.",
-					p.Name+" does not want mail from you. | It is noted: "+p.ConsentHow+". | Write to someone else there, or change it if that has been settled.").Then("noteConsent")
-			}
-		}
+// mayWrite refuses a mail to anyone who said no, and a first one that needs a consent nobody has noted.
+func (c *CRM) mayWrite(ctx context.Context, x Company, in mailIn, answers *Moment) error {
+	all := append(slices.Clone(in.To), in.Cc...)
+	if err := c.unwanted(ctx, all, answers); err != nil {
+		return err
 	}
-	if in.ReplyTo != 0 || in.Basis == NoAd {
+	if answers != nil && answers.Dir != "us" && answers.Dir != "none" || in.Basis == NoAd {
 		return nil
 	}
-	k, err := c.contact(ctx, x, people)
+	// Someone at another company is written to as that company, whoever the mail is filed under.
+	at := []int64{x.ID}
+	for _, a := range all {
+		if id, err := c.resolve(ctx, companyID{Domain: a}); err == nil && !slices.Contains(at, id) {
+			at = append(at, id)
+		}
+	}
+	for _, id := range at {
+		y, err := c.company(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := c.mayBegin(ctx, y); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *CRM) mayBegin(ctx context.Context, x Company) error {
+	people, err := c.peopleOf(ctx, x.ID)
 	if err != nil {
 		return err
 	}
-	if k.Basis != "" {
-		return nil
+	k, err := c.contact(ctx, x, people)
+	if err != nil || k.Basis != "" {
+		return err
 	}
 	for _, w := range k.Ways {
 		if w.Kind == Mail && w.May != "no" {
@@ -297,6 +351,15 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 		return nil // taken back
 	}
 	ctx = store.Begin(ctx, &store.Act{Op: "send", Title: words.T{De: "Mail hinausgegangen", En: "Mail went out"}, Lasting: "it is out"})
+	if l.Booked == nil { // the time they picked themselves
+		var answers *Moment
+		if q, err := c.moment(ctx, l.In.ReplyTo); err == nil {
+			answers = &q
+		}
+		if err := c.unwanted(ctx, append(slices.Clone(l.In.To), l.In.Cc...), answers); err != nil {
+			return c.cameBack(ctx, m, l, fault.Of(err)) // they said so since
+		}
+	}
 	if c.Demo {
 		return c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()})
 	}

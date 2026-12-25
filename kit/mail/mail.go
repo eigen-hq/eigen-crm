@@ -52,10 +52,21 @@ type Box struct {
 	Config *tls.Config `json:"-"`
 }
 
-func refused(address string, err error) *fault.Fault {
+func (b *Box) refused(err error) *fault.Fault {
+	address := b.Address
+	if b.Token != nil { // no password was typed: the cell signs in as the person
+		return Gone(address).With(err)
+	}
 	return fault.New(401, "mailbox-refused",
 		"Das Postfach "+address+" lässt mich nicht hinein. | Der Anbieter nimmt Name oder Passwort nicht an. Viele Anbieter, auch Google und Apple, wollen dafür ein eigenes App-Passwort. | Leg beim Anbieter ein App-Passwort an und trag es hier ein.",
 		"The mailbox "+address+" does not let me in. | The provider does not take the name or password. Many providers, Google and Apple among them, want an app password for this. | Create an app password with the provider and enter it here.").With(err)
+}
+
+// Gone says that a mailbox of the cell is not there any more, or not for whoever asks.
+func Gone(address string) *fault.Fault {
+	return fault.New(410, "mailbox-gone",
+		"Das Postfach "+address+" gibt es nicht mehr. | Es wurde in der Plattform gelöscht, oder der Zugang dazu ist weg. Was von dort schon hier ist, bleibt. | Leg es in der Plattform wieder an, oder trenn es hier.",
+		"The mailbox "+address+" is no longer there. | It was deleted in the platform, or the access to it is gone. What came from there stays here. | Create it in the platform again, or disconnect it here.")
 }
 
 func unreachable(host string, err error) *fault.Fault {
@@ -140,8 +151,9 @@ func (b *Box) Open(ctx context.Context) (*Conn, error) {
 			return nil, f
 		}
 		var ie *imap.Error
-		if errors.As(err, &ie) {
-			return nil, refused(b.Address, err)
+		var oe *sasl.OAuthBearerError
+		if errors.As(err, &ie) || errors.As(err, &oe) {
+			return nil, b.refused(err)
 		}
 		return nil, unreachable(b.IMAP.Host, err)
 	}
@@ -193,6 +205,9 @@ func (x *Conn) Folders() ([]Folder, error) {
 			seen[f.Role] = true
 		}
 		out = append(out, f)
+	}
+	if len(out) == 0 && x.box.Root != "" && !strings.HasSuffix(x.box.Root, "/") { // every mailbox has an inbox; a shared one that shows none is not shared any more
+		return nil, Gone(x.box.Address)
 	}
 	for i, f := range out {
 		last := f.Name[strings.LastIndexAny(f.Name, "/.")+1:]
@@ -379,7 +394,7 @@ func (b *Box) Send(ctx context.Context, m Out) ([]byte, error) {
 			s = sasl.NewLoginClient(b.User, b.Password)
 		}
 		if err := c.Auth(s); err != nil {
-			return nil, refused(b.Address, err)
+			return nil, b.refused(err)
 		}
 	}
 	if err := c.SendMail(b.Address, to, bytes.NewReader(raw)); err != nil {

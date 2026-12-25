@@ -840,7 +840,27 @@ func (c *CRM) lists() {
 				return TakenIn{}, noOne
 			}
 			return c.takeIn(ctx, s)
-		})
+		}, op.Asks("A list that says who agreed to advertising, or where the invoices of someone we know go,", func(ctx context.Context, in listIn) bool {
+			s, err := c.given(ctx, in)
+			if err != nil || c.compare(ctx, s.firms, s.o) != nil {
+				return false // it says itself what is wrong
+			}
+			for _, f := range s.firms {
+				if f.is != nil && slices.Contains(f.fill, "billing_mail") || slices.ContainsFunc(f.people, func(p *human) bool { return p.agreedAt != "" && (p.id == 0 || p.fill["consent_at"] != nil) }) {
+					return true
+				}
+			}
+			return false
+		}), op.Card(func(ctx context.Context, in listIn) (string, string) {
+			s, err := c.given(ctx, in)
+			if err != nil {
+				return "", ""
+			}
+			if len(s.firms) == 1 {
+				return said(ctx, s.firms[0].name+" übernehmen", "Take in "+s.firms[0].name), ""
+			}
+			return said(ctx, itoa(len(s.firms))+" Firmen aus der Liste übernehmen", "Take in "+itoa(len(s.firms))+" companies from the list"), ""
+		}))
 }
 
 // dropLists deletes the files lists came in. What was in them is here now, and what stayed out has no
@@ -1025,7 +1045,7 @@ func (c *CRM) takeHuman(ctx context.Context, co int64, p *human, now string) (er
 			return err
 		}
 	}
-	return nil
+	return c.stillNo(ctx, p.id, p.more...)
 }
 
 // takeRest keeps deals, notes and what else the list knew of a company.

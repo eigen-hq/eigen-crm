@@ -61,6 +61,8 @@ type Op struct {
 	out   reflect.Type
 	run   func(ctx context.Context, in json.RawMessage) (any, error)
 	card  func(ctx context.Context, in json.RawMessage) (title, ref string)
+	asks  func(ctx context.Context, in json.RawMessage) bool
+	what  string
 }
 
 // Registry is all operations of an app.
@@ -104,6 +106,19 @@ func Card[I any](f func(ctx context.Context, in I) (title, ref string)) Option[I
 				return "", ""
 			}
 			return f(ctx, in)
+		}
+	}
+}
+
+// Asks makes a write wait for a person's yes where its input says so: most of what it does stays inside,
+// but a new address for the invoices of a customer does not. what tells an AI which part that is, as a
+// sentence's beginning: "Changing where invoices go".
+func Asks[I any](what string, f func(ctx context.Context, in I) bool) Option[I] {
+	return func(o *Op) {
+		o.what = what
+		o.asks = func(ctx context.Context, raw json.RawMessage) bool {
+			var in I
+			return json.Unmarshal(raw, &in) != nil || f(ctx, in)
 		}
 	}
 }
@@ -197,9 +212,9 @@ func (r *Registry) Tools(p who.Person) []*Op {
 // Answers says whether an operation answers this type, before it runs.
 func (o *Op) Answers(t reflect.Type) bool { return o.out == t }
 
-// Waits says whether a call through this way needs a person's yes first. A visitor's word is no yes of the company.
-func (o *Op) Waits(via who.Via) bool {
-	return (o.Kind == Reach || o.Kind == Final) && (via == who.Chat || via == who.Assistant || via == who.Auto || via == who.Visitor)
+// Waits says whether a call needs a person's yes first. A visitor's word is no yes of the company.
+func (o *Op) Waits(ctx context.Context, in json.RawMessage) bool {
+	return !who.From(ctx).Via.Hand() && (o.Kind == Reach || o.Kind == Final || o.asks != nil && o.asks(ctx, in))
 }
 
 type yesKey struct{}
@@ -262,7 +277,7 @@ func (r *Registry) Run(ctx context.Context, name string, raw json.RawMessage) (a
 	if err := o.check.Validate(v); err != nil {
 		return nil, badInput(name, err)
 	}
-	if yes, _ := ctx.Value(yesKey{}).(bool); !yes && o.Waits(p.Via) && !(p.Via == who.Auto && r.Alone != nil && r.Alone(ctx, o)) {
+	if yes, _ := ctx.Value(yesKey{}).(bool); !yes && o.Waits(ctx, raw) && !(p.Via == who.Auto && r.Alone != nil && r.Alone(ctx, o)) {
 		if r.Ask == nil {
 			return nil, errors.New("nobody to ask")
 		}
@@ -315,9 +330,12 @@ func Call[O any](ctx context.Context, r *Registry, name string, in any) (O, erro
 
 const whyField = "why"
 
+// mayWait says whether there are calls of it that wait for a yes.
+func (o *Op) mayWait() bool { return o.Kind == Reach || o.Kind == Final || o.asks != nil }
+
 // takeWhy splits off what an AI says about a call that waits for a yes.
 func takeWhy(o *Op, raw json.RawMessage) (json.RawMessage, string) {
-	if (o.Kind != Reach && o.Kind != Final) || o.In.Properties[whyField] != nil {
+	if !o.mayWait() || o.In.Properties[whyField] != nil {
 		return raw, ""
 	}
 	var m map[string]json.RawMessage
@@ -333,7 +351,7 @@ func takeWhy(o *Op, raw json.RawMessage) (json.RawMessage, string) {
 
 // ToolSchema is an operation's input as an AI sees it: one that waits for a yes also takes the reason.
 func (o *Op) ToolSchema() *jsonschema.Schema {
-	if (o.Kind != Reach && o.Kind != Final) || o.In.Properties[whyField] != nil {
+	if !o.mayWait() || o.In.Properties[whyField] != nil {
 		return o.In
 	}
 	s := *o.In
@@ -351,6 +369,9 @@ func (o *Op) ToolAbout() string {
 		return o.About + " This leaves the house: unless the person set it otherwise, it waits as a card until a person says yes. You prepare it completely; never claim it is done before the answer says so."
 	case Final:
 		return o.About + " This cannot be undone: it waits as a card until a person says yes."
+	}
+	if o.asks != nil {
+		return o.About + " " + o.what + " waits as a card until a person says yes; never claim it is done before the answer says so."
 	}
 	return o.About
 }

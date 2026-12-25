@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -210,6 +211,9 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if err != nil {
 		return err
 	}
+	if !in.Asked && !slices.ContainsFunc(w.Contact.Ways, func(y Way) bool { return y.May != "no" }) {
+		return nil // they do not want to hear from us
+	}
 	why, rank := c.reasons(ctx, x, w)
 	if in.Asked {
 		why, rank = append(why, "Someone here asked for it."+strings.TrimSuffix(" What they want: "+in.What, " What they want: ")), max(rank, 4)
@@ -242,7 +246,7 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	for i, m := range texts {
 		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 5000) + "\n")
 	}
-	s, err := ai.Ask[step](ctx, c.AI, ai.Req{What: "next", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, nextPrompt), "{{learned}}", c.taught(ctx))}, {Role: "user", Text: t.String()}}})
+	s, err := ai.Ask[step](ctx, c.AI, ai.Req{What: "next", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, nextPrompt), "{{learned}}", c.taught(ctx, x.ID))}, {Role: "user", Text: t.String()}}})
 	if err != nil {
 		return err
 	}
@@ -383,19 +387,28 @@ func (c *CRM) outdated(ctx context.Context, company int64) error {
 }
 
 // taught is what people changed and declined lately: the next draft learns from it.
-func (c *CRM) taught(ctx context.Context) string {
+// Where mails go out without a yes it learns from this company alone: what stands in a mail to another
+// customer must not end up in theirs.
+func (c *CRM) taught(ctx context.Context, company int64) string {
+	where, args := "", []any{}
+	if c.DB.Setting(ctx, "alone", "ask") == "answers" {
+		where, args = " AND ref=?", []any{ref("company", company)}
+	}
 	type said struct {
 		Title  string `json:"title"`
 		Answer string `json:"answer"`
 	}
 	var b strings.Builder
-	if s, _ := store.All[said](ctx, c.DB, `SELECT title, answer FROM proposal WHERE state='no' AND answer<>'' ORDER BY decided_at DESC LIMIT 12`); len(s) > 0 {
+	if s, _ := store.All[said](ctx, c.DB, `SELECT title, answer FROM proposal WHERE state='no' AND answer<>''`+where+` ORDER BY decided_at DESC LIMIT 12`, args...); len(s) > 0 {
 		b.WriteString("\nWhat they declined lately, and why. Do not make the same mistake again:\n")
 		for _, x := range s {
 			b.WriteString("- " + x.Title + ": " + cut(x.Answer, 300) + "\n")
 		}
 	}
-	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND thread NOT LIKE 'ics:%' AND length(text) BETWEEN 120 AND 1500 ORDER BY at DESC LIMIT 4`); len(s) > 0 {
+	if len(args) > 0 {
+		where, args = " AND company_id=?", []any{company}
+	}
+	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND thread NOT LIKE 'ics:%' AND length(text) BETWEEN 120 AND 1500`+where+` ORDER BY at DESC LIMIT 4`, args...); len(s) > 0 {
 		b.WriteString("\nMails they sent lately. Write the way they do:\n")
 		for _, x := range s {
 			b.WriteString("---\n" + cut(x, 900) + "\n")
@@ -406,6 +419,9 @@ func (c *CRM) taught(ctx context.Context) string {
 
 // morning looks at every company where a day makes a difference.
 func (c *CRM) morning(ctx context.Context) error {
+	if err := c.leftBoxes(ctx); err != nil {
+		return err
+	}
 	if err := c.belongs(ctx); err != nil {
 		return err
 	}

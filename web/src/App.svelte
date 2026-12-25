@@ -9,6 +9,9 @@
   import Booked from "./cards/Booked.svelte";
   import Door from "./cards/Door.svelte";
   import After from "./cards/After.svelte";
+  import Consent from "./cards/Consent.svelte";
+  import CustomerList from "./cards/List.svelte";
+  import NewData from "./cards/NewData.svelte";
   import Brief from "./cards/Brief.svelte";
   import HandOver from "./cards/HandOver.svelte";
   import Double from "./cards/Double.svelte";
@@ -43,6 +46,9 @@
     evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
     double: { card: Double, yes: { de: "Zusammenlegen", en: "Put together" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
+    updateCompany: { card: NewData, yes: { de: "Stimmt, übernehmen", en: "That is right, take it" }, did: { de: "Geändert.", en: "Changed." }, icon: "shop" },
+    noteConsent: { card: Consent, yes: { de: "Stimmt, festhalten", en: "That is right, keep it" }, did: { de: "Festgehalten.", en: "Kept." }, icon: "check", ready: (x) => !!x.how?.trim() },
+    takeInContacts: { card: CustomerList, yes: { de: "Übernehmen", en: "Take them in" }, did: { de: "Übernommen.", en: "Taken in." }, icon: "files" },
   });
   // Where the things live that an answer names.
   things((ref) => {

@@ -14,6 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/jobs"
 	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 //go:embed read.md
@@ -51,7 +52,7 @@ func (c *CRM) fill(ctx context.Context, s string) string {
 
 type learned struct {
 	Company struct {
-		Name     string `json:"name"`
+		Name     string `json:"name" jsonschema:"as the company writes itself, with its legal form, never the name of a person"`
 		About    string `json:"about" jsonschema:"what they do, in one sentence"`
 		Industry string `json:"industry"`
 		Size     string `json:"size" jsonschema:"how many people work there"`
@@ -102,6 +103,11 @@ type learned struct {
 		Quote   string  `json:"quote" jsonschema:"the sentence that says so"`
 		N       int     `json:"n" jsonschema:"the text it stands in"`
 	} `json:"deal"`
+	Objections []struct {
+		N     int    `json:"n" jsonschema:"the text it stands in"`
+		Quote string `json:"quote"`
+	} `json:"objections" jsonschema:"texts of theirs that say they do not want to be written to or called with offers any more"`
+	Aside    []int  `json:"aside" jsonschema:"numbers of texts that have no place in a CRM at all"`
 	Standing string `json:"standing"`
 	Mood     string `json:"mood" jsonschema:"good, fine, unsure or upset: how they feel about us, by their words"`
 	MoodWhy  string `json:"moodWhy" jsonschema:"in a few words"`
@@ -168,6 +174,9 @@ func (c *CRM) read(ctx context.Context, in one) error {
 		if l, err = c.addsOnly(ctx, x, l); err != nil {
 			return err
 		}
+	}
+	if fresh, err = c.aside(ctx, x, fresh, l.Aside); err != nil {
+		return err
 	}
 	if err := c.learn(ctx, x, fresh, l); err != nil {
 		return err
@@ -316,9 +325,13 @@ func there(v, text string) string {
 func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) error {
 	var said strings.Builder
 	for _, m := range fresh {
+		if m.ID == 0 {
+			continue
+		}
 		said.WriteString(m.Text + "\n" + m.Foot + "\n")
 	}
 	k := &l.Company
+	k.Name = there(k.Name, said.String())
 	for _, v := range []*string{&k.Street, &k.Zip, &k.City, &k.Phone, &k.VAT} {
 		*v = there(*v, said.String())
 	}
@@ -326,7 +339,7 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 		l.People[i].Phone = there(l.People[i].Phone, said.String())
 	}
 	at := func(n int) *Moment {
-		if n < 1 || n > len(fresh) {
+		if n < 1 || n > len(fresh) || fresh[n-1].ID == 0 {
 			return nil
 		}
 		return &fresh[n-1]
@@ -343,14 +356,19 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 				s[col] = strings.TrimSpace(v[1])
 			}
 		}
-		if k.Name != "" && (x.Name == x.Domain || x.Name == "") {
-			s["name"] = k.Name
-		}
-		if err := c.change(ctx, "company", x.ID, s); err != nil {
-			return err
-		}
 		people, err := c.peopleOf(ctx, x.ID)
 		if err != nil {
+			return err
+		}
+		someone := func(n string) bool {
+			return slices.ContainsFunc(people, func(p Person) bool { return strings.EqualFold(p.Name, n) || contains(p.Mails, strings.ToLower(n)) })
+		}
+		if k.Name != "" && !someone(k.Name) && (x.Name == x.Domain || x.Name == "" || someone(x.Name)) {
+			if s["name"] = k.Name; someone(x.Name) {
+				s["sole"] = false // it went by the name of whoever wrote first
+			}
+		}
+		if err := c.change(ctx, "company", x.ID, s); err != nil {
 			return err
 		}
 		for _, p := range l.People {
@@ -403,6 +421,13 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 				return err
 			}
 		}
+		for _, o := range l.Objections {
+			if m := at(o.N); m != nil && m.Dir == "them" && proven(o.Quote, m.Title+"\n"+m.Text) {
+				if err := c.objects(ctx, x, *m, o.Quote); err != nil {
+					return err
+				}
+			}
+		}
 		if err := c.dealFrom(ctx, x, l); err != nil {
 			return err
 		}
@@ -410,12 +435,66 @@ func (c *CRM) learn(ctx context.Context, x Company, fresh []Moment, l learned) e
 			return err
 		}
 		for _, m := range fresh {
+			if m.ID == 0 {
+				continue
+			}
 			if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_read (moment_id) VALUES (?)`, m.ID); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+// aside takes mails out again that have no place here: someone's private life, their health, an application
+// for a job. They are gone for good, with their files. In the mailbox they stay. What is left of them in the
+// list is an empty place, so that the numbers still fit.
+func (c *CRM) aside(ctx context.Context, x Company, fresh []Moment, which []int) ([]Moment, error) {
+	fresh = slices.Clone(fresh)
+	for _, n := range which {
+		if n < 1 || n > len(fresh) || !strings.HasPrefix(fresh[n-1].Source, "mail:") {
+			continue
+		}
+		m := fresh[n-1]
+		out := act(ctx, "leaveOut", "Private Mail wieder herausgenommen", "Took a private mail out again")
+		store.Note(out, ref("company", x.ID), x.Name)
+		if err := c.DB.Do(out, func(ctx context.Context, _ *store.Tx) error {
+			if err := c.staysOut(ctx, m); err != nil {
+				return err
+			}
+			rows, err := c.gone(ctx, []int64{m.ID})
+			if err != nil {
+				return err
+			}
+			return c.DB.Forget(ctx, rows)
+		}); err != nil {
+			return nil, err
+		}
+		fresh[n-1] = Moment{}
+	}
+	return fresh, nil
+}
+
+// objects notes the no somebody wrote themselves, with their sentence.
+func (c *CRM) objects(ctx context.Context, x Company, m Moment, quote string) error {
+	from := strings.ToLower(m.Heads.From.Address)
+	if from == "" {
+		return nil
+	}
+	id, err := store.One[int64](ctx, c.DB, `SELECT person_id FROM address WHERE mail=?`, from)
+	if err != nil { // a desk such as info@, which is nobody until now
+		if id, err = c.DB.Insert(ctx, "person", store.Set{"company_id": x.ID, "name": or(m.Heads.From.Name, from), "at": store.Now()}); err != nil {
+			return err
+		}
+		if err := c.setMails(ctx, id, []string{from}); err != nil {
+			return err
+		}
+	}
+	p, err := c.person(ctx, id)
+	if err != nil || p.ObjectedAt != "" {
+		return err
+	}
+	return c.object(ctx, p, m.At, words.T{De: "Schrieb selbst: „" + cut(quote, 200) + "“", En: "Wrote: \"" + cut(quote, 200) + "\""}.In(c.Lang()))
 }
 
 // keepFact adds what was learned. What a person said stays, and what they called wrong does not come back.

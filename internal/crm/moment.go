@@ -295,7 +295,7 @@ func (c *CRM) moments() {
 			}
 			ms, err := store.All[Moment](ctx, c.DB, momentCols+where+` ORDER BY m.at DESC, m.id DESC LIMIT ?`, append(args, in.Limit)...)
 			for i := range ms {
-				ms[i].Text, ms[i].Foot = around(ms[i].Text, strings.Fields(in.Q)), ""
+				ms[i].Text, ms[i].Foot = around(ms[i].Text+"\n"+ms[i].Foot, strings.Fields(in.Q)), ""
 			}
 			return Moments{ms}, err
 		})

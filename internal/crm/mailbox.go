@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,7 +28,7 @@ type Mailbox struct {
 	Name     string `json:"name,omitempty" jsonschema:"the name others see as the sender"`
 	Sub      string `json:"sub" jsonschema:"whose it is, or who connected it"`
 	Since    string `json:"since" jsonschema:"mail from this day on was read"`
-	State    string `json:"state" jsonschema:"first: reading what is there. on: works. trouble: see fault"`
+	State    string `json:"state" jsonschema:"first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read"`
 	Fault    string `json:"fault,omitempty"`
 	Seen     int    `json:"seen" jsonschema:"mails looked at so far"`
 	LookedAt string `json:"lookedAt,omitempty" db:"looked_at"`
@@ -35,7 +36,10 @@ type Mailbox struct {
 	SMTP     string `json:"-" db:"smtp"`
 }
 
-const boxCols = `SELECT b.id, b.kind, b.address, b.name, b.sub, b.since, b.imap, b.smtp, coalesce(x.state,'first') AS state, coalesce(x.fault,'') AS fault, coalesce(x.seen,0) AS seen, coalesce(x.looked_at,'') AS looked_at FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id `
+// ownerAway is a personal mailbox whose person may not come in here any more.
+const ownerAway = `b.kind<>'shared' AND EXISTS (SELECT 1 FROM kit_person WHERE sub=b.sub AND (active=0 OR gone=1))`
+
+const boxCols = `SELECT b.id, b.kind, b.address, b.name, b.sub, b.since, b.imap, b.smtp, CASE WHEN ` + ownerAway + ` THEN 'rests' ELSE coalesce(x.state,'first') END AS state, coalesce(x.fault,'') AS fault, coalesce(x.seen,0) AS seen, coalesce(x.looked_at,'') AS looked_at FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id `
 
 // Mailboxes is what is connected, and what could be.
 type Mailboxes struct {
@@ -93,6 +97,11 @@ func (c *CRM) open(ctx context.Context, id int64) (*mail.Box, error) {
 		return nil, err
 	}
 	sealed, err := store.One[string](ctx, c.DB, `SELECT secret FROM x_box WHERE mailbox_id=?`, id)
+	if errors.Is(err, store.ErrNone) || err == nil && sealed == "" {
+		return nil, fault.New(409, "mailbox-locked",
+			"Das Passwort für "+b.Address+" ist nicht mehr da. | Beim Trennen habe ich es gelöscht. | Gib es noch einmal ein, dann geht es weiter, wo es aufgehört hat.",
+			"The password for "+b.Address+" is no longer here. | I deleted it when the mailbox was disconnected. | Enter it once more, and it goes on where it stopped.").Then("connectMailbox")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -148,8 +157,7 @@ func (c *CRM) mailboxes() {
 		func(ctx context.Context, in cellBox) (Mailbox, error) {
 			p := who.From(ctx)
 			kind, address, name := "cell", "", p.Name
-			if in.Address == "" {
-				b, err := c.Cell.Mailbox(p)
+			if b, err := c.Cell.Mailbox(p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
 				if err != nil {
 					return Mailbox{}, noCellBox(err)
 				}
@@ -214,26 +222,48 @@ func (c *CRM) mailboxes() {
 			if p := who.From(ctx); b.Sub != p.Sub && !p.Admin {
 				return Done{}, fault.New(403, "not-yours", "Dieses Postfach hat jemand anderes verbunden. | | Bitte diesen Menschen darum, oder jemanden aus der Verwaltung.", "Someone else connected this mailbox. | | Ask them, or an admin.")
 			}
-			store.Note(ctx, "", b.Address)
-			if err := c.DB.Delete(ctx, "mailbox", b.ID); err != nil {
-				return Done{}, err
-			}
-			_, _, err = c.DB.Exec(ctx, `DELETE FROM x_wait WHERE mailbox_id=?`, b.ID)
-			return done, err
+			return done, c.disconnect(ctx, b)
 		})
 	jobs.Handle(c.Jobs, "judge", 1, 6, c.judge)
 	jobs.Handle(c.Jobs, "look", 3, 3, func(ctx context.Context, in boxID) error { return c.look(ctx, in.ID) })
 	if !c.Demo {
 		c.Jobs.Every("mail", 2*time.Minute, func(ctx context.Context) error {
-			all, err := c.boxes(ctx)
-			for _, b := range all {
-				if e := c.Jobs.Add(ctx, "look", ref("mailbox", b.ID), boxID{b.ID}, time.Time{}); e != nil {
+			ids, err := store.All[int64](ctx, c.DB, `SELECT b.id FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id WHERE NOT (`+ownerAway+`) AND coalesce(x.next_at,'')<=? ORDER BY b.id`, store.Now())
+			for _, id := range ids {
+				if e := c.Jobs.Add(ctx, "look", ref("mailbox", id), boxID{id}, time.Time{}); e != nil {
 					return e
 				}
 			}
 			return err
 		})
 	}
+}
+
+// disconnect lets go of a mailbox. Its password goes at once: undo brings the entry back, not the way in.
+func (c *CRM) disconnect(ctx context.Context, b Mailbox) error {
+	store.Note(ctx, "", b.Address)
+	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		if err := c.DB.Delete(ctx, "mailbox", b.ID); err != nil {
+			return err
+		}
+		for _, t := range []string{"x_box", "x_wait"} {
+			if _, _, err := c.DB.Exec(ctx, `DELETE FROM `+t+` WHERE mailbox_id=?`, b.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// leftBoxes lets go of the personal mailboxes of people who have left for good.
+func (c *CRM) leftBoxes(ctx context.Context) error {
+	bs, err := store.All[Mailbox](ctx, c.DB, boxCols+`WHERE b.kind<>'shared' AND b.sub IN (SELECT sub FROM kit_person WHERE gone=1)`)
+	for _, b := range bs {
+		if err := c.disconnect(act(ctx, "disconnectMailbox", "Postfach getrennt, das Konto gibt es nicht mehr", "Disconnected a mailbox whose account is gone"), b); err != nil {
+			return err
+		}
+	}
+	return err
 }
 
 func noCellBox(err error) error {
@@ -255,7 +285,7 @@ func (c *CRM) connect(ctx context.Context, b Mailbox, secret string) (Mailbox, e
 		} else if b.ID, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": b.Kind, "address": b.Address, "name": b.Name, "sub": b.Sub, "imap": or(b.IMAP, "{}"), "smtp": or(b.SMTP, "{}"), "since": store.Time(since), "at": store.Now()}); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO x_box (mailbox_id, secret) VALUES (?,?) ON CONFLICT(mailbox_id) DO UPDATE SET secret=excluded.secret, fault='', state=CASE state WHEN 'trouble' THEN 'on' ELSE state END`, b.ID, secret); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO x_box (mailbox_id, secret) VALUES (?,?) ON CONFLICT(mailbox_id) DO UPDATE SET secret=excluded.secret, fault='', tries=0, next_at='', state=CASE state WHEN 'trouble' THEN 'on' ELSE state END`, b.ID, secret); err != nil {
 			return err
 		}
 		return c.Jobs.Add(ctx, "look", ref("mailbox", b.ID), map[string]int64{"id": b.ID}, time.Time{})
@@ -348,7 +378,7 @@ func (c *CRM) look(ctx context.Context, id int64) error {
 			return err
 		}
 	}
-	_, _, err = c.DB.Exec(ctx, `UPDATE x_box SET state='on', fault='', looked_at=? WHERE mailbox_id=?`, store.Now(), id)
+	_, _, err = c.DB.Exec(ctx, `UPDATE x_box SET state='on', fault='', tries=0, next_at='', looked_at=? WHERE mailbox_id=?`, store.Now(), id)
 	c.DB.Tell("mailbox")
 	return err
 }
@@ -362,12 +392,25 @@ func (c *CRM) count(ctx context.Context, id int64, n int) error {
 	return err
 }
 
-// trouble keeps why a mailbox cannot be read. The next look tries again.
+// trouble keeps why a mailbox cannot be read. A server that is only away is asked again in a few minutes.
+// Where nobody gets in, it takes a person: that is tried less and less often, and twice a day at last.
 func (c *CRM) trouble(ctx context.Context, id int64, err error) error {
 	f := fault.Of(err)
 	s := f.Say(c.Lang())
-	c.Log.Warn("mailbox", "id", id, "error", err)
-	_, _, e := c.DB.Exec(context.WithoutCancel(ctx), `UPDATE x_box SET state=CASE WHEN state='first' AND ?<>'mailbox-refused' THEN 'first' ELSE 'trouble' END, fault=?, looked_at=? WHERE mailbox_id=?`, f.Code, strings.TrimSpace(s.Error+" "+s.Detail+" "+s.Next), store.Now(), id)
+	ctx = context.WithoutCancel(ctx)
+	if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM mailbox WHERE id=?`, id); n == 0 {
+		return nil // disconnected meanwhile
+	}
+	tries, _ := store.One[int](ctx, c.DB, `SELECT tries FROM x_box WHERE mailbox_id=?`, id)
+	shut := f.Code == "mailbox-refused" || f.Code == "mailbox-gone" || f.Code == "mailbox-locked"
+	wait := min(time.Duration(tries+1)*2*time.Minute, 10*time.Minute)
+	if shut {
+		wait = min(15*time.Minute<<min(tries, 8), 12*time.Hour)
+	}
+	c.Log.Warn("mailbox", "id", id, "code", f.Code, "again in", wait.String(), "error", err)
+	_, _, e := c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id, state, fault, looked_at, tries, next_at) VALUES (?1,'trouble',?2,?3,1,?4)
+		ON CONFLICT(mailbox_id) DO UPDATE SET state=CASE WHEN state='first' AND NOT ?5 THEN 'first' ELSE 'trouble' END, fault=excluded.fault, looked_at=excluded.looked_at, tries=tries+1, next_at=excluded.next_at`,
+		id, strings.TrimSpace(s.Error+" "+s.Detail+" "+s.Next), store.Now(), store.Time(time.Now().Add(wait)), shut)
 	c.DB.Tell("mailbox")
 	return e
 }
@@ -474,9 +517,16 @@ func (c *CRM) returned(ctx context.Context, r mail.Returned) error {
 		if err != nil || m.Back != nil {
 			continue
 		}
+		// Anyone who got our mail can write such a report. It counts for those it went to.
+		to := slices.DeleteFunc(slices.Clone(r.To), func(a string) bool {
+			return !slices.ContainsFunc(append(slices.Clone(m.Heads.To), m.Heads.Cc...), func(w mail.Who) bool { return strings.EqualFold(w.Address, a) })
+		})
+		if len(to) == 0 {
+			continue
+		}
 		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "A mail did not arrive"), func(ctx context.Context, _ *store.Tx) error {
 			store.Note(ctx, ref("company", m.CompanyID), m.Company)
-			return c.DB.Update(ctx, "moment", m.ID, store.Set{"back": js(Back{To: r.To, Why: r.Why})})
+			return c.DB.Update(ctx, "moment", m.ID, store.Set{"back": js(Back{To: to, Why: r.Why})})
 		})
 		if err != nil {
 			return err
@@ -497,7 +547,7 @@ func (c *CRM) deadEnd(ctx context.Context, address string) bool {
 type verdict struct {
 	N    int    `json:"n" jsonschema:"the number in the list"`
 	Is   string `json:"is" jsonschema:"relation: a customer, a prospect, a partner who brings business, or someone who might buy from us. other: a supplier, a service we use, an office, a bank, an applicant, a newsletter, a seller who writes to us. private: family, friends, doctors, anything of someone's private life"`
-	Name string `json:"name" jsonschema:"the company's name as it writes itself, or the person's when they stand for themselves"`
+	Name string `json:"name" jsonschema:"the company's name as it writes itself, with its legal form: look below their name in the signature. The person's name only when no company stands anywhere and they buy for themselves"`
 	Sole bool   `json:"sole" jsonschema:"one person, not a company: a freelancer, a sole trader, a private customer"`
 	Why  string `json:"why" jsonschema:"in a few words"`
 }
@@ -538,7 +588,7 @@ func (c *CRM) judge(ctx context.Context, _ struct{}) error {
 				if s.Dir == "us" {
 					who = "from us to them"
 				}
-				list.WriteString("[" + who + "] " + m.From.Name + " <" + m.From.Address + ">: " + m.Subject + "\n" + cut(m.Text, 700) + "\n" + cut(m.Signature, 200) + "\n")
+				list.WriteString("[" + who + "] " + m.From.Name + " <" + m.From.Address + ">: " + m.Subject + "\n" + cut(m.Text, 700) + "\n" + cut(m.Signature, 400) + "\n")
 			}
 		}
 		out, err := ai.Ask[struct {
@@ -637,6 +687,9 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE source=?`, "mail:"+m.ID); n > 0 {
 			return nil
 		}
+		if at, err := c.saidNo(ctx, "mail:"+m.ID); at != "" || err != nil {
+			return err // it was here and did not belong
+		}
 		var people []int64
 		for _, w := range list {
 			k := key(w.Address)
@@ -684,7 +737,7 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 			return err
 		}
 		for _, i := range m.Invites {
-			if err := c.invited(ctx, company, sub, i, people); err != nil {
+			if err := c.invited(ctx, company, dir, sub, i, people); err != nil {
 				return err
 			}
 		}
@@ -725,6 +778,9 @@ func (c *CRM) whoIs(ctx context.Context, w mail.Who) (person, company int64, err
 	if err == nil {
 		_, err = c.DB.Insert(ctx, "address", store.Set{"person_id": person, "mail": strings.ToLower(w.Address)})
 	}
+	if err == nil {
+		err = c.stillNo(ctx, person, w.Address)
+	}
 	return person, company, err
 }
 
@@ -735,23 +791,31 @@ func role(address string) bool {
 }
 
 // invited keeps a meeting that came by mail, moves it or calls it off.
-func (c *CRM) invited(ctx context.Context, company int64, sub string, i mail.Invite, people []int64) error {
+func (c *CRM) invited(ctx context.Context, company int64, dir, sub string, i mail.Invite, people []int64) error {
 	if i.Method == "REPLY" || i.Start.IsZero() {
 		return nil
+	}
+	// Our own meeting is ours to move. Others answer it.
+	if n, err := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM moment WHERE source='mail:'||?1 AND dir='us')+(SELECT count(*) FROM x_booked WHERE uid=?1)`, i.UID); err != nil || n > 0 && dir == "them" {
+		return err
 	}
 	s := store.Set{"at": store.Time(i.Start), "end_at": store.Time(i.End), "title": i.Title, "place": i.Place, "state": "here"}
 	if i.Method == "CANCEL" {
 		s["state"] = "off"
 	}
-	id, err := store.One[int64](ctx, c.DB, `SELECT id FROM moment WHERE source=?`, "ics:"+i.UID)
+	had, err := store.One[Moment](ctx, c.DB, momentCols+`WHERE m.source=?`, "ics:"+i.UID)
 	if err == nil {
-		return c.DB.Update(ctx, "moment", id, s)
+		if had.CompanyID != company {
+			return nil // whoever knows the number of a meeting with others has no say in it
+		}
+		return c.DB.Update(ctx, "moment", had.ID, s)
 	}
 	if i.Method == "CANCEL" {
 		return nil
 	}
 	s["company_id"], s["kind"], s["dir"], s["source"], s["by_sub"], s["text"] = company, string(Meeting), "both", "ics:"+i.UID, sub, i.About
-	if id, err = c.DB.Insert(ctx, "moment", s); err != nil {
+	id, err := c.DB.Insert(ctx, "moment", s)
+	if err != nil {
 		return err
 	}
 	return c.with(ctx, id, people)

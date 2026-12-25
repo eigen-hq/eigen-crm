@@ -515,7 +515,7 @@ export interface paths {
         put?: never;
         /**
          * Deleted a person for good
-         * @description Deletes a person for good, with the mails, calls and meetings that were only with them and what we know about them, also from the log. For when they ask for it. Nothing brings it back.
+         * @description Deletes a person for good, with the mails, calls and meetings that were only with them and what we know about them, also from the log. Someone who stands for themselves goes with their whole entry. For when they ask for it. Nothing brings it back. If they objected to being approached, that still holds should they ever come back: only a hash of the address is kept for it.
          */
         post: operations["forgetPerson"];
         delete?: never;
@@ -1295,7 +1295,7 @@ export interface paths {
         put?: never;
         /**
          * Noted a consent
-         * @description Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for.
+         * @description Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking.
          */
         post: operations["noteConsent"];
         delete?: never;
@@ -2364,7 +2364,7 @@ export interface operations {
                         sub: string;
                         /** @description mail from this day on was read */
                         since: string;
-                        /** @description first: reading what is there. on: works. trouble: see fault */
+                        /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
                         state: string;
                         fault?: string;
                         /** @description mails looked at so far */
@@ -2429,7 +2429,7 @@ export interface operations {
                         sub: string;
                         /** @description mail from this day on was read */
                         since: string;
-                        /** @description first: reading what is there. on: works. trouble: see fault */
+                        /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
                         state: string;
                         fault?: string;
                         /** @description mails looked at so far */
@@ -3429,6 +3429,37 @@ export interface operations {
                             enquiryId?: number;
                             /** @description the customer picked this time through a link: only changeAppointment moves it */
                             booked?: boolean;
+                        }[];
+                        /** @description what their address was taken for when mail came in */
+                        sorted: {
+                            address: string;
+                            is: string;
+                            why?: string;
+                            at: string;
+                        }[];
+                        /** @description mails of theirs that nobody has sorted yet */
+                        waiting: {
+                            at: string;
+                            mail: {
+                                [key: string]: unknown;
+                            };
+                        }[];
+                        /** @description where they stand as the contact of a company that was looked at as a possible customer */
+                        found: {
+                            company: string;
+                            person: string;
+                            phone?: string;
+                            mail?: string;
+                            url?: string;
+                            at: string;
+                        }[];
+                        /** @description what they left on our page, as long as it is kept there */
+                        asked: {
+                            at: string;
+                            name: string;
+                            mail: string;
+                            phone?: string;
+                            text: string;
                         }[];
                     };
                 };
@@ -5852,7 +5883,7 @@ export interface operations {
                             sub: string;
                             /** @description mail from this day on was read */
                             since: string;
-                            /** @description first: reading what is there. on: works. trouble: see fault */
+                            /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
                             state: string;
                             fault?: string;
                             /** @description mails looked at so far */
@@ -6428,7 +6459,7 @@ export interface operations {
                             sub: string;
                             /** @description mail from this day on was read */
                             since: string;
-                            /** @description first: reading what is there. on: works. trouble: see fault */
+                            /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
                             state: string;
                             fault?: string;
                             /** @description mails looked at so far */

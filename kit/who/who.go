@@ -25,6 +25,10 @@ const (
 	Visitor Via = "visitor"
 )
 
+// Hand says whether a person did it with their own hands, or the app's own code did: no model, and nobody
+// from outside.
+func (v Via) Hand() bool { return v != Chat && v != Assistant && v != Auto && v != Visitor }
+
 // Person is who an operation runs for. The zero Sub is the app itself, or a visitor.
 type Person struct {
 	Sub      string   `json:"sub"`

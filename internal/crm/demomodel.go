@@ -126,6 +126,7 @@ var (
 	kilos    = regexp.MustCompile(`(?i)[^.!?\n]*?(\d+)\s*(?:kg|kilo)\b[^.!?\n]*[.!?]?`)
 	pledge   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:ich|wir)\s+(?:schicke|schicken|sende|senden|bringe|bringen|rufe|rufen|melde|melden)\b[^.!?\n]*[.!?]?)`)
 	theirs   = regexp.MustCompile(`(?i)(?:^|[.!?\n]\s*)((?:er|sie|jan|herr \S+|frau \S+)\s+(?:meldet|schickt|ruft|gibt|sagt)\b[^.!?\n]*[.!?]?)`)
+	noAds    = regexp.MustCompile(`(?i)[^.!?\n]*(?:keine werbung|aus dem verteiler|keine angebote mehr|no more advertising)[^.!?\n]*[.!?]?`)
 	days     = map[string]time.Weekday{"montag": 1, "dienstag": 2, "mittwoch": 3, "donnerstag": 4, "freitag": 5, "samstag": 6, "sonntag": 0}
 	machines = []string{"Dalla Corte", "La Marzocco", "Jura", "WMF", "Franke", "Schaerer", "Eversys", "Rancilio", "Siebträger"}
 )
@@ -268,6 +269,16 @@ func demoRead(text string) learned {
 			N    int    `json:"n" jsonschema:"the text's number"`
 			Gist string `json:"gist" jsonschema:"what it comes down to, in one line of at most 14 words, starting with what they or we want or say, not with who writes"`
 		}{n, strings.TrimRight(strings.Join(words[:min(14, len(words))], " "), ",;:")})
+		if low := strings.ToLower(body); strings.Contains(low, "befund") || strings.Contains(low, "bewerbe ich mich") {
+			l.Aside = append(l.Aside, n)
+			continue
+		}
+		if q := noAds.FindString(body); q != "" {
+			l.Objections = append(l.Objections, struct {
+				N     int    `json:"n" jsonschema:"the text it stands in"`
+				Quote string `json:"quote"`
+			}{n, q})
+		}
 		if k := kilos.FindStringSubmatch(body); k != nil {
 			f := l.fact("Bedarf", k[1]+" kg im Monat", n, strings.TrimSpace(k[0]))
 			kg, _ := strconv.ParseFloat(k[1], 64)
