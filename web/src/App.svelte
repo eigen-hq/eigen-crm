@@ -112,7 +112,7 @@
     return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, many: `/many/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
-    const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
+    const [c, p] = await Promise.all([api.findCompanies({ text: q, limit: 4 }), api.findPeople({ text: q })]);
     // A number nobody has, but it is one of theirs: the office is all one can say.
     const near = t("eine andere Durchwahl dort", "a different extension there");
     // Nobody is called that: who comes closest is asked for, not taken for it.

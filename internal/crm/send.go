@@ -52,6 +52,24 @@ type Sent struct {
 	Leaves string `json:"leaves" jsonschema:"when it goes out; undo reaches it until then"`
 }
 
+// sameMail says whether a mail asks the same as one that waits: it answers the same mail, tells of the same
+// meeting, keeps the same promise, or goes to the same people about the same matter. Anything else is a
+// second mail, and both wait.
+func sameMail(_ context.Context, waits, now mailIn) bool {
+	if waits.CompanyID != now.CompanyID || waits.ReplyTo != now.ReplyTo || waits.MeetingID != now.MeetingID {
+		return false
+	}
+	if now.ReplyTo != 0 || now.MeetingID != 0 || now.PromiseID != 0 && now.PromiseID == waits.PromiseID {
+		return true
+	}
+	to := func(m mailIn) []string {
+		l, _ := addresses(m.To)
+		slices.Sort(l)
+		return l
+	}
+	return slices.Equal(to(waits), to(now)) && strings.EqualFold(strings.TrimSpace(waits.Subject), strings.TrimSpace(now.Subject))
+}
+
 func (c *CRM) sending() {
 	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent an email"}, Does: words.T{De: "Mail senden", En: "Send an email"},
 		About: "Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said."},
@@ -68,7 +86,7 @@ func (c *CRM) sending() {
 				return said(ctx, "Antwort an "+to, "Reply to "+to), ref("company", x.ID)
 			}
 			return said(ctx, "Mail an "+to, "Email to "+to), ref("company", x.ID)
-		}))
+		}), op.Again(sameMail), op.Try(c.sendable), op.Reads(c.mailText))
 	jobs.Handle(c.Jobs, "send", 2, 1, c.goOut)
 }
 
@@ -102,45 +120,87 @@ func (c *CRM) toWhom(ctx context.Context, x Company, in mailIn) string {
 	return to
 }
 
-func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
-	x, err := c.company(ctx, in.CompanyID)
-	if err != nil {
-		return Sent{}, err
+// outgoing puts a mail in order and says what it is about, or why it may not go to them.
+func (c *CRM) outgoing(ctx context.Context, in *mailIn) (x Company, answers *Moment, err error) {
+	if x, err = c.company(ctx, in.CompanyID); err != nil {
+		return x, nil, err
 	}
 	if in.To, err = addresses(in.To); err != nil {
-		return Sent{}, err
+		return x, nil, err
 	}
 	if in.Cc, err = addresses(in.Cc); err != nil {
-		return Sent{}, err
+		return x, nil, err
 	}
 	in.Cc = slices.DeleteFunc(in.Cc, func(a string) bool { return slices.Contains(in.To, a) })
 	if len(in.To) == 0 {
-		return Sent{}, fault.Bad("An wen geht die Mail? | | Nenn eine Adresse.", "Who is this email for? | | Give me an address.")
+		return x, nil, fault.Bad("An wen geht die Mail? | | Nenn eine Adresse.", "Who is this email for? | | Give me an address.")
 	}
 	if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
-		return Sent{}, fault.Bad("Die Mail ist noch leer. | | Schreib etwas hinein, oder lass sie mich schreiben.", "This email is still empty. | | Write something, or let me write it.")
+		return x, nil, fault.Bad("Die Mail ist noch leer. | | Schreib etwas hinein, oder lass sie mich schreiben.", "This email is still empty. | | Write something, or let me write it.")
+	}
+	if in.ReplyTo != 0 {
+		m, err := c.moment(ctx, in.ReplyTo)
+		if err != nil {
+			return x, nil, err
+		}
+		if m.CompanyID != x.ID { // what they wrote would stand below it
+			return x, nil, fault.New(409, "other-company",
+				"Diese Antwort gehört zu einer anderen Firma. | Darunter stünde, was "+m.Company+" euch geschrieben hat. | Schreib "+x.Name+" eine eigene Mail.",
+				"This reply belongs to another company. | It would quote what "+m.Company+" wrote to you. | Write "+x.Name+" an email of their own.")
+		}
+		answers = &m
+	}
+	return x, answers, c.mayWrite(ctx, x, *in, answers)
+}
+
+// sendable is what a mail is held against before somebody is asked for a yes. A paper that is still missing
+// or a mailbox that is not connected yet is no hindrance: the card asks for it.
+func (c *CRM) sendable(ctx context.Context, in mailIn) error {
+	_, answers, err := c.outgoing(ctx, &in)
+	if err != nil {
+		return err
+	}
+	if _, err = c.attached(ctx, in.FileIDs); err == nil && in.From != "" {
+		_, err = c.sender(ctx, in.From, answers)
+	}
+	return err
+}
+
+// mailText is what somebody reads before they say yes to a mail outside the app.
+func (c *CRM) mailText(ctx context.Context, in mailIn) string {
+	var b strings.Builder
+	if s := strings.TrimSpace(in.Subject); s != "" {
+		b.WriteString(s + "\n\n")
+	}
+	b.WriteString(strings.TrimSpace(in.Text))
+	if m := in.Meeting; m != nil {
+		b.WriteString("\n\n" + said(ctx, "Einladung: ", "Invitation: ") + or(m.Title, in.Subject) + ", " + dated(store.Parse(string(m.Start)).In(c.Config.Zone), who.From(ctx).Lang))
+		if m.Place != "" {
+			b.WriteString(", " + m.Place)
+		}
+	}
+	var names []string
+	if files, err := c.attached(ctx, in.FileIDs); err == nil {
+		for _, f := range files {
+			names = append(names, f.Name)
+		}
+	}
+	if len(names) > 0 {
+		b.WriteString("\n\n" + said(ctx, "Dabei: ", "Attached: ") + strings.Join(names, ", "))
+	}
+	return b.String()
+}
+
+func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
+	x, answers, err := c.outgoing(ctx, &in)
+	if err != nil {
+		return Sent{}, err
 	}
 	if len(in.Missing) > 0 {
 		return Sent{}, missing(in.Missing)
 	}
 	people, err := c.peopleOf(ctx, x.ID)
 	if err != nil {
-		return Sent{}, err
-	}
-	var answers *Moment
-	if in.ReplyTo != 0 {
-		m, err := c.moment(ctx, in.ReplyTo)
-		if err != nil {
-			return Sent{}, err
-		}
-		if m.CompanyID != x.ID { // what they wrote would stand below it
-			return Sent{}, fault.New(409, "other-company",
-				"Diese Antwort gehört zu einer anderen Firma. | Darunter stünde, was "+m.Company+" euch geschrieben hat. | Schreib "+x.Name+" eine eigene Mail.",
-				"This reply belongs to another company. | It would quote what "+m.Company+" wrote to you. | Write "+x.Name+" an email of their own.")
-		}
-		answers = &m
-	}
-	if err := c.mayWrite(ctx, x, in, answers); err != nil {
 		return Sent{}, err
 	}
 	box, err := c.sender(ctx, in.From, answers)

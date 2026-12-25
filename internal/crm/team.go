@@ -97,15 +97,15 @@ func (c *CRM) teaming() {
 	op.Add(c.R, op.Op{Name: "getTeam", Kind: op.Read, Title: words.T{De: "Team ansehen", En: "See the team"},
 		About: "Who looks after how many customers, what waits for whom, who is away and who stands in. For \"who looks after\", \"how much does Ben have\"."},
 		func(ctx context.Context, _ none) (Team, error) { return c.mates(ctx) })
-	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"}, Does: words.T{De: "Kunden übergeben", En: "Hand over customers"},
+	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Rare: true, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"}, Does: words.T{De: "Kunden übergeben", En: "Hand over customers"},
 		About: "Gives one company, or all customers of a colleague or of nobody, to somebody else: while a colleague is away (until, or away when nobody knows how long) or for good, then also to several who share them. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went to whom and when they come back."},
 		c.handOver, op.May(c.mayHandOver))
-	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
+	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Rare: true, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
 		About: "Who best takes over the customers of a colleague who leaves for good, or those nobody looks after: each goes to whoever was in touch with them most in the last year, the rest to whoever has the fewest. Only a look: handOver does it."},
 		func(ctx context.Context, in splitIn) (Split, error) {
 			return c.split(ctx, ofWhom(in.From), subs(in.Among))
 		})
-	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"}, Does: words.T{De: "Kunden zurückgeben", En: "Give customers back"},
+	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Rare: true, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"}, Does: words.T{De: "Kunden zurückgeben", En: "Give customers back"},
 		About: "A colleague is back, or a handover is not needed: ends it now, and everything that went along goes back. Its number is in getTeam."},
 		func(ctx context.Context, in one) (Handover, error) {
 			h, err := store.One[Handover](ctx, c.DB, handoverCols+`WHERE h.id=? AND h.state<>'over'`, in.ID)
@@ -607,7 +607,11 @@ func (c *CRM) orphans(ctx context.Context) error {
 			continue
 		}
 		at := "colleague/" + sub
-		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND (state IN ('open','later','timed','failed') OR decided_at>?)`, at, ago(30)); err != nil || n > 0 {
+		asked := func(ctx context.Context) bool {
+			n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND (state IN ('open','later','timed','failed') OR decided_at>?)`, at, ago(30))
+			return err != nil || n > 0
+		}
+		if asked(ctx) {
 			continue
 		}
 		p, ok, err := c.successor(ctx, sub, people)
@@ -615,7 +619,13 @@ func (c *CRM) orphans(ctx context.Context) error {
 			return err
 		}
 		p.Ref = at
-		if _, err := c.Desk.Propose(act(ctx, "prepare", "Übergabe vorbereitet", "Prepared a handover"), p); err != nil {
+		if err := c.DB.Do(act(ctx, "prepare", "Übergabe vorbereitet", "Prepared a handover"), func(ctx context.Context, _ *store.Tx) error {
+			if asked(ctx) { // meanwhile, by the clock or by a colleague who has just left
+				return nil
+			}
+			_, err := c.Desk.Propose(ctx, p)
+			return err
+		}); err != nil {
 			return err
 		}
 	}

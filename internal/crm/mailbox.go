@@ -102,7 +102,7 @@ func (c *CRM) open(ctx context.Context, id int64) (*mail.Box, error) {
 const months = 3 // of mail read when a mailbox is connected
 
 func (c *CRM) mailboxes() {
-	op.Add(c.R, op.Op{Name: "listMailboxes", Kind: op.Read, Title: words.T{De: "Postfächer ansehen", En: "See mailboxes"},
+	op.Add(c.R, op.Op{Name: "listMailboxes", Kind: op.Read, Rare: true, Title: words.T{De: "Postfächer ansehen", En: "See mailboxes"},
 		About: "The mailboxes whose mail with customers comes in by itself, whether they work, what the cell offers to connect, and how far the first reading is."},
 		func(ctx context.Context, _ none) (Mailboxes, error) {
 			var out Mailboxes
@@ -136,7 +136,7 @@ func (c *CRM) mailboxes() {
 	type cellBox struct {
 		Address string `json:"address,omitempty" jsonschema:"a shared mailbox of the cell from listMailboxes; left out: the person's own"`
 	}
-	op.Add(c.R, op.Op{Name: "connectCellMailbox", Kind: op.Write, Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
+	op.Add(c.R, op.Op{Name: "connectCellMailbox", Kind: op.Write, Rare: true, Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
 		About: "Connects the person's own mailbox in the cell, or one of its shared ones. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out."},
 		func(ctx context.Context, in cellBox) (Mailbox, error) {
 			p := who.From(ctx)
@@ -165,7 +165,7 @@ func (c *CRM) mailboxes() {
 		IMAP     *mail.Server `json:"imap,omitempty" jsonschema:"only when it is not found by itself"`
 		SMTP     *mail.Server `json:"smtp,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "connectMailbox", Kind: op.Write, Closed: "the password is for the person to type", Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
+	op.Add(c.R, op.Op{Name: "connectMailbox", Kind: op.Write, Rare: true, Closed: "the password is for the person to type", Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
 		About: "Connects a mailbox at any provider with its address and password. The servers are found by themselves."},
 		func(ctx context.Context, in other) (Mailbox, error) {
 			in.Address = strings.ToLower(strings.TrimSpace(in.Address))
@@ -199,7 +199,7 @@ func (c *CRM) mailboxes() {
 	type boxID struct {
 		ID int64 `json:"id"`
 	}
-	op.Add(c.R, op.Op{Name: "disconnectMailbox", Kind: op.Write, Title: words.T{De: "Postfach getrennt", En: "Disconnected a mailbox"}, Does: words.T{De: "Postfach trennen", En: "Disconnect a mailbox"},
+	op.Add(c.R, op.Op{Name: "disconnectMailbox", Kind: op.Write, Rare: true, Title: words.T{De: "Postfach getrennt", En: "Disconnected a mailbox"}, Does: words.T{De: "Postfach trennen", En: "Disconnect a mailbox"},
 		About: "Stops reading a mailbox and sending from it. What came in stays."},
 		func(ctx context.Context, in boxID) (Done, error) {
 			b, err := store.One[Mailbox](ctx, c.DB, boxCols+`WHERE b.id=?`, in.ID)

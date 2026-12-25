@@ -279,7 +279,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		}
 		r, ok := result("findCompanies")
 		if !ok {
-			return call("findCompanies", map[string]any{"q": name}), true
+			return call("findCompanies", map[string]any{"text": name}), true
 		}
 		var f struct {
 			Companies []Company `json:"companies"`

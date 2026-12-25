@@ -182,8 +182,8 @@ type Companies struct {
 	Near      bool      `json:"near,omitempty" jsonschema:"you looked for a phone number and nobody has it, but it is an extension of these offices"`
 	Like      []Company `json:"like,omitempty" jsonschema:"nobody fits; these names come closest. Ask whether one of them is meant"`
 	Said      []Place   `json:"said,omitempty" jsonschema:"other companies, where the words were said or stand in a file they sent"`
-	// A sentence in q is taken apart: this is what counted.
-	Which      *Which      `json:"which,omitempty" jsonschema:"q was a sentence and was read as this"`
+	// A sentence in text is taken apart: this is what counted.
+	Which      *Which      `json:"which,omitempty" jsonschema:"text was a sentence and was read as this"`
 	Conditions []Condition `json:"conditions,omitempty" jsonschema:"what counted, in words: tell the person"`
 	Unknown    int         `json:"unknown,omitempty" jsonschema:"so many fit too, but nobody knows when the last contact was"`
 }
@@ -441,12 +441,12 @@ func (c *CRM) taken(ctx context.Context, domain string) error {
 }
 
 func (c *CRM) companies() {
-	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Title: words.T{De: "Firmen suchen", En: "Find companies"},
+	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Brief: briefCompanies, Title: words.T{De: "Firmen suchen", En: "Find companies"},
 		About: "Finds companies we know (customers, prospects, partners): somebody by whatever the person called them, a phone number (who was it that called), or everyone who fits some conditions. The same conditions work in prepareToMany and exportCustomers, so take them there as they are. said holds other companies where the words were said or stand in a file. Each comes with its stage, its last contact and where things stand."}, c.find)
-	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
+	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Brief: briefCompany, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. By number, name, domain or a mail address there."}, c.wholePage)
 	c.newcomers()
-	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Title: words.T{De: "Firma geändert", En: "Changed a company"}, Does: words.T{De: "Firma ändern", En: "Change a company"},
+	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Brief: briefOneCompany, Title: words.T{De: "Firma geändert", En: "Changed a company"}, Does: words.T{De: "Firma ändern", En: "Change a company"},
 		About: "Changes a company's details. Only the fields given change; an empty text clears one. What is set here stays: the AI does not write over it later."},
 		func(ctx context.Context, in companyUpdate) (Company, error) {
 			x, err := c.company(ctx, in.ID)
@@ -490,7 +490,7 @@ func (c *CRM) companies() {
 		ID    int64 `json:"id" named:"companyId" jsonschema:"the company that stays"`
 		Other int64 `json:"other" named:"companyId" jsonschema:"the company that goes into it"`
 	}
-	op.Add(c.R, op.Op{Name: "mergeCompanies", Kind: op.Write, Title: words.T{De: "Firmen zusammengeführt", En: "Merged companies"}, Does: words.T{De: "Firmen zusammenführen", En: "Merge companies"},
+	op.Add(c.R, op.Op{Name: "mergeCompanies", Kind: op.Write, Rare: true, Title: words.T{De: "Firmen zusammengeführt", En: "Merged companies"}, Does: words.T{De: "Firmen zusammenführen", En: "Merge companies"},
 		About: "Two entries for one company become one: people, deals and everything said move over, gaps are filled."},
 		func(ctx context.Context, in merge) (Company, error) { return c.merge(ctx, in.ID, in.Other) })
 	type out struct {

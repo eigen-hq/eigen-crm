@@ -263,7 +263,7 @@ type Told struct {
 }
 
 func (c *CRM) telling() {
-	op.Add(c.R, op.Op{Name: "getUnderstood", Kind: op.Read, Title: words.T{De: "Nachgesehen, was angekommen ist", En: "Looked at what was understood"},
+	op.Add(c.R, op.Op{Name: "getUnderstood", Kind: op.Read, Rare: true, Title: words.T{De: "Nachgesehen, was angekommen ist", En: "Looked at what was understood"},
 		About: "What was read out of the last thing this person told, in the last quarter of an hour: facts, promises, meetings, people, the deal. For \"did you get that right?\". For an older entry getMoment has it."},
 		func(ctx context.Context, _ none) (Told, error) {
 			t := Told{Understood: []Learnt{}}

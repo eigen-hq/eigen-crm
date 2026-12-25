@@ -5,7 +5,7 @@ import type { api } from "./api";
 
 export type Which = Omit<NonNullable<Parameters<typeof api.findCompanies>[0]>, "limit">;
 
-const words = ["q", "only", "stage", "owner", "city", "industry", "lastBefore", "lastAfter"] as const, sums = ["amountFrom", "amountTo"] as const;
+const words = ["text", "only", "stage", "owner", "city", "industry", "lastBefore", "lastAfter"] as const, sums = ["amountFrom", "amountTo"] as const;
 
 export function toQuery(w: Which): string {
   const q = new URLSearchParams();

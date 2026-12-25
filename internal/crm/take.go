@@ -1116,7 +1116,7 @@ func (c *CRM) lists() {
 	op.Enum(c.R, append(isAll(), isKept)...)
 	op.Enum(c.R, abouts...)
 	op.Enum(c.R, PerIn(Once), PerIn(Monthly), PerIn(Yearly), perName)
-	op.Add(c.R, op.Op{Name: "readContacts", Kind: op.Read, Title: words.T{De: "Liste angesehen", En: "Looked at a list"},
+	op.Add(c.R, op.Op{Name: "readContacts", Kind: op.Read, Rare: true, Title: words.T{De: "Liste angesehen", En: "Looked at a list"},
 		About: "Reads what a company has of its customers (Excel, CSV, contacts of a phone, an export of Outlook, Google, HubSpot, Pipedrive, Lexware, copied rows), a business card or a signature, and says what would come of it: who is new, whom we know and what they gain, what stays out and why. All files of an export go in at once, in files. It works out by itself what each file and column holds and changes nothing. Then takeInContacts takes it in with the same input."},
 		func(ctx context.Context, in listIn) (Preview, error) {
 			s, err := c.given(ctx, in)

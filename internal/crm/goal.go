@@ -76,7 +76,7 @@ func (c *CRM) goals() {
 		Per     Per      `json:"per,omitempty" jsonschema:"year: new business counted for a year. once: what comes one time. Left out: what most of their deals are"`
 		Goals   []single `json:"goals" jsonschema:"one for everybody together and, if they said so, one for single colleagues"`
 	}
-	op.Add(c.R, op.Op{Name: "setGoal", Kind: op.Write, Title: words.T{De: "Ziel gesetzt", En: "Set a goal"}, Does: words.T{De: "Ziel setzen", En: "Set a goal"},
+	op.Add(c.R, op.Op{Name: "setGoal", Kind: op.Write, Rare: true, Title: words.T{De: "Ziel gesetzt", En: "Set a goal"}, Does: words.T{De: "Ziel setzen", En: "Set a goal"},
 		About: "Keeps how much new business they want to win in a quarter, all together or a single colleague: \"in the first quarter we want 60,000 of new business, Ben 20,000\" is one call. From then on getOutlook answers it: won, likely, missing, and which deals would close the gap."},
 		func(ctx context.Context, in set) (Aims, error) {
 			in.Quarter = cmp.Or(strings.ToUpper(strings.TrimSpace(in.Quarter)), quarter(time.Now().In(c.Config.Zone)))

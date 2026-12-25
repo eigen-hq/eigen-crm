@@ -573,7 +573,7 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	} else {
 		for _, w := range names.FindAllString(ask, -1) {
 			if !common[w] {
-				return call("findCompanies", map[string]any{"q": w})
+				return call("findCompanies", map[string]any{"text": w})
 			}
 		}
 	}

@@ -140,7 +140,7 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 
 func (c *CRM) people() {
 	type findPeople struct {
-		Q string `json:"q,omitempty" jsonschema:"words in any order: a name, and what else is known, such as the company, the town, a mail address; or a phone number. Empty: the latest contacts"`
+		Q string `json:"text,omitempty" also:"q" jsonschema:"words in any order: a name, and what else is known, such as the company, the town, a mail address; or a phone number. Empty: the latest contacts"`
 	}
 	op.Add(c.R, op.Op{Name: "findPeople", Kind: op.Read, Title: words.T{De: "Menschen suchen", En: "Find people"},
 		About: "Finds people at the companies we know, by name, mail address, company, or by the phone number of someone who called. The number of a front desk leads to a company: findCompanies. Our own colleagues are in listPeople."},
@@ -180,7 +180,7 @@ func (c *CRM) people() {
 		ID   int64  `json:"id,omitempty" jsonschema:"the person's number: 7 for person/7"`
 		Mail string `json:"mail,omitempty" jsonschema:"or one of their mail addresses"`
 	}
-	op.Add(c.R, op.Op{Name: "getPerson", Kind: op.Read, Title: words.T{De: "Mensch ansehen", En: "See a person"},
+	op.Add(c.R, op.Op{Name: "getPerson", Kind: op.Read, Brief: briefPerson, Title: words.T{De: "Mensch ansehen", En: "See a person"},
 		About: "Who someone is, by number or mail address: their company and who looks after it, open deals, the last contacts, open promises and what we know about them."},
 		func(ctx context.Context, in personID) (Known, error) {
 			var k Known
@@ -274,7 +274,7 @@ func (c *CRM) people() {
 		Yes bool   `json:"yes" jsonschema:"true: they agreed to be sent offers. false: they do not want to be approached"`
 		How string `json:"how" jsonschema:"when and how they said so, such as: asked for our news at the fair on 3 March. This is the proof."`
 	}
-	op.Add(c.R, op.Op{Name: "noteConsent", Kind: op.Write, Title: words.T{De: "Einwilligung festgehalten", En: "Noted a consent"}, Does: words.T{De: "Einwilligung festhalten", En: "Note a consent"},
+	op.Add(c.R, op.Op{Name: "noteConsent", Kind: op.Write, Rare: true, Title: words.T{De: "Einwilligung festgehalten", En: "Noted a consent"}, Does: words.T{De: "Einwilligung festhalten", En: "Note a consent"},
 		About: "Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking."},
 		func(ctx context.Context, in consent) (Person, error) {
 			p, err := c.person(ctx, in.ID)

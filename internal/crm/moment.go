@@ -177,7 +177,7 @@ func (c *CRM) mentioned(ctx context.Context, company int64, text string) (out []
 }
 
 func (c *CRM) moments() {
-	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Title: words.T{De: "Festgehalten", En: "Noted"}, Does: words.T{De: "Festhalten, was war", En: "Note what happened"},
+	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Brief: briefOneMoment, Title: words.T{De: "Festgehalten", En: "Noted"}, Does: words.T{De: "Festhalten, was war", En: "Note what happened"},
 		About: "Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. Facts, promises and the next step are then read from it by themselves: do not add those again."},
 		func(ctx context.Context, in momentIn) (Moment, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -234,7 +234,7 @@ func (c *CRM) moments() {
 	type momentID struct {
 		ID int64 `json:"id" jsonschema:"the moment's number"`
 	}
-	op.Add(c.R, op.Op{Name: "getMoment", Kind: op.Read, Title: words.T{De: "Eintrag ansehen", En: "See an entry"},
+	op.Add(c.R, op.Op{Name: "getMoment", Kind: op.Read, Brief: briefOneMoment, Title: words.T{De: "Eintrag ansehen", En: "See an entry"},
 		About: "One mail, call, meeting or note in full, with what stands in the files that came with it."},
 		func(ctx context.Context, in momentID) (Moment, error) {
 			m, err := c.moment(ctx, in.ID)
@@ -256,7 +256,7 @@ func (c *CRM) moments() {
 		Text  *string  `json:"text,omitempty"`
 		Place *string  `json:"place,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "updateMoment", Kind: op.Write, Title: words.T{De: "Eintrag geändert", En: "Changed an entry"}, Does: words.T{De: "Eintrag ändern", En: "Change an entry"},
+	op.Add(c.R, op.Op{Name: "updateMoment", Kind: op.Write, Brief: briefOneMoment, Title: words.T{De: "Eintrag geändert", En: "Changed an entry"}, Does: words.T{De: "Eintrag ändern", En: "Change an entry"},
 		About: "Changes a call, a meeting or a note: completes what was said, puts right when and where it was. A meeting that is still to come moves with changeAppointment. Mails stay as they were written."},
 		func(ctx context.Context, in update) (Moment, error) {
 			m, err := c.moment(ctx, in.ID)
@@ -309,11 +309,11 @@ func (c *CRM) moments() {
 	type list struct {
 		CompanyID int64   `json:"companyId,omitempty"`
 		Before    op.When `json:"before,omitempty" jsonschema:"only what was before this day or time, to see older ones"`
-		Q         string  `json:"q,omitempty" jsonschema:"words to look for in everything that was said, with all companies or one"`
+		Q         string  `json:"text,omitempty" also:"q" jsonschema:"words to look for in everything that was said, with all companies or one"`
 		Limit     int     `json:"limit,omitempty" jsonschema:"30 when left out"`
 	}
-	op.Add(c.R, op.Op{Name: "listMoments", Kind: op.Read, Title: words.T{De: "Gesagtes durchsuchen", En: "Look through what was said"},
-		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in."},
+	op.Add(c.R, op.Op{Name: "listMoments", Kind: op.Read, Brief: briefMoments, Title: words.T{De: "Gesagtes durchsuchen", En: "Look through what was said"},
+		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With text what stands around the words comes along, and the file it stands in."},
 		func(ctx context.Context, in list) (Moments, error) {
 			if in.Limit <= 0 || in.Limit > 200 {
 				in.Limit = 30
@@ -321,7 +321,7 @@ func (c *CRM) moments() {
 			if in.Before == "" {
 				in.Before = op.When(store.Now())
 			}
-			where, args := `WHERE m.state<>'off' AND m.at<? AND (?=0 OR m.company_id=?)`, []any{in.Before, in.CompanyID, in.CompanyID}
+			where, args := `WHERE m.state<>'off' AND m.at<? AND (?=0 OR m.company_id=?)`, []any{in.Before.Begins(c.Config.Zone), in.CompanyID, in.CompanyID}
 			for _, w := range strings.Fields(in.Q) {
 				if len([]rune(w)) < 3 {
 					where += ` AND (m.title LIKE '%'||?||'%' OR m.text LIKE '%'||?||'%')`

@@ -273,7 +273,7 @@ func (c *CRM) move(ctx context.Context, d Deal, to Stage, why string) error {
 }
 
 func (c *CRM) deals() {
-	op.Add(c.R, op.Op{Name: "listDeals", Kind: op.Read, Title: words.T{De: "Geschäfte ansehen", En: "See the deals"},
+	op.Add(c.R, op.Op{Name: "listDeals", Kind: op.Read, Brief: briefDeals, Title: words.T{De: "Geschäfte ansehen", En: "See the deals"},
 		About: "All deals under way with stage, amount, chance, last contact and the next step, plus what was won or lost in this quarter and the last 90 days. With running instead: what customers have now, what they pay and until when it runs. With owner: only one colleague's. For questions about how business is going, what is likely to come in, what is stuck or how a goal stands use getOutlook: it has counted that."},
 		func(ctx context.Context, in struct {
 			whom
@@ -315,7 +315,7 @@ func (c *CRM) deals() {
 		CompanyID int64 `json:"companyId"`
 		dealIn
 	}
-	op.Add(c.R, op.Op{Name: "createDeal", Kind: op.Write, Title: words.T{De: "Geschäft angelegt", En: "Added a deal"}, Does: words.T{De: "Geschäft anlegen", En: "Add a deal"},
+	op.Add(c.R, op.Op{Name: "createDeal", Kind: op.Write, Brief: briefOneDeal, Title: words.T{De: "Geschäft angelegt", En: "Added a deal"}, Does: words.T{De: "Geschäft anlegen", En: "Add a deal"},
 		About: "Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already."},
 		func(ctx context.Context, in create) (Deal, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -344,7 +344,7 @@ func (c *CRM) deals() {
 		ID int64 `json:"id" jsonschema:"the deal's number"`
 		dealIn
 	}
-	op.Add(c.R, op.Op{Name: "updateDeal", Kind: op.Write, Title: words.T{De: "Geschäft geändert", En: "Changed a deal"}, Does: words.T{De: "Geschäft ändern", En: "Change a deal"},
+	op.Add(c.R, op.Op{Name: "updateDeal", Kind: op.Write, Brief: briefOneDeal, Title: words.T{De: "Geschäft geändert", En: "Changed a deal"}, Does: words.T{De: "Geschäft ändern", En: "Change a deal"},
 		About: "Changes a deal: its stage (also won and lost), amount, expected day, or lets it rest until a day. For a won one: until when it runs, the notice period, whether it goes on by itself, and that they stop (left, leftWhy). Never set a won deal to lost because a customer leaves: it was won. Only the fields given change."},
 		func(ctx context.Context, in update) (Deal, error) {
 			d, err := c.deal(ctx, in.ID)

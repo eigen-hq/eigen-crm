@@ -97,7 +97,7 @@ func (c *CRM) mailProviders() {
 	if !c.Demo {
 		c.hosts = mailHosts
 	}
-	op.Add(c.R, op.Op{Name: "getMailProvider", Kind: op.Read, Title: words.T{De: "Anbieter eines Postfachs erkennen", En: "Recognize a mailbox's provider"},
+	op.Add(c.R, op.Op{Name: "getMailProvider", Kind: op.Read, Rare: true, Title: words.T{De: "Anbieter eines Postfachs erkennen", En: "Recognize a mailbox's provider"},
 		About: "Says what connecting a mailbox at this address takes, before anyone types a password: whose it is, what kind of password it wants, and whether it can be connected at all. The person types the password on the page of the settings, never tell it to an AI."},
 		func(ctx context.Context, in struct {
 			Address string `json:"address" jsonschema:"the whole mail address"`

@@ -85,7 +85,7 @@
   let factText = $state("");
   // Two that are one.
   let q = $state("");
-  const others = data(() => (merge ? api.findCompanies({ q: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
+  const others = data(() => (merge ? api.findCompanies({ text: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
   const join = (other: Company) => doing.do(async () => (await api.mergeCompanies({ id, other: other.id }), (merge = false), tell(t(`${other.name} gehört jetzt hierher.`, `${other.name} is part of this now.`), { undo: true })));
   const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`)].filter(Boolean).join(", ") : "");
   const address = $derived(c?.street ? [c.street, [c.zip, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : (c?.city ?? ""));

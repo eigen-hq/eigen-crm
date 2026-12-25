@@ -1395,7 +1395,7 @@ export interface paths {
         put?: never;
         /**
          * Look through what was said
-         * @description Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in.
+         * @description Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With text what stands around the words comes along, and the file it stands in.
          */
         post: operations["listMoments"];
         delete?: never;
@@ -1495,7 +1495,7 @@ export interface paths {
         put?: never;
         /**
          * See prepared work
-         * @description Lists the prepared steps that wait for a decision, most important first: each with what it would do, why, and what happens without it.
+         * @description Lists the prepared steps that wait for a decision, most important first: each with why, and what happens without it. What exactly it would do, such as the text of a mail, is in getProposal.
          */
         post: operations["listProposals"];
         delete?: never;
@@ -2195,7 +2195,7 @@ export interface paths {
         put?: never;
         /**
          * Undo
-         * @description Takes back one act from listLog: everything it changed is as before. What someone changed again since stays. An undo can be undone too.
+         * @description Takes back one act, by the number in undo of the answer to it, or from listLog: everything it changed is as before. What someone changed again since stays. An undo can be undone too.
          */
         post: operations["undo"];
         delete?: never;
@@ -4092,7 +4092,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                    q?: string;
+                    text?: string;
                     /**
                      * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                      * @enum {string}
@@ -4371,7 +4371,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                    q?: string;
+                    text?: string;
                     /**
                      * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                      * @enum {string}
@@ -4555,10 +4555,10 @@ export interface operations {
                             /** @description the words around them; a file's name stands before them when it is one */
                             text: string;
                         }[];
-                        /** @description q was a sentence and was read as this */
+                        /** @description text was a sentence and was read as this */
                         which?: {
                             /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                            q?: string;
+                            text?: string;
                             /**
                              * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                              * @enum {string}
@@ -4623,7 +4623,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description words in any order: a name, and what else is known, such as the company, the town, a mail address; or a phone number. Empty: the latest contacts */
-                    q?: string;
+                    text?: string;
                 };
             };
         };
@@ -4826,7 +4826,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description the number of the act, from listLog */
+                    /** @description the number of the act: undo in the answer to it, or from listLog */
                     act: number;
                 };
             };
@@ -9273,7 +9273,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description a part of the name or the address */
-                    q?: string;
+                    text?: string;
                 };
             };
         };
@@ -9325,12 +9325,16 @@ export interface operations {
                 "application/json": {
                     /** @description only what was about this thing, such as company/12 */
                     ref?: string;
+                    /** @description only what this colleague did: a name or me; nobody: what the app did by itself */
+                    by?: string;
+                    /** @description only from this day or time on */
+                    since?: string;
+                    /** @description only up to this day, the day included, or this time */
+                    until?: string;
                     /** @description only what came in this way: page, chat, assistant, auto or rule */
                     via?: string;
                     /** @description only acts older than this one, to read on */
                     before?: number;
-                    /** @description only acts from this time on (UTC, RFC 3339) */
-                    since?: string;
                     /** @description how many, 50 when left out, at most 1000 */
                     limit?: number;
                 };
@@ -9595,7 +9599,7 @@ export interface operations {
                     /** @description only what was before this day or time, to see older ones */
                     before?: string;
                     /** @description words to look for in everything that was said, with all companies or one */
-                    q?: string;
+                    text?: string;
                     /** @description 30 when left out */
                     limit?: number;
                 };
@@ -11008,7 +11012,7 @@ export interface operations {
                     /** @description what it should say, in the person's own words, with every day and number they named. For something that differs from customer to customer, say what */
                     say: string;
                     /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                    q?: string;
+                    text?: string;
                     /**
                      * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                      * @enum {string}
@@ -12995,7 +12999,7 @@ export interface operations {
                     "application/json": {
                         which: {
                             /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                            q?: string;
+                            text?: string;
                             /**
                              * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                              * @enum {string}
@@ -13057,7 +13061,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description the number of the act, from listLog */
+                    /** @description the number of the act: undo in the answer to it, or from listLog */
                     act: number;
                 };
             };

@@ -42,9 +42,9 @@ const leftOf = `FROM (
 
 func (c *CRM) leavingOut() {
 	type leftIn struct {
-		Q string `json:"q,omitempty" jsonschema:"a part of the name or the address"`
+		Q string `json:"text,omitempty" also:"q" jsonschema:"a part of the name or the address"`
 	}
-	op.Add(c.R, op.Op{Name: "listLeftOut", Kind: op.Read, Title: words.T{De: "Wen ich aus den Mails weglasse", En: "Whom I leave out of the email"},
+	op.Add(c.R, op.Op{Name: "listLeftOut", Kind: op.Read, Rare: true, Title: words.T{De: "Wen ich aus den Mails weglasse", En: "Whom I leave out of the email"},
 		About: "Senders in the mail who were not taken in, with the reason: suppliers, newsletters, private ones. For \"why is ... not here\". If one is a customer after all: takeInSender."},
 		func(ctx context.Context, in leftIn) (Outsiders, error) {
 			out := Outsiders{Senders: []Outsider{}}
@@ -61,7 +61,7 @@ func (c *CRM) leavingOut() {
 	type sender struct {
 		Address string `json:"address" jsonschema:"from listLeftOut"`
 	}
-	op.Add(c.R, op.Op{Name: "takeInSender", Kind: op.Write, Title: words.T{De: "Doch aufgenommen", En: "Taken in after all"}, Does: words.T{De: "Doch aufnehmen", En: "Take in after all"},
+	op.Add(c.R, op.Op{Name: "takeInSender", Kind: op.Write, Rare: true, Title: words.T{De: "Doch aufgenommen", En: "Taken in after all"}, Does: words.T{De: "Doch aufnehmen", En: "Take in after all"},
 		About: "A sender who was left out belongs here after all: makes the company and brings in their mail of the last months."},
 		func(ctx context.Context, in sender) (Company, error) {
 			k := strings.ToLower(strings.TrimSpace(in.Address))
