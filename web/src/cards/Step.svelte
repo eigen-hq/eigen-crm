@@ -7,7 +7,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { untrack } from "svelte";
   import { api, type Moment } from "../api";
-  import { calls } from "../calls.svelte";
+  import { calls, small } from "../calls.svelte";
   import NoAsk from "../parts/NoAsk.svelte";
   import Mind from "../parts/Mind.svelte";
   import Phone from "../parts/Phone.svelte";
@@ -59,7 +59,7 @@
 {#if p.kind === "call" && input.phone}
   <div class="ring">
     <Phone class="phone" phone={input.phone} companyId={company} company={input.who || ""} who={input.who} card={p.id}><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></Phone>
-    {#if !done && !asking}<button class="b l" disabled={doing.now} onclick={nobody}>{t("Niemand da", "Nobody there")}</button>{/if}
+    {#if !done && !asking && !small.current}<button class="b l" disabled={doing.now} onclick={nobody}>{t("Niemand da", "Nobody there")}</button>{/if}
   </div>
   {#if missed.length && !done}<p class="mute small">{t(`Schon versucht: ${list(missed.map((x) => `${day(x)} um ${time(x)}`))}.`, `Tried already: ${list(missed.map((x) => `${day(x)} at ${time(x)}`))}.`)}</p>{/if}
   {#if doing.fault}<Fault fault={doing.fault} small />{/if}

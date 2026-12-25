@@ -206,7 +206,7 @@
 </article>
 
 <style>
-  .p {
+  article.p {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
