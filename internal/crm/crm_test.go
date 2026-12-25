@@ -500,7 +500,7 @@ func TestSearching(t *testing.T) {
 // Whatever the page, an assistant or the agent reads works with the example, in both languages.
 func TestEverythingCanBeRead(t *testing.T) {
 	b := start(t, true)
-	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
+	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getMailProvider": map[string]any{"address": "ida@gmail.com"}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
 	for _, o := range b.R.All() {
 		if o.Kind != op.Read || slices.Contains([]string{"getTalk", "say", "stopTalk"}, o.Name) {
 			continue
