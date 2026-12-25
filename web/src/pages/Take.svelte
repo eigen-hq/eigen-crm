@@ -1,23 +1,30 @@
 <script lang="ts">
-  // The customers a company already has, all at once: one gives the list, sees
-  // what will come of it as a picture, says yes. A business card or a signature
-  // goes the same way, for one person.
-  import { at, data, Doing, fileURL, go, lastAct, list, num, t, tell, undo, upload, type Me } from "@cell/app";
+  // The customers a company already has, all at once: one gives the list, or all files of an old CRM, sees
+  // what will come of it as a picture, says yes. A business card or a signature goes the same way, for one
+  // person.
+  import { at, data, Doing, fileOf, fileURL, go, lastAct, list, net, num, t, tell, undo, upload, type Me } from "@cell/app";
   import Drop from "@cell/app/Drop.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { untrack } from "svelte";
   import { api, some, type Given, type Preview } from "../api";
+  import { along, come, who } from "../lists";
+  import AddressBook from "../parts/AddressBook.svelte";
+  import Assumed from "../parts/Assumed.svelte";
   import Columns from "../parts/Columns.svelte";
   import Field from "../parts/Field.svelte";
   import Likeness from "../parts/Likeness.svelte";
+  import ListFiles from "../parts/ListFiles.svelte";
+  import Taken from "../parts/Taken.svelte";
+  import Totals from "../parts/Totals.svelte";
   let { me }: { me: Me } = $props();
 
   type In = NonNullable<Parameters<typeof api.readContacts>[0]>;
-  type Taken = Awaited<ReturnType<typeof api.takeInContacts>>;
-  let given = $state.raw<In>(), p = $state.raw<Preview>(), done = $state.raw<Taken & { act: number }>();
-  let nth = $state(0), columns = $state(false), fix = $state(false), one = $state<Given>({}), mails = $state("");
+  /** What a person put right in one file. */
+  type One = NonNullable<In["files"]>[number];
+  let given = $state.raw<In>(), p = $state.raw<Preview>(), done = $state.raw<Awaited<ReturnType<typeof api.takeInContacts>> & { act: number }>();
+  let nth = $state(0), columns = $state<number>(), fix = $state(false), one = $state<Given>({}), mails = $state("");
   const doing = new Doing(), taking = new Doing();
 
   /** Reads it again with what a person put right. What was shown stays until the new is there. */
@@ -29,12 +36,30 @@
     if (v.entries?.length === 1) (one = { ...v.entries[0]! }), (mails = (one.mails ?? []).join(", "));
   }
   const again = (change: Partial<In>) => doing.do(() => look({ ...given, ...change }), true);
-  const read = async (from: { file?: File; words?: string }) => look(from.file ? { fileId: (await upload(from.file)).id } : { text: from.words });
-  // A file from the line below or a link of the agent.
-  const file = $derived(Number(at.query.get("file") ?? 0));
+  const of = (ids: number[]): In => (ids.length > 1 ? { files: ids.map((fileId) => ({ fileId })) } : { fileId: ids[0] });
+  /** The same, in one of the files. Rows that were pasted are none. */
+  const inFile = (id: number | undefined, change: (was: One) => Partial<One>): Partial<In> => (given?.files ? { files: given.files.map((f) => (f.fileId === id ? { ...f, ...change(f) } : f)) } : change(given ?? {}));
+  const put = async (files: File[]) => {
+    const ids: number[] = [];
+    for (const f of files) ids.push((await upload(f)).id);
+    return ids;
+  };
+  const read = async (from: { file?: File; files?: File[]; words?: string }) => look(from.file ? of(await put(from.files ?? [from.file])) : { text: from.words });
+  const add = (files: File[]) => doing.do(async () => look({ ...given, fileId: undefined, columns: undefined, sheet: undefined, same: undefined, files: [...(given?.files ?? [{ fileId: given?.fileId, columns: given?.columns, sheet: given?.sheet, same: given?.same }]), ...(await put(files)).map((fileId) => ({ fileId }))] }), true);
+
+  // Files from the line below or a link of the agent: each once, and once more when the network is back.
+  const file = $derived(at.query.get("file") ?? "");
+  const ids = $derived(file.split(",").map(Number).filter(Boolean));
+  const photo = data(async () => (ids.length === 1 ? /^image\//.test((await fileOf(ids[0]!)).mime) : false), []);
+  const start = () => void doing.do(() => look(of(ids)), true);
   $effect(() => {
-    if (file && given?.fileId !== file) void doing.do(() => look({ fileId: file }), true);
+    if (file) untrack(() => given || start());
   });
+  $effect(() => {
+    if (!net.away) untrack(() => file && !given && doing.fault?.code === "away" && start());
+  });
+  /** Whether the same once more can end differently. */
+  const twice = $derived(!!doing.fault && (!doing.fault.status || doing.fault.status === 429 || doing.fault.status >= 500));
   const other = () => {
     given = p = done = undefined;
     doing.fault = taking.fault = undefined;
@@ -43,20 +68,25 @@
   };
 
   const card = $derived(p?.entries?.length === 1);
-  const firms = $derived(p ? p.companies - p.alone : 0);
-  const news = $derived(p ? [firms ? some(firms, t("Firma", "company"), t("Firmen", "companies")) : "", p.people ? some(p.people, t("Mensch", "person"), t("Menschen", "people")) : ""].filter(Boolean) : []);
-  const more = $derived(p ? [p.deals ? some(p.deals, t("Geschäft", "deal"), t("Geschäften", "deals")) : "", p.notes ? some(p.notes, t("Notiz", "note"), t("Notizen", "notes")) : ""].filter(Boolean) : []);
-  const out = $derived((p?.out ?? []).reduce((n, o) => n + o.n, 0));
+  const fresh = $derived(p ? who(p, p.customers) : []);
+  const more = $derived(p ? along(p, true) : []);
+  const nothing = $derived(!!p && !fresh.length && !more.length && !p.filled && !p.moved);
+  // One light is one customer: rows of an export that are none do not count among them.
+  const out = $derived((p?.files.length ?? 0) > 1 ? 0 : (p?.out ?? []).reduce((n, o) => n + o.n, 0));
   const samples = $derived(p ? (p.examples.length ? p.examples : p.old) : []);
-  const nothing = $derived(!!p && !p.companies && !p.filled);
-  const same = (line: number) => given?.same?.find((x) => x.line === line)?.companyId ?? 0;
-  const setSame = (line: number, companyId: number) => again({ same: [...(given?.same ?? []).filter((x) => x.line !== line), ...(companyId ? [{ line, companyId }] : [])] });
+  const why = $derived(p ? p.out.filter((o) => o.code !== "alone" || !p!.private.length) : []);
+  const whole = $derived((p?.files.length ?? 0) > 1 || !!p?.from);
+  type Pair = Preview["unsure"][number];
+  const where = (x: { fileId?: number; line: number }) => `${x.fileId ?? 0}/${x.line}`;
+  const same = (u: Pair) => (given?.files?.find((f) => f.fileId === u.fileId) ?? given)?.same?.find((x) => x.line === u.line)?.companyId ?? 0;
+  const setSame = (u: Pair, companyId: number) => again(inFile(u.fileId, (f) => ({ same: [...(f.same ?? []).filter((x) => x.line !== u.line), ...(companyId ? [{ line: u.line, companyId }] : [])] })));
   // Once someone says yes to a pair it is no longer unsure and would vanish: what was asked stays to be changed.
-  let asked = $state.raw<Preview["unsure"]>([]);
+  let asked = $state.raw<Pair[]>([]);
   $effect(() => {
     const u = p?.unsure ?? [];
-    untrack(() => (asked = p ? [...asked, ...u.filter((x) => !asked.some((y) => y.line === x.line))] : []));
+    untrack(() => (asked = p ? [...asked, ...u.filter((x) => !asked.some((y) => where(y) === where(x)))] : []));
   });
+  const row = (x: { fileId?: number; line: number }) => t(`Zeile ${x.line}`, `Row ${x.line}`) + (p!.files.length > 1 ? `, ${p!.files.find((f) => f.fileId === x.fileId)?.name}` : "");
 
   const take = () =>
     taking.do(async () => {
@@ -76,43 +106,30 @@
 </script>
 
 <div class="page">
-  {#if done}
-    <section class="over">
-      <Mascot mood="happy" size={88} ring />
-      <h1 class="headline">{done.companies || done.people ? t("Sie sind alle da.", "They are all here.") : done.filled ? t("Die Lücken sind gefüllt.", "The gaps are filled.") : t("Es war alles schon da.", "It was all here already.")}</h1>
-      <p class="lead">
-        {#if done.companies || done.people}{t(`Neu: ${list([done.companies && some(done.companies, "Eintrag", "Einträge"), done.people && some(done.people, "Mensch", "Menschen"), done.deals && some(done.deals, "Geschäft", "Geschäfte"), done.notes && some(done.notes, "Notiz", "Notizen")].filter(Boolean) as string[])}.`, `New: ${list([done.companies && some(done.companies, "entry", "entries"), done.people && some(done.people, "person", "people"), done.deals && some(done.deals, "deal", "deals"), done.notes && some(done.notes, "note", "notes")].filter(Boolean) as string[])}.`)}{/if}
-        {#if done.filled}{t(`Bei ${done.filled}, die schon hier waren, habe ich ergänzt, was fehlte.`, `For ${done.filled} that were here already I filled in what was missing.`)}{/if}
-        {#if done.objections}{t(`${done.objections === 1 ? "Einer möchte" : `${num(done.objections)} möchten`} keine Werbung. Daran halte ich mich.`, `${done.objections === 1 ? "One wants" : `${num(done.objections)} want`} no advertising. I keep to that.`)}{/if}
-      </p>
-      <div class="card need next">
-        {#if done.mail}
-          <p><b>{t("Ich gehe jetzt eure Mails nach ihnen durch.", "I am going through your mail for them now.")}</b><span class="t2">{t("Dann steht bei jedem, wann ihr zuletzt gesprochen habt und was noch offen ist. Das passiert von selbst, du kannst weiterarbeiten.", "Then each of them shows when you last spoke and what is still open. It happens by itself, you can go on.")}</span></p>
-          <a class="b p l" href="/companies">{t("Alle ansehen", "See them all")}</a>
-        {:else}
-          <p><b>{t("Jetzt hilft am meisten: ein Postfach verbinden.", "What helps most now: connect a mailbox.")}</b><span class="t2">{t("Dann weiß ich, mit wem ihr zuletzt gesprochen habt und wer noch auf euch wartet, und bereite den nächsten Schritt vor. Ohne bleibt es eine Liste mit Adressen.", "Then I know whom you last spoke with and who still waits for you, and prepare the next step. Without it this stays a list of addresses.")}</span></p>
-          <a class="b p l" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a>
-        {/if}
-      </div>
-      <div class="acts mid">
-        {#if !done.mail}<a class="b l" href="/companies">{t("Alle ansehen", "See them all")}</a>{/if}
-        <button class="b l" onclick={other}>{t("Noch eine Liste", "Another list")}</button>
-        {#if done.act}<button class="b l" onclick={back}><Icon name="undo" size={14} />{t("Alles zurücknehmen", "Take it all back")}</button>{/if}
-      </div>
-    </section>
+  {#if done && p}
+    <Taken r={done} {p} {back} {other} />
   {:else if !p}
     <header class="head">
-      <h1 class="headline">{t("Gib mir eure Kundenliste.", "Give me your customer list.")}</h1>
-      <p class="lead">{t("So, wie sie ist. Ich finde heraus, was in welcher Spalte steht, erkenne, wen ihr schon habt, und zeige dir, was daraus wird. Erst wenn du Ja sagst, kommt etwas dazu.", "Just as it is. I work out what each column holds, see whom you have already and show you what will come of it. Nothing is added until you say yes.")}</p>
+      <h1 class="headline">{photo.value ? (!doing.fault ? t("Ich lese die Karte.", "I am reading the card.") : doing.fault.code === "away" ? t("Die Karte wartet hier.", "The card waits here.") : t("Die Visitenkarte.", "The business card.")) : file && !doing.fault ? t("Ich lese eure Liste.", "I am reading your list.") : t("Gib mir eure Kundenliste.", "Give me your customer list.")}</h1>
+      {#if !file || (doing.fault && !photo.value)}<p class="lead">{t("So, wie sie ist. Ich finde heraus, was in welcher Spalte steht, erkenne, wen ihr schon habt, und zeige dir, was daraus wird. Erst wenn du Ja sagst, kommt etwas dazu.", "Just as it is. I work out what each column holds, see whom you have already and show you what will come of it. Nothing is added until you say yes.")}</p>{/if}
     </header>
     {#if file && !doing.fault}
       <section class="card reading" aria-busy="true"><Mascot mood="think" size={64} ring /><p class="t-title" role="status">{t("Ich lese …", "Reading …")}</p></section>
+    {:else if file && photo.value}
+      <div class="grid2">
+        <section class="card">
+          <Fault fault={doing.fault!} again={twice ? start : undefined}><button class="b" class:p={!twice} onclick={other}>{t("Etwas anderes nehmen", "Take something else")}</button></Fault>
+          {#if doing.fault?.code === "away"}<p class="hint">{t("Das Foto bleibt auf diesem Gerät. Sobald das Netz zurück ist, lese ich es von selbst.", "The photo stays on this device. As soon as the network is back, I read it by myself.")}</p>{/if}
+        </section>
+        <section class="card flat"><img src={fileURL(ids[0]!)} alt={t("Was du mir gegeben hast", "What you gave me")} /></section>
+      </div>
     {:else}
-      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+      {#if doing.fault}<Fault fault={doing.fault} small again={file && twice ? start : undefined} />{/if}
       <section class="card">
         <Drop
+          many
           title={t("Liste, Kontakte oder Visitenkarte hierher", "A list, contacts or a business card, right here")}
-          says={t("Excel, CSV, Kontakte vom Handy, ein Export aus Outlook, Google, HubSpot, Pipedrive oder Lexware, oder das Foto einer Visitenkarte.", "Excel, CSV, contacts from a phone, an export of Outlook, Google, HubSpot, Pipedrive or Lexware, or the photo of a business card.")}
+          says={t("Excel, CSV, Kontakte vom Handy, Outlook, Google oder Lexware, oder das Foto einer Visitenkarte. Aus Pipedrive, HubSpot oder einem anderen CRM: alle Dateien auf einmal, ich lese sie zusammen.", "Excel, CSV, contacts from a phone, Outlook, Google or Lexware, or the photo of a business card. From Pipedrive, HubSpot or another CRM: all files at once, I read them as one.")}
           accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.vcf,.pdf,image/*"
           busy={t("Ich lese", "Reading")}
           rows={t("Oder Zeilen aus einer Tabelle, oder eine Signatur aus einer Mail, hier einfügen", "Or paste rows from a table, or a signature from a mail, here")}
@@ -126,7 +143,7 @@
               <div><dt>iPhone</dt><dd>{t("Kontakte öffnen, Listen, eine Liste gedrückt halten, Exportieren", "Open Contacts, Lists, press and hold a list, Export")}</dd></div>
               <div><dt>Android, Google</dt><dd>{t("contacts.google.com, Exportieren, als CSV", "contacts.google.com, Export, as CSV")}</dd></div>
               <div><dt>Outlook</dt><dd>{t("Personen, Kontakte verwalten, Kontakte exportieren", "People, Manage contacts, Export contacts")}</dd></div>
-              <div><dt>HubSpot, Pipedrive</dt><dd>{t("In der Übersicht der Kontakte oder Deals: Exportieren", "In the overview of contacts or deals: Export")}</dd></div>
+              <div><dt>HubSpot, Pipedrive</dt><dd>{t("Firmen, Personen, Deals, Aktivitäten und Notizen je für sich exportieren, dann alle Dateien zusammen hierher", "Export companies, people, deals, activities and notes one by one, then bring all files here together")}</dd></div>
               <div><dt>Lexware, sevdesk</dt><dd>{t("Kontakte oder Kunden, Exportieren, als CSV oder Excel", "Contacts or customers, Export, as CSV or Excel")}</dd></div>
             </dl>
           </details>
@@ -162,26 +179,28 @@
         {/if}
         <label class="field"><span>{t("Worüber habt ihr gesprochen? Wenn du magst.", "What did you talk about? If you like.")}</span><textarea class="low" bind:value={one.note} placeholder={t("Auf der Messe, sie suchen einen neuen Lieferanten", "At the fair, they look for a new supplier")}></textarea></label>
       </section>
-      {#if p.picture && p.fileId}<section class="card flat"><img src={fileURL(p.fileId)} alt={t("Was du mir gegeben hast", "What you gave me")} /></section>{/if}
+      {#if p.picture && given?.fileId}<section class="card flat"><img src={fileURL(given.fileId)} alt={t("Was du mir gegeben hast", "What you gave me")} /></section>{/if}
     </div>
   {:else}
     <header class="head">
-      {#if p.fileId}<p class="eyebrow">{p.name}</p>{/if}
+      {#if given?.fileId || given?.files}<p class="eyebrow">{p.files.length > 1 && p.from ? t(`Aus ${p.from}`, `From ${p.from}`) : p.name}</p>{/if}
       <h1 class="headline">
-        {#if news.length}{t(`${list(news)} ${news.length === 1 && (firms === 1 || p.people === 1) ? "kommt" : "kommen"} dazu.`, `${list(news)} ${news.length === 1 && (firms === 1 || p.people === 1) ? "is" : "are"} new.`)}
-        {:else if p.filled}{t(`Ihr kennt sie alle. Bei ${num(p.filled)} ergänze ich etwas.`, `You know them all. For ${num(p.filled)} I add something.`)}
+        {#if fresh.length}{come(fresh)}
+        {:else if more.length || p.moved || p.filled}{t("Ihr kennt sie alle.", "You know them all.")}
         {:else if p.known}{t("Hier steht nichts Neues.", "There is nothing new in here.")}
         {:else}{t("Darin finde ich niemanden.", "I find nobody in this.")}{/if}
       </h1>
       <p class="lead">
-        {#if more.length}{t(`Mit ${list(more)}.`, `With ${list(more)}.`)}{/if}
-        {#if p.known && news.length}{t(`${p.known === 1 ? "Einer aus der Liste ist" : `${num(p.known)} aus der Liste sind`} schon hier${p.filled ? `, bei ${num(p.filled)} fülle ich Lücken. Überschrieben wird nichts.` : "."}`, `${p.known === 1 ? "One of the list is" : `${num(p.known)} of the list are`} here already${p.filled ? `, for ${num(p.filled)} I fill gaps. Nothing is written over.` : "."}`)}{/if}
+        {#if more.length}{fresh.length ? t(`Mit ${list(more)}.`, `With ${list(more)}.`) : t(`Neu dabei: ${list(along(p))}.`, `New: ${list(along(p))}.`)}{/if}
+        {#if p.moved}{t(p.moved === 1 ? "Ein Geschäft ist weiter als hier." : `${num(p.moved)} Geschäfte sind weiter als hier.`, p.moved === 1 ? "One deal has gone further than here." : `${num(p.moved)} deals have gone further than here.`)}{/if}
+        {#if p.known && fresh.length}{t(`${p.known === 1 ? "Einer aus der Liste ist" : `${num(p.known)} aus der Liste sind`} schon hier${p.filled ? `, bei ${num(p.filled)} fülle ich Lücken. Überschrieben wird nichts.` : "."}`, `${p.known === 1 ? "One of the list is" : `${num(p.known)} of the list are`} here already${p.filled ? `, for ${num(p.filled)} I fill gaps. Nothing is written over.` : "."}`)}
+        {:else if p.filled && !more.length && !p.moved}{t(`Bei ${num(p.filled)} ergänze ich etwas. Überschrieben wird nichts.`, `For ${num(p.filled)} I add something. Nothing is written over.`)}{:else if !nothing && !fresh.length}{t("Was ihr hier geändert habt, bleibt.", "What you changed here stays.")}{/if}
         {#if p.objections}{t(`${p.objections === 1 ? "Einer möchte" : `${num(p.objections)} möchten`} keine Werbung, das bleibt so.`, `${p.objections === 1 ? "One wants" : `${num(p.objections)} want`} no advertising, and it stays that way.`)}{/if}
-        {#if !news.length && !p.filled && !p.known}{t("Ich brauche eine Spalte mit Namen von Firmen oder Menschen. Zeig mir, welche es ist.", "I need a column with names of companies or people. Show me which one it is.")}{/if}
+        {#if nothing && !p.known}{t("Ich brauche eine Spalte mit Namen von Firmen oder Menschen. Zeig mir, welche es ist.", "I need a column with names of companies or people. Show me which one it is.")}{/if}
       </p>
       <div class="acts">
-        {#if nothing && !p.known}<button class="b p l" onclick={() => (columns = true)}>{t("Spalten ansehen", "See the columns")}</button>
-        {:else if !nothing}<button class="b p l" disabled={taking.now || doing.now} onclick={take}>{taking.now ? t("Ich trage sie ein …", "Adding them …") : t("Übernehmen", "Take them in")}</button>{/if}
+        {#if nothing && !p.known}<button class="b p l" onclick={() => (columns = 0)}>{t("Spalten ansehen", "See the columns")}</button>
+        {:else if !nothing}<button class="b p l" disabled={taking.now || doing.now} onclick={take}>{taking.now ? t("Ich trage alles ein …", "Adding it all …") : t("Übernehmen", "Take them in")}</button>{/if}
         <button class="b l" disabled={taking.now} onclick={other}>{t("Andere Liste nehmen", "Take another list")}</button>
       </div>
       {#if taking.fault ?? doing.fault}<Fault fault={(taking.fault ?? doing.fault)!} small />{/if}
@@ -191,9 +210,9 @@
       <section class="card">
         <Field fresh={p.companies} known={p.known} {out} />
         <ul class="key">
-          {#if p.companies}<li><i class="f"></i><b>{num(p.companies)}</b> {p.companies === 1 ? t("neuer Eintrag", "new entry") : t("neue Einträge", "new entries")}</li>{/if}
-          {#if p.known}<li><i class="k"></i><b>{num(p.known)}</b> {t("schon hier", "here already")}</li>{/if}
-          {#if out}<li><i class="o"></i><b>{num(out)}</b> {out === 1 ? t("Zeile bleibt draußen", "row stays out") : t("Zeilen bleiben draußen", "rows stay out")}</li>{/if}
+          {#if p.companies}<li><i class="f"></i>{t(`${list(fresh)} neu`, `${list(fresh)} new`)}</li>{/if}
+          {#if p.known}<li><i class="k"></i>{num(p.known)} {t("schon hier", "here already")}</li>{/if}
+          {#if out}<li><i class="o"></i>{num(out)} {out === 1 ? t("bleibt draußen", "stays out") : t("bleiben draußen", "stay out")}</li>{/if}
         </ul>
       </section>
     {/if}
@@ -202,35 +221,39 @@
       {#if samples.length}
         {@const c = samples[Math.min(nth, samples.length - 1)]!}
         <section class="card">
-          <h2 class="ct"><Icon name="eye" />{t("So sieht das dann aus", "This is how it will look")}
+          <h2 class="ct"><Icon name="eye" />{nothing ? t("So steht es in der Liste", "This is how the list has it") : t("So sieht das dann aus", "This is how it will look")}
             {#if samples.length > 1}<span class="end acts"><button class="b round sm" aria-label={t("Voriges Beispiel", "Previous example")} disabled={!nth} onclick={() => nth--}><Icon name="back" size={14} /></button><button class="b round sm" aria-label={t("Nächstes Beispiel", "Next example")} disabled={nth >= samples.length - 1} onclick={() => nth++}><Icon name="arrow" size={14} /></button></span>{/if}
           </h2>
           <div aria-live="polite"><Likeness {c} /></div>
-          {#if p.columns.length}<p class="wrong"><button class="lk" onclick={() => (columns = true)}>{t("Etwas steht an der falschen Stelle", "Something is in the wrong place")}</button></p>{/if}
+          {#if p.files.some((f) => f.columns.length)}<p class="wrong"><button class="lk" onclick={() => (columns = Math.max(0, p!.files.findIndex((f) => f.fileId === c.fileId)))}>{t("Etwas steht an der falschen Stelle", "Something is in the wrong place")}</button></p>{/if}
         </section>
       {/if}
       <div class="stack">
-        {#if (p.askCustomers && !nothing) || p.askAlone}
-          <section class="card stack ask">
-            <h2 class="vh">{t("Was ich angenommen habe", "What I assumed")}</h2>
-            {#if p.askCustomers && !nothing}
-              <div class="q"><span><b id="cust">{t("Das sind eure Kunden", "These are your customers")}</b><small>{p.said || t("Die Liste sagt nichts dazu.", "The list does not say.")} {p.customers ? t("Wer gekauft hat, darf auch per Mail von ähnlichen Angeboten hören.", "Whoever has bought may hear of similar offers by mail.") : t("Solange das aus ist, schreibe ich ihnen keine Werbung per Mail.", "While this is off, I write them no advertising by mail.")}</small></span><button class="sw" role="switch" aria-checked={p.customers} aria-labelledby="cust" disabled={doing.now} onclick={() => again({ customers: !p!.customers })}></button></div>
-            {/if}
-            {#if p.askAlone}
-              <div class="q"><span><b id="alone">{t("Auch Menschen ohne Firma", "People without a company too")}</b><small>{p.withAlone ? t("Jeder von ihnen wird ein eigener Kunde.", "Each of them becomes a customer of their own.") : t("In einem Adressbuch sind das meist Freunde und Familie. Sie bleiben draußen.", "In an address book these are mostly friends and family. They stay out.")}</small></span><button class="sw" role="switch" aria-checked={!!p.withAlone} aria-labelledby="alone" disabled={doing.now} onclick={() => again({ alone: !p!.withAlone })}></button></div>
-            {/if}
+        {#if p.sums}
+          <section class="card">
+            <h2 class="ct"><Icon name="card" />{p.from ? t(`Eure Geschäfte, zum Vergleichen mit ${p.from}`, `Your deals, to compare with ${p.from}`) : t("Eure Geschäfte in der Liste", "Your deals in the list")}</h2>
+            <Totals s={p.sums} />
           </section>
         {/if}
+        {#if (p.askCustomers && !nothing) || p.owners.length || p.per}<Assumed {p} {nothing} busy={doing.now} set={again} />{/if}
+        {#if p.private.length}
+          <AddressBook {p} all={(alone) => void again({ alone, ...(given?.files ? { files: given.files.map((f) => ({ ...f, take: undefined, skip: undefined })) } : { take: undefined, skip: undefined }) })}
+            set={(xs) => {
+              const lines = (id: number | undefined, on: boolean) => xs.filter((x) => x.in === on && (x.fileId ?? 0) === (id ?? 0)).map((x) => x.line);
+              void again(given?.files ? { files: given.files.map((f) => ({ ...f, take: lines(f.fileId, true), skip: lines(f.fileId, false) })) } : { take: lines(given?.fileId, true), skip: lines(given?.fileId, false) });
+            }} />
+        {/if}
+        {#if whole}<ListFiles {p} busy={doing.now} open={(n) => (columns = n)} add={(files) => void add(files)} />{/if}
         {#if asked.length}
           <section class="card">
             <h2 class="ct"><Icon name="files" />{t("Sind das dieselben?", "Are these the same?")}</h2>
             <div class="stack">
-              {#each asked as u (u.line)}
+              {#each asked as u (where(u))}
                 <div class="pair">
                   <p><b>{u.name}</b> {t("aus der Liste und", "from the list and")} <b>{u.known}</b> {t("hier", "here")}<small>{u.why}{u.city ? `, ${u.city}` : ""}</small></p>
                   <div class="seg" role="radiogroup" aria-label={t(`${u.name} und ${u.known}`, `${u.name} and ${u.known}`)}>
-                    <button role="radio" aria-checked={!same(u.line)} disabled={doing.now} onclick={() => setSame(u.line, 0)}>{t("Zwei", "Two")}</button>
-                    <button role="radio" aria-checked={!!same(u.line)} disabled={doing.now} onclick={() => setSame(u.line, u.companyId!)}>{t("Dieselbe", "The same")}</button>
+                    <button role="radio" aria-checked={!same(u)} disabled={doing.now} onclick={() => setSame(u, 0)}>{t("Zwei", "Two")}</button>
+                    <button role="radio" aria-checked={!!same(u)} disabled={doing.now} onclick={() => setSame(u, u.companyId!)}>{t("Dieselbe", "The same")}</button>
                   </div>
                 </div>
               {/each}
@@ -244,26 +267,26 @@
               {#if part.length}
                 <details open={!i && part.length < 5}>
                   <summary>{i ? t(`${num(part.length)} bleiben, wie sie sind`, `${num(part.length)} stay as they are`) : t(`${num(p.filled)} bekommen etwas dazu`, `${num(p.filled)} get something`)}</summary>
-                  <ul class="old">{#each part as x (x.line)}<li><a class="lk" href="/companies/{x.companyId}">{x.known}</a>{#if x.fills.length}<small>{list(x.fills)}</small>{/if}</li>{/each}</ul>
+                  <ul class="old">{#each part as x (where(x))}<li><a class="lk" href="/companies/{x.companyId}">{x.known}</a>{#if x.fills.length}<small>{list(x.fills)}</small>{/if}</li>{/each}</ul>
                 </details>
               {/if}
             {/each}
           </section>
         {/if}
-        {#if p.out.length || p.unreadN || p.hints.length || p.unproven}
+        {#if why.length || p.unreadN || p.hints.length || p.unproven}
           <section class="card">
             <h2 class="ct"><Icon name="info" />{t("Was du wissen solltest", "What you should know")}</h2>
-            {#each p.out as o (o.code)}
+            {#each why as o (o.code)}
               <details>
                 <summary><b>{num(o.n)}</b> {o.why}</summary>
-                <ul class="old">{#each o.names as n, i (i)}<li>{n || "–"}<small>{t(`Zeile ${o.lines[i]}`, `Row ${o.lines[i]}`)}</small></li>{/each}{#if o.n > o.names.length}<li class="mute">{t(`und ${num(o.n - o.names.length)} weitere`, `and ${num(o.n - o.names.length)} more`)}</li>{/if}</ul>
+                <ul class="old">{#each o.rows as r, i (i)}<li>{r.name || row(r)}{#if r.name}<small>{row(r)}</small>{/if}</li>{/each}{#if o.n > o.rows.length}<li class="mute">{t(`und ${num(o.n - o.rows.length)} weitere`, `and ${num(o.n - o.rows.length)} more`)}</li>{/if}</ul>
               </details>
             {/each}
             {#if p.unreadN}
               <details>
                 <summary><b>{num(p.unreadN)}</b> {p.unreadN === 1 ? t("Angabe konnte ich nicht lesen", "detail I could not read") : t("Angaben konnte ich nicht lesen", "details I could not read")}</summary>
                 <p class="t2 small">{t("Nur sie fehlen dann, alles andere aus der Zeile kommt mit.", "Only they are missing then, everything else of the row comes along.")}</p>
-                <ul class="old">{#each p.unread as u, i (i)}<li>„{u.said}“<small>{t(`Zeile ${u.line}, ${u.column}`, `Row ${u.line}, ${u.column}`)}</small></li>{/each}</ul>
+                <ul class="old">{#each p.unread as u, i (i)}<li>{t(`„${u.said}“`, `“${u.said}”`)}{u.name ? t(` bei ${u.name}`, ` for ${u.name}`) : ""}<small>{t(`Zeile ${u.line}, ${u.column}`, `Row ${u.line}, ${u.column}`)}</small></li>{/each}</ul>
               </details>
             {/if}
             {#if p.unproven}<p class="hint">{t(`Bei ${num(p.unproven)} steht ein Ja zu Werbung, aber nicht, wann und wie sie es gegeben haben. Ich merke es mir, als Erlaubnis zählt es nicht.`, `For ${num(p.unproven)} there is a yes to advertising, but not when and how they gave it. I keep it in mind, it does not count as permission.`)}</p>{/if}
@@ -274,39 +297,15 @@
     </div>
   {/if}
 </div>
-{#if columns && p}<Columns {p} busy={doing.now} set={(n, is) => void again({ columns: [...(given?.columns ?? []).filter((c) => c.n !== n), { n, is }] })} sheet={(s) => void again({ sheet: s, columns: [], same: [] })} onclose={() => (columns = false)} />{/if}
+{#if columns !== undefined && p}<Columns files={p.files} nth={columns} busy={doing.now} pick={(n) => (columns = n)} set={(id, n, is) => void again(inFile(id, (f) => ({ columns: [...(f.columns ?? []).filter((c) => c.n !== n), { n, is }] })))} sheet={(id, sheet) => void again(inFile(id, () => ({ sheet, columns: undefined, same: undefined })))} onclose={() => (columns = undefined)} />{/if}
 
 <style>
-  .reading,
-  .over {
+  .reading {
     display: grid;
     justify-items: center;
     gap: 16px;
-    text-align: center;
-  }
-  .reading {
     padding: 64px var(--s5);
-  }
-  .over {
-    max-width: 680px;
-    margin: 0 auto;
-    padding-top: clamp(0px, 6vh, 80px);
-  }
-  .next {
-    display: grid;
-    gap: 16px;
-    justify-items: start;
-    width: 100%;
-    margin-top: 16px;
-    text-align: left;
-  }
-  .next p {
-    display: grid;
-    gap: 6px;
-    line-height: 1.5;
-  }
-  .mid {
-    justify-content: center;
+    text-align: center;
   }
   .head .acts {
     margin-top: 12px;
@@ -335,18 +334,6 @@
     background: var(--edge);
     opacity: 0.6;
     scale: 0.7;
-  }
-  .q {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-  .q > span {
-    flex: 1;
-    min-width: 0;
-  }
-  .ask {
-    gap: 20px;
   }
   b {
     font-weight: 600;

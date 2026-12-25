@@ -139,6 +139,11 @@ export function keptURL(id: number): string {
   if (!urls.has(id) && f?.file) urls.set(id, URL.createObjectURL(f.file));
   return urls.get(id) ?? "";
 }
+/** What such a file is, while only this device has it. */
+export function keptFile(id: number): Uploaded | undefined {
+  const f = files.get(id)?.file;
+  return f && { id, name: f.name, mime: f.type, size: f.size };
+}
 /** An input with the files it speaks of at the server, and their real numbers in it. */
 export async function whole<T>(v: T): Promise<T> {
   if (!files.size) return v;

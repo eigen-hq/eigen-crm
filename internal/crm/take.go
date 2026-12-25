@@ -721,7 +721,7 @@ func (f *firm) gains(ctx context.Context) (out []string) {
 		}
 	}
 	add(news, words.T{De: "ein Mensch", En: "one person"}, words.T{De: "Menschen", En: "people"})
-	add(more, words.T{De: "Angaben zu " + whom, En: "details of " + whom}, words.T{De: "Menschen mit neuen Angaben", En: "people with new details"})
+	add(more, map[bool]words.T{true: {De: "neue Angaben", En: "new details"}, false: {De: "Angaben zu " + whom, En: "details of " + whom}}[whom == f.name], words.T{De: "Menschen mit neuen Angaben", En: "people with new details"})
 	if f.won {
 		add(1, words.T{De: "der Stand als Kunde", En: "their standing as a customer"}, words.T{})
 	}

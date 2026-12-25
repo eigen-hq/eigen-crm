@@ -4,18 +4,22 @@
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, some } from "../api";
+  import { along, who } from "../lists";
   let { input, done }: CardProps = $props();
   const seen = data(async () => (done ? undefined : await api.readContacts(input as Parameters<typeof api.readContacts>[0])));
   const v = $derived(seen.value);
-  const fresh = $derived(v ? [v.companies && some(v.companies, t("neue Firma", "new company"), t("neue Firmen", "new companies")), v.people && some(v.people, t("neuer Mensch", "new person"), t("neue Menschen", "new people")), v.filled && t(`Ergänzungen bei ${num(v.filled)}`, `additions to ${num(v.filled)}`)].filter((x): x is string => !!x) : []);
+  const fresh = $derived(v ? [...who(v, v.customers), ...along(v), ...(v.moved ? [t(`${some(v.moved, "Geschäft, das", "Geschäfte, die")} weiter ${v.moved === 1 ? "ist" : "sind"}`, `${some(v.moved, "deal", "deals")} that went further`)] : []), ...(v.filled ? [t(`Ergänzungen bei ${num(v.filled)}`, `additions to ${num(v.filled)}`)] : [])] : []);
+  /** All files it is about, for the page that shows them in full. */
+  const files = $derived([input.fileId, ...((input.files ?? []) as { fileId?: number }[]).map((f) => f.fileId)].filter(Boolean).join(","));
 </script>
 
 {#if seen.fault}<Fault fault={seen.fault} small />
 {:else if v}
   <div class="paper">
     <p class="lead">{fresh.length ? list(fresh) : t("Nichts Neues", "Nothing new")}</p>
+    {#each v.owners.filter((o) => o.to !== "nobody") as o (o.name)}<p class="t2">{o.to === "all" ? t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name} verteile ich gleichmäßig auf ${list(o.over)}.`, `${some(o.companies, "customer", "customers")} of ${o.name} I spread evenly over ${list(o.over)}.`) : t(`${some(o.companies, "Kunde", "Kunden")} von ${o.name} übernimmt ${o.to}.`, `${o.to} takes over ${some(o.companies, "customer", "customers")} of ${o.name}.`)}</p>{/each}
     {#if v.consents}<p><Icon name="check" size={14} />{t(`${some(v.consents, "Mensch hat", "Menschen haben")} laut Liste zugestimmt, Angebote zu bekommen. Sag nur Ja, wenn das stimmt.`, `The list says ${some(v.consents, "person", "people")} agreed to receive offers. Say yes only if that is true.`)}</p>{/if}
-    {#if input.fileId}<a class="b" href={`/list?file=${input.fileId}`}><Icon name="eye" size={14} />{t("Liste ansehen", "Look at the list")}</a>{/if}
+    {#if files}<a class="b" href={`/list?file=${files}`}><Icon name="eye" size={14} />{t("Liste ansehen", "Look at the list")}</a>{/if}
   </div>
 {/if}
 

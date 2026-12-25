@@ -2,7 +2,7 @@
 import type { T } from "@cell/app";
 import type { Preview } from "./api";
 
-type Is = Preview["columns"][number]["is"];
+type Is = Preview["files"][number]["columns"][number]["is"];
 export const kinds: { name: T; of: [Is, T][] }[] = [
   {
     name: { de: "Firma", en: "Company" },
@@ -14,6 +14,7 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["size", { de: "Wie viele dort arbeiten", en: "How many work there" }],
       ["about", { de: "Was sie machen", en: "What they do" }],
       ["number", { de: "Kundennummer", en: "Customer number" }],
+      ["privateOrFirm", { de: "Privat oder Firma", en: "Private or company" }],
       ["status", { de: "Kunde, Interessent oder Lieferant", en: "Customer, prospect or supplier" }],
       ["since", { de: "Kunde seit", en: "Customer since" }],
       ["owner", { de: "Wer sich bei uns kümmert", en: "Who of us looks after them" }],
@@ -62,6 +63,10 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["note", { de: "Notiz", en: "Note" }],
       ["noteDay", { de: "Tag der Notiz", en: "Day of the note" }],
       ["lastContact", { de: "Letzter Kontakt", en: "Last contact" }],
+      ["subject", { de: "Aktivität: worum es ging", en: "Activity: what it was about" }],
+      ["activity", { de: "Aktivität: Anruf, Termin oder Aufgabe", en: "Activity: call, meeting or task" }],
+      ["done", { de: "Aktivität: erledigt oder offen", en: "Activity: done or open" }],
+      ["aboutDeal", { de: "Zu welchem Geschäft es gehört", en: "Which deal it belongs to" }],
     ],
   },
   {
@@ -75,6 +80,12 @@ export const kinds: { name: T; of: [Is, T][] }[] = [
       ["closeOn", { de: "Wann sie entscheiden", en: "When they decide" }],
       ["wonOn", { de: "Wann es entschieden wurde", en: "When it was decided" }],
       ["whyLost", { de: "Warum es nichts wurde", en: "Why it came to nothing" }],
+      ["createdOn", { de: "Wann es begann", en: "When it began" }],
+      ["stageSince", { de: "Seit wann es so weit ist", en: "Since when it is that far" }],
+      ["runsUntil", { de: "Bis wann der Vertrag läuft", en: "Until when the contract runs" }],
+      ["notice", { de: "Kündigungsfrist", en: "Notice period" }],
+      ["dealNumber", { de: "Nummer im alten CRM", en: "Number in the old CRM" }],
+      ["currency", { de: "Währung", en: "Currency" }],
     ],
   },
   {

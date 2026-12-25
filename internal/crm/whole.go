@@ -86,7 +86,7 @@ type PerOut struct {
 // price decides what amounts are per that stand there without it. A year of upkeep and a kitchen are both
 // called a deal, and their names tell them apart.
 func (s *source) price(said PerIn) {
-	p, by := PerOut{Words: []string{}}, map[string]int{}
+	p, by, seen := PerOut{Words: []string{}}, map[string]int{}, map[string]bool{}
 	for _, x := range s.all {
 		if !has(x.cols, isAmount) {
 			continue
@@ -94,6 +94,11 @@ func (s *source) price(said PerIn) {
 		for _, r := range x.list.Rows {
 			if a, ok := r.Cents(string(isAmount)); !ok || a <= 0 || r.Text(string(isPer)) != "" {
 				continue
+			}
+			if no := r.Text(string(isDealNo)); no != "" && seen[no] {
+				continue // the same deal in two files
+			} else {
+				seen[no] = true
 			}
 			if w := recurs.FindString(r.Text(string(isDeal))); w != "" {
 				by[proper(strings.ToLower(w))]++
