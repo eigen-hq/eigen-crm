@@ -17,6 +17,13 @@ The name is a working title. In the code it is only `crm`.
   seconds.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
+- **Stands beside you in the field.** Before a meeting: who comes, what was said, what is owed, what to
+  reach. After it, one field to say how it went. Tap a number to call; when nobody picks up, the call
+  comes back by itself at another time of day.
+- **Keeps the team together.** Every customer has somebody responsible. Going on leave? "Anna is away
+  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves.
+- **Says how business stands.** What is likely to come in, as an honest range, what is stuck, and why
+  deals were lost. The program counts, not the model.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each
   one fits. It approaches them only in a way the law of their country allows: a call or a letter where
   a first mail needs consent (`internal/crm/rule.go`).
