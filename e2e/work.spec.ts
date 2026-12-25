@@ -135,7 +135,7 @@ test("a question to all is answered with proof", async ({ page }) => {
 test("a file opens over the page, and the way back closes it", async ({ page }) => {
   const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
   await page.goto("/companies");
-  await page.locator("input[type=file]").setInputFiles([
+  await page.locator("form.line input[type=file]").setInputFiles([
     { name: "Vertrag.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) },
     { name: "Notiz.txt", mimeType: "text/plain", buffer: Buffer.from("Bis Freitag.") },
   ]);
