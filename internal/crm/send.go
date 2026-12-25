@@ -25,7 +25,7 @@ import (
 type Meet struct {
 	Title   string `json:"title"`
 	Start   string `json:"start" jsonschema:"in UTC (RFC 3339)"`
-	Minutes int    `json:"minutes" jsonschema:"30 when left out"`
+	Minutes int    `json:"minutes,omitempty" jsonschema:"30 when left out"`
 	Place   string `json:"place,omitempty" jsonschema:"an address, a phone number or a link"`
 }
 
@@ -40,6 +40,8 @@ type mailIn struct {
 	Missing   []string `json:"missing,omitempty" jsonschema:"papers they asked for that are neither among ours (listPapers) nor attached, each in one to three words: the card asks the person for them, and the mail does not leave before"`
 	Later     string   `json:"later,omitempty" jsonschema:"with missing: the whole mail once more as it reads when they cannot go along now, honest about it, such as: I send it as soon as I have it"`
 	Meeting   *Meet    `json:"meeting,omitempty" jsonschema:"an invitation that goes along; it lands in their calendar"`
+	MeetingID int64    `json:"meetingId,omitempty" jsonschema:"this mail tells them that a meeting (moment) has moved or is called off: the invitation they have changes along"`
+	PromiseID int64    `json:"promiseId,omitempty" jsonschema:"the promise of ours this mail keeps"`
 	From      string   `json:"from,omitempty" jsonschema:"which of our mailboxes sends it; left out: the one that fits"`
 	Basis     Basis    `json:"basis,omitempty" jsonschema:"only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it sells nothing, such as something they asked for"`
 }
@@ -199,7 +201,16 @@ func (c *CRM) sendMail(ctx context.Context, in mailIn) (Sent, error) {
 				return err
 			}
 		}
-		return c.Jobs.Add(ctx, "send", ref("moment", moment), leaving{Moment: moment, In: in}, leaves)
+		if in.PromiseID != 0 {
+			if _, _, err := c.DB.Exec(ctx, `UPDATE promise SET state='kept', done_at=? WHERE id=? AND company_id=? AND state='open'`, store.Now(), in.PromiseID, x.ID); err != nil {
+				return err
+			}
+		}
+		l := leaving{Moment: moment, In: in}
+		if l.Changed, l.In.Meeting, err = c.changedInvitation(ctx, x, in); err != nil {
+			return err
+		}
+		return c.Jobs.Add(ctx, "send", ref("moment", moment), l, leaves)
 	})
 	if err != nil {
 		return Sent{}, err
@@ -347,6 +358,8 @@ type leaving struct {
 	Tries  int    `json:"tries"`
 	// Booked is for a time somebody picked: their calendar knows it already, and sees it change.
 	Booked *change `json:"booked,omitempty"`
+	// Changed is the same for an invitation of ours that a person moved.
+	Changed *change `json:"changed,omitempty"`
 }
 
 // goOut sends a mail whose time has come, unless it was taken back.
@@ -378,7 +391,7 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 			l.Tries++
 			return c.Jobs.Add(ctx, "send", ref("moment", m.ID), l, time.Now().Add(3*time.Minute))
 		}
-		if l.Booked != nil {
+		if l.Booked != nil || l.Changed != nil {
 			l.In.Meeting = nil // the time is taken, whatever becomes of the mail
 		}
 		return c.cameBack(ctx, m, l, fault.Of(err))
@@ -422,6 +435,8 @@ func (c *CRM) hand(ctx context.Context, m Moment, l leaving) ([]byte, *mail.Box,
 	switch {
 	case l.Booked != nil:
 		l.Booked.on(&out, *l.In.Meeting, m.Heads)
+	case l.Changed != nil:
+		out.Calendar = calendar(l.Changed.UID, *l.In.Meeting, m.Heads, *l.Changed)
 	case l.In.Meeting != nil:
 		out.Calendar = calendar(out.ID, *l.In.Meeting, m.Heads, change{})
 	}

@@ -16,6 +16,7 @@
   import OwnPaper from "./cards/OwnPaper.svelte";
   import Brief from "./cards/Brief.svelte";
   import HandOver from "./cards/HandOver.svelte";
+  import Left from "./cards/Left.svelte";
   import Double from "./cards/Double.svelte";
   import Mail from "./cards/Mail.svelte";
   import Offer from "./cards/Offer.svelte";
@@ -23,8 +24,10 @@
   import Silent from "./cards/Silent.svelte";
   import Step from "./cards/Step.svelte";
   import ToMany from "./cards/ToMany.svelte";
+  import Tomorrow from "./cards/Tomorrow.svelte";
   import { ideas } from "./ideas";
   import CallAsk from "./parts/CallAsk.svelte";
+  import Heard from "./parts/Heard.svelte";
   import Shell from "./Shell.svelte";
   import Today from "./pages/Today.svelte";
 
@@ -61,7 +64,9 @@
     booked: { card: Booked, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut.", en: "Good." }, icon: "calendar" },
     changeAppointment: { card: Booked, yes: { de: "Ja, ändern", en: "Yes, change it" }, did: { de: "Die Mail dazu ist unterwegs.", en: "The mail about it is on its way." }, icon: "calendar" },
     door: { card: Door, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Du findest die Seite in den Einstellungen.", en: "You find the page in the settings." }, icon: "globe" },
-    brief: { card: Brief, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar", fixed: true },
+    brief: { card: Brief, icon: "calendar", acts: "none" },
+    tomorrow: { card: Tomorrow, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Gut. Morgen liegt zu jedem Termin alles bereit.", en: "Good. Tomorrow everything is ready for each meeting." }, icon: "calendar", fixed: true, acts: "yes" },
+    leaveOut: { card: Left, yes: { de: "Ja, herausnehmen", en: "Yes, take them out" }, did: { de: "Herausgenommen. Was ihr besprochen habt, bleibt.", en: "Taken out. What you talked about stays." }, icon: "team", fixed: true },
     after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => !!x.said?.trim() || !!x.off },
     evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
     writeOffer: { card: Offer, yes: { de: "Angebot schreiben", en: "Write the offer" }, did: { de: "Der Entwurf ist geschrieben.", en: "The draft is written." }, icon: "files", lasting: true, ready: (x) => !!x.lines?.length && x.lines.every((l: { title: string; qty: number }) => l.title.trim() && l.qty > 0), then: (r?: { url?: string }) => void (r?.url && (window.open(r.url, "_blank", "noreferrer"))) },
@@ -126,6 +131,7 @@
           <Pages {me} />
         </Frame>
         <CallAsk />
+        <Heard />
       {/snippet}
     </Shell>
   {/snippet}

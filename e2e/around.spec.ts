@@ -1,13 +1,16 @@
 // What the company's other apps know, an offer from one yes, and a company that fills itself.
 import { expect, test } from "@playwright/test";
 
-test("a complaint and an unpaid invoice stand beside the mail that is ready, and lead to their app", async ({ page }) => {
+test("a complaint comes before any sale, an unpaid invoice stands beside the mail, and both lead to their app", async ({ page }) => {
+  await page.request.post("/auth/as/jonas");
+  await page.goto("/");
+  await expect(page.getByRole("article", { name: "Nadine Roth wegen der Mühle anrufen" }).getByRole("note")).toContainText("ist eine Reklamation offen");
+  await page.request.post("/auth/as/ida");
   await page.goto("/");
   const card = page.getByRole("article", { name: "Antwort an Miriam Sommer" });
-  await expect(card.getByRole("note")).toContainText("ist eine Reklamation offen");
   await expect(card.getByRole("note")).toContainText("Eine Rechnung über 414,09 Euro ist seit 8 Tagen überfällig.");
   await page.goto("/companies/1");
-  await expect(page.getByRole("heading", { name: "Rechnungen, Angebote und Anfragen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rechnungen und Angebote" })).toBeVisible();
   const there = page.waitForEvent("popup");
   await page.getByRole("link", { name: /Kaffee für den Adventsbrunch, 18 kg/ }).click();
   await expect(await there).toHaveURL(/\/example\/erp\/to\/document\/198$/);

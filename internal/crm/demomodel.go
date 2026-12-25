@@ -308,16 +308,13 @@ func demoRead(text string) learned {
 		}
 		for ours, re := range map[bool]*regexp.Regexp{true: pledge, false: theirs} {
 			for _, p := range re.FindAllStringSubmatch(body, 3) {
-				l.Promises = append(l.Promises, struct {
-					Ours   bool   `json:"ours" jsonschema:"true: we said we would. false: they did"`
-					Text   string `json:"text" jsonschema:"what, as a short phrase without a subject: send the sample"`
-					Due    string `json:"due" jsonschema:"the day, 2026-01-31; empty when none was said"`
-					Person string `json:"person" jsonschema:"who on their side"`
-					N      int    `json:"n"`
-					Quote  string `json:"quote"`
-				}{ours, strings.Trim(p[1], ".! "), dueIn(p[1]), "", n, p[1]})
+				if setFor.MatchString(p[1]) {
+					continue // that is a meeting
+				}
+				l.Promises = append(l.Promises, pledged{Ours: ours, Text: strings.Trim(p[1], ".! "), Due: dueIn(p[1]), N: n, Quote: p[1]})
 			}
 		}
+		demoMeets(&l, text[s[4]:s[5]], body, n)
 		demoLost(&l, body, n)
 		demoOld(&l, text[s[0]:s[1]], body, n)
 		demoTerms(&l, body, n)
@@ -378,8 +375,11 @@ func demoStep(text string) step {
 		return step{Do: "call", Title: person + " anrufen und nach der Adresse fragen", Why: "Deine letzte Mail kam nicht an, dort weiß also niemand davon.", Without: "Sie denken, du meldest dich nicht.", Rank: 5, To: []string{person},
 			Points: []string{"Sag, dass deine Mail zurückkam.", "Erzähl kurz, was darin stand.", "Frag nach der richtigen Adresse."}}
 	case strings.Contains(text, "We promised: "):
-		p, _, _ := strings.Cut(after(text, "We promised: "), ", due ")
-		return step{Do: "task", Title: p, Why: "Ihr habt es zugesagt.", Without: "Sie warten auf etwas, das ihr versprochen habt.", Rank: 5, To: []string{person}, Points: []string{p}}
+		p, rest, _ := strings.Cut(after(text, "We promised: "), ", due ")
+		_, n, _ := strings.Cut(rest, "(Open promise ")
+		n, _, _ = strings.Cut(n, ")")
+		id, _ := strconv.ParseInt(n, 10, 64)
+		return step{Do: "task", Promise: id, Title: p, Why: "Ihr habt es zugesagt.", Without: "Sie warten auf etwas, das ihr versprochen habt.", Rank: 5, To: []string{person}, Points: []string{p}}
 	case to == "":
 		return step{Do: "nothing"}
 	}

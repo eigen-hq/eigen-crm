@@ -48,14 +48,7 @@ func demoOld(l *learned, head, body string, n int) {
 		return
 	}
 	if q := strings.TrimSpace(undone.FindString(body)); q != "" {
-		l.Promises = append(l.Promises, struct {
-			Ours   bool   `json:"ours" jsonschema:"true: we said we would. false: they did"`
-			Text   string `json:"text" jsonschema:"what, as a short phrase without a subject: send the sample"`
-			Due    string `json:"due" jsonschema:"the day, 2026-01-31; empty when none was said"`
-			Person string `json:"person" jsonschema:"who on their side"`
-			N      int    `json:"n"`
-			Quote  string `json:"quote"`
-		}{Ours: true, Text: strings.Trim(q, ".! "), N: n, Quote: q})
+		l.Promises = append(l.Promises, pledged{Ours: true, Text: strings.Trim(q, ".! "), N: n, Quote: q})
 	}
 }
 

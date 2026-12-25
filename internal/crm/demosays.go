@@ -3,7 +3,9 @@ package crm
 import (
 	"encoding/json"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-kit/ai"
 )
@@ -13,6 +15,23 @@ import (
 // demoSteps answers next.md where a call, a letter or a meeting led nowhere.
 func demoSteps(text, person, to, hello string) (step, bool) {
 	switch {
+	case strings.Contains(text, "A complaint of theirs is open"):
+		do, points := "call", []string{"Frag, wie es damit steht, und hör erst zu.", "Sag, wer sich darum kümmert und bis wann.", "Verkauf heute nichts."}
+		if !strings.Contains(text, "+49") {
+			do = "task"
+			points = append(points[:0], "Die Telefonnummer von "+person+" besorgen", "Anrufen und fragen, wie es damit steht")
+		}
+		return step{Do: do, Title: person + " wegen der Beschwerde anrufen", Why: "Dort ist etwas schiefgegangen, und seitdem hat niemand mit " + person + " gesprochen. Alles andere wartet so lange.", Without: "Aus einem Fehler wird ein verlorener Kunde.", Rank: 5, To: []string{person}, Points: points}, true
+	case strings.Contains(text, "The deal stands at this stage for "):
+		if to == "" {
+			return step{Do: "call", Title: person + " anrufen", Why: "Hier geht es länger nicht weiter als sonst.", Without: "Das Geschäft schläft ein.", Rank: 2, To: []string{person}, Points: []string{"Knüpf an das letzte Gespräch an.", "Frag, was für die Entscheidung noch fehlt."}}, true
+		}
+		last := after(text, "\nEarlier, ")
+		if _, gist, ok := strings.Cut(last, "): "); ok { // the day, what it was and who spoke stand before it
+			last = gist
+		}
+		return step{Do: "mail", Title: "Bei " + person + " anknüpfen", Why: "Hier geht es länger nicht weiter als sonst. Zuletzt: " + strings.TrimSuffix(last, ".") + ".", Without: "Das Geschäft schläft ein, ohne dass jemand Nein gesagt hat.", Rank: 2, To: []string{to}, Subject: "Der Kaffee für euch",
+			Text: hello + "\n\nwir hatten verabredet, dass ich mich noch einmal melde. Passt es jetzt besser?\n\nWenn ja, bringe ich diese oder nächste Woche ein Probepaket vorbei. Welcher Tag wäre gut?"}, true
 	case strings.Contains(text, "times and nobody picked up"):
 		if to == "" {
 			return step{Do: "letter", Title: "Brief an " + person, Why: "Dreimal ging niemand ans Telefon. Ein paar Zeilen liest man, wann es passt.", Without: "Ihr verliert euch aus den Augen.", Rank: 3, To: []string{person},
@@ -54,6 +73,63 @@ func demoQuiet(text string) quietStep {
 	}
 	s.Text = "Guten Tag " + person + ",\n\n" + open
 	return s
+}
+
+var (
+	setFor   = regexp.MustCompile(`(?i)(?:termin|treffen|besuch|sehen uns|komme wieder|wieder da|verkostung)[^.!?\n]*?\b(?:am|nächsten|kommenden)?\s*(?:(\d{1,2})\.\s*(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)|(morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag))[^.!?\n]*?(?:um\s+(\d{1,2})(?::(\d{2}))?(?:\s*uhr)?)?(?:[.!?\n]|$)`)
+	newFace  = regexp.MustCompile(`(?:[Nn]eu(?:er)?(?: (?:dabei|zuständig|im Einkauf|in der Küche)[^.!?\n]*?)?(?: ist|:) |[Ee]ntscheiden (?:wird|soll|tut) )(?:jetzt )?(?:Herr |Frau )?(\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+)[^.!?\n]*[.!?]?`)
+	goneFrom = regexp.MustCompile(`(?:Herr |Frau )?(\p{Lu}[\p{L}-]+(?: \p{Lu}[\p{L}-]+)?) (?:arbeitet nicht mehr|ist nicht mehr) (?:dort|da|bei ihnen|im Haus)[^.!?\n]*[.!?]?`)
+	demoOurs = regexp.MustCompile(`(?:^|[.!?\n]\s*)((Ida|Jonas|Mara|Ben)\s+(?:schickt|sendet|bringt|ruft|macht|meldet)\b[^.!?\n]*[.!?]?)`)
+	toldBy   = regexp.MustCompile(`told by (\S+)`)
+)
+
+// demoMeets hears what one tells after a visit beside kilos and promises: the next meeting, who is new, who
+// left, and what a colleague will do.
+func demoMeets(l *learned, head, body string, n int) {
+	ours := strings.HasPrefix(head, "Our own note") || strings.HasPrefix(head, "Our notes")
+	if m := setFor.FindStringSubmatch(body); m != nil && ours {
+		day := ""
+		if m[1] != "" {
+			for i, w := range germanMonths {
+				if strings.EqualFold(w, m[2]) {
+					d, _ := strconv.Atoi(m[1])
+					at := time.Date(demoNow().Year(), time.Month(i+1), d, 0, 0, 0, 0, time.UTC)
+					if at.Before(demoNow().AddDate(0, 0, -1)) {
+						at = at.AddDate(1, 0, 0)
+					}
+					day = at.Format(time.DateOnly)
+				}
+			}
+		} else {
+			day = dueIn(m[3])
+		}
+		if len(m[4]) == 1 {
+			m[4] = "0" + m[4]
+		}
+		if m[4] != "" {
+			day += "T" + m[4] + ":" + or(m[5], "00")
+		}
+		title := "Nächster Termin"
+		if strings.Contains(strings.ToLower(m[0]), "verkostung") {
+			title = "Verkostung"
+		}
+		l.Meetings = append(l.Meetings, met{Start: day, Title: title, N: n, Quote: strings.TrimSpace(m[0])})
+	}
+	if m := newFace.FindStringSubmatch(body); m != nil {
+		l.People = append(l.People, person{Name: m[1], Role: map[bool]string{true: "Einkauf", false: "Neu dabei"}[strings.Contains(m[0], "Einkauf")]})
+	}
+	if m := goneFrom.FindStringSubmatch(body); m != nil {
+		l.Left = append(l.Left, leftThem{Person: m[1], N: n, Quote: strings.TrimSpace(m[0])})
+	}
+	teller := ""
+	if t := toldBy.FindStringSubmatch(head); t != nil {
+		teller = t[1]
+	}
+	for _, m := range demoOurs.FindAllStringSubmatch(body, 2) {
+		if m[2] != teller && ours {
+			l.Promises = append(l.Promises, pledged{Ours: true, Text: strings.Trim(m[1], ".! "), Due: dueIn(m[1]), Who: m[2], N: n, Quote: m[1]})
+		}
+	}
 }
 
 var sentenceOf = regexp.MustCompile(`(?i)[^.!?\n]*\b(sagen ab|sagt ab|abgesagt|haben sich dagegen entschieden|(?:war|ist)(?: am ende)? zu (?:hoch|teuer)|nehmen (?:den|einen) anderen?)\b[^.!?\n]*[.!?]?`)

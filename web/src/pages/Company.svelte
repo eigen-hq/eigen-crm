@@ -6,31 +6,28 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
-  import type { Proposal as P } from "@cell/app";
   import Proposal from "@cell/app/Proposal.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { call } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, moods, open as isOpen, stages, stage, total, type Company, type Deal, type Fact } from "../api";
+  import { api, hour, moods, open as isOpen, stages, stage, total, type Company, type Deal, type Fact } from "../api";
   import Amount from "../parts/Amount.svelte";
   import Money from "../parts/Money.svelte";
   import Around from "../parts/Around.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
   import DealSheet from "../parts/DealSheet.svelte";
   import HandOver from "../parts/HandOver.svelte";
-  import Mind from "../parts/Mind.svelte";
   import Moments from "../parts/Moments.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
+  import NoStep from "../parts/NoStep.svelte";
   import PersonSheet from "../parts/PersonSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
   import Weeks from "../parts/Weeks.svelte";
 
   let { id }: { id: number } = $props();
-  const all = data(() => api.getCompany({ id }), ["company", "person", "address", "deal", "moment", "fact", "promise", "x_read"]);
-  const cards = data(() => call<{ proposals: P[] }>("listProposals", { ref: `company/${id}` }), ["proposal"]);
+  const all = data(() => api.getCompany({ id }), ["company", "person", "address", "deal", "moment", "fact", "promise", "x_read", "proposal", "x_looked"]);
   const v = $derived(all.value), c = $derived(v?.company);
   const around = data(() => api.getAround({ id }), ["deal"]);
   // Their website is being read: it is done in a moment, and whoever asked for it hears what came of it.
@@ -47,7 +44,6 @@
     tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it. I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website of theirs I can trust.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look. What was missing and stands there is here now."));
   });
   titled(() => c?.name);
-  const steps = $derived((cards.value?.proposals ?? []).filter((p) => p.state === "open" || p.state === "failed"));
   const main = $derived(v?.deals.find(isOpen) ?? v?.deals[0]);
   let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
   const doing = new Doing();
@@ -55,14 +51,13 @@
   let hand = $state(false);
   $effect(() => void team().catch(() => {}));
   const many = $derived((here.team?.length ?? 0) > 1), owner = $derived(here.team?.find((x) => x.sub === c?.owner)?.name ?? "");
-  const lead = $derived(c?.phone && !v?.people.some((p) => p.phone === c.phone) ? c.phone : "");
+  const lead = $derived(c?.phone && !v?.people.some((p) => p.call === c.phone) ? c.phone : "");
   const span = (n: number) => (n >= 60 ? t(`${Math.round(n / 30)} Monate`, `${Math.round(n / 30)} months`) : n >= 11 ? t(`${Math.round(n / 7)} Wochen`, `${Math.round(n / 7)} weeks`) : t(`${n} Tage`, `${n} days`));
   const open = (m: number) => void (moment = m);
   $effect(() => {
     talk.ref = `company/${id}`;
     return () => void (talk.ref = "");
   });
-  const next = (what = "") => doing.do(async () => (await api.prepareNext({ companyId: id, what: what || undefined }), tell(t("Ich bereite etwas vor. Es liegt gleich hier.", "I am preparing something. It will be here in a moment."))));
   const items = $derived<Item[]>([
     { label: t("Daten ändern", "Change the data"), press: () => (change = true) },
     { label: t("Auf ihrer Webseite nachsehen", "Look at their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
@@ -128,9 +123,9 @@
 
     <div class="cols">
       <div class="stack">
-        {#each steps as p (p.id)}<section class="card ready"><Proposal {p} again={cards.again} /></section>
+        {#each v.steps as p (p.id)}<section class="card ready"><Proposal {p} again={all.again} /></section>
         {:else}
-          <section class="card none"><div class="say"><Mind company={id} /></div><p class="t2">{main?.restUntil ? t(`Ruht bis ${day(main.restUntil)}. Ich melde mich dann von selbst.`, `Rests until ${day(main.restUntil)}. I will come back to it by myself.`) : around.value?.says.length ? t("Sonst ist gerade nichts zu tun. Sobald sich etwas bewegt, bereite ich den nächsten Schritt vor.", "Nothing else to do right now. As soon as something moves, I prepare the next step.") : t("Gerade ist nichts zu tun. Sobald sich etwas bewegt, bereite ich den nächsten Schritt vor.", "Nothing to do right now. As soon as something moves, I prepare the next step.")}</p><button class="b" disabled={doing.now} onclick={() => next()}><Icon name="ai" size={14} />{t("Trotzdem etwas vorbereiten", "Prepare something anyway")}</button></section>
+          <NoStep {v} says={!!around.value?.says.length} fill={() => (v.people.length === 1 ? (person = v.people[0]!.id) : (change = true))} moment={open} />
         {/each}
         <section class="card">
           <h2 class="ct"><Icon name="chat" />{t("Kontakt im letzten halben Jahr", "Contact in the last half year")}</h2>
@@ -148,7 +143,7 @@
         {#if v.ahead.length}
           <section class="card">
             <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
-            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {time(m.at)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
+            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
           </section>
         {/if}
         {#if v.deals.length}
@@ -167,7 +162,7 @@
         <section class="card">
           <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}<button class="b round sm end" aria-label={t("Menschen eintragen", "Add a person")} onclick={() => (addPerson = true)}><Icon name="plus" size={14} /></button></h2>
           <div class="rows">
-            {#each v.people as p (p.id)}<div class="man"><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.phone}<Phone class="b round" phone={p.phone} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
+            {#each v.people as p (p.id)}<div class="man"><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.call}<Phone class="b round" phone={p.call} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
             {:else}<p class="mute pad">{t("Noch niemand.", "Nobody yet.")}</p>{/each}
           </div>
         </section>
@@ -277,22 +272,6 @@
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     gap: var(--s3);
     align-items: start;
-  }
-  .none {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  .say {
-    flex: 1 0 100%;
-  }
-  .say:empty {
-    display: none;
-  }
-  .none p {
-    max-width: 48ch;
   }
   .row .mid {
     display: grid;

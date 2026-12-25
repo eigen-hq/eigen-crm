@@ -214,6 +214,11 @@ func (c *CRM) today() {
 						id, k.Meeting = at.CompanyID, &at
 					}
 				}
+				for _, t := range []string{"promise", "person"} {
+					if n := number(p.Ref, t+"/"); n != 0 {
+						id, _ = store.One[int64](ctx, c.DB, `SELECT company_id FROM `+t+` WHERE id=?`, n)
+					}
+				}
 				if p.For != "" && p.For != sub {
 					k.Whose = c.somebody(ctx, p.For)
 				}
@@ -224,6 +229,7 @@ func (c *CRM) today() {
 				}
 				t.Cards = append(t.Cards, k)
 			}
+			t.Cards = c.within(t.Cards)
 			inOrder(t.Cards)
 			now, week := store.Now(), time.Now().AddDate(0, 0, 7)
 			since := store.Time(time.Now().Add(-26 * time.Hour))
@@ -237,7 +243,7 @@ func (c *CRM) today() {
 				return err
 			})
 			get(func() error {
-				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND coalesce(nullif(m.end_at,''),m.at)>? AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, store.Time(week), in.Team, sub)
+				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND (coalesce(nullif(m.end_at,''),m.at)>? OR m.at=?) AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, c.day(0)+"T00:00:00.000Z", store.Time(week), in.Team, sub)
 				return err
 			})
 			get(func() error {

@@ -372,7 +372,7 @@ func TestPickATime(t *testing.T) {
 		t.Error("Ida was not told:", n)
 	}
 	// A change that would leave the customer in the dark is refused, and the way that tells them works.
-	if c := refused(b, "updateMoment", map[string]any{"id": id, "off": true}); c != "booked" {
+	if c := refused(b, "updateMoment", map[string]any{"id": id, "at": page.Times[9]}); c != "to-come" {
 		t.Error(c)
 	}
 	if moved := do[Moment](b, "changeAppointment", map[string]any{"id": id, "start": page.Times[9]}); moved.At != page.Times[9] {

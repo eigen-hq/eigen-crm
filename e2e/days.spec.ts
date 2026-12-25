@@ -25,9 +25,43 @@ test.describe("in the field", () => {
     await after.getByRole("textbox").fill("Ada will in Altona 20 Kilo im Monat. Ich schicke ihr bis Freitag ein Angebot.");
     await after.getByRole("button", { name: "Merken" }).click();
     await expect(after).toBeHidden();
+    // What was understood stands there a moment later, and one tap puts it right.
+    const heard = page.getByRole("region", { name: "Was ich verstanden habe" });
+    await expect(heard.getByRole("button", { name: "Bedarf: 20 kg im Monat" })).toBeVisible({ timeout: 15_000 });
+    await heard.getByRole("button", { name: /^Ich schicke ihr bis Freitag ein Angebot/ }).click();
+    await heard.getByLabel("Was wurde versprochen?").fill("Angebot für Altona schicken");
+    await heard.getByRole("button", { name: "So stimmt es" }).click();
+    await expect(heard.getByRole("button", { name: /^Angebot für Altona schicken, bis / })).toBeVisible();
+    await heard.getByRole("button", { name: "Schließen" }).click();
     await page.goto("/promises");
-    await expect(page.getByText("Ich schicke ihr bis Freitag ein Angebot")).toBeVisible();
+    await expect(page.getByText("Angebot für Altona schicken")).toBeVisible();
   });
+
+  test("what was prepared stays with its meeting, also when it moves", async ({ page }) => {
+    await as(page, "mara");
+    await page.goto("/");
+    await page.getByRole("button", { name: /Tour und Liefertage klären/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Tour und Liefertage klären" });
+    await expect(sheet.getByText("Schlag einen Laden als Probe vor, nicht gleich alle drei.")).toBeVisible();
+    await sheet.getByRole("button", { name: "Verschieben" }).click();
+    await sheet.getByLabel("Neue Zeit").fill(`${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T10:30`);
+    await sheet.getByRole("button", { name: "Verschieben" }).click();
+    await expect(page.getByText(/Die Mail an Derya Yıldırım liegt auf Heute und wartet auf dein Ja/)).toBeVisible();
+    await page.getByRole("button", { name: /Backstube Flutlicht/ }).first().click();
+    await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" }).getByRole("button", { name: "Senden" })).toBeVisible();
+    await undo(page).first().click();
+    await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" })).toBeHidden();
+  });
+});
+
+test("tomorrow on one card, with somebody close by for the long gap", async ({ page }) => {
+  await as(page, "ida");
+  expect(await audit(page, { name: "tomorrow", path: "/" }, { scope: "article", lang: "de", open: (p) => p.getByRole("button", { name: /^Morgen/ }).click() })).toEqual([]);
+  const card = page.getByRole("article", { name: "Dein Tag morgen" });
+  await expect(card.getByText(/Fahrradmanufaktur Eilbek ist in der Nähe von Café Lindgrün\./)).toBeVisible();
+  await expect(card.getByRole("link", { name: "Sven Matthiesen anrufen" })).toHaveAttribute("href", "tel:+49405550260");
+  await card.getByRole("button", { name: /Café Lindgrün/ }).click();
+  await expect(page.getByRole("dialog").getByText("Bedank dich: Lena hat euch dem Hotel Astra empfohlen.")).toBeVisible();
 });
 
 test("a call nobody answers comes back by itself", async ({ page }) => {

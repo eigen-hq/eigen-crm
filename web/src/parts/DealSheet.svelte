@@ -14,10 +14,11 @@
   let leaves = $state(false);
   // What decided the others: to pick from once this one is lost.
   const usual = data(async () => (f.stage === "lost" ? (await api.getOutlook()).usual : []), []);
+  const sum = (s: string) => (s.trim() ? cents(s) : 0); // emptied is no amount; what is no number changes nothing
   const doing = new Doing();
   const save = () =>
     doing.do(async () => {
-      const all = { ...f, amount: cents(f.amount) }, old = { ...was, amount: cents(was.amount) };
+      const all = { ...f, amount: sum(f.amount) }, old = { ...was, amount: sum(was.amount) };
       const x = Object.fromEntries(Object.entries(all).filter(([k, v]) => v !== old[k as keyof typeof old] && (!["runsUntil", "notice", "renews"].includes(k) || terms)));
       if (deal && Object.keys(x).length) await api.updateDeal({ id: deal.id, ...x });
       else if (!deal) await api.createDeal({ companyId: company, ...x, title: f.title, stage: f.stage });

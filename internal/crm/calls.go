@@ -154,11 +154,12 @@ func (c *CRM) missed(ctx context.Context, x Company, whom string, at time.Time) 
 	return out, c.DB.Update(ctx, "proposal", p[0].ID, store.Set{"state": "later", "until": out.Again, "input": js(in)})
 }
 
+// phoneOf is where to call somebody: their own number, else the company's.
 func (c *CRM) phoneOf(ctx context.Context, x Company, name string) string {
 	people, _ := c.peopleOf(ctx, x.ID)
 	for _, p := range people {
-		if strings.EqualFold(p.Name, name) && p.Phone != "" {
-			return p.Phone
+		if strings.EqualFold(p.Name, name) && p.Call != "" {
+			return p.Call
 		}
 	}
 	return x.Phone

@@ -139,7 +139,7 @@
         <button class="b l" onclick={ask}><Icon name="chat" size={14} />{t("Nachfragen", "Ask about it")}</button>
       {/if}
     </div>
-  {:else if !over}
+  {:else if !over && look.acts !== "none"}
     <!-- Whatever is asked stands where the buttons were, also while the card is longer than the window. -->
     <div class="veil" aria-hidden="true" style:--bar="{tall}px"><i></i></div>
     {#if more === "no"}
@@ -169,7 +169,7 @@
           {#if look.later && ready}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
         </span>
         {#if !look.fixed}<button class="b l" aria-label={t("Ändern lassen", "Have it changed")} onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
-        <Menu
+        {#if look.acts !== "yes"}<Menu
           label={t("Nicht jetzt", "Not now")}
           class="b q l"
           items={[
@@ -181,7 +181,7 @@
             ...(here.me?.team ? [{ label: t("Weitergeben", "Hand it on"), press: () => void choose() }] : []),
             { label: t("Brauche ich nicht", "I do not need this"), press: () => (more = "no") },
           ]}>{t("Nicht jetzt", "Not now")}</Menu
-        >
+        >{/if}
       </div>
     {/if}
   {/if}

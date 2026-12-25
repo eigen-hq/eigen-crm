@@ -20,7 +20,7 @@
   let f = $state({ ...was, parts: { ...was.parts } });
   const same = $derived(f.quarter === was.quarter && f.per === was.per);
   const goals = $derived([{ owner: "", now: f.all, was: was.all }, ...(here.team ?? []).map((p) => ({ owner: p.sub, now: f.parts[p.sub] ?? "", was: was.parts[p.sub] ?? "" }))]
-    .filter((x) => cents(x.now) !== (same ? cents(x.was) : 0)).map((x) => ({ ...(x.owner ? { owner: x.owner } : {}), amount: cents(x.now) })));
+    .filter((x) => (cents(x.now) ?? 0) !== (same ? (cents(x.was) ?? 0) : 0)).map((x) => ({ ...(x.owner ? { owner: x.owner } : {}), amount: cents(x.now) ?? 0 })));
   const doing = new Doing();
   const save = () => doing.do(async () => {
     if (goals.length) await api.setGoal({ quarter: f.quarter, per: f.per, goals });

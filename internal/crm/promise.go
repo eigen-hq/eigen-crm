@@ -144,7 +144,13 @@ func (c *CRM) promises() {
 				return p, nil
 			}
 			store.Note(ctx, ref("company", p.CompanyID), p.Text)
-			if err := c.DB.Update(ctx, "promise", p.ID, s); err != nil {
+			err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+				if err := c.DB.Update(ctx, "promise", p.ID, s); err != nil || in.State == nil || *in.State == Open {
+					return err
+				}
+				return c.Desk.Drop(ctx, ref("promise", p.ID), "") // done or no longer needed: so is its step
+			})
+			if err != nil {
 				return p, err
 			}
 			return c.promise(ctx, p.ID)

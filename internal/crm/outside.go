@@ -31,6 +31,7 @@ const (
 func (c *CRM) outside() {
 	c.enquiries()
 	c.bookings()
+	c.appointments()
 	jobs.Handle(c.Jobs, "legal", 1, 2, c.legal)
 	c.Jobs.Daily("tidy", 5, -1, c.tidy)
 }

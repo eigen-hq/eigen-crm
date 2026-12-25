@@ -220,7 +220,7 @@ func (c *CRM) getInTouch(ctx context.Context, in one) error {
 	}
 	t.WriteString("\nThe last texts, newest first:\n")
 	for i, m := range texts {
-		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 3000) + "\n")
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(ctx, m) + "\n" + cut(m.Text, 3000) + "\n")
 	}
 	s, err := ai.Ask[quietStep](ctx, c.AI, ai.Req{What: "quiet", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, rhythmPrompt), "{{learned}}", c.taught(ctx, x.ID))}, {Role: "user", Text: t.String()}}})
 	if err != nil {

@@ -2,20 +2,21 @@
   // Two minutes before a meeting, on a phone, on the way there: when and
   // where, who comes, what was said last, what is owed on either side, and
   // what to come away with.
-  import { ago, data, day, daysTo, t, time, type CardProps } from "@cell/app";
+  import { ago, data, day, daysTo, t, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, kinds } from "../api";
+  import { api, dayOnly, hour, kinds, toCome } from "../api";
+  import Change from "../parts/Change.svelte";
   import Mind from "../parts/Mind.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
 
-  let { p, input, done }: CardProps = $props();
+  let { input, done = false, changed }: { input: Record<string, any>; done?: boolean; /** Once it was moved or called off. */ changed?: () => void } = $props();
   // svelte-ignore state_referenced_locally
   const all = data(() => api.getMeeting({ id: input.momentId }), ["moment", "person", "promise", "fact"]);
   const v = $derived(all.value), m = $derived(v?.meeting);
-  const points = $derived((input.points ?? []) as string[]);
+  const points = $derived((input.points ?? v?.points ?? []) as string[]);
   let moment = $state(0), now = $state(Date.now());
   $effect(() => {
     const i = setInterval(() => (now = Date.now()), 30_000);
@@ -34,14 +35,15 @@
 
 {#if v && m}
   <div class="top">
-    <p class="at"><b>{time(m.at)}</b><span>{soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
+    <p class="at"><b>{dayOnly(m) ? day(m.at) : time(m.at)}</b><span>{dayOnly(m) ? hour(m) : soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
     {#if way && !done}<a class="b" href={way} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
-    {#if v.phone && !done && mins < 180}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
+    {#if v.phone && !done && mins < 180 && !dayOnly(m)}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
   </div>
   {#if m.companyId && !done}<Mind company={m.companyId} />{/if}
+  {#if v.aim && !input.points}<p>{v.aim}</p>{/if}
   {#if points.length}
     <section>
-      <h3>{t("Was du heute mitnehmen solltest", "What to come away with")}</h3>
+      <h3>{t("Was du mitnehmen solltest", "What to come away with")}</h3>
       <ol>{#each points as x, i (i)}<li><span class="nr" aria-hidden="true">{i + 1}</span><span>{x}</span></li>{/each}</ol>
     </section>
   {/if}
@@ -72,6 +74,7 @@
       {/each}
     </div>
   {/if}
+  {#if !done && toCome(m)}<Change {m} {changed} />{/if}
 {:else if !all.fault}<div class="wait" style:height="180px"></div>
 {:else if points.length}<ol>{#each points as x, i (i)}<li><span class="nr">{i + 1}</span><span>{x}</span></li>{/each}</ol>{/if}
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}

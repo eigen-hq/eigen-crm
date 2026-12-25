@@ -90,6 +90,11 @@ export function utc(local: string): string {
   const off = Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!) - want; // how far its clock is ahead
   return new Date(want - off).toISOString().replace(".000Z", "Z");
 }
+/** The other way round: what the company's clock shows then, as a field for a day and time wants it. */
+export function local(iso: string): string {
+  const p = Object.fromEntries(fmt({ year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
 /** So many days from today at this hour, where the company is. */
 export function ahead(days: number, hour: number): string {
   const p = Object.fromEntries(fmt({ year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, +x.value]));

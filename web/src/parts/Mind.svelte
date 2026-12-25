@@ -6,7 +6,7 @@
   import { data } from "@cell/app";
   import { api } from "../api";
   import Calm from "./Calm.svelte";
-  let { company }: { company: number } = $props();
+  let { company, tip = true }: { company: number; /** What to do first, where nothing beside it says so. */ tip?: boolean } = $props();
   const around = data(async () => (company ? await api.getAround({ id: company }) : undefined), ["deal"]);
   const says = $derived((around.value?.says ?? []).slice(0, 3));
 </script>
@@ -16,7 +16,7 @@
     <Icon name="info" size={18} />
     <div>
       {#each says as s (s.text)}
-        <p>{#if s.url}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{:else}{s.text}{/if}{#if s.tip}{" "}<b>{s.tip}</b>{/if}</p>
+        <p>{#if s.url}<a href={s.url} target="_blank" rel="noreferrer">{s.text}</a>{:else}{s.text}{/if}{#if tip && s.tip}{" "}<b>{s.tip}</b>{/if}</p>
       {/each}
     </div>
   </div>

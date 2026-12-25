@@ -95,7 +95,8 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
 	case stepAfter, stepEvening: // told here, in a field
 		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
-	case stepBrief, stepBooked, stepDoor, stepMany, stepForecast:
+	case stepBrief: // it stays until the meeting is over, there is nothing to say yes to
+	case stepBooked, stepDoor, stepMany, stepTomorrow, stepForecast:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s
@@ -124,6 +125,7 @@ func (c *CRM) setup() error {
 	c.deals()
 	c.resting()
 	c.moments()
+	c.telling()
 	c.promises()
 	c.sending()
 	c.toMany()
@@ -152,7 +154,7 @@ func (c *CRM) setup() error {
 	c.papers()
 	c.DB.Derives("read", "enquiry", "prepare", "fillCompany", "describePaper", "followOffer", "handOver")
 	c.R.Alone = c.alone
-	c.Desk.Decided = c.decided
+	c.Desk.Decided, c.Desk.Handed = c.decided, c.handed
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them
 	return nil
 }

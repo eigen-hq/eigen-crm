@@ -25,7 +25,7 @@ func demoCompanies() []demoCompany {
 				return &desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 5, Title: "Antwort an Miriam Sommer",
 					Why:     "Sie hat heute früh zwei Fragen gestellt und will noch vor dem Jahreswechsel zusagen. Pünktlichkeit zählt für sie: Der jetzige Lieferant [kommt immer öfter zu spät](#moment/" + itoa(int(i.told[0])) + ").",
 					Without: "Sie entscheidet vielleicht ohne diese Antwort, oder erst im neuen Jahr.",
-					Input:   input(mailIn{CompanyID: i.company, To: []string{"m.sommer@hotel-astra.example"}, Subject: "Re: Unser Angebot für das Hotel Astra", ReplyTo: i.told[4], Text: "Guten Morgen Frau Sommer,\n\nbeides geht. Die Schulung für Ihr Frühstücksteam ist dabei: Ich komme für zwei Stunden zu Ihnen, acht Leute passen gut in einen Termin.\n\nUnd montags liefern wir vor 7 Uhr. Sie wären die erste Station der Tour, damit der Kaffee sicher vor dem Frühstück da ist.\n\nWenn Sie bis zum 30. Dezember zusagen, bekommen Sie die erste Lieferung am ersten Montag im Januar. Soll ich Ihnen den Termin für die Schulung gleich dazu vorschlagen?"})}
+					Input:   input(mailIn{CompanyID: i.company, To: []string{"m.sommer@hotel-astra.example"}, Subject: "Re: Unser Angebot für das Hotel Astra", ReplyTo: i.told[4], Text: "Guten Morgen Frau Sommer,\n\nbeides geht. Die Schulung für Ihr Frühstücksteam ist dabei: Ich komme für zwei Stunden zu Ihnen, acht Leute passen gut in einen Termin.\n\nUnd montags liefern wir vor 7 Uhr. Sie wären die erste Station der Tour, damit der Kaffee sicher vor dem Frühstück da ist.\n\nEine Kleinigkeit noch: Die Rechnung vom Adventsbrunch ist bei uns noch offen. Schauen Sie bitte kurz nach?\n\nWenn Sie bis zum 30. Dezember zusagen, bekommen Sie die erste Lieferung am ersten Montag im Januar. Soll ich Ihnen den Termin für die Schulung gleich dazu vorschlagen?"})}
 			},
 		},
 		{
@@ -109,8 +109,10 @@ func demoCompanies() []demoCompany {
 			},
 			facts: []demoFact{{"Maschine", "Franke", "Unsere Franke mahlt übrigens etwas grob", 2, 0}, {"Wichtig", "Montags vor 9 Uhr", "dass montags nichts da ist", 0, 0}},
 			card: func(i demoIDs) *desk.Proposal {
-				return &desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 3, Title: "Nadine Roth einen Termin für die Mühle anbieten", Why: "Sie hat vor drei Tagen gefragt, ob jemand nach der Mühle schaut. Nach dem Ärger mit den Lieferungen zählt, dass das schnell geht.", Without: "Aus einer kleinen Bitte wird der nächste Ärger.",
-					Input: input(mailIn{CompanyID: i.company, To: []string{"nadine@alster-digital.example"}, Subject: "Re: Schon wieder kein Kaffee", ReplyTo: i.told[2], Text: "Hi Nadine,\n\nschön, dass es geklappt hat. Nach der Mühle schauen wir gleich bei der nächsten Lieferung am Montag, das dauert zehn Minuten. Passt es dir gegen 9 Uhr?"})}
+				return &desk.Proposal{Kind: stepCall, Rank: 5, Title: "Nadine Roth wegen der Mühle anrufen",
+					Why:     "Sie hat vor drei Tagen [um einen Blick auf die Mühle gebeten](#moment/" + itoa(int(i.told[2])) + "), und niemand hat geantwortet. Jetzt ist eine Beschwerde daraus geworden. Die kommt zuerst, und am besten am Telefon.",
+					Without: "Nach zwei späten Lieferungen ist das der dritte Ärger in einem Monat.",
+					Input:   input(Doable{CompanyID: i.company, Who: "Nadine Roth", Phone: "+49 40 5550 525", Points: []string{"Sag zuerst, dass ihre Bitte liegen geblieben ist.", "Frag, wie der Kaffee gerade schmeckt, und hör zu.", "Biete an, die Franke am Montag gegen 9 Uhr einzustellen, das dauert zehn Minuten.", "Sag ihr, wen sie direkt anrufen kann, wenn wieder etwas ist."}})}
 			},
 		},
 		{
@@ -120,8 +122,13 @@ func demoCompanies() []demoCompany {
 			deal:   store.Set{"title": "Café, 48 kg im Monat", "stage": "won", "amount": euros(1032), "per": "month"}, since: 710, steps: []demoStage{{724, Talking}, {718, Offer}},
 			hum: []int{175, 168, 161, 154, 147, 140, 133, 126, 119, 112, 105, 98, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 6},
 			told: []told{{days: -299, clock: "09:15", kind: Mail, dir: "them", title: "Noch ein Jahr", gist: "Bleibt ein weiteres Jahr dabei", body: "Liebe Ida,\n\n" + demoStays() + " Falls sich bei uns etwas ändert, sage ich es vier Wochen vorher.\n\nLena"},
-				{days: -4, clock: "12:30", kind: Mail, dir: "them", title: "Januar", gist: "Im Januar zwei Wochen Betriebsferien", body: "Liebe Ida,\n\nim Januar machen wir zwei Wochen zu, vom 4. bis 17. Bitte da nichts liefern. Danach brauche ich eher mehr, wir bekommen eine zweite La Marzocco.\n\nLena"}},
+				{days: -4, clock: "12:30", kind: Mail, dir: "them", title: "Januar", gist: "Im Januar zwei Wochen Betriebsferien", body: "Liebe Ida,\n\nim Januar machen wir zwei Wochen zu, vom 4. bis 17. Bitte da nichts liefern. Danach brauche ich eher mehr, wir bekommen eine zweite La Marzocco.\n\nLena"},
+				{days: 1, clock: "14:30", kind: Meeting, dir: "both", title: "Zweite Maschine ansehen", minutes: 45, place: "Café Lindgrün, Mühlenkamp 32"}},
 			facts: []demoFact{{"Maschine", "La Marzocco", "wir bekommen eine zweite La Marzocco", 1, 0}, {"Betriebsferien", "4. bis 17. Januar, keine Lieferung", "vom 4. bis 17. Bitte da nichts liefern", 1, 0}},
+			card: func(i demoIDs) *desk.Proposal {
+				return &desk.Proposal{Kind: stepBrief, Rank: 4, For: "ida", Ref: ref("moment", i.told[2]), Title: "Dein Termin mit Café Lindgrün", Why: "Danach steht fest, wie viel Lena ab dem 18. Januar bekommt.",
+					Input: input(Doable{CompanyID: i.company, MomentID: i.told[2], Points: []string{"Bedank dich: Lena hat euch dem Hotel Astra empfohlen.", "Ab dem 18. Januar braucht sie mehr. Rechnet zusammen aus, wie viel.", "Frag, wer die neuen Leute an der zweiten Maschine einweist."}})}
+			},
 		},
 		{
 			company: store.Set{"name": "Nordlicht Filmproduktion", "domain": "nordlicht-film.example", "website": "https://nordlicht-film.example", "about": "Produziert Dokumentarfilme, 18 Leute.", "industry": "Film", "size": "18", "city": "Hamburg", "country": "DE", "mood": "good", "mood_why": "Hat schnell zugesagt",
@@ -135,9 +142,9 @@ func demoCompanies() []demoCompany {
 			facts: []demoFact{{"Besonderheit", "Braucht Kaffee auch für Drehs", "Start gern im Januar", 1, 0}},
 		},
 		{
-			company: store.Set{"name": "Fahrradmanufaktur Eilbek", "domain": "eilbek-raeder.example", "website": "https://eilbek-raeder.example", "about": "Baut Räder nach Maß, 26 Leute.", "industry": "Handwerk", "size": "26", "city": "Hamburg", "country": "DE", "mood": "fine", "mood_why": "War interessiert, dann still",
+			company: store.Set{"name": "Fahrradmanufaktur Eilbek", "domain": "eilbek-raeder.example", "website": "https://eilbek-raeder.example", "about": "Baut Räder nach Maß, 26 Leute.", "industry": "Handwerk", "size": "26", "street": "Wandsbeker Chaussee 174", "zip": "22089", "city": "Hamburg", "country": "DE", "mood": "fine", "mood_why": "War interessiert, dann still",
 				"standing": "Wollte nach dem Umzug der Werkstatt neu über Kaffee nachdenken. Der Umzug war für Ende November geplant, seitdem kein Kontakt."},
-			people: []store.Set{{"name": "Sven Matthiesen", "role": "Geschäftsführer", "mail": "sven@eilbek-raeder.example", "lang": "de"}},
+			people: []store.Set{{"name": "Sven Matthiesen", "role": "Geschäftsführer", "mail": "sven@eilbek-raeder.example", "phone": "+49 40 5550 260", "lang": "de"}},
 			deal:   store.Set{"title": "Werkstatt und Laden, 10 kg im Monat", "stage": "contacted", "amount": euros(240), "per": "month", "why": "Wartet auf den Umzug."}, since: 41,
 			told: []told{{days: -41, clock: "16:00", kind: Call, dir: "both", title: "Kurzes Telefonat", gist: "Erst nach dem Umzug Ende November wieder melden", body: "Sven ziehen gerade um. Er will nach dem Umzug Ende November neu darüber nachdenken. Freut sich, wenn wir uns dann melden."}},
 		},

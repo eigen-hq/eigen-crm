@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/net/publicsuffix"
 
+	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/site"
@@ -262,6 +263,9 @@ type Whole struct {
 	Reading  bool      `json:"reading" jsonschema:"new things are being read right now"`
 	Contact  Contact   `json:"contact" jsonschema:"how one may approach them"`
 	Site     *Site     `json:"site,omitempty" jsonschema:"what their website gave; left out: nobody looked yet"`
+	// Steps and Still belong together: the one is there where the other is empty.
+	Steps []desk.Proposal `json:"steps" jsonschema:"prepared steps that wait for a decision, what comes first on top"`
+	Still *Still          `json:"still,omitempty" jsonschema:"only when no step waits: why"`
 }
 
 func (c *CRM) resolve(ctx context.Context, in companyID) (int64, error) {
@@ -304,7 +308,7 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 		return err
 	})
 	read(func() error {
-		w.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.at>? AND m.state<>'off' ORDER BY m.at LIMIT 5`, id, now)
+		w.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND (m.at>? OR m.at=? AND m.kind='meeting' AND m.end_at='') AND m.state<>'off' ORDER BY m.at LIMIT 5`, id, now, c.day(0)+"T00:00:00.000Z")
 		return err
 	})
 	read(func() error {
@@ -372,7 +376,7 @@ func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "findCompanies", Kind: op.Read, Title: words.T{De: "Firmen suchen", En: "Find companies"},
 		About: "Finds companies we know (customers, prospects, partners), by name, domain, city, someone working there or a phone number (who was it that called), and by words that were said or stand in a file they sent (said). Each comes with its stage, its last contact and where things stand."}, c.find)
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
-		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, and how one may approach them. By number, domain or a mail address there."}, c.whole)
+		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. By number, domain or a mail address there."}, c.wholePage)
 	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Firma angelegt", En: "Added a company"},
 		About: "Adds a company, or a single customer (sole). Look with findCompanies first. The name is enough, or the web address in its place: what their website says about them is filled in by itself a moment later. Mail with them comes in by itself once the website or domain is known."},
 		func(ctx context.Context, in companyIn) (Company, error) {

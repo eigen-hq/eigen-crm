@@ -1,6 +1,6 @@
 // The operations of this app and the shapes they answer, both from the
 // server's own description (npm run gen).
-import { money, num, ops, t, type T } from "@cell/app";
+import { money, num, ops, t, time, type T } from "@cell/app";
 import type { IconName } from "@cell/ui/icons";
 import type { paths } from "./schema";
 
@@ -42,6 +42,12 @@ export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
 export const stage = (id: string) => stages.find((s) => s.id === id);
 export const open = (d: { stage: string }) => d.stage !== "won" && d.stage !== "lost";
 
+/** An amount as somebody types it, 1.188 or 21,50, in whole cents; nothing where it is no number. */
+export const cents = (s: string) => {
+  const n = Number(s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", "."));
+  return s.trim() && Number.isFinite(n) ? Math.round(n * 100) : undefined;
+};
+
 /** How big a deal is, to draw it or put it in order: a year of it, or what it brings one time. Never to add up. */
 export const yearly = (d: { amount?: number | null; per?: string }) => (d.amount ?? 0) * (d.per === "month" ? 12 : 1);
 
@@ -49,11 +55,6 @@ type Priced = { amount?: number | null; per?: string };
 /** What comes every year and what comes once are two numbers, never one sum. */
 export const worth = (d: Priced) => (d.per === "once" ? { year: 0, once: d.amount ?? 0 } : { year: yearly(d), once: 0 });
 export const total = (ds: Priced[]) => ds.map(worth).reduce((a, b) => ({ year: a.year + b.year, once: a.once + b.once }), { year: 0, once: 0 });
-/** What somebody typed as an amount, in cents: 1.188,50 and 1188.50 mean the same. */
-export const cents = (s: string) => {
-  const n = Number(s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", "."));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
-};
 /** A month by its name: 2026-12. */
 export const monthName = (m: string, long = true) => new Intl.DateTimeFormat(t("de-DE", "en-GB"), { month: long ? "long" : "short", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`)).replace(".", "");
 /** From the careful number to the hopeful one. */
@@ -87,7 +88,15 @@ export const round = (cents: number) => {
 export const Num = (n: number) => t(words.de[n] ?? String(n), words.en[n] ?? String(n));
 export const some = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
 
+/** A meeting told with its day alone: it has no hour yet. */
+export const dayOnly = (m: { at: string; endAt?: string }) => !m.endAt && m.at.endsWith("T00:00:00.000Z");
+/** When it begins, in a word; and whether that is still to come. */
+export const hour = (m: { at: string; endAt?: string }) => (dayOnly(m) ? t("Zeit offen", "time open") : time(m.at));
+export const toCome = (m: { at: string; endAt?: string }) => Date.parse(m.at) + (dayOnly(m) ? 864e5 : 0) > Date.now();
+
 export type Meeting = Out<"getMeeting">;
+export type DayOf = Out<"getDay">;
+export type Learnt = Out<"getUnderstood">["understood"][number];
 export type Outlook = Out<"getOutlook">;
 export type Team = Out<"getTeam">;
 export type Mate = Team["people"][number];

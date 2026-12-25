@@ -129,7 +129,10 @@ func demo(ctx context.Context, k *app.Kit) error {
 	if err := c.demoMany(ctx, at); err != nil {
 		return err
 	}
-	return c.demoDeals(ctx)
+	if err := c.demoDeals(ctx); err != nil {
+		return err
+	}
+	return c.tomorrow(ctx)
 }
 
 func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int, string) time.Time, lately time.Time) error {

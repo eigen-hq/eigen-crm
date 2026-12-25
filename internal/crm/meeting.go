@@ -53,15 +53,20 @@ type Ready struct {
 	Theirs  []Promise `json:"theirs" jsonschema:"what they owe us"`
 	Way     string    `json:"way,omitempty" jsonschema:"the address to go to, or the link to join"`
 	Phone   string    `json:"phone,omitempty" jsonschema:"whom to call when one is late"`
+	Points  []string  `json:"points,omitempty" jsonschema:"what to know and what to ask, as it was prepared"`
+	Aim     string    `json:"aim,omitempty" jsonschema:"what the meeting should end with"`
 }
 
 func (c *CRM) meetingsDay() {
 	c.Jobs.Every("meetings", 5*time.Minute, c.meetings)
 	c.Jobs.Daily("evening", 18, -1, c.evening)
+	c.tomorrows()
 	op.Add(c.R, op.Op{Name: "getMeeting", Kind: op.Read, Title: words.T{De: "Termin ansehen", En: "See a meeting"},
 		About: "What to know before a meeting: who comes, what was said last, what we owe them and they owe us, where to go. For \"what do I need to know for my next meeting\"; its number is in getToday under ahead."},
 		c.ready)
 }
+
+const soonest = 26 * time.Hour // how far ahead a meeting is prepared
 
 // ended is when a meeting is over by the clock. Nobody said how long: an hour is the usual.
 const ended = `coalesce(nullif(m.end_at,''), strftime('%Y-%m-%dT%H:%M:%fZ', m.at, '+1 hour'))`
@@ -110,10 +115,10 @@ func (c *CRM) ready(ctx context.Context, in one) (Ready, error) {
 		if r.Sure && !contains(named, p.ID) || len(r.Guests) == 4 {
 			continue
 		}
-		g := Guest{ID: p.ID, Name: p.Name, Role: p.Role, Phone: p.Phone, New: p.LastAt == ""}
+		g := Guest{ID: p.ID, Name: p.Name, Role: p.Role, Phone: p.Call, New: p.LastAt == ""}
 		g.Know, _ = store.One[string](ctx, c.DB, `SELECT key||': '||value FROM fact WHERE person_id=? AND old=0 ORDER BY id DESC LIMIT 1`, p.ID)
 		if r.Phone == "" {
-			r.Phone = p.Phone
+			r.Phone = p.Call
 		}
 		r.Guests = append(r.Guests, g)
 	}
@@ -128,35 +133,48 @@ func (c *CRM) ready(ctx context.Context, in one) (Ready, error) {
 	if r.Theirs, err = store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.company_id=? AND p.state='open' AND NOT p.ours ORDER BY p.due='', p.due LIMIT 6`, x.ID); err != nil {
 		return r, err
 	}
-	// A place with a street says it all; "with them" is where the company is.
-	switch home := strings.TrimSpace(x.Street + ", " + x.Zip + " " + x.City); {
-	case strings.Contains(m.Place, "://"):
-		i := strings.Index(m.Place, "http")
-		r.Way, _, _ = strings.Cut(m.Place[max(0, i):], " ")
-	case strings.IndexFunc(m.Place, func(r rune) bool { return r >= '0' && r <= '9' }) >= 0:
-		r.Way = m.Place
-	case x.Street != "":
-		r.Way = home
+	r.Way = c.wayTo(m, x)
+	if p, err := store.One[desk.Proposal](ctx, c.DB, `SELECT input, why FROM proposal WHERE kind=? AND ref=? ORDER BY id DESC LIMIT 1`, stepBrief, ref("moment", m.ID)); err == nil && m.State == "here" {
+		var in Doable
+		_ = json.Unmarshal(p.Input, &in)
+		r.Points, r.Aim = in.Points, p.Why
 	}
 	return r, nil
+}
+
+// wayTo is where to go: a place with a street says it all; "with them" is where the company is.
+func (c *CRM) wayTo(m Moment, x Company) string {
+	switch home := strings.TrimSpace(x.Street + ", " + x.Zip + " " + x.City); {
+	case strings.Contains(m.Place, "://"):
+		link, _, _ := strings.Cut(m.Place[max(0, strings.Index(m.Place, "http")):], " ")
+		return link
+	case strings.ContainsAny(m.Place, "0123456789"):
+		return m.Place
+	case x.Street != "":
+		return home
+	}
+	return ""
 }
 
 // meetings looks at the clock: what begins within a day gets its card, and what is over is asked about.
 func (c *CRM) meetings(ctx context.Context) error {
 	now := time.Now()
-	soon, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state='here' AND m.company_id IS NOT NULL AND m.at>? AND m.at<?`, store.Now(), store.Time(now.Add(26*time.Hour)))
+	if err := c.past(ctx); err != nil {
+		return err
+	}
+	soon, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state='here' AND m.company_id IS NOT NULL AND m.at>? AND m.at<?`, store.Now(), store.Time(now.Add(soonest)))
 	if err != nil {
 		return err
 	}
 	for _, m := range soon {
 		p, err := store.One[desk.Proposal](ctx, c.DB, `SELECT id, state, at FROM proposal WHERE kind=? AND ref=? ORDER BY id DESC LIMIT 1`, stepBrief, ref("moment", m.ID))
-		if err == nil {
+		if err == nil && p.State != "gone" { // gone with the hour it was for: it is prepared for the new one
 			// Something came in since: what stands on the card may be yesterday's truth.
 			n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE company_id=? AND dir<>'none' AND text<>'' AND thread NOT LIKE 'many:%' AND at>? AND at<=? AND id IN (SELECT moment_id FROM x_read)`, m.CompanyID, p.At, store.Now())
 			if err != nil || n == 0 || p.State != "open" {
 				continue
 			}
-		} else if !errors.Is(err, store.ErrNone) {
+		} else if err != nil && !errors.Is(err, store.ErrNone) {
 			return err
 		}
 		if err := c.Jobs.Add(ctx, "brief", ref("moment", m.ID), one{m.ID}, time.Time{}); err != nil {
@@ -253,7 +271,7 @@ func (c *CRM) evening(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return c.tomorrow(ctx)
 }
 
 // heard keeps what someone told about their meetings. What was agreed is read from it like from everything else.
@@ -303,7 +321,7 @@ func inOrder(cards []Card) {
 	at := func(k Card) int {
 		switch k.Proposal.Kind {
 		case stepBrief:
-			if k.Meeting != nil && time.Until(store.Parse(k.Meeting.At)) < 100*time.Minute {
+			if k.Meeting != nil && !k.Meeting.onlyDay() && time.Until(store.Parse(k.Meeting.At)) < 100*time.Minute {
 				return 9
 			}
 		case stepAfter, stepEvening:

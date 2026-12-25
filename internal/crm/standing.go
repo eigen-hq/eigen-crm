@@ -762,13 +762,13 @@ func (c *CRM) usedReasons(ctx context.Context) string {
 }
 
 // because keeps why a deal was won or lost, when they said so. A reason a person gave stays.
-func (c *CRM) because(ctx context.Context, x Company, m *Moment, l learned) error {
+func (c *CRM) because(ctx context.Context, x Company, m *Moment, l learned, deal int64) error {
 	why := strings.TrimSpace(l.Deal.Reason)
 	// Told afterwards, a text may give the reason and leave the stage out.
 	if s := Stage(l.Deal.Stage); why == "" || m == nil || s != Won && s != Lost && s != "" || !proven(l.Deal.Quote, m.says()) {
 		return nil
 	}
-	id, err := store.All[int64](ctx, c.DB, `SELECT id FROM deal WHERE company_id=?1 AND (stage=?2 OR ?2='' AND stage IN ('won','lost')) AND reason='' ORDER BY stage_at DESC LIMIT 1`, x.ID, l.Deal.Stage)
+	id, err := store.All[int64](ctx, c.DB, `SELECT id FROM deal WHERE company_id=?1 AND (stage=?2 OR ?2='' AND stage IN ('won','lost')) AND reason='' AND ?3 IN (0,id) ORDER BY stage_at DESC LIMIT 1`, x.ID, l.Deal.Stage, deal)
 	if err != nil || len(id) == 0 {
 		return err
 	}

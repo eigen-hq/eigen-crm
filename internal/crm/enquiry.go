@@ -527,7 +527,7 @@ func (c *CRM) throwOut(ctx context.Context, e Enquiry) error {
 // addsOnly keeps of what the model read in a visitor's words only what adds to an entry. Anyone may
 // write in a customer's name, so nothing in there changes what was known, closes a deal or keeps a promise.
 func (c *CRM) addsOnly(ctx context.Context, x Company, l learned) (learned, error) {
-	l.KeptIDs, l.Promises, l.Mood = nil, nil, ""
+	l.KeptIDs, l.Promises, l.Meetings, l.Left, l.Mood = nil, nil, nil, nil, ""
 	if x.Source != "website" {
 		l.Company, l.People = learned{}.Company, nil
 	}
