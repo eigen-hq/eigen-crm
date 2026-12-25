@@ -9,12 +9,13 @@
   /** of: everyone by how long ago the last contact was. With many, only those that matter most stand here, and the arc says how many there are. */
   let { of }: { of: Circle["rings"] } = $props();
   let W = $state(0);
-  /** How large the browser's letters are: names need the room they take. */
-  const em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+  /** How large the browser's letters are, now and after someone makes them larger: names need the room they take. */
+  let ten = $state(0);
+  const em = $derived((ten || 10 * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 160);
   const pen = document.createElement("canvas").getContext("2d")!;
-  pen.font = `${12 * em}px ${getComputedStyle(document.body).fontFamily}`;
+  pen.font = `12px ${getComputedStyle(document.body).fontFamily}`;
   /** Half the room a name takes. */
-  const half = (name: string) => Math.min(176 * em, pen.measureText(name).width + 6) / 2;
+  const half = (name: string) => (Math.min(176, pen.measureText(name).width + 6) * em) / 2;
   /** Where the middle of a name stands: over or under its company, as far as the card's edge lets it. */
   const middle = (left: number, name: string) => Math.min(Math.max(left, half(name) - 12), W + 12 - half(name));
   const small = $derived(W < 620);
@@ -76,7 +77,7 @@
           const box = at(named, name);
           return box.t > -6 && box.b < H - 20 && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
         });
-      Object.assign(s, free ?? { named: must ? "below" : "" });
+      Object.assign(s, free ?? { named: "" });
       if (s.named) taken.push(at(s.named, s.name));
     });
     return out;
@@ -97,6 +98,7 @@
 </script>
 
 <div class="near play" bind:clientWidth={W} style:height="{H}px">
+  <i class="ten" bind:clientWidth={ten}></i>
   <svg width={W} height={H} aria-hidden="true">
     {#each rings as _, i (i)}
       {@const q = rad(i)}
@@ -118,6 +120,11 @@
   .near {
     position: relative;
     margin-bottom: calc(1.4rem - 22px); /* two lines under the rings, however large the letters are */
+  }
+  .ten {
+    position: absolute;
+    width: 10rem;
+    visibility: hidden;
   }
   svg {
     position: absolute;

@@ -84,7 +84,7 @@ test("the files of an old CRM come in at once, with sums to compare and what nee
 test("a business card in the one line becomes a person at a company", async ({ page }) => {
   await page.goto("/");
   await page.locator("form.line input[type=file]").setInputFiles("web/src/sample/visitenkarte.jpg");
-  await page.getByText("Visitenkarte eintragen").click();
+  await page.getByRole("option", { name: "Visitenkarte eintragen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Jette Albers von Hafenkontor Nord GmbH.");
   await page.getByRole("textbox", { name: /Worüber habt ihr gesprochen/ }).fill("Auf dem Hoffest getroffen");
   await page.getByRole("button", { name: "Eintragen" }).click();

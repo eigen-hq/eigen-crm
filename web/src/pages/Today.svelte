@@ -207,7 +207,7 @@
     {#if now}
       <div class="desk">
         <div class="side">
-          <nav bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
+          <div class="pile" role="toolbar" bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
             {@const x = row(c)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} tabindex={c === now ? 0 : -1} onclick={() => (picked = c.proposal.id)}>
@@ -216,7 +216,7 @@
             </button>
           {/each}
           {#if cards.length > 1}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
-        </nav>
+          </div>
           <div class="more">
             {@render waits(v.later, "b q")}
             {#if mine.length > 1 && !every}<Menu label={t("Heute nicht: den ganzen Tag verschieben", "Not today: put off the whole day")} class="b q" items={days}>{t("Heute nicht", "Not today")}<Icon name="caret" size={12} /></Menu>{/if}
@@ -313,18 +313,18 @@
     position: sticky;
     top: 20px;
   }
-  .desk nav {
+  .desk .pile {
     display: grid;
     gap: 2px;
   }
-  nav .row {
+  .pile .row {
     min-height: 60px;
   }
-  nav .mid,
+  .pile .mid,
   .rows .mid {
     display: grid;
   }
-  nav b,
+  .pile b,
   .rows b {
     font-weight: 500;
   }
@@ -412,7 +412,7 @@
     .side {
       display: contents;
     }
-    .desk nav {
+    .desk .pile {
       display: flex;
       gap: 6px;
       margin: 0 calc(var(--pad) * -1);
@@ -420,18 +420,18 @@
       overflow-x: auto;
       scrollbar-width: none;
     }
-    nav .row {
+    .pile .row {
       flex: none;
       width: auto;
       max-width: 220px;
       padding-right: 16px;
       background: var(--field);
     }
-    nav .row.on {
+    .pile .row.on {
       background: var(--ink);
       color: var(--bg-page);
     }
-    nav .row.on small {
+    .pile .row.on small {
       color: inherit;
       opacity: 0.7;
     }
@@ -453,14 +453,14 @@
     .stg {
       display: none;
     }
-    .desk nav {
+    .desk .pile {
       margin: 0 calc(var(--s4) * -1);
       padding: 0 var(--s4);
     }
-    nav .row {
+    .pile .row {
       min-height: 52px;
     }
-    nav .row small {
+    .pile .row small {
       display: none;
     }
   }

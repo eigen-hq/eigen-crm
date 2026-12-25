@@ -15,7 +15,7 @@ test("a prepared mail goes out with one yes and comes back with undo", async ({ 
   await undo(page).click();
   await expect(card).toBeVisible();
   // The list is one stop for the keyboard: arrows move in it, Enter goes on into the card.
-  const list = page.getByRole("navigation", { name: "Was bereitliegt" });
+  const list = page.getByRole("toolbar", { name: "Was bereitliegt" });
   await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
   await list.locator('[tabindex="0"]').focus();
   await page.keyboard.press("ArrowDown");
@@ -52,7 +52,7 @@ test("not now puts it off, and no asks why", async ({ page }) => {
 
 test("a whole day is put off, and comes back with one press", async ({ page }) => {
   await page.goto("/");
-  const ready = page.getByRole("navigation", { name: "Was bereitliegt" }).getByRole("button");
+  const ready = page.getByRole("toolbar", { name: "Was bereitliegt" }).getByRole("button");
   await expect(ready.first()).toBeVisible();
   const before = await ready.count();
   await page.getByRole("button", { name: /^Heute nicht/ }).click();
