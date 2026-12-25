@@ -512,7 +512,7 @@ func (t Tally) says() words.T {
 		}
 	}
 	if t.Dead > 0 {
-		out.De, out.En = out.De+n(t.Dead, " Eine Adresse gibt es nicht mehr.", " # Adressen gibt es nicht mehr."), out.En+n(t.Dead, " One address leads nowhere.", " # addresses lead nowhere.")
+		out.De, out.En = out.De+n(t.Dead, " Eine Adresse gibt es nicht mehr.", " # Adressen gibt es nicht mehr."), out.En+n(t.Dead, " One address no longer exists.", " # addresses no longer exist.")
 	}
 	return out
 }

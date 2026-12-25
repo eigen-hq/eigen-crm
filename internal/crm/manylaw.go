@@ -123,7 +123,7 @@ func objecting(way, link string) string {
 	case "sie":
 		return "Sie möchten solche Mails nicht mehr? Dann antworten Sie kurz mit „Abmelden“ oder klicken Sie hier, jederzeit und kostenlos: " + link
 	}
-	return "You would rather not get mails like this? Answer with \"unsubscribe\" or click here, at any time and free of charge: " + link
+	return "Would you rather not get emails like this? Reply with \"unsubscribe\" or click here, at any time and free of charge: " + link
 }
 
 // signingOff is a short answer that says nothing but no. Longer ones are read like any other mail.

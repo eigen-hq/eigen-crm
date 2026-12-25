@@ -74,7 +74,7 @@ func (c *CRM) demoPapers(ctx context.Context, box int64, at func(int, string) ti
 		de, en string
 		do     func(ctx context.Context) error
 	}{
-		{-60, "Zu den Unterlagen gelegt", "Put with our papers", func(ctx context.Context) error {
+		{-60, "Zu den Unterlagen gelegt", "Kept with our documents", func(ctx context.Context) error {
 			if err := keep(ctx, "Sortenblatt", "Unsere drei Hausröstungen auf einer Seite: Geschmack, Röstgrad und wofür sie taugen.", false, version{"Sortenblatt Morgenrot.pdf", drawPDF("Morgenrot", "Unsere drei Hausröstungen", "Jede Woche frisch geröstet in Ottensen.", "",
 				"# Hafen", "Kräftig, wenig Säure, Schokolade und Nuss. Für Siebträger und Vollautomat.", "", "# Alster", "Mild und rund, aus ökologischem Anbau. Für Filter und lange Sitzungen.", "", "# Deich", "Entkoffeiniert mit Wasser, voll im Geschmack. Für den Nachmittag."), at(-60, "10:00")}); err != nil {
 				return err
@@ -82,10 +82,10 @@ func (c *CRM) demoPapers(ctx context.Context, box int64, at func(int, string) ti
 			return keep(ctx, "Liefer- und Zahlungsbedingungen", "Liefertage, Zahlungsziel, Kündigung und Pfand, für neue Kunden.", false, version{"Liefer- und Zahlungsbedingungen.pdf", drawPDF("Morgenrot", "Liefer- und Zahlungsbedingungen", "Kurz und so, dass man sie liest.", "",
 				"# Lieferung", "Einmal in der Woche, frei Haus im Stadtgebiet, am vereinbarten Tag.", "", "# Zahlung", "Vierzehn Tage nach der Rechnung, ohne Abzug.", "", "# Kündigung", "Jederzeit zum Ende des nächsten Monats, eine Mail genügt.", "", "# Pfand", "Die Dosen gehören uns und kommen mit der nächsten Lieferung zurück."), at(-60, "10:02")})
 		}},
-		{-10, "Zu den Unterlagen gelegt, es ging an mehrere Kunden", "Put with our papers, it went to several customers", func(ctx context.Context) error {
+		{-10, "Zu den Unterlagen gelegt, es ging an mehrere Kunden", "Kept with our documents, because it went to several customers", func(ctx context.Context) error {
 			return keep(ctx, "Bio-Zertifikat", "Bescheinigt, dass die Hausröstung Alster aus ökologischem Anbau ist, gültig bis Ende "+itoa(year)+".", true, version{"Bio-Zertifikat Alster.pdf", certificate, at(-150, "10:00")})
 		}},
-		{-7, "Neue Fassung zu den Unterlagen gelegt", "Put a new version with our papers", func(ctx context.Context) error {
+		{-7, "Neue Fassung zu den Unterlagen gelegt", "Added a new version of a document", func(ctx context.Context) error {
 			return keep(ctx, "Preisliste", "Unsere Preise je Kilo nach Menge für "+itoa(year)+", frei Haus im Stadtgebiet.", true, version{"Preisliste Morgenrot " + itoa(year-1) + ".pdf", demoPrices(year-1, 0.8), at(-170, "10:00")}, version{"Preisliste Morgenrot " + itoa(year) + ".pdf", demoPrices(year, 0), at(-8, "10:30")})
 		}},
 	} {
