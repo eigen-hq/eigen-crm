@@ -69,6 +69,18 @@ export async function call<O = unknown>(name: string, input: object = {}): Promi
   return out;
 }
 
+/** Reads what lies at an address, such as a file. What does not work is a Fault. */
+export async function get(address: string, how: RequestInit = {}): Promise<Response> {
+  let res: Response;
+  try {
+    res = await fetch(address, { ...how, headers: { "X-Lang": lang, ...how.headers } });
+  } catch {
+    throw away();
+  }
+  if (!res.ok) await answer(res);
+  return res;
+}
+
 export type Uploaded = { id: number; name: string; mime: string; size: number };
 async function send<O>(to: string, file: Blob, name: string): Promise<O> {
   const f = new FormData();
