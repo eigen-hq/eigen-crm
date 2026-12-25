@@ -1,12 +1,16 @@
 <script lang="ts">
   // One company of a list the way it will look here, before anything is here.
-  import { list, say, shortDay, t } from "@cell/app";
+  import { list, num, say, shortDay, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { stage, type Shown } from "../api";
+  import { kinds, stage, standing, type Shown } from "../api";
   import Amount from "./Amount.svelte";
   let { c }: { c: Shown } = $props();
   const town = $derived([c.zip, c.city].filter(Boolean).join(" "));
+  /** A day of another year says which. */
+  const on = (d: string) => shortDay(d) + (d.slice(0, 4) === String(new Date().getFullYear()) ? "" : ` ${d.slice(0, 4)}`);
+  const how = (d: Shown["deals"][number]) =>
+    d.stage === "won" || d.stage === "lost" ? [d.until && t(`bis ${on(d.until)}`, `until ${on(d.until)}`), d.reason].filter(Boolean) : [d.closeOn && t(`Entscheidung ${on(d.closeOn)}`, `decision ${on(d.closeOn)}`)].filter(Boolean);
   const known = $derived([c.industry, [c.street, town].filter(Boolean).join(", "), c.country && c.country !== "DE" ? c.country : ""].filter(Boolean).join(", "));
 </script>
 
@@ -18,7 +22,7 @@
       {#if known}<p class="t2">{known}</p>{/if}
       {#if c.website || c.phone}<p class="mute small">{[c.website?.replace(/^https?:\/\/(www\.)?/, ""), c.phone].filter(Boolean).join(", ")}</p>{/if}
     </div>
-    {#if c.stage}<span class="tag">{c.stage === "won" ? t("Kunde", "Customer") : say(stage(c.stage)!.short)}</span>{/if}
+    {#if c.stage}<span class="tag">{say(standing(c.stage))}</span>{/if}
   </div>
   {#if c.people.length && !(c.sole && c.people.length === 1)}
     <ul>
@@ -28,12 +32,14 @@
       {/each}
     </ul>
   {:else if c.people[0]}{@const p = c.people[0]}<p class="t2">{[p.role, p.mails[0], p.phone, p.mobile].filter(Boolean).join(", ")}{#if p.objected}{" "}<span class="tag">{t("Keine Werbung", "No advertising")}</span>{/if}</p>{/if}
-  {#each c.deals as d, i (i)}<p class="ln"><Icon name="card" size={16} /><span class="mid">{d.title}<small>{say(stage(d.stage)!.name)}{#if d.closeOn && d.stage !== "won" && d.stage !== "lost"}{t(`, Entscheidung ${shortDay(d.closeOn)}`, `, decision ${shortDay(d.closeOn)}`)}{/if}</small></span><Amount amount={d.amount} per={d.per} /></p>{/each}
-  {#each c.notes as n, i (i)}<p class="ln"><Icon name="write" size={16} /><span class="mid note">{n.text}{#if n.day}<small>{shortDay(n.day)}{new Date(n.day).getFullYear() === new Date().getFullYear() ? "" : ` ${n.day.slice(0, 4)}`}</small>{/if}</span></p>{/each}
+  {#each c.deals as d, i (i)}<p class="ln"><Icon name="card" size={16} /><span class="mid">{d.title}<small>{[say(stage(d.stage)!.name), ...how(d)].join(", ")}</small></span><Amount amount={d.amount} per={d.per} /></p>{/each}
+  {#each c.todo as n, i (i)}<p class="ln"><Icon name="todo" size={16} /><span class="mid">{n.text}<small>{n.day ? t(`noch zu tun, ${on(n.day)}`, `still to do, ${on(n.day)}`) : t("noch zu tun", "still to do")}</small></span></p>{/each}
+  {#each c.notes as n, i (i)}<p class="ln"><Icon name={kinds[n.kind].icon} size={16} /><span class="mid"><span class="note">{n.text}</span>{#if n.day}<small>{on(n.day)}</small>{/if}</span></p>{/each}
+  {#if c.more}<p class="mute small">{t(`und ${num(c.more)} weitere`, `and ${num(c.more)} more`)}</p>{/if}
   {#if c.facts.length || c.owner || c.lastDay}
     <dl>
       {#if c.owner}<div><dt>{t("Kümmert sich", "Looks after them")}</dt><dd>{c.owner}</dd></div>{/if}
-      {#if c.lastDay}<div><dt>{t("Letzter Kontakt", "Last contact")}</dt><dd>{shortDay(c.lastDay)} {c.lastDay.slice(0, 4)}</dd></div>{/if}
+      {#if c.lastDay}<div><dt>{t("Letzter Kontakt", "Last contact")}</dt><dd>{on(c.lastDay)}</dd></div>{/if}
       {#each c.facts as f, i (i)}<div><dt>{f.key}</dt><dd>{f.value}</dd></div>{/each}
     </dl>
   {/if}

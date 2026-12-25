@@ -44,7 +44,7 @@ type mergeIn struct {
 func (c *CRM) doubles() {
 	jobs.Handle(c.Jobs, "double", 1, 3, c.double)
 	c.Jobs.Daily("doubles", 5, -1, func(ctx context.Context) error { return c.double(ctx, none{}) })
-	op.Add(c.R, op.Op{Name: "mergePeople", Kind: op.Write, Title: words.T{De: "Einträge zusammengelegt", En: "Merged two entries"},
+	op.Add(c.R, op.Op{Name: "mergePeople", Kind: op.Write, Title: words.T{De: "Einträge zusammengelegt", En: "Merged two entries"}, Does: words.T{De: "Einträge zusammenlegen", En: "Merge two entries"},
 		About: "Two entries for one person become one: addresses, numbers, mails and what we know move over, gaps are filled. If one of them objected to advertising, that stays."},
 		func(ctx context.Context, in mergeIn) (Person, error) { return c.mergePeople(ctx, in.ID, in.Other) })
 }
@@ -102,7 +102,7 @@ func (c *CRM) double(ctx context.Context, _ none) error {
 		why = append(why, s.Both())
 	}
 	raw, _ := json.Marshal(mergeIn{p.id, p.gone})
-	without := words.T{De: "Mails und Notizen verteilen sich weiter auf zwei Einträge.", En: "Mails and notes keep spreading over two entries."}
+	without := words.T{De: "Mails und Notizen verteilen sich weiter auf zwei Einträge.", En: "Emails and notes keep ending up in two places."}
 	return c.DB.Do(act(ctx, "prepare", "Doppelten Eintrag gefunden", "Found a double entry"), func(ctx context.Context, _ *store.Tx) error {
 		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE kind=? AND state IN ('open','later')`, stepDouble); err != nil || n > 0 {
 			return err // somebody else looked at the same time
@@ -356,6 +356,9 @@ func (c *CRM) mergePeople(ctx context.Context, keep, gone int64) (Person, error)
 			fill["objected_at"], fill["consent_at"], fill["consent_how"] = b.ObjectedAt, "", b.ConsentHow
 		case a.ObjectedAt == "" && a.ConsentAt == "" && b.ConsentAt != "":
 			fill["consent_at"], fill["consent_how"] = b.ConsentAt, b.ConsentHow
+		}
+		if a.Left == "" && b.Left != "" {
+			fill["left_on"] = b.Left
 		}
 		if len(fill) == 0 {
 			return nil

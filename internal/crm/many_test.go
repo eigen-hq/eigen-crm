@@ -111,6 +111,9 @@ func (b *bench) many(id int64) ManyWhole {
 
 // One sentence becomes a mail of their own for each customer. A person's yes sends them, nobody's else.
 func TestOneMessageToManyCustomers(t *testing.T) {
+	if c := refused(start(t, false), "prepareToMany", map[string]any{"say": closed}); c != "no-customers" {
+		t.Errorf("with nobody in here: %s", c)
+	}
 	b, sent, take := roastery(t)
 	talk := ida(desk.InTalk(t.Context(), 1), who.Chat)
 	p, err := op.Call[Prepared](talk, b.R, "prepareToMany", map[string]any{"say": closed})
@@ -302,6 +305,11 @@ func TestAdvertisingToMany(t *testing.T) {
 	b.someone("Wien GmbH", Won, [4]string{"3", "Eva Wien", "eva@wien.example", "Hallo Eva"})
 	do[any](b, "updateCompany", map[string]any{"id": b.named("Wien GmbH").ID, "country": "AT"})
 	b.someone("Offen GmbH", Talking, [4]string{"3", "Tim Offen", "tim@offen.example", "Hallo Tim"})
+	// From a list, without a day: nobody knows how long it has been quiet, so a person looks.
+	list := b.someone("Liste GmbH", Won, [4]string{"", "Uwe Liste", "uwe@liste.example", ""})
+	if _, _, err := b.DB.Exec(t.Context(), `UPDATE deal SET stage_at='' WHERE company_id=?`, list); err != nil {
+		t.Fatal(err)
+	}
 	// The model calls it news; the word in it says otherwise.
 	p := do[Prepared](b, "prepareToMany", map[string]any{"say": "Sag allen, dass es im Januar 10 % Rabatt auf Espresso gibt", "all": true})
 	m := b.many(p.ID)
@@ -309,7 +317,10 @@ func TestAdvertisingToMany(t *testing.T) {
 	for _, g := range m.Not {
 		why[g.Company] = g.No
 	}
-	if m.About != TopicOffer || m.Count.To != 3 || why["Wien GmbH"] != "austria" || why["Offen GmbH"] != "consent" || why["Neuland AG"] != "consent" || why["Altona KG"] != "asleep" {
+	if len(m.Look) == 0 || !strings.HasPrefix(m.Look[len(m.Look)-1], "Bei einem weiß ich nicht") || !strings.Contains(m.Look[len(m.Look)-1], "Liste GmbH") {
+		t.Errorf("nobody is told whose last contact is unknown: %q", m.Look)
+	}
+	if m.About != TopicOffer || m.Count.To != 4 || why["Wien GmbH"] != "austria" || why["Offen GmbH"] != "consent" || why["Neuland AG"] != "consent" || why["Altona KG"] != "asleep" {
 		t.Fatalf("%s, %d get it, not: %v", m.About, m.Count.To, why)
 	}
 	do[any](b, "sendToMany", map[string]any{"id": p.ID, "seen": 1})
@@ -350,6 +361,10 @@ func TestAdvertisingToMany(t *testing.T) {
 	}
 	if n := b.many(p.ID).Count; n.Off != 3 || n.Answered != 0 {
 		t.Errorf("%+v", n)
+	}
+	// Once the day of their last order is known and long ago, they are asleep like anyone.
+	if _, _, err := b.DB.Exec(t.Context(), `UPDATE deal SET stage_at=? WHERE company_id=?`, ago(900), list); err != nil {
+		t.Fatal(err)
 	}
 	// A colleague does not stand in for who said no to advertising. For news one is found, or nobody.
 	if c := refused(b, "prepareToMany", map[string]any{"say": "Sag allen Kunden, dass es noch einmal 10 % Rabatt gibt"}); c != "nobody-may" {
@@ -454,6 +469,7 @@ func TestWhoMayGetAMessageToMany(t *testing.T) {
 	}{
 		"a customer":                {Company{Country: "DE"}, Person{}, bond{won: true, last: lately}, "", "", "consent"},
 		"a customer in Austria":     {Company{Country: "AT"}, Person{}, bond{won: true, last: lately}, "", "austria", "consent"},
+		"a customer from a list":    {Company{Country: "DE"}, Person{}, bond{won: true}, "", "", "consent"},
 		"a customer of old":         {Company{Country: "DE"}, Person{}, bond{won: true, last: long}, "asleep", "asleep", "asleep"},
 		"someone we talk with":      {Company{Country: "DE"}, Person{}, bond{talks: true, spoke: true, last: lately}, "", "consent", "consent"},
 		"a company in France":       {Company{Country: "FR"}, Person{}, bond{spoke: true, last: lately}, "nothing", "", "consent"},

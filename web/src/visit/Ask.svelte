@@ -12,7 +12,9 @@
   type Thanks = { to: string; phone: boolean; day?: string; meet?: string; with?: string };
   // A form of the company's own website that did not get through: nobody types it twice.
   const kept = Object.entries(house.kept ?? {}), of = (names: RegExp) => kept.filter(([k]) => names.test(k)).map(([, v]) => v).join(" ").trim();
-  let text = $state(of(/message|nachricht|text|anliegen|comment|kommentar|frage|question|enquiry|inquiry|anfrage/i)), name = $state(of(/name/i)), reach = $state(of(/mail|contact|kontakt|reach|tel|phone|fon|mobil/i)), trap = $state("");
+  // A link can bring who writes along, behind the #, which no server sees.
+  const brings = new URLSearchParams(location.hash.slice(1));
+  let text = $state(of(/message|nachricht|text|anliegen|comment|kommentar|frage|question|enquiry|inquiry|anfrage/i)), name = $state(of(/name/i) || (brings.get("name") ?? "")), reach = $state(of(/mail|contact|kontakt|reach|tel|phone|fon|mobil/i) || (brings.get("reach") ?? "")), trap = $state("");
   let fault = $state.raw<Broken | undefined>(house.fault && new Broken(house.fault)), busy = $state(false), closed = $state(false);
   let more = $state.raw<Thanks>(), sent = $state.raw<Thanks>();
   let title = $state<HTMLElement>(), form = $state<HTMLFormElement>();
@@ -51,7 +53,7 @@
   const later = $derived.by(() => {
     if (!sent?.day) return "";
     const d = day(sent.day), then = daysTo(sent.day) === 1 ? t("Morgen", "Tomorrow") : t(`Am ${d}`, `On ${d}`);
-    return t(`Um diese Zeit arbeitet hier meist niemand. ${then} geht es weiter.`, `At this hour there is usually nobody at work. ${then} we go on.`);
+    return t(`Um diese Zeit arbeitet hier meist niemand. ${then} geht es weiter.`, `There is usually nobody here at this hour. ${then} we are back.`);
   });
 </script>
 
@@ -61,12 +63,12 @@
       <span class="ok"><Icon name="check" size={26} /></span>
       <h1 class="headline" tabindex="-1" bind:this={title}>{t("Danke, Ihre Nachricht ist da.", "Thank you, your message is here.")}</h1>
       <p class="lead">
-        {#if !sent.to}{sent.phone ? t("Wir lesen es und rufen Sie an.", "We read it and call you.") : t("Wir lesen es und antworten Ihnen per Mail.", "We read it and answer you by mail.")}
-        {:else if sent.phone}{t("Wir lesen es und rufen Sie an unter", "We read it and call you at")} <b>{sent.to}</b>.
-        {:else}{t("Wir lesen es und schreiben Ihnen an", "We read it and write to you at")} <b>{sent.to}</b>.{/if}
+        {#if !sent.to}{sent.phone ? t("Wir lesen es und rufen Sie an.", "We will read it and call you.") : t("Wir lesen es und antworten Ihnen per Mail.", "We will read it and reply by email.")}
+        {:else if sent.phone}{t("Wir lesen es und rufen Sie an unter", "We will read it and call you on")} <b>{sent.to}</b>.
+        {:else}{t("Wir lesen es und schreiben Ihnen an", "We will read it and write to you at")} <b>{sent.to}</b>.{/if}
         {later}
       </p>
-      {#if sent.to}<p class="t2">{sent.phone ? t("Stimmt die Nummer nicht?", "Is the number wrong?") : t("Stimmt die Adresse nicht?", "Is the address wrong?")} <button class="lk" onclick={again}>{t("Noch einmal schreiben", "Write once more")}</button></p>{/if}
+      {#if sent.to}<p class="t2">{sent.phone ? t("Stimmt die Nummer nicht?", "Is the number wrong?") : t("Stimmt die Adresse nicht?", "Is the address wrong?")} <button class="lk" onclick={again}>{t("Noch einmal schreiben", "Write again")}</button></p>{/if}
     </div>
     {#if sent.meet}
       <a class="card go" href={sent.meet}><Icon name="calendar" size={20} /><span><b>{t("Lieber gleich sprechen?", "Would you rather talk?")}</b><small>{t(`Suchen Sie sich eine Zeit mit ${sent.with} aus.`, `Pick a time with ${sent.with}.`)}</small></span><Icon name="arrow" size={16} /></a>
@@ -83,7 +85,7 @@
       <div class="two">
         <label class="field"><span>{t("Ihr Name", "Your name")}</span><input name="name" bind:value={name} autocomplete="name" maxlength="120" /></label>
         <label class="field">
-          <span>{t("Mailadresse oder Telefonnummer", "Mail address or phone number")}</span>
+          <span>{t("Mailadresse oder Telefonnummer", "Email address or phone number")}</span>
           <input name="reach" bind:value={reach} autocomplete="email" autocapitalize="none" spellcheck="false" required maxlength="254" aria-invalid={!!wrong("reach")} aria-describedby={wrong("reach") ? "w-reach" : undefined} />
         </label>
       </div>

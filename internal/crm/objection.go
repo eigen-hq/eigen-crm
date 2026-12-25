@@ -41,16 +41,23 @@ func (c *CRM) object(ctx context.Context, p Person, at, how string) error {
 			return err
 		}
 		for _, m := range p.Mails {
-			if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later','timed','failed') AND op='sendMail'
-				AND (EXISTS (SELECT 1 FROM json_each(input,'$.to') WHERE lower(value)=?2) OR EXISTS (SELECT 1 FROM json_each(input,'$.cc') WHERE lower(value)=?2))`, store.Now(), m); err != nil {
-				return err
-			}
-			if _, _, err := c.DB.Exec(ctx, `UPDATE many_to SET no='objected' WHERE mail=? AND state='' AND no=''`, m); err != nil {
+			if _, err := c.unsend(ctx, m, "objected"); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+}
+
+// unsend takes off the desk what was prepared for an address that gets nothing more, and says how much that was.
+func (c *CRM) unsend(ctx context.Context, address, why string) (int64, error) {
+	_, n, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later','timed','failed') AND op='sendMail'
+		AND (EXISTS (SELECT 1 FROM json_each(input,'$.to') WHERE lower(value)=?2) OR EXISTS (SELECT 1 FROM json_each(input,'$.cc') WHERE lower(value)=?2))`, store.Now(), address)
+	if err != nil {
+		return 0, err
+	}
+	_, _, err = c.DB.Exec(ctx, `UPDATE many_to SET no=? WHERE mail=? AND state='' AND no=''`, why, address)
+	return n, err
 }
 
 // keepNo keeps the no of addresses that leave their entry.
@@ -118,11 +125,14 @@ func (c *CRM) stillNo(ctx context.Context, person int64, mails ...string) error 
 	return nil
 }
 
-// unwanted refuses a mail when anyone it goes to said no: in To or in Cc, whatever company it is about.
-// Only an answer to what they wrote themselves since then, or in the same mail, is fine.
+// unwanted refuses a mail when anyone it goes to said no or no longer works there: in To or in Cc, whatever
+// company it is about. Only an answer to what they wrote themselves since then, or in the same mail, is fine.
 func (c *CRM) unwanted(ctx context.Context, to []string, answers *Moment) error {
 	for _, a := range to {
-		p, err := store.One[Person](ctx, c.DB, personCols+`JOIN address ad ON ad.person_id=p.id WHERE ad.mail=? AND p.objected_at<>''`, a)
+		since := func(at string) bool {
+			return at != "" && (answers == nil || answers.Dir != "them" || answers.At < at || !strings.EqualFold(answers.Heads.From.Address, a))
+		}
+		p, err := store.One[Person](ctx, c.DB, personCols+`JOIN address ad ON ad.person_id=p.id WHERE ad.mail=?`, a)
 		at, name, how := p.ObjectedAt, p.Name, p.ConsentHow
 		if errors.Is(err, store.ErrNone) {
 			name = a
@@ -131,12 +141,16 @@ func (c *CRM) unwanted(ctx context.Context, to []string, answers *Moment) error 
 		if err != nil {
 			return err
 		}
-		if at == "" || answers != nil && answers.Dir == "them" && answers.At >= at && strings.EqualFold(answers.Heads.From.Address, a) {
+		if since(p.Left) {
+			return fault.New(409, "left", p.Name+" arbeitet nicht mehr bei "+p.Company+". | Die Mail käme bei niemandem an, der dort noch zuständig ist. | Schreib jemand anderem dort. Stimmt es nicht, sag es bei "+p.Name+".",
+				p.Name+" no longer works at "+p.Company+". | The email would reach nobody who is in charge there. | Write to someone else there. If it is wrong, say so with "+p.Name+".").Then("updatePerson")
+		}
+		if !since(at) {
 			continue
 		}
 		return fault.New(409, "objected",
 			name+" möchte keine Mails von euch. | "+strings.TrimSpace("Das ist seit "+dayIn(at, "de")+" festgehalten. "+dot(how))+" | Schreib jemand anderem dort, oder ändere es, falls sich das geklärt hat.",
-			name+" does not want mail from you. | "+strings.TrimSpace("It is noted since "+dayIn(at, "en")+". "+dot(how))+" | Write to someone else there, or change it if that has been settled.").Then("noteConsent")
+			name+" does not want mail from you. | "+strings.TrimSpace("Noted on "+dayIn(at, "en")+". "+dot(how))+" | Write to someone else there, or change it if they have changed their mind.").Then("noteConsent")
 	}
 	return nil
 }
@@ -173,7 +187,7 @@ func addresses(list []string) ([]string, error) {
 		}
 		w, err := mail.ParseAddress(a)
 		if err != nil {
-			return nil, fault.Bad("„"+a+"“ ist keine Mailadresse. | | Schau noch einmal nach.", "\""+a+"\" is no mail address. | | Have another look.")
+			return nil, fault.Bad("„"+a+"“ ist keine Mailadresse. | | Schau noch einmal nach.", "\""+a+"\" is not an email address. | | Have another look.")
 		}
 		if m := strings.ToLower(w.Address); !slices.Contains(out, m) {
 			out = append(out, m)

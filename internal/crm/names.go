@@ -22,7 +22,10 @@ var (
 	trade = strings.Fields(`praxis kanzlei hotel restaurant gasthaus gasthof gaststaette cafe kaffee autohaus baecker metzger fleischer apotheke verlag verein stiftung institut universitaet hochschule schule kita kindergarten klinik krankenhaus
 		stadtwerke gemeinde landkreis ministerium verband genossenschaft handel service solution group gruppe holding consult beratung agentur studio werkstatt werft shop laden logistik spedition immobilien versicherung sparkasse druckerei tischlerei schreinerei zimmerei
 		elektro sanitaer gartenbau media digital software system design architekt steuerberat ingenieur partner gebrueder soehne technik bauunternehm maschinenbau metallbau dachdecker maler hausverwaltung salon friseur physiotherapie zahnarzt brauerei weingut
-		reisebuero catering coworking tagungshaus buero office theater museum labor pharma energie transport textil moebel fahrrad`)
+		reisebuero catering coworking tagungshaus buero office theater museum labor pharma energie transport textil moebel fahrrad verarbeitung holzbau tiefbau hochbau stahlbau fensterbau ladenbau trockenbau innenausbau treppenbau haustechnik sanierung baumschule floristik
+ 		schlosserei glaserei fahrschule pension campingplatz imkerei molkerei pizzeria eisdiele bistro kantine schmuck juwelier optik drogerie boutique reinigung waescherei kosmetik physio pflegedienst seniorenheim altenheim pfarramt pfarrei feuerwehr sportverein landratsamt bauhof supermarkt gemeinschaft initiative kollektiv manufaktur handwerk montage`)
+	// tradeWords stand for a firm only as a word of their own: a Bauer is somebody.
+	tradeWords = strings.Fields("bau bar werk club team amt stadt haus studios bank co company blumen mode markt kirche schuetzen")
 	firstNames = map[string]bool{}
 )
 
@@ -36,6 +39,8 @@ func init() {
 		mehmet meike melanie merle michael michaela michel miriam mirjam mohamed mohammed monika moritz mustafa nadine nadja natalie nele nicola nicolas nicole niklas nikolai nils nina nora norbert olaf ole oliver olivia oskar otto pascal patricia patrick paul paula peter petra philip philipp pia rainer ralf ralph ramona
 		regina reiner reinhard renate rene ricarda richard rita robert robin roland rolf roman ronald rosemarie rudolf ruediger ruth sabine sabrina samira samuel sandra sara sarah sascha sebastian selina silke silvia simon simone sofia sofie sonja sophia sophie stefan stefanie steffen steffi stephan stephanie susanne svea
 		sven svenja sybille sylvia tamara tanja theo theresa thomas thorsten tilo tim timo tina tobias tom torben torsten ulrich ulrike ursula ute uta uwe valentin vanessa vera verena victoria viktor viktoria vincent volker walter waltraud wenke werner wilfried wilhelm willi winfried wolfgang yannick yasemin yusuf yvonne
+		alois alfons aloisia annemarie annelies bartholomaeus burkhart christl elfriede ewald ferdinand gabriela georgine gottfried heinrike hedwig hermine hildegard hubertus ignaz irmgard johanne josefa josefine kaspar kilian korbinian kreszenz leonhard leopold lorenz ludmilla luzia magnus marianna mathilde maximiliane melchior nikolaus notburga
+		otmar ottilie quirin resi rosa rosina rosi rupert schorsch sepp severin siegfried sieglinde theodor therese traudl trudi valentina veronika vinzenz vroni walburga waltraut wendelin wiebke willibald xaver zenzi ahmet ayse ayla emine fatima hasan hueseyin ibrahim murat serkan zeynep ewa jerzy krzysztof malgorzata marek
 		james john mary linda william susan jennifer matthew mark george edward henry jack emily grace lucy alice kate jane joan pierre jean jacques marco giulia giovanni paolo carlos juan jose pedro miguel piotr anna katarzyna agnieszka tomasz pawel`) {
 		firstNames[n] = true
 	}
@@ -64,6 +69,94 @@ func tokens(name string) []string {
 	return out
 }
 
+var (
+	// family are the words before a name that make a private household of it.
+	family    = regexp.MustCompile(`(?i)^(?:fam\.?|familie|eheleute|ehepaar|family)\s+`)
+	couple    = regexp.MustCompile(`^(?:(\p{L}[\p{L}-]+)\s+)?(\p{L}[\p{L}-]+)\s*(?:\bu\.|\bund\b|\band\b|&|\+)\s*(\p{L}[\p{L}-]+)(?:\s+(\p{L}[\p{L}-]+))?$`) // Huber Hans u. Gabi, Hans und Gabi Huber
+	behind    = regexp.MustCompile(`^(.*?)\s*\(([^()]{3,})\)\s*$`)                                                                                           // Frau Brandl (Schwester v. Huber)
+	addressed = regexp.MustCompile(`(?i)^(.+?)\s*,\s*((?:hr|fr|herrn?|frau|z\.\s?hd|zhd)\b.*)$`)                                                             // Gasthof zur Post, Hr. Obermeier
+)
+
+func fore(w string) bool { return firstNames[table.Fold(strings.Split(w, "-")[0])] }
+
+// trades says whether a name carries a word, a sign or a number that no person is called by.
+func trades(name string) bool {
+	if formed(name) || strings.ContainsAny(name, "&0123456789") {
+		return true
+	}
+	f, ws := table.Fold(name), tokens(name)
+	if len(ws) == 2 && (fore(ws[0]) || fore(ws[1])) { // Anna Fleischer
+		return slices.ContainsFunc(ws, func(w string) bool {
+			return slices.Contains(tradeWords, w) || !slices.Contains(trade, w) && partOf(trade, w)
+		})
+	}
+	return partOf(trade, f) || slices.ContainsFunc(tradeWords, func(w string) bool { return slices.Contains(ws, w) })
+}
+
+func partOf(words []string, s string) bool {
+	return slices.ContainsFunc(words, func(w string) bool { return strings.Contains(s, w) })
+}
+
+// buysAlone says whether a customer in a list is a person who buys for themselves. Something has to say
+// so: how they are addressed, a first name, or an address at one of the big providers where nothing
+// speaks of a firm.
+func buysAlone(name string, big bool) bool {
+	switch ws := strings.Fields(strings.ReplaceAll(name, ",", " ")); {
+	case formed(name):
+		return false
+	case family.MatchString(name), greeted.MatchString(name), len(twoOf(name)) > 0:
+		return true
+	case degree.MatchString(name):
+		return isHuman(name)
+	case trades(name):
+		return false
+	case len(ws) > 1 && len(ws) < 5 && (fore(ws[0]) || fore(ws[len(ws)-1])):
+		return true
+	default:
+		return big && len(ws) < 4
+	}
+}
+
+// twoOf are the two people of a name such as "Huber Hans u. Gabi".
+func twoOf(name string) []string {
+	g := couple.FindStringSubmatch(strings.TrimSpace(name))
+	if g == nil {
+		return nil
+	}
+	switch a, b, c, d := g[1], g[2], g[3], g[4]; {
+	case a != "" && d == "" && fore(b) && fore(c): // Huber Hans u. Gabi
+		return []string{b + " " + a, c + " " + a}
+	case a == "" && d != "" && fore(b) && fore(c): // Hans und Gabi Huber
+		return []string{b + " " + d, c + " " + d}
+	case a != "" && d != "" && fore(a) && fore(c): // Hans Huber und Gabi Moser
+		return []string{a + " " + b, c + " " + d}
+	}
+	return nil
+}
+
+// turned says whether a list writes the last name first, by the names one can tell.
+func turned(names []string) bool {
+	first, last := 0, 0
+	for _, n := range names {
+		if w := strings.Fields(n); len(w) == 2 && !strings.Contains(n, ",") {
+			if a, b := fore(w[0]), fore(w[1]); a && !b {
+				first++
+			} else if b && !a {
+				last++
+			}
+		}
+	}
+	return last*4 > first
+}
+
+// turn puts a first name to the front where it stands behind: Müller Josef.
+func turn(name string) string {
+	if w := strings.Fields(name); len(w) == 2 && !strings.Contains(name, ",") && !fore(w[0]) && fore(w[1]) && !greeted.MatchString(name) && !degree.MatchString(name) {
+		return w[1] + " " + w[0]
+	}
+	return name
+}
+
 // formed says whether a name carries a legal form, by which it is a company and quite sure one of its name.
 func formed(name string) bool {
 	ws := tokens(name)
@@ -76,18 +169,15 @@ func formed(name string) bool {
 }
 
 // isFirm says whether a name is a company's, as far as one can see.
-func isFirm(name string) bool {
-	if formed(name) || strings.ContainsAny(name, "&0123456789") {
-		return true
-	}
-	f := table.Fold(name)
-	return slices.ContainsFunc(trade, func(w string) bool { return strings.Contains(f, w) })
-}
+func isFirm(name string) bool { return trades(name) && len(twoOf(name)) == 0 }
 
 // isHuman says whether a name is a person's, as far as one can see.
 func isHuman(name string) bool {
-	if greeted.MatchString(name) || degree.MatchString(name) {
+	if greeted.MatchString(name) {
 		return !formed(name)
+	}
+	if at := degree.FindStringIndex(name); at != nil { // Dr. Kern, and not the Praxis Dr. Kern
+		return !formed(name) && (at[0] == 0 || !trades(name[:at[0]]))
 	}
 	if isFirm(name) {
 		return false

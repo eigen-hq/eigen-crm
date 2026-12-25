@@ -4,7 +4,7 @@
   let { amount, per }: { amount?: number | null; per?: string } = $props();
 </script>
 
-{#if amount}<span class="a">{money(amount)}{#if per === "month"}<small>{t(" im Monat", " a month")}</small>{:else if per === "year"}<small>{t(" im Jahr", " a year")}</small>{/if}</span>{/if}
+{#if amount}<span class="a">{money(amount)}{#if per === "month"}<small>{t(" im Monat", " a month")}</small>{:else if per === "year"}<small>{t(" im Jahr", " a year")}</small>{:else if per === "once"}<small>{t(" einmal", " once")}</small>{/if}</span>{/if}
 
 <style>
   .a {

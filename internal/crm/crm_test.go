@@ -16,6 +16,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/files"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -36,6 +37,7 @@ func start(t *testing.T, example bool) *bench {
 	a := App(fstest.MapFS{"index.html": {Data: []byte("page")}}, "test")
 	a.Setup = func(k *app.Kit) error { b.CRM = &CRM{Kit: k}; return b.setup() }
 	a.Public, a.House = func(_ *app.Kit, mux *http.ServeMux) { b.doors(mux) }, func(ctx context.Context, _ *app.Kit) app.House { return b.house(ctx) }
+	a.MayFile = func(ctx context.Context, f files.File) error { return b.mayFile(ctx, f) }
 	a.DemoModel = func(*app.Kit) http.RoundTripper {
 		return &scripted{form: func(f map[string]bool, system, text string) any {
 			if b.form != nil {
@@ -82,7 +84,7 @@ func refused(b *bench, name string, in any) string {
 	_, err := op.Call[any](ida(b.t.Context(), who.Page), b.R, name, in)
 	var f *fault.Fault
 	if !errors.As(err, &f) {
-		b.t.Fatalf("%s went through or failed oddly: %v", name, err)
+		b.t.Fatalf("%s of %v went through or failed oddly: %v", name, in, err)
 	}
 	return f.Code
 }
@@ -297,6 +299,37 @@ func TestWhoeverWasNeverAskedGetsNoMail(t *testing.T) {
 	}
 }
 
+// Somebody no longer works there: nobody writes to them, and what was prepared for them is prepared anew.
+func TestSomebodyLeftACompany(t *testing.T) {
+	b := start(t, true)
+	x := b.named("Hotel Lotsenkoje")
+	w := do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+	p := w.People[0]
+	was := len(w.People)
+	b.row("proposal", store.Set{"op": "sendMail", "kind": "sendMail", "title": "Schreiben", "input": js(map[string]any{"companyId": x.ID, "to": p.Mails}), "ref": ref("company", x.ID), "state": "open", "at": store.Now(), "by_sub": ""})
+	b.row("person", store.Set{"company_id": x.ID, "name": "Alma Neu", "at": store.Now()})
+	jobs := count(b, `kit_job WHERE kind='next' AND key=?`, ref("company", x.ID))
+	do[any](b, "leaveOut", map[string]any{"personId": p.ID})
+	if n := count(b, `proposal WHERE op='sendMail' AND state='open' AND input LIKE ?`, "%"+p.Mails[0]+"%"); n != 0 || count(b, `kit_job WHERE kind='next' AND key=?`, ref("company", x.ID)) == jobs {
+		t.Errorf("%d prepared mails still go to them", n)
+	}
+	m := map[string]any{"companyId": x.ID, "to": p.Mails[:1], "subject": "Kaffee", "text": "Guten Tag"}
+	if c := refused(b, "sendMail", m); c != "left" {
+		t.Error(c)
+	}
+	w = do[Whole](b, "getCompany", map[string]any{"id": x.ID})
+	if last := w.People[len(w.People)-1]; len(w.People) != was+1 || last.ID != p.ID || last.Left != b.day(0) || last.LastAt == "" {
+		t.Errorf("they come last, and what was said stays: %+v", w.People)
+	}
+	many := do[Prepared](b, "prepareToMany", map[string]any{"say": "Wir haben ab Montag geschlossen", "companyIds": []int64{x.ID}})
+	if n := count(b, `many_to WHERE many_id=? AND person_id=? AND no=''`, many.ID, p.ID); n != 0 {
+		t.Error("a message to many goes to them")
+	}
+	// They do work there after all.
+	do[any](b, "updatePerson", map[string]any{"id": p.ID, "left": ""})
+	do[any](b, "sendMail", m)
+}
+
 func TestApproach(t *testing.T) {
 	for _, c := range []struct {
 		country                           string
@@ -311,7 +344,10 @@ func TestApproach(t *testing.T) {
 		{country: "GB", first: Mail, mail: "care", call: "care"},
 		{country: "DE", spoke: true, first: Mail, mail: "yes", call: "yes"},
 		{country: "AT", agreed: true, first: Mail, mail: "yes", call: "yes"},
-		{country: "DE", won: true, first: Mail, mail: "yes", call: "yes"},
+		{country: "DE", won: true, first: Mail, mail: "yes", call: "care"},
+		{country: "DE", sole: true, won: true, first: Mail, mail: "yes", call: "care"},
+		{country: "DE", sole: true, spoke: true, won: true, first: Mail, mail: "yes", call: "care"},
+		{country: "DE", won: true, agreed: true, first: Mail, mail: "yes", call: "yes"},
 		{country: "GB", spoke: true, won: true, agreed: true, against: true, first: Mail, mail: "no", call: "no"},
 	} {
 		got := approach(c.country, c.sole, c.spoke, c.won, c.agreed, c.against).in("de")
@@ -413,15 +449,19 @@ func TestMergeLeaveOutAndForget(t *testing.T) {
 			p = x
 		}
 	}
-	if e := do[Export](b, "exportPerson", map[string]any{"id": p.ID}); len(e.Moments) < 3 {
-		t.Fatal("nothing to give out")
+	who := map[string]any{"ref": ref("person", p.ID)}
+	page := b.copyOf(who)
+	for _, stands := range []string{"m.sommer@", "Mails, Anrufe und Treffen", "Notierte Angaben"} {
+		if !strings.Contains(page, stands) {
+			t.Errorf("the copy leaves out %q", stands)
+		}
 	}
 	for _, found := range []string{"Miriam Sommer wartet noch auf euch.", "[Das Hotel](#" + ref("company", a.ID) + ") ist still geworden."} {
 		if _, err := b.DB.Insert(t.Context(), "proposal", store.Set{"kind": app.Report, "input": "{}", "title": "Wer wartet", "why": found, "ref": "routine/99", "for_sub": "ida", "at": store.Now()}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	do[any](b, "forgetPerson", map[string]any{"id": p.ID})
+	do[any](b, "forgetPerson", who)
 	for _, q := range []string{`person WHERE name LIKE '%Sommer%'`, `address WHERE mail LIKE 'm.sommer%'`, `moment WHERE heads LIKE '%m.sommer%'`, `moment WHERE heads LIKE '%Sommer%'`, `proposal WHERE title||input||why LIKE '%Sommer%'`, `company WHERE standing||mood_why LIKE '%Sommer%'`, `fact WHERE value||quote LIKE '%Sommer%'`, `promise WHERE text||quote LIKE '%Sommer%'`, `moment WHERE title||gist LIKE '%Sommer%'`, `moment WHERE source IS NULL AND text LIKE '%Sommer%'`, `kit_act WHERE note LIKE '%Sommer%'`, `kit_change WHERE coalesce(before,'')||coalesce(after,'') LIKE '%m.sommer%'`} {
 		if n := count(b, q); n != 0 {
 			t.Errorf("still there: %d %s", n, q)
@@ -500,7 +540,7 @@ func TestSearching(t *testing.T) {
 // Whatever the page, an assistant or the agent reads works with the example, in both languages.
 func TestEverythingCanBeRead(t *testing.T) {
 	b := start(t, true)
-	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "exportPerson": map[string]any{"id": 1}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getProposal": map[string]any{"id": 1}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
+	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "lookAtForgetting": map[string]any{"ref": "person/1"}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getMailProvider": map[string]any{"address": "ida@gmail.com"}, "getProposal": map[string]any{"id": 1}, "understandSearch": map[string]any{"text": "Kunden im Norden"}, "getSplit": map[string]any{"from": "nobody"}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
 	for _, o := range b.R.All() {
 		if o.Kind != op.Read || slices.Contains([]string{"getTalk", "say", "stopTalk"}, o.Name) {
 			continue

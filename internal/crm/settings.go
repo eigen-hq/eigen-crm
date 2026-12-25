@@ -65,7 +65,7 @@ func (c *CRM) settings() {
 		Alone     *string `json:"alone,omitempty" jsonschema:"ask or answers"`
 		QuietDays *int    `json:"quietDays,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Does: words.T{De: "Einstellungen ändern", En: "Change the settings"}, Lasting: store.WhyAnew,
 		About: "Changes the settings given. To let the AI answer by itself use answerAlone."},
 		func(ctx context.Context, in in) (Settings, error) {
 			if in.Alone != nil && *in.Alone != "ask" && *in.Alone != "answers" || in.Lang != nil && *in.Lang != "de" && *in.Lang != "en" || in.QuietDays != nil && (*in.QuietDays < 1 || *in.QuietDays > 90) {
@@ -74,7 +74,7 @@ func (c *CRM) settings() {
 			if v := who.From(ctx).Via; in.Alone != nil && *in.Alone == "answers" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
 				return Settings{}, fault.New(403, "needs-yes",
 					"Das braucht ein Ja auf einer Karte. | Danach gehen Mails ohne Rückfrage raus. | Ich lege die Karte hin.",
-					"This needs a yes on a card. | From then on mails leave without asking. | Call answerAlone: it lays that card down.")
+					"This needs a yes on a card. | From then on emails go out without asking. | Call answerAlone: it lays that card down.")
 			}
 			days := (*string)(nil)
 			if in.QuietDays != nil {
@@ -91,7 +91,7 @@ func (c *CRM) settings() {
 			c.DB.Tell("kit_setting")
 			return c.current(ctx), nil
 		})
-	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: store.WhyAnew,
 		About: "Lets the AI answer people who wrote first by itself, half an hour later, so one can still stop it. Only when the person asks for exactly that. Back to asking each time: saveSettings with alone: ask."},
 		func(ctx context.Context, _ none) (Settings, error) {
 			if err := c.DB.SetSetting(ctx, "alone", "answers"); err != nil {
@@ -105,12 +105,12 @@ func (c *CRM) settings() {
 	type website struct {
 		Website string `json:"website"`
 	}
-	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Does: words.T{De: "Unsere Webseite lesen", En: "Read our website"}, Lasting: store.WhyAnew,
 		About: "Reads our own website and writes down what we do, for whom and what it costs. The person can change it with saveSettings."},
 		func(ctx context.Context, in website) (Settings, error) {
 			d := host(in.Website)
 			if d == "" {
-				return Settings{}, fault.Bad("Das ist keine Adresse einer Webseite. | | Sie sieht zum Beispiel so aus: example.com", "This is no website address. | | One looks like this: example.com")
+				return Settings{}, fault.Bad("Das ist keine Adresse einer Webseite. | | Sie sieht zum Beispiel so aus: example.com", "That is not a website address. | | It should look like this: example.com")
 			}
 			ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 			defer cancel()
@@ -120,7 +120,7 @@ func (c *CRM) settings() {
 			}
 			ps, err := about(ctx, read, in.Website)
 			if err != nil {
-				return Settings{}, fault.New(502, "site-away", "Ich komme nicht auf eure Webseite. | "+d+" antwortet mir nicht. | Prüf die Adresse, oder erzähl mir in zwei Sätzen, was ihr macht.", "I cannot get to your website. | "+d+" does not answer me. | Check the address, or tell me in two sentences what you do.").With(err)
+				return Settings{}, fault.New(502, "site-away", "Ich komme nicht auf eure Webseite. | "+d+" antwortet mir nicht. | Prüf die Adresse, oder erzähl mir in zwei Sätzen, was ihr macht.", "I cannot reach your website. | "+d+" does not answer. | Check the address, or tell me in two sentences what you do.").With(err)
 			}
 			type us struct {
 				Company string `json:"company" jsonschema:"the company's name, without the legal form"`
@@ -205,10 +205,18 @@ func (c *CRM) today() {
 			for _, p := range ps {
 				k := Card{Proposal: p}
 				id := number(p.Ref, "company/")
+				if d := number(p.Ref, "deal/"); d != 0 {
+					id, _ = store.One[int64](ctx, c.DB, `SELECT company_id FROM deal WHERE id=?`, d)
+				}
 				if m := number(p.Ref, "moment/"); m != 0 {
 					if at, err := c.moment(ctx, m); err == nil {
 						at.Text, at.Foot = "", ""
 						id, k.Meeting = at.CompanyID, &at
+					}
+				}
+				for _, t := range []string{"promise", "person"} {
+					if n := number(p.Ref, t+"/"); n != 0 {
+						id, _ = store.One[int64](ctx, c.DB, `SELECT company_id FROM `+t+` WHERE id=?`, n)
 					}
 				}
 				if p.For != "" && p.For != sub {
@@ -221,6 +229,7 @@ func (c *CRM) today() {
 				}
 				t.Cards = append(t.Cards, k)
 			}
+			t.Cards = c.within(t.Cards)
 			inOrder(t.Cards)
 			now, week := store.Now(), time.Now().AddDate(0, 0, 7)
 			since := store.Time(time.Now().Add(-26 * time.Hour))
@@ -234,7 +243,7 @@ func (c *CRM) today() {
 				return err
 			})
 			get(func() error {
-				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND coalesce(nullif(m.end_at,''),m.at)>? AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, store.Time(week), in.Team, sub)
+				t.Ahead, err = store.All[Moment](ctx, c.DB, momentCols+`WHERE m.kind='meeting' AND m.state<>'off' AND (coalesce(nullif(m.end_at,''),m.at)>? OR m.at=?) AND m.at<? AND (? OR m.by_sub IN ('',?)) ORDER BY m.at LIMIT 20`, now, c.day(0)+"T00:00:00.000Z", store.Time(week), in.Team, sub)
 				return err
 			})
 			get(func() error {
@@ -262,7 +271,7 @@ func (c *CRM) today() {
 				if l.Companies, err = store.All[string](ctx, c.DB, `SELECT name FROM company WHERE at>=? AND source IN ('mail','website') ORDER BY id DESC LIMIT 30`, since); err != nil {
 					return err
 				}
-				l.Moved, err = store.All[Deal](ctx, c.DB, dealCols+`WHERE d.stage_at>=? AND d.at<d.stage_at ORDER BY d.stage_at DESC LIMIT 10`, since)
+				l.Moved, err = c.dealsWhere(ctx, `WHERE d.stage_at>=? AND d.at<d.stage_at ORDER BY d.stage_at DESC LIMIT 10`, since)
 				return err
 			})
 			get(func() error { t.Reading, err = c.reading(ctx); return err })

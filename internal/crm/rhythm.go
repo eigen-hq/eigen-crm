@@ -87,7 +87,7 @@ func (r Rhythm) says(lang string) string {
 
 // quietOnes lines up customers who went quiet: at most two a day for each colleague, the longest silence first.
 func (c *CRM) quietOnes(ctx context.Context) error {
-	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage='won')
+	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE EXISTS (SELECT 1 FROM running WHERE company_id=c.id)
 		AND NOT EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage NOT IN ('won','lost'))
 		AND NOT EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND kind='meeting' AND state='here' AND at>?1)
 		AND NOT EXISTS (SELECT 1 FROM proposal WHERE ref='company/'||c.id AND state IN ('open','later','timed','failed'))`, store.Now())
@@ -164,7 +164,7 @@ func (c *CRM) grounds(x Company, w Whole) (out []string) {
 	now := time.Now().In(c.Config.Zone)
 	for _, d := range w.Deals {
 		at := store.Parse(d.StageAt).In(c.Config.Zone)
-		if d.Stage != Won || at.IsZero() {
+		if !d.Runs || at.IsZero() {
 			continue
 		}
 		for _, year := range []int{now.Year(), now.Year() + 1} {
@@ -191,8 +191,9 @@ func (c *CRM) getInTouch(ctx context.Context, in one) error {
 	if err != nil || !r.Quiet {
 		return err // they were in touch since
 	}
-	agreed, against := false, len(w.People) > 0
-	for _, p := range w.People {
+	there := still(w.People)
+	agreed, against := false, len(there) > 0
+	for _, p := range there {
 		agreed = agreed || p.ConsentAt != ""
 		against = against && p.ObjectedAt != ""
 	}
@@ -220,7 +221,7 @@ func (c *CRM) getInTouch(ctx context.Context, in one) error {
 	}
 	t.WriteString("\nThe last texts, newest first:\n")
 	for i, m := range texts {
-		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 3000) + "\n")
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(ctx, m) + "\n" + cut(m.Text, 3000) + "\n")
 	}
 	s, err := ai.Ask[quietStep](ctx, c.AI, ai.Req{What: "quiet", Effort: "medium", Msgs: []ai.Msg{{Role: "system", Text: strings.ReplaceAll(c.fill(ctx, rhythmPrompt), "{{learned}}", c.taught(ctx, x.ID))}, {Role: "user", Text: t.String()}}})
 	if err != nil {
@@ -262,7 +263,7 @@ func mayObject(text, lang string) string {
 	if strings.TrimSpace(text) == "" || strings.Contains(low, "widersprech") || strings.Contains(low, "object to") {
 		return text
 	}
-	line := "You can object to mails like this at any time, a short word is enough."
+	line := "You can object to emails like this at any time. A quick reply is enough."
 	if lang == "de" {
 		line = "Mails wie dieser kann man jederzeit widersprechen, ein kurzes Wort genügt."
 	}

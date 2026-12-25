@@ -4,11 +4,13 @@
   import { ago, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import type { Snippet } from "svelte";
   import type { Deal, Outlook } from "../api";
+  import type { Moving } from "../moving.svelte";
+  import Dots from "./Dots.svelte";
   import MomentSheet from "./MomentSheet.svelte";
-  let { deals, won, o, menu, reason }: { deals: Deal[]; won: boolean; o?: Outlook; menu: Snippet<[Deal]>; /** Asks what decided a deal. */ reason: (d: Deal) => void } = $props();
-  const why = $derived((o?.why ?? []).filter((w) => w.won === won));
+  import Source from "./Source.svelte";
+  let { deals, won, o, moving }: { deals: Deal[]; won: boolean; o: Outlook; moving: Moving } = $props();
+  const why = $derived(o.why.filter((w) => w.won === won));
   const most = $derived(Math.max(1, ...why.map((w) => w.count)));
   let picked = $state(""), all = $state(false), moment = $state(0);
   // The page's list goes back a few months, the reasons a year.
@@ -16,7 +18,7 @@
 </script>
 
 <section class="card">
-  <h2 class="ct"><Icon name={won ? "check" : "past"} />{won ? t("Gewonnen, und warum", "Won, and why") : t("Diesmal nicht, und warum", "Not this time, and why")}</h2>
+  <h2 class="ct"><Icon name={won ? "check" : "past"} />{won ? t("Gewonnen, und warum", "Won, and why") : t("Abgesagt, und warum", "Lost, and why")}</h2>
   {#if why.length}
     <div class="why" role="group" aria-label={t("Gründe", "Reasons")}>
       {#each why.slice(0, 5) as w (w.reason)}
@@ -30,10 +32,10 @@
     {#each all || picked ? shown : shown.slice(0, 4) as d (d.id)}
       <div class="row">
         <a class="ln" href="/companies/{d.companyId}"><Avatar name={d.company} company size={32} web={d.web} /><span class="mid"><b class="cut">{d.company}</b><small class="cut">{picked || !d.reason ? d.title : d.reason}, {ago(d.stageAt)}</small></span></a>
-        {#if !won && !d.reason}<button class="b" onclick={() => reason(d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
-        {@render menu(d)}
+        {#if !won && !d.reason}<button class="b" onclick={() => (moving.ask = d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
+        <Dots {d} {moving} />
       </div>
-      {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<button class="lk" onclick={() => (moment = d.momentId!)}>{t("Ganz lesen", "Read it all")}</button>{/if}</blockquote>{/if}
+      {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<Source of={d.company} press={() => (moment = d.momentId!)} />{/if}</blockquote>{/if}
     {/each}
   </div>
   {#if shown.length > 4 && !all && !picked}<button class="b" onclick={() => (all = true)}>{t(`Alle ${shown.length} zeigen`, `Show all ${shown.length}`)}</button>{/if}
@@ -100,11 +102,6 @@
     margin: 0 12px 10px 56px;
     color: var(--t2);
     line-height: 1.5;
-  }
-  .lk {
-    padding: 0;
-    border: 0;
-    background: none;
   }
   section > .b {
     margin-top: 8px;

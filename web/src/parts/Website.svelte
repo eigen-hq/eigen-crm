@@ -20,7 +20,7 @@
     v &&
       t(
         `Hallo,\n\nbitte bau unsere Anfrageseite in die Webseite ein. Was dort jemand schreibt, ist sofort bei uns.\n\nAm besten direkt in die Seite, dort wo heute das Kontaktformular steht:\n\n${v.frame}\n\nAußerdem als Link oder Knopf „Anfrage“, zum Beispiel im Menü:\n\n${v.url}\n\nSoll das jetzige Formular bleiben, kann es hierhin schicken (POST, ohne Schlüssel). So sieht ein passendes aus:\n\n${v.html}\n\nDanke dir`,
-        `Hello,\n\nplease put our page for enquiries into the website. Whatever somebody writes there is with us at once.\n\nBest right inside the page, where the contact form is today:\n\n${v.frame}\n\nAlso as a link or a button “Enquiry”, in the menu for example:\n\n${v.url}\n\nIf the form you have now should stay, it can send to us (POST, no key needed). This one would do:\n\n${v.html}\n\nThank you`,
+        `Hello,\n\nplease add our enquiry page to the website. Whatever somebody writes there reaches us right away.\n\nIdeally right inside the page, where the contact form is today:\n\n${v.frame}\n\nAnd as a link or a button “Enquiry”, for example in the menu:\n\n${v.url}\n\nIf you would rather keep the form you have, it can send to us (POST, no key needed). This one would do:\n\n${v.html}\n\nThank you`,
       ),
   );
 </script>
@@ -29,10 +29,10 @@
 {:else if !v}<div class="wait" style:height="264px"></div>
 {:else}
   <div class="door">
-    {#if v.on}<Peek src="/ask" title={t("So sieht eure Anfrageseite aus", "What your page for enquiries looks like")} />{/if}
+    {#if v.on}<Peek src="/ask" title={t("So sieht eure Anfrageseite aus", "What your enquiry page looks like")} />{/if}
     <div class="side">
       {#if v.on}
-        {#if !brief}<p>{t("Wer dort etwas schreibt, steht Sekunden später auf Heute: wer das ist, was gewünscht wird, und eine Antwort zum Abschicken.", "Whoever writes there is on Today seconds later: who it is, what they want, and an answer ready to send.")}</p>{/if}
+        {#if !brief}<p>{t("Wer dort etwas schreibt, steht Sekunden später auf Heute: wer das ist, was gewünscht wird, und eine Antwort zum Abschicken.", "Anyone who writes there is on Today seconds later: who it is, what they want, and a reply ready to send.")}</p>{/if}
         <div class="acts">
           <Copy main text={letter ?? ""} label={t("Nachricht für eure Webseite kopieren", "Copy the message for your website")} />
         </div>
@@ -43,10 +43,10 @@
           <a class="b" href={v.url} target="_blank" rel="noreferrer">{t("Ansehen", "Open it")}</a>
         </div>
       {:else}
-        <p>{t("Die Anfrageseite ist zu. Wer sie öffnet, liest, dass hier gerade keine Anfragen ankommen.", "The page for enquiries is closed. Whoever opens it reads that enquiries do not arrive here right now.")}</p>
-        <div class="acts"><button class="b p" disabled={doing.now} onclick={() => save({ on: true }, t("Die Anfrageseite ist wieder offen.", "The page for enquiries is open again."))}>{t("Wieder öffnen", "Open it again")}</button></div>
+        <p>{t("Die Anfrageseite ist zu. Wer sie öffnet, liest, dass hier gerade keine Anfragen ankommen.", "The enquiry page is closed. Anyone who opens it reads that enquiries do not arrive here right now.")}</p>
+        <div class="acts"><button class="b p" disabled={doing.now} onclick={() => save({ on: true }, t("Die Anfrageseite ist wieder offen.", "The enquiry page is open again."))}>{t("Wieder öffnen", "Open it again")}</button></div>
       {/if}
-      {#if v.on && !v.website}<p class="t2 small">{t("Damit sie im Rahmen auf eurer Webseite stehen darf, brauche ich noch deren Adresse.", "For it to stand inside your website, I still need its address.")} <a class="lk" href="/settings#us">{t("Oben eintragen", "Enter it above")}</a></p>{/if}
+      {#if v.on && !v.website}<p class="t2 small">{t("Damit sie im Rahmen auf eurer Webseite stehen darf, brauche ich noch deren Adresse.", "To show it inside your website, I still need its address.")} <a class="lk" href="/settings#us">{t("Eintragen", "Enter it")}</a></p>{/if}
     </div>
   </div>
   {#if v.on && !v.privacy && !v.looking}
@@ -58,13 +58,13 @@
   {#if !brief && v.on}
     <div class="rest">
       {#if (here.team?.length ?? 0) > 1}
-        <label class="line"><span>{t("Neue Anfragen bekommt", "New enquiries go to")}</span><select value={v.for} disabled={doing.now} onchange={(e) => save({ for: e.currentTarget.value }, e.currentTarget.value ? t(`Neue Anfragen liegen jetzt bei ${first(e.currentTarget.selectedOptions[0]!.text)}.`, `New enquiries are with ${first(e.currentTarget.selectedOptions[0]!.text)} now.`) : t("Neue Anfragen nimmt jetzt, wer zuerst kommt.", "Whoever comes first takes new enquiries now."))}><option value="">{t("Wer zuerst kommt", "Whoever comes first")}</option>{#each here.team ?? [] as c (c.sub)}<option value={c.sub}>{c.name}</option>{/each}</select></label>
+        <label class="line"><span>{t("Neue Anfragen bekommt", "New enquiries go to")}</span><select value={v.for} disabled={doing.now} onchange={(e) => save({ for: e.currentTarget.value }, e.currentTarget.value ? t(`Neue Anfragen liegen jetzt bei ${first(e.currentTarget.selectedOptions[0]!.text)}.`, `New enquiries go to ${first(e.currentTarget.selectedOptions[0]!.text)} now.`) : t("Neue Anfragen nimmt jetzt, wer zuerst kommt.", "Whoever gets there first takes new enquiries now."))}><option value="">{t("Wer zuerst kommt", "Whoever gets there first")}</option>{#each here.team ?? [] as c (c.sub)}<option value={c.sub}>{c.name}</option>{/each}</select></label>
       {/if}
       <div class="line">
         <span class="t2">{v.in ? t(`${some(v.in, "Anfrage", "Anfragen")} in den letzten 30 Tagen.`, `${some(v.in, "enquiry", "enquiries")} in the last 30 days.`) : t("In den letzten 30 Tagen kam noch keine Anfrage.", "No enquiry in the last 30 days yet.")}</span>
         <span class="acts">
-          {#if v.out}<button class="b" onclick={() => (out = true)}>{t(`${v.out} aussortiert`, `${v.out} thrown out`)}</button>{/if}
-          <button class="b q" disabled={doing.now} onclick={() => save({ on: false }, t("Die Anfrageseite ist zu.", "The page for enquiries is closed."))}>{t("Seite schließen", "Close the page")}</button>
+          {#if v.out}<button class="b" onclick={() => (out = true)}>{t(`${v.out} aussortiert`, `${v.out} filtered out`)}</button>{/if}
+          <button class="b q" disabled={doing.now} onclick={() => save({ on: false }, t("Die Anfrageseite ist zu.", "The enquiry page is closed."))}>{t("Seite schließen", "Close the page")}</button>
         </span>
       </div>
     </div>

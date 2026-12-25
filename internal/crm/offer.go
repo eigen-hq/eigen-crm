@@ -56,7 +56,7 @@ type Written struct {
 func (c *CRM) offering() {
 	op.Enum(c.R, units...)
 	c.Jobs.Daily("offers", 5, -1, c.offersOut)
-	op.Add(c.R, op.Op{Name: "writeOffer", Kind: op.Write, Title: words.T{De: "Angebot geschrieben", En: "Wrote an offer"}, Lasting: "the draft stays in the other app",
+	op.Add(c.R, op.Op{Name: "writeOffer", Kind: op.Write, Title: words.T{De: "Angebot geschrieben", En: "Wrote an offer"}, Does: words.T{De: "Angebot schreiben", En: "Write an offer"}, Lasting: words.T{De: "Der Entwurf bleibt in der anderen App.", En: "The draft stays in the other app."}.Both(),
 		About: "Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer: the person checks and sends it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent."},
 		c.writeOffer)
 }
@@ -72,24 +72,24 @@ func (c *CRM) writeOffer(ctx context.Context, in offerIn) (Written, error) {
 	}
 	in.Lines = slices.DeleteFunc(in.Lines, func(l Item) bool { return strings.TrimSpace(l.Title) == "" })
 	if len(in.Lines) == 0 {
-		return Written{}, fault.Bad("Was sollen sie bekommen? | Ein Angebot braucht mindestens eine Zeile. | Schreib dazu, was es ist und wie viel.", "What are they to get? | An offer needs at least one line. | Add what it is and how much.")
+		return Written{}, fault.Bad("Was sollen sie bekommen? | Ein Angebot braucht mindestens eine Zeile. | Schreib dazu, was es ist und wie viel.", "What are you offering? | An offer needs at least one line. | Add what it is and how much of it.")
 	}
 	for _, l := range in.Lines {
 		if l.Qty <= 0 || l.Price < 0 {
-			return Written{}, fault.Bad("Wie viel "+tame(l.Title, 60)+"? | Ohne Menge lässt sich nichts ausrechnen. | Trag sie ein, der Preis darf noch fehlen.", "How much "+tame(l.Title, 60)+"? | Nothing adds up without a quantity. | Fill it in, the price may still be missing.")
+			return Written{}, fault.Bad("Wie viel "+tame(l.Title, 60)+"? | Ohne Menge lässt sich nichts ausrechnen. | Trag sie ein, der Preis darf noch fehlen.", "How much "+tame(l.Title, 60)+"? | I cannot add it up without a quantity. | Fill it in. The price can still be missing.")
 		}
 	}
 	app, create, ok := c.tool(ctx, "createDocument")
 	if !ok {
 		return Written{}, fault.New(409, "no-offers-here",
 			"Das Angebot ließ sich nicht schreiben. | Die App für Angebote antwortet gerade nicht, oder dein Konto darf dort nicht hinein. Hier ist nichts verloren. | Versuch es gleich noch einmal, oder gib den Schritt weiter.",
-			"The offer could not be written. | The app for offers does not answer right now, or your account may not open it. Nothing is lost here. | Try again in a moment, or hand the step on.")
+			"The offer could not be written. | The app for offers is not answering right now, or your account may not open it. Nothing is lost here. | Try again in a moment, or hand the step on.")
 	}
 	if app.Name != "" && strings.HasPrefix(d.Doc, app.Name+"/") {
 		if state, err := c.stateOf(ctx, d.Doc); err == nil && state == "draft" {
 			return Written{}, fault.New(409, "offer-there",
 				"Dazu gibt es schon einen Entwurf. | Er liegt in "+app.Title+" und ist noch nicht gesendet. | Ändere ihn dort, dann bleibt es bei einem.",
-				"There is a draft for this already. | It is in "+app.Title+" and has not been sent. | Change it there, so there is only one.")
+				"There is already a draft for this. | It is in "+app.Title+" and has not been sent. | Change it there, so there is only one.")
 		}
 	}
 	partner, party := c.buyer(ctx, app, x, in.Who)

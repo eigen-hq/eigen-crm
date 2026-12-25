@@ -24,21 +24,9 @@ const (
 	onlyNever     Only = "never"
 )
 
-const quietAfter = 31 // days
+var onlys = []Only{onlyCustomers, onlyOpen, onlyQuiet, onlyNever}
 
-func (o Only) where() string {
-	switch o {
-	case onlyCustomers:
-		return `AND d.stage='won' `
-	case onlyOpen:
-		return `AND d.stage NOT IN ('won','lost') `
-	case onlyQuiet:
-		return `AND coalesce(d.stage,'')<>'lost' AND l.at<'` + store.Time(time.Now().AddDate(0, 0, -quietAfter)) + `' `
-	case onlyNever:
-		return `AND l.at IS NULL `
-	}
-	return ""
-}
+const quietAfter = 31 // days
 
 // Ring is everyone whose last contact lies about as far back.
 type Ring struct {
@@ -55,11 +43,10 @@ type Circle struct {
 	Quiet     int      `json:"quiet" jsonschema:"no contact for more than a month"`
 	Never     int      `json:"never" jsonschema:"nobody here knows of any contact, such as after a list came in"`
 	Quietest  *Company `json:"quietest,omitempty" jsonschema:"when it is only one: who"`
-	Rings     []Ring   `json:"rings"`
+	Rings     []Ring   `json:"rings" jsonschema:"without lost ones"`
 }
 
 func (c *CRM) circles() {
-	op.Enum(c.R, onlyCustomers, onlyOpen, onlyQuiet, onlyNever)
 	op.Add(c.R, op.Op{Name: "getCircle", Kind: op.Read, Title: words.T{De: "Wie nah alle sind", En: "How close everyone is"},
 		About: "How many companies there are, how many buy, how many have gone quiet, and who is close: the companies by how long ago the last contact was. For the names behind a number use findCompanies with only."},
 		func(ctx context.Context, _ none) (Circle, error) {
@@ -72,12 +59,8 @@ func (c *CRM) circles() {
 			for i := range xs {
 				x := &xs[i]
 				out.Total++
-				switch x.Stage {
-				case Won:
-					out.Customers++
-				case Found, Contacted, Talking, Offer:
-					out.Open++
-				}
+				out.Customers += b2i(x.Stage == Won)
+				out.Open += b2i(x.Beside != "" || x.Stage != "" && x.Stage != Won && x.Stage != Lost)
 				at := store.Parse(x.LastAt)
 				if at.IsZero() {
 					out.Never++
@@ -88,6 +71,9 @@ func (c *CRM) circles() {
 					if out.Quiet++; out.Quietest == nil {
 						out.Quietest = x
 					}
+				}
+				if x.Stage == Lost { // they said no: nobody drifts away there
+					continue
 				}
 				for j := range out.Rings {
 					if r := &out.Rings[j]; r.Days == 0 || days < float64(r.Days) {

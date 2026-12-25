@@ -39,5 +39,6 @@ test("what they sent is read, and what they ask for goes along", async ({ page }
   await expect(page.getByText("Ab jetzt geht diese Fassung mit: Preisliste.")).toBeVisible();
   const open = "9 Kunden haben noch eine ältere"; // Korn & Kern has the one of 2027 only once its mail is out
   await expect(shelf.getByRole("button", { name: open })).toBeVisible();
-  expect(await audit(page, { name: "Who has it", path: "/settings" }, { scope: "[role=dialog]", lang: "de", open: (p) => p.getByRole("button", { name: open }).click() })).toEqual([]);
+  await page.goto("about:blank"); // the same address again would load nothing
+  expect(await audit(page, { name: "Who has it", path: "/settings#papers" }, { scope: "[role=dialog]", lang: "de", open: (p) => p.getByRole("button", { name: open }).click() })).toEqual([]);
 });

@@ -3,6 +3,9 @@ package crm
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +14,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 func (b *bench) rule() context.Context {
@@ -110,6 +114,75 @@ func TestAroundAMeeting(t *testing.T) {
 	if n := len(b.waiting(stepEvening, "")) + len(b.waiting(stepAfter, "")); n != 0 {
 		t.Errorf("asked a third time: %d", n)
 	}
+}
+
+// Told in a car park: it comes later than it was said, settles what asked for it, and what was only spoken is written down here.
+func TestToldLater(t *testing.T) {
+	b := start(t, false)
+	b.AI.Speech, b.AI.HTTP = "speech", &http.Client{Transport: heard{b.AI.HTTP.Transport}}
+	x := do[Company](b, "createCompany", map[string]any{"name": "Hotel Astra"})
+	y := do[Company](b, "createCompany", map[string]any{"name": "Werft 9"})
+	meet := func(co int64, begins time.Duration) int64 {
+		return b.row("moment", store.Set{"company_id": co, "kind": "meeting", "dir": "both", "title": "Verkostung", "by_sub": "mara", "at": from(begins), "end_at": from(begins + 30*time.Minute)})
+	}
+	b.settle() // the clock has looked, and does not look at the same time as this test
+	one, two, ahead := meet(x.ID, -40*time.Minute), meet(y.ID, -2*time.Hour), meet(y.ID, time.Hour)
+	b.must(b.meetings)
+	if len(b.waiting(stepAfter, "")) != 2 {
+		t.Fatal("nobody asked")
+	}
+	tell := func(m ...map[string]any) {
+		t.Helper()
+		ctx := who.With(op.Pressed(t.Context(), time.Now().Add(-time.Minute)), who.Person{Sub: "mara", Name: "Mara", Via: who.Page, Lang: "de"})
+		if _, err := op.Call[Moments](ctx, b.R, "logMeetings", map[string]any{"meetings": m}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tell(map[string]any{"momentId": one, "said": "Sie wollen 25 Kilo im Monat."})
+	if ps := b.waiting(stepAfter, ""); len(ps) != 1 || mustRef(ps[0]) != ref("company", y.ID) {
+		t.Fatalf("still asked: %+v", ps)
+	}
+	b.undo("logMeetings")
+	if len(b.waiting(stepAfter, "")) != 2 {
+		t.Fatal("undone, the question is not back")
+	}
+	// In the evening one question is left for both, and it stays until both are told.
+	b.must(b.evening)
+	tape, err := b.Files.Put(who.With(t.Context(), who.Person{Sub: "mara", Name: "Mara", Via: who.Page}), "Aufnahme.webm", strings.NewReader("spoken"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tell(map[string]any{"momentId": one, "said": "Es war gut.", "recordings": []int64{tape.ID}})
+	if ps := b.waiting(stepEvening, ""); len(ps) != 1 || strings.Contains(string(ps[0].Input), "Astra") || !strings.Contains(string(ps[0].Input), "Werft 9") {
+		t.Fatalf("in the evening: %+v", ps)
+	}
+	b.settle()
+	if n := count(b, `moment WHERE id=? AND text=?`, one, "Es war gut.\n\nSie nehmen 40 Kilo im Monat."); n != 1 {
+		t.Error("the recording is not written down")
+	}
+	if n := count(b, `fact WHERE company_id=? AND value LIKE '40 kg%'`, x.ID); n != 1 {
+		t.Error("nobody read what was spoken")
+	}
+	if n := count(b, `kit_file WHERE id=?`, tape.ID); n != 0 {
+		t.Error("the recording stays")
+	}
+	tell(map[string]any{"momentId": two, "off": true})
+	if len(b.waiting(stepEvening, "")) != 0 {
+		t.Error("asked again for what was told")
+	}
+	if code := refused(b, "logMeetings", map[string]any{"meetings": []any{map[string]any{"momentId": ahead, "said": "gut"}}}); code != "input" {
+		t.Errorf("told before it was: %s", code)
+	}
+}
+
+// heard is a speech model beside the others.
+type heard struct{ http.RoundTripper }
+
+func (h heard) RoundTrip(r *http.Request) (*http.Response, error) {
+	if strings.HasSuffix(r.URL.Path, "/audio/transcriptions") {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"text":"Sie nehmen 40 Kilo im Monat."}`)), Request: r}, nil
+	}
+	return h.RoundTripper.RoundTrip(r)
 }
 
 func mustRef(p desk.Proposal) string {
@@ -307,6 +380,61 @@ func TestHandingOver(t *testing.T) {
 	if owner("Hotel Lotsenkoje") != "mara" || owner("Neu") != "mara" || owner("Backstube Flutlicht") != "jonas" || owner("Druckerei Wellenkamp") != "ben" {
 		t.Fatalf("back: %s %s %s %s", owner("Hotel Lotsenkoje"), owner("Neu"), owner("Backstube Flutlicht"), owner("Druckerei Wellenkamp"))
 	}
+
+	// Nobody knows for how long: it ends when somebody says so, also when the stand-in was away in between.
+	h = do[Handover](b, "handOver", map[string]any{"from": "mara", "to": "jonas", "away": true})
+	set("start", b.day(-400))
+	b.must(b.teamwork)
+	do[any](b, "handOver", map[string]any{"from": "jonas", "to": "ben", "away": true})
+	if owner("Hotel Lotsenkoje") != "ben" {
+		t.Fatalf("both are away, and %s has them", owner("Hotel Lotsenkoje"))
+	}
+	if c := refused(b, "handOver", map[string]any{"from": "ben", "to": "jonas", "away": true}); c != "away-too" {
+		t.Error(c)
+	}
+	do[any](b, "endHandover", map[string]any{"id": h.ID})
+	if o := owner("Hotel Lotsenkoje"); o != "mara" {
+		t.Errorf("Mara is back, and %s has them", o)
+	}
+}
+
+// For good, somebody's customers are shared: each to whoever knows them, the rest to whoever has the fewest.
+func TestSharingForGood(t *testing.T) {
+	b := start(t, false)
+	var ids []int64
+	for i, by := range []string{"mara", "mara", "", "", "", ""} {
+		id := b.row("company", store.Set{"name": "Firma " + itoa(i), "owner": []string{"jonas", ""}[i/5], "at": store.Now()})
+		if ids = append(ids, id); by != "" {
+			b.row("moment", store.Set{"company_id": id, "kind": "mail", "dir": "us", "at": store.Now(), "by_sub": by, "text": "Hallo"})
+		}
+		b.row("promise", store.Set{"company_id": id, "text": "Anrufen", "ours": 1, "owner": []string{"jonas", ""}[i/5], "state": "open", "at": store.Now()})
+	}
+	b.row("company", store.Set{"name": "Von Ben", "owner": "ben", "at": store.Now()})
+	b.row("company", store.Set{"name": "Von Mara", "owner": "mara", "at": store.Now()})
+	s := do[Split](b, "getSplit", map[string]any{"from": "Jonas"})
+	if len(s.Shares) != 2 || s.Customers != 5 || s.Shares[0].To != "ben" || s.Shares[0].Customers != 3 || s.Shares[1].Known != 2 || s.Shares[1].Customers != 2 {
+		t.Fatalf("Ida looks after nobody, so she is not asked: %+v", s)
+	}
+	// On the day he leaves, not before.
+	h := do[Handover](b, "handOver", map[string]any{"from": "jonas", "start": b.day(3)})
+	if h.State != "planned" || h.ToName == "" || len(h.Among) != 2 || count(b, `company WHERE owner='jonas'`) != 5 {
+		t.Fatalf("%+v", h)
+	}
+	h = do[Handover](b, "handOver", map[string]any{"from": "jonas", "among": []string{"mara", "ben"}})
+	if h.Customers != 5 || len(h.Shares) != 2 || count(b, `company WHERE owner='ben'`) != 4 || count(b, `promise WHERE owner='mara'`) != 2 || count(b, `promise WHERE owner='jonas'`) != 0 || count(b, `handover WHERE state='planned'`) != 0 {
+		t.Fatalf("%+v", h)
+	}
+	b.undo("handOver")
+	if count(b, `company WHERE owner='jonas'`) != 5 || count(b, `promise WHERE owner='jonas'`) != 5 {
+		t.Fatal("undone")
+	}
+	// What nobody looks after goes to somebody the same way.
+	if h = do[Handover](b, "handOver", map[string]any{"from": "nobody", "to": "Ida"}); h.Customers != 1 || count(b, `company WHERE owner='ida'`) != 1 || count(b, `promise WHERE owner='ida'`) != 1 {
+		t.Fatalf("%+v", h)
+	}
+	if c := refused(b, "handOver", map[string]any{"from": "nobody", "to": "Ida", "away": true}); c != "input" {
+		t.Error(c)
+	}
 }
 
 // When a colleague is gone, an admin gets one card, with whoever knows these customers best.
@@ -326,6 +454,12 @@ func TestAColleagueIsGone(t *testing.T) {
 	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID})
 	if n := count(b, `company WHERE owner='ben'`); n != 2 {
 		t.Errorf("Ben has %d", n)
+	}
+	// A tap on the card puts somebody else beside the one who was proposed.
+	b.undo("handOver")
+	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID, "changes": map[string]any{"to": "", "among": []string{"jonas"}}})
+	if n := count(b, `company WHERE owner='jonas'`); n != 2 {
+		t.Errorf("Jonas has %d", n)
 	}
 }
 
@@ -396,7 +530,7 @@ func TestHowWeStand(t *testing.T) {
 	if o.Coming[5].Sure != 60000 || o.Coming[5].High != 10000 || o.Coming[5].Low != 0 || o.Coming[5].Likely != 7500 || o.Likely != 90000 {
 		t.Errorf("coming: %+v, %d", o.Coming[5], o.Likely)
 	}
-	if len(o.Why) != 1 || o.Why[0].Reason != "Preis" || len(o.Why[0].Deals) != 2 || o.Usual[0] != "Preis" || o.Before == 0 {
+	if len(o.Why) != 1 || o.Why[0].Reason != "Preis" || len(o.Why[0].Deals) != 2 || o.Usual[0] != "Preis" || o.Before.Year == 0 || o.Before.Once != 0 {
 		t.Errorf("why: %+v %v", o.Why, o.Usual)
 	}
 	// Lost by hand: nobody has said why yet, and one word is enough. An undo leaves no trace in what moved.
@@ -407,6 +541,195 @@ func TestHowWeStand(t *testing.T) {
 	b.undo("updateDeal")
 	if n := count(b, `x_step WHERE deal_id=?`, open); n != 1 {
 		t.Errorf("the undone step is still history: %d", n)
+	}
+	// What comes once is a number of its own.
+	once := deal("offer", 1, store.Set{"title": "Schulung", "amount": 650000, "per": "once", "close_on": b.day(3)})
+	if o = do[Outlook](b, "getOutlook", nil); o.High != 120000 || o.Once.High != 650000 || o.Coming[5].High != 10000 {
+		t.Errorf("once and yearly are mixed: %d %+v %+v", o.High, o.Once, o.Coming[5])
+	}
+	// A later day shows, with the one before. A chance falls with silence, and with a day that has passed; while they rest as agreed it does not.
+	do[Deal](b, "updateDeal", map[string]any{"id": once, "closeOn": b.day(60)})
+	if o = do[Outlook](b, "getOutlook", nil); len(o.Moved) != 1 || o.Moved[0].What != moveSlipped || o.Moved[0].WasOn != b.day(3) {
+		t.Errorf("slipped: %+v", o.Moved)
+	}
+	for _, x := range []struct {
+		days    int
+		more    store.Set
+		percent int
+		less    []Less
+	}{{0, store.Set{"close_on": b.day(-1)}, 37, []Less{lessLate}}, {10, nil, 37, []Less{lessQuiet}}, {10, store.Set{"rest_until": b.day(9)}, 75, nil}, {10, store.Set{"close_on": b.day(-1)}, 18, []Less{lessQuiet, lessLate}}} {
+		id := deal("offer", x.days, x.more)
+		ds := do[Pipeline](b, "listDeals", nil).Deals
+		d := ds[slices.IndexFunc(ds, func(d Deal) bool { return d.ID == id })]
+		if d.Percent != x.percent || !slices.Equal(d.Less, x.less) {
+			t.Errorf("%+v: %d %% %v", x, d.Percent, d.Less)
+		}
+		if err := b.DB.Delete(t.Context(), "deal", id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A list says neither since when nor how far: what was decided counts as having had an offer, what is open is no 700,000 days old.
+	y := do[Company](b, "createCompany", map[string]any{"name": "Aus der Liste"})
+	b.row("deal", store.Set{"company_id": y.ID, "title": "Alt", "stage": "lost", "stage_at": ago(100), "at": store.Now()})
+	b.row("deal", store.Set{"company_id": y.ID, "title": "Offen", "stage": "talking", "stage_at": "", "at": store.Now()})
+	if o = do[Outlook](b, "getOutlook", nil); o.Chances[3].Of != 9 || o.Chances[3].Percent != 67 || len(o.Stuck) != 0 {
+		t.Errorf("from a list: %+v %+v", o.Chances[3], o.Stuck)
+	}
+	// Whoever has been silent for twice as long as usual counts as not won, though nobody said so.
+	b.row("deal", store.Set{"company_id": y.ID, "title": "Still", "stage": "offer", "stage_at": ago(60), "at": ago(60)})
+	if o = do[Outlook](b, "getOutlook", nil); o.Chances[3].Of != 10 || o.Chances[3].Percent != 60 || o.Stuck[0].Days != 60 {
+		t.Errorf("silent: %+v %+v", o.Chances[3], o.Stuck)
+	}
+}
+
+// What was won runs until its end. Before it somebody talks with them, after it it no longer counts, and it was won all the same.
+func TestWhatRuns(t *testing.T) {
+	if noticeBy("2027-05-31", "3 months") != "2027-02-28" || noticeBy("2027-03-31", "1 month") != "2027-02-28" || noticeBy("2027-03-31", "6 weeks") != "2027-02-17" || noticeBy("2027-03-31", "soon") != "" {
+		t.Error("the last day for a notice is wrong")
+	}
+	b := start(t, false)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Café Lind", "phone": "+49 40 1"})
+	a := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee", "stage": "won", "amount": 10000, "per": "month", "runsUntil": b.day(60), "notice": "4 weeks"})
+	do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Maschine", "stage": "won", "amount": 90000, "per": "year"})
+	do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Zweiter Laden", "stage": "offer", "amount": 500000, "per": "month"})
+	named := func() Company {
+		return do[Companies](b, "findCompanies", map[string]any{"only": "customers"}).Companies[0]
+	}
+	if k := named(); k.Stage != Won || *k.Amount != 210000 || k.Per != Yearly || k.Beside != Offer {
+		t.Errorf("a customer with more under way: %+v", k)
+	}
+	if o := do[Outlook](b, "getOutlook", nil); o.Pays.Year != 210000 || o.Coming[0].Sure != 17500 || o.Coming[5].Sure != 7500 {
+		t.Errorf("it goes on beyond its end: %+v %+v", o.Pays, o.Coming)
+	}
+	// The call lies there in time, once.
+	b.must(b.contracts)
+	b.must(b.contracts)
+	if ps := b.waiting(stepCall, "ref=?", ref("deal", a.ID)); len(ps) != 1 || !strings.Contains(ps[0].Why, "nicht von selbst") {
+		t.Fatalf("no call before the end: %+v", ps)
+	}
+	do[Deal](b, "updateDeal", map[string]any{"id": a.ID, "runsUntil": b.day(400)})
+	b.must(b.contracts)
+	if ps := b.waiting(stepCall, "ref=?", ref("deal", a.ID)); len(ps) != 0 {
+		t.Errorf("it goes on, and the call is still there: %+v", ps)
+	}
+	// One that goes on by itself does, by as much as was agreed.
+	if err := b.DB.Update(t.Context(), "deal", a.ID, store.Set{"runs_until": "2026-01-31", "renews": 12}); err != nil {
+		t.Fatal(err)
+	}
+	b.must(b.contracts)
+	if d := do[Whole](b, "getCompany", map[string]any{"id": x.ID}); !strings.HasSuffix(d.Deals[len(d.Deals)-1].RunsUntil, "-01-31") || d.Deals[len(d.Deals)-1].RunsUntil < b.day(0) {
+		t.Errorf("it did not go on: %+v", d.Deals)
+	}
+	// They stop: read from their mail, with the sentence. The win stays in the past.
+	m := b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": store.Now(), "title": "Kündigung", "text": "Wir kündigen zum Monatsende, es ist uns zu teuer.", "state": "here"})
+	var l learned
+	l.Terms.Leaves, l.Terms.Until, l.Terms.Why, l.Terms.Quote = true, b.day(-1), "Preis", "Wir kündigen zum Monatsende"
+	at, _ := b.moment(t.Context(), m)
+	k, _ := b.company(t.Context(), x.ID)
+	if err := b.termsFrom(b.rule(), k, &at, l); err != nil || count(b, `deal WHERE left_why<>''`) != 0 {
+		t.Errorf("two things run, and nobody said which: %v", err)
+	}
+	if err := b.DB.Delete(t.Context(), "deal", a.ID+1); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.termsFrom(b.rule(), k, &at, l); err != nil {
+		t.Fatal(err)
+	}
+	o := do[Outlook](b, "getOutlook", nil)
+	if o.Pays.Year != 0 || len(o.Gone) != 1 || o.Gone[0].LeftWhy != "Preis" || o.Gone[0].Quote != "" || o.Months[6].Won != 210000-90000 || o.Sources[0].Won != 1 || o.Sources[0].Still != 0 {
+		t.Errorf("they left: %+v %+v %+v", o.Pays, o.Gone, o.Months[6])
+	}
+	if k, _ = b.company(t.Context(), x.ID); k.Stage != Offer || k.Left != b.day(-1) {
+		t.Errorf("no customer any more, with an offer: %+v", k)
+	}
+}
+
+// A goal is said once, and from then on the outlook answers it. What was expected of a month is kept when it begins.
+func TestLongSilent(t *testing.T) {
+	b := start(t, false)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Café Stille"})
+	for i := range 4 {
+		d := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Geschäft " + itoa(i), "stage": "talking", "amount": 10000, "per": "month"})
+		if i < 3 {
+			if err := b.DB.Update(t.Context(), "deal", d.ID, store.Set{"at": ago(200), "stage_at": ago(200)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	p := do[Pipeline](b, "listDeals", nil)
+	for _, d := range p.Deals {
+		if old := d.StageAt < ago(100); d.Silent != old || old && (d.Percent != 1 || d.Stuck != 200) || d.On < b.day(0) {
+			t.Errorf("%s: %+v", d.Title, d)
+		}
+	}
+	// One card for all of them, once; what is done on the page answers it.
+	b.must(b.silent)
+	b.must(b.silent)
+	ps := b.waiting("closeDeals", "")
+	if len(ps) != 1 {
+		t.Fatalf("%d cards", len(ps))
+	}
+	var in struct{ IDs []int64 }
+	if err := json.Unmarshal(ps[0].Input, &in); err != nil || len(in.IDs) != 3 {
+		t.Fatalf("%v %s", err, ps[0].Input)
+	}
+	if out := do[Ended](b, "closeDeals", map[string]any{"ids": in.IDs}); out.Ended != 3 || len(b.waiting("closeDeals", "")) != 0 {
+		t.Errorf("%+v, and the card still asks", out)
+	}
+	if p = do[Pipeline](b, "listDeals", nil); p.Open.Year != 120000 || p.Lost90 != 3 || count(b, `deal WHERE stage='lost' AND reason='Keine Antwort'`) != 3 {
+		t.Errorf("%+v %d", p.Open, p.Lost90)
+	}
+}
+
+func TestGoalAndForecast(t *testing.T) {
+	b := start(t, false)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Astra", "owner": "ben"})
+	y := do[Company](b, "createCompany", map[string]any{"name": "Barke"})
+	deal := func(c Company, title, stage string, amount int, per string) Deal {
+		return do[Deal](b, "createDeal", map[string]any{"companyId": c.ID, "title": title, "stage": stage, "amount": amount, "per": per, "closeOn": b.day(0)})
+	}
+	deal(x, "Haus", "won", 100000, "month")
+	deal(x, "Bar", "offer", 50000, "month")
+	deal(y, "Laden", "offer", 100000, "month")
+	deal(y, "Schulung", "offer", 900000, "once")
+	if o := do[Outlook](b, "getOutlook", nil); o.Goal != nil {
+		t.Errorf("nobody set a goal: %+v", o.Goal)
+	}
+	do[Aims](b, "setGoal", map[string]any{"goals": []map[string]any{{"amount": 6000000}, {"owner": "ben", "amount": 2000000}}})
+	o := do[Outlook](b, "getOutlook", nil)
+	if g := o.Goal; g == nil || g.Won != 1200000 || g.Coming.Likely != 1080000 || g.Missing != 3720000 || len(g.Close) != 2 || g.Close[0].Company != "Barke" || g.Short != 3000000 || len(g.People) != 1 || g.People[0].Likely != 360000 {
+		t.Errorf("the goal of all: %+v", o.Goal)
+	}
+	if o = do[Outlook](b, "getOutlook", map[string]any{"owner": "ben"}); o.Goal == nil || o.Goal.Amount != 2000000 || o.Goal.Won != 1200000 || o.High != 600000 || o.Once.High != 0 {
+		t.Errorf("Ben's: %+v %d", o.Goal, o.High)
+	}
+	b.undo("setGoal")
+	if count(b, "goal") != 0 {
+		t.Error("the goal is still there")
+	}
+	// Last month: one was expected and is open, one came and nobody had expected it.
+	now := time.Now().In(b.Config.Zone)
+	last := time.Date(now.Year(), now.Month(), 0, 12, 0, 0, 0, now.Location())
+	was := b.row("deal", store.Set{"company_id": y.ID, "title": "Büro", "stage": "won", "amount": 20000, "per": "month", "stage_at": store.Time(last), "at": store.Time(last)})
+	ds := do[Pipeline](b, "listDeals", nil).Deals
+	if _, _, err := b.DB.Exec(t.Context(), `INSERT INTO x_forecast VALUES (?,?,100000,'month',60)`, last.Format("2006-01"), ds[slices.IndexFunc(ds, func(d Deal) bool { return d.Title == "Laden" })].ID); err != nil {
+		t.Fatal(err)
+	}
+	all, err := b.dealsWhere(t.Context(), `WHERE d.id>0`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs, _ := store.All[foreseen](t.Context(), b.DB, `SELECT * FROM x_forecast`)
+	b.must(func(ctx context.Context) error { return b.report(ctx, last.Format("2006-01"), all, fs, Expected{}) })
+	ps := b.waiting(stepForecast, "")
+	if len(ps) == 0 {
+		t.Fatal("no report")
+	}
+	if why := words.Read(ps[0].Why, "de"); !strings.Contains(why, "Erwartet waren bis zu 12.000 € im Jahr. Gekommen sind 2.400 € im Jahr.") || !strings.Contains(why, "nicht damit gerechnet") && !strings.Contains(why, "ohne dass wir damit gerechnet hatten") || !strings.Contains(why, "Noch nicht entschieden") {
+		t.Errorf("deal %d: %s", was, why)
+	}
+	if o = do[Outlook](b, "getOutlook", nil); o.Months[5].Before == nil || o.Months[5].Before.Year.High != 1200000 {
+		t.Errorf("the month does not say what was expected: %+v", o.Months[5])
 	}
 }
 

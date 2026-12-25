@@ -4,7 +4,7 @@ import { audit } from "@cell/ui/a11y";
 import { expect, test } from "@playwright/test";
 
 test.describe.configure({ mode: "parallel" });
-const pages = ["/", "/deals", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", "/settings/log"];
+const pages = ["/", "/deals", "/deals/past", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", ...["papers", "mail", "website", "times", "alone", "routines", "look"].map((x) => `/settings#${x}`), "/settings/log"];
 
 for (const phone of [false, true])
   test.describe(phone ? "phone" : "desk", () => {
@@ -28,5 +28,22 @@ for (const phone of [false, true])
 
 test("what opens over a page holds together", async ({ page }) => {
   const open = (name: string) => ({ scope: "[role=dialog]", lang: "de" as const, open: (p: typeof page) => p.getByRole("button", { name }).first().click() });
-  expect(await audit(page, { name: "New deal", path: "/companies/1" }, open("Miriam Sommer"))).toEqual([]);
+  expect(await audit(page, { name: "Their mail", path: "/companies/1" }, open("Nachlesen"))).toEqual([]);
 });
+
+for (const phone of [false, true])
+  test.describe(phone ? "customers, phone" : "customers, desk", () => {
+    if (phone) test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test("what one narrows down, adds and looks after holds together", async ({ page }) => {
+      test.setTimeout(120_000);
+      type P = typeof page;
+      const press = (name: string | RegExp) => (p: P) => p.getByRole("button", { name }).first().click();
+      const at = { path: "/companies", phone, lang: "de" as const }, sheet = { ...at, scope: "[role=dialog]" };
+      expect(await audit(page, { name: "narrowed", path: "/companies?city=Hamburg&amountFrom=600000&owner=nobody" }, { ...at, scope: "main", open: press("Eingrenzen") })).toEqual([]);
+      expect(await audit(page, { name: "nobody", path: "/companies?q=Somer" }, at)).toEqual([]);
+      expect(await audit(page, { name: "new", path: "/companies" }, { ...sheet, open: async (p) => (await press("Dazu")(p), await p.getByRole("menuitem", { name: "Neuer Kunde" }).click(), await p.getByRole("dialog").getByLabel("Name").fill("Hotel Astra")) })).toEqual([]);
+      expect(await audit(page, { name: "left out", path: "/companies" }, { ...sheet, open: press("Nachsehen") })).toEqual([]);
+      expect(await audit(page, { name: "for good", path: "/companies" }, { ...sheet, open: async (p) => (await press(/^(BA )?Ben/)(p), await press("Vertretung für Ben Arslan")(p), await p.getByRole("radio", { name: "Für immer" }).click()) })).toEqual([]);
+      expect(await audit(page, { name: "table", path: "/companies" }, { ...sheet, open: press("Excel") })).toEqual([]);
+    });
+  });

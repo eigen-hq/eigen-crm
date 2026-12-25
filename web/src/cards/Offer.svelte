@@ -26,11 +26,11 @@
   const show = (n: number, digits = 0) => new Intl.NumberFormat(t("de-DE", "en-GB"), { minimumFractionDigits: digits, maximumFractionDigits: 2, useGrouping: false }).format(n);
 </script>
 
-<Mind company={input.companyId} />
+<Mind company={input.companyId} tip={false} />
 <div class="paper">
   <div class="to">
     <p><b>{c?.name ?? ""}</b>{#if input.who}<span>{input.who}</span>{/if}{#if address}<span>{address}</span>{/if}</p>
-    {#if c && !address && !done}<p class="mute small">{t("Die Anschrift kenne ich noch nicht, sie fehlt dann im Entwurf.", "I do not know the address yet, the draft will lack it.")}</p>{/if}
+    {#if c && !address && !done}<p class="mute small">{t("Die Anschrift kenne ich noch nicht, sie fehlt dann im Entwurf.", "I do not know the address yet, so it will be missing from the draft.")}</p>{/if}
   </div>
   <ul>
     {#each lines as l, i (i)}
@@ -51,11 +51,11 @@
   </ul>
   {#if !done}<button class="b add" onclick={() => change({ lines: [...lines, { title: "", qty: 0, unit: "piece" }] })}><Icon name="plus" size={14} />{t("Noch etwas anbieten", "Offer something else")}</button>{/if}
   {#if total}<p class="total"><span>{t("Zusammen, ohne Steuer", "Together, without tax")}</span><b>{money(total)}{#if input.per === "month"}<small>{t(" im Monat", " a month")}</small>{:else if input.per === "year"}<small>{t(" im Jahr", " a year")}</small>{/if}</b></p>{/if}
-  {#if input.text || !done}<textarea aria-label={t("Satz unter dem Angebot", "Sentence below the offer")} readonly={done} value={input.text ?? ""} placeholder={t("Ein Satz dazu, wenn du magst", "A sentence along with it, if you like")} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>{/if}
+  {#if input.text || !done}<textarea aria-label={t("Satz unter dem Angebot", "Sentence below the offer")} readonly={done} value={input.text ?? ""} placeholder={t("Ein Satz dazu, wenn du magst", "Add a sentence, if you like")} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>{/if}
 </div>
 {#if !done && around.value}
   <p class="t2 small">
-    {#if !around.value.writes}{t("Dein Konto darf in der App für Angebote nichts schreiben. Gib den Schritt an jemanden weiter, der es darf.", "Your account may not write in the app for offers. Hand this step to somebody who may.")}
+    {#if !around.value.writes}{t("Dein Konto darf in der App für Angebote nichts schreiben. Gib den Schritt an jemanden weiter, der es darf.", "Your account may not write offers in that app. Hand this step to somebody who can.")}
     {:else}{open ? (lines.length === 1 ? t("Den Preis kenne ich nicht. Trag ihn hier ein, oder gleich im Entwurf. ", "I do not know the price. Fill it in here, or in the draft. ") : t("Nicht jeden Preis kenne ich. Trag sie hier ein, oder gleich im Entwurf. ", "I do not know every price. Fill them in here, or in the draft. ")) : ""}{t(`Es wird ein Entwurf in ${around.value.writes}. Dort prüfst du ihn und schickst ihn ab.`, `It becomes a draft in ${around.value.writes}. You check and send it there.`)}{/if}
   </p>
 {/if}

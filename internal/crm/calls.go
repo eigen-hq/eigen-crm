@@ -33,8 +33,10 @@ func (c *CRM) calling() {
 		Who       string `json:"who,omitempty" jsonschema:"whom they called, by name"`
 		Reached   bool   `json:"reached"`
 		Said      string `json:"said,omitempty" jsonschema:"what was said, whole, as they told it: facts, promises and the next step are read from it"`
+		// What was spoken where nobody could write it down.
+		Recordings []int64 `json:"recordings,omitempty" jsonschema:"recordings of it, by file number: they are written down after this"`
 	}
-	op.Add(c.R, op.Op{Name: "logCall", Kind: op.Write, Later: true, Title: words.T{De: "Anruf festgehalten", En: "Noted a call"},
+	op.Add(c.R, op.Op{Name: "logCall", Kind: op.Write, Later: true, Title: words.T{De: "Anruf festgehalten", En: "Noted a call"}, Does: words.T{De: "Anruf festhalten", En: "Note a call"},
 		About: "Keeps a call the person made and settles the prepared one. Reached: with what was said. Not reached: the call comes back by itself at another time of day, and after the third time a short mail is prepared instead. For \"nobody picked up at Harms\"."},
 		func(ctx context.Context, in in) (Called, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -47,6 +49,9 @@ func (c *CRM) calling() {
 				if in.Reached {
 					id, err := c.spoke(ctx, x, in.Who, in.Said, op.At(ctx))
 					if err != nil {
+						return err
+					}
+					if err := c.writeDown(ctx, id, in.Recordings); err != nil {
 						return err
 					}
 					if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='done', until='', decided_by=?, decided_at=? WHERE ref=? AND kind=? AND state IN ('open','later')`, me(ctx), store.Now(), ref("company", x.ID), stepCall); err != nil {
@@ -154,11 +159,12 @@ func (c *CRM) missed(ctx context.Context, x Company, whom string, at time.Time) 
 	return out, c.DB.Update(ctx, "proposal", p[0].ID, store.Set{"state": "later", "until": out.Again, "input": js(in)})
 }
 
+// phoneOf is where to call somebody: their own number, else the company's.
 func (c *CRM) phoneOf(ctx context.Context, x Company, name string) string {
 	people, _ := c.peopleOf(ctx, x.ID)
 	for _, p := range people {
-		if strings.EqualFold(p.Name, name) && p.Phone != "" {
-			return p.Phone
+		if strings.EqualFold(p.Name, name) && p.Call != "" {
+			return p.Call
 		}
 	}
 	return x.Phone

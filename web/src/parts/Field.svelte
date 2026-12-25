@@ -22,7 +22,7 @@
       {#each lights as l, i (i)}<circle class={l} cx={(i % cols) * step + step / 2} cy={Math.floor(i / cols) * step + step / 2} r={l === "o" ? r * 0.55 : r} style:--i={(i % cols) + Math.floor(i / cols) * 2} />{/each}
     </svg>
   {/if}
-  {#if each > 1}<p class="mute small">{t(`Ein Punkt steht für ${each}.`, `One light stands for ${each}.`)}</p>{/if}
+  {#if each > 1}<p class="mute small">{t(`Ein Punkt steht für ${each}.`, `Each dot stands for ${each}.`)}</p>{/if}
 </div>
 
 <style>

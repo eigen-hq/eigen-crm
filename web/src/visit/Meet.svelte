@@ -81,17 +81,17 @@
   {:else if token && !moving}
     <div class="top">
       <h1 class="headline" tabindex="-1" bind:this={title}>
-        {#if v.off}{t("Der Termin ist abgesagt.", "The appointment is called off.")}
+        {#if v.off}{t("Der Termin ist abgesagt.", "The appointment is cancelled.")}
         {:else if v.past}{t("Dieser Termin ist vorbei.", "This appointment is over.")}
-        {:else if news === "booked"}{t("Der Termin steht.", "It is a date.")}
+        {:else if news === "booked"}{t("Der Termin steht.", "You are booked in.")}
         {:else if news === "moved"}{t("Der Termin ist verschoben.", "The appointment has moved.")}
         {:else}{t(`Ihr Termin mit ${v.name}.`, `Your appointment with ${v.name}.`)}{/if}
       </h1>
       {#if news}
         <p class="lead">
-          {#if news === "off"}{v.mail ? t(`${v.name} weiß Bescheid. Eine Mail nimmt den Termin auch aus Ihrem Kalender.`, `${v.name} knows. A mail takes it out of your calendar too.`) : t(`${v.name} weiß Bescheid.`, `${v.name} knows.`)}
-          {:else if v.mail}{t("Die Bestätigung kommt gleich per Mail, mit dem Eintrag für Ihren Kalender.", "The confirmation comes by mail in a moment, with the entry for your calendar.")}
-          {:else}{t("Eine Mail kommt dazu nicht. Am besten gleich in den Kalender damit.", "No mail comes with it. It is best to put it into your calendar now.")}{/if}
+          {#if news === "off"}{v.mail ? t(`${v.name} weiß Bescheid. Eine Mail nimmt den Termin auch aus Ihrem Kalender.`, `${v.name} has been told. An email will take it out of your calendar too.`) : t(`${v.name} weiß Bescheid.`, `${v.name} has been told.`)}
+          {:else if v.mail}{t("Die Bestätigung kommt gleich per Mail, mit dem Eintrag für Ihren Kalender.", "The confirmation will be in your inbox in a moment, with the entry for your calendar.")}
+          {:else}{t("Eine Mail kommt dazu nicht. Am besten gleich in den Kalender damit.", "There will be no email about it, so it is best to add it to your calendar now.")}{/if}
         </p>
       {/if}
     </div>
@@ -102,27 +102,27 @@
         {#if fault}<Fault {fault} small />{/if}
         {#if sure}
           <div class="ask">
-            <p role="alert">{t(`Den Termin wirklich absagen? ${v.name} erfährt es sofort.`, `Really call it off? ${v.name} hears of it at once.`)}</p>
-            <div class="acts"><button class="b p l" id="sure" disabled={busy} onclick={off}>{t("Ja, absagen", "Yes, call it off")}</button><button class="b l" onclick={() => ask(false)}>{t("Doch nicht", "Keep it")}</button></div>
+            <p role="alert">{t(`Den Termin wirklich absagen? ${v.name} erfährt es sofort.`, `Really cancel it? ${v.name} will be told right away.`)}</p>
+            <div class="acts"><button class="b p l" id="sure" disabled={busy} onclick={off}>{t("Ja, absagen", "Yes, cancel it")}</button><button class="b l" onclick={() => ask(false)}>{t("Doch nicht", "Keep it")}</button></div>
           </div>
         {:else}
           <div class="acts">
-            <a class="b l" class:p={news === "booked" && !v.mail} href="{api}/termin.ics" download="termin.ics"><Icon name="calendar" />{t("In den Kalender", "To my calendar")}</a>
+            <a class="b l" class:p={news === "booked" && !v.mail} href="{api}/termin.ics" download="termin.ics"><Icon name="calendar" />{t("In den Kalender", "Add to my calendar")}</a>
             <button class="b l" disabled={busy} onclick={move}>{t("Verschieben", "Move it")}</button>
-            <button class="b l" id="off" onclick={() => ask(true)}>{t("Absagen", "Call it off")}</button>
+            <button class="b l" id="off" onclick={() => ask(true)}>{t("Absagen", "Cancel it")}</button>
           </div>
         {/if}
       {:else}<div class="acts"><a class="b p l" href="/meet/{slug}">{t("Neue Zeit aussuchen", "Pick a new time")}</a></div>{/if}
     </section>
   {:else if start}
     <div class="top">
-      <h1 class="headline" tabindex="-1" bind:this={title}>{v.place ? t("Wer ist dabei?", "Who is joining?") : t("Wen dürfen wir anrufen?", "Whom may we call?")}</h1>
+      <h1 class="headline" tabindex="-1" bind:this={title}>{v.place ? t("Wer ist dabei?", "Who is joining?") : t("Wen dürfen wir anrufen?", "Who may we call?")}</h1>
     </div>
     <form class="card" novalidate onsubmit={book} bind:this={form}>
       <div class="picked">{@render slot(start)}<button type="button" class="b" onclick={() => ((start = ""), (fault = undefined), void see())}>{t("Andere Zeit", "Another time")}</button></div>
       <label class="field"><span>{t("Ihr Name", "Your name")}</span><input name="name" bind:value={name} autocomplete="name" required maxlength="120" aria-invalid={!!wrong("name")} aria-describedby={wrong("name") ? "w-name" : undefined} /></label>
       {#if wrong("name")}<p class="wrong" id="w-name">{wrong("name")}</p>{/if}
-      <label class="field"><span>{t("Mailadresse", "Mail address")}</span><input name="mail" type="email" bind:value={mail} autocomplete="email" required maxlength="254" aria-invalid={!!wrong("mail")} aria-describedby={wrong("mail") ? "w-mail" : undefined} /></label>
+      <label class="field"><span>{t("Mailadresse", "Email address")}</span><input name="mail" type="email" bind:value={mail} autocomplete="email" required maxlength="254" aria-invalid={!!wrong("mail")} aria-describedby={wrong("mail") ? "w-mail" : undefined} /></label>
       {#if wrong("mail")}<p class="wrong" id="w-mail">{wrong("mail")}</p>{/if}
       {#if !v.place}
         <label class="field"><span>{t("Telefonnummer für den Anruf", "Phone number for the call")}</span><input name="phone" type="tel" bind:value={phone} autocomplete="tel" required maxlength="40" aria-invalid={!!wrong("phone")} aria-describedby={wrong("phone") ? "w-phone" : undefined} /></label>
@@ -140,7 +140,7 @@
       <p class="lead">
         {#if moving}{t(`Bisher: ${date(v.start!)}, ${hour(v.start!)}\u00a0Uhr.`, `So far: ${date(v.start!)}, ${hour(v.start!)}.`)} <button class="lk" onclick={() => ((moving = false), (fault = undefined), void see())}>{t("Doch so lassen", "Leave it as it is")}</button>
         {:else if v.place}{t(`${v.minutes} Minuten mit ${v.name}.`, `${v.minutes} minutes with ${v.name}.`)} {how}
-        {:else}{t(`${v.name} ruft Sie an und hat ${v.minutes} Minuten Zeit für Sie.`, `${v.name} calls you and has ${v.minutes} minutes for you.`)}{/if}
+        {:else}{t(`${v.name} ruft Sie an und hat ${v.minutes} Minuten Zeit für Sie.`, `${v.name} will call you and has ${v.minutes} minutes for you.`)}{/if}
       </p>
     </div>
     {#if fault}<Fault {fault} small />{/if}
@@ -148,8 +148,8 @@
     {:else}
       <section class="card none">
         <p class="t-title">{t("Gerade ist nichts frei.", "Nothing is free right now.")}</p>
-        <p class="t2">{moving ? t("Der bisherige Termin bleibt, wie er ist.", "The appointment stays as it is.") : t("Schreiben Sie uns kurz, dann finden wir eine Zeit.", "Write us a line and we will find a time.")}</p>
-        {#if !moving}<div class="acts"><a class="b p l" href="/ask">{t("Kurz schreiben", "Write a line")}</a></div>{/if}
+        <p class="t2">{moving ? t("Der bisherige Termin bleibt, wie er ist.", "The appointment stays as it is.") : t("Schreiben Sie uns kurz, dann finden wir eine Zeit.", "Drop us a line and we will find a time.")}</p>
+        {#if !moving}<div class="acts"><a class="b p l" href="/ask">{t("Kurz schreiben", "Drop us a line")}</a></div>{/if}
       </section>
     {/if}
   {/if}

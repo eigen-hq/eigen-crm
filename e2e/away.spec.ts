@@ -15,6 +15,12 @@ const kept = (page: Page) =>
         };
       }),
   );
+/** What this person can read here without a network, and what they typed and did not send. */
+const copies = (page: Page, sub: string) =>
+  page.evaluate(async (sub) => {
+    const all = (await caches.has("copies")) ? (await (await caches.open("copies")).keys()).map((r) => new URL(r.url).pathname) : [];
+    return [...all, ...Object.keys(localStorage)].filter((k) => k.startsWith(`/copy/${sub}/`) || k.startsWith(`draft/${sub}/`));
+  }, sub);
 /** Opens the app, waits until the device keeps it, and takes the network away. */
 async function leave(page: Page, context: BrowserContext) {
   await page.goto("/companies");
@@ -26,8 +32,8 @@ async function leave(page: Page, context: BrowserContext) {
 test("it opens without a network, and what one enters goes out once, with its time", async ({ page, context }) => {
   await leave(page, context);
   await page.reload();
-  await expect(page.getByRole("navigation").getByRole("link", { name: "Pipeline" }).first()).toBeVisible();
-  await expect(edge(page)).toHaveText(/Kein Netz\. Anrufe und was du mir schreibst, merke ich mir\./);
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Geschäfte" }).first()).toBeVisible();
+  await expect(edge(page)).toHaveText(/Kein Netz, Stand \d\d:\d\d\. Anrufe, Berichte vom Termin und was du mir schreibst, merke ich mir\./);
 
   await line(page).fill("Gerade mit Jan von Werft 9 telefoniert, sie nehmen 40 Kilo im Monat.");
   await line(page).press("Enter");
@@ -68,6 +74,7 @@ test("someone else on the device neither sees nor sends it, and signing out clea
   await line(page).fill("Das ist nur von mir.");
   await line(page).press("Enter");
   await expect(edge(page)).toContainText("Eine Eingabe wartet.");
+  await line(page).fill("Das ist noch nicht fertig.");
   const sent: string[] = [];
   page.on("request", (r) => r.url().endsWith("/api/sayLater") && sent.push(r.url()));
   // The page goes away before the network is back, and someone else signs in.
@@ -83,12 +90,16 @@ test("someone else on the device neither sees nor sends it, and signing out clea
   await expect(edge(page)).toBeEmpty();
   expect(sent).toHaveLength(0);
   expect(await kept(page)).toHaveLength(1);
+  await expect.poll(async () => (await copies(page, person.sub)).filter((x) => x.startsWith("/copy/"))).toHaveLength(0);
+  await expect(line(page)).toHaveValue("");
 
   // Back as the first one, away again: signing out asks about what waits.
   await page.route("**/api/sayLater", (r) => r.abort());
   await page.request.post(`/auth/as/${person.username}`);
   await page.goto("/settings");
   await expect(edge(page)).toContainText("Eine Eingabe wartet.");
+  await expect(line(page)).toHaveValue("Das ist noch nicht fertig.");
+  await expect.poll(async () => (await copies(page, person.sub)).length).toBeGreaterThan(3);
   await page.getByRole("button", { name: "Abmelden" }).click();
   await expect(page.getByRole("dialog", { name: "Es wartet noch etwas" })).toBeVisible();
   const out = page.waitForResponse((r) => r.url().endsWith("/auth/logout"));
@@ -96,6 +107,7 @@ test("someone else on the device neither sees nor sends it, and signing out clea
   expect((await out).request().method()).toBe("POST");
   await page.waitForURL((u) => u.pathname === "/");
   expect(await kept(page)).toHaveLength(0);
+  expect((await copies(page, person.sub)).filter((x) => x.startsWith("draft/"))).toHaveLength(0);
 });
 
 test("a page is loaded when one goes there, and a file the server no longer has opens the page anew", async ({ browser }) => {
@@ -113,7 +125,7 @@ test("a page is loaded when one goes there, and a file the server no longer has 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // It stays away: one word about it and a way on, not a page that turns in circles.
   await page.route(/\/assets\/Deals-.*\.js$/, (r) => r.fulfill({ status: 404 }));
-  await page.getByRole("link", { name: "Pipeline" }).click();
+  await page.getByRole("link", { name: "Geschäfte" }).click();
   await expect(page.getByRole("heading", { name: "Diese Seite lässt sich gerade nicht öffnen." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Noch einmal versuchen" })).toBeVisible();
   await c.close();

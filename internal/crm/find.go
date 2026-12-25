@@ -70,11 +70,11 @@ func (c *CRM) finding() {
 	type start struct {
 		Text string `json:"text" jsonschema:"whom to look for, in the person's words: tax offices with 10 to 50 people in and around Hamburg"`
 	}
-	op.Add(c.R, op.Op{Name: "startSearch", Kind: op.Write, Title: words.T{De: "Suche nach neuen Kunden begonnen", En: "Started looking for new customers"},
+	op.Add(c.R, op.Op{Name: "startSearch", Kind: op.Write, Title: words.T{De: "Suche nach neuen Kunden begonnen", En: "Started looking for new customers"}, Does: words.T{De: "Neue Kunden suchen", En: "Look for new customers"},
 		About: "Looks for companies on the web that would fit as new customers, and says why each does. It takes some minutes; they appear one by one, and the person says yes or no to each. It learns from that."},
 		func(ctx context.Context, in start) (Search, error) {
 			if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
-				return Search{}, fault.Bad("Wen suchen wir? | | Beschreib in einem Satz, wer gut zu euch passt.", "Who are we looking for? | | Describe in one sentence who fits you well.")
+				return Search{}, fault.Bad("Wen suchen wir? | | Beschreib in einem Satz, wer gut zu euch passt.", "Who are we looking for? | | Describe in one sentence who suits you well.")
 			}
 			if !c.AI.Ready() {
 				return Search{}, ai.None()
@@ -108,7 +108,7 @@ func (c *CRM) finding() {
 		Text  *string `json:"text,omitempty" jsonschema:"whom to look for, said better"`
 		State *string `json:"state,omitempty" jsonschema:"looking: go on and find more. paused: stop"`
 	}
-	op.Add(c.R, op.Op{Name: "updateSearch", Kind: op.Write, Title: words.T{De: "Suche geändert", En: "Changed a search"},
+	op.Add(c.R, op.Op{Name: "updateSearch", Kind: op.Write, Title: words.T{De: "Suche geändert", En: "Changed a search"}, Does: words.T{De: "Suche ändern", En: "Change a search"},
 		About: "Changes whom a search looks for, has it find more, or pauses it."},
 		func(ctx context.Context, in update) (Search, error) {
 			s, err := c.search(ctx, in.ID)
@@ -123,7 +123,7 @@ func (c *CRM) finding() {
 			}
 			if in.State != nil {
 				if *in.State != "looking" && *in.State != "paused" {
-					return s, fault.Bad("Weiter suchen oder pausieren? | | Beides geht.", "Go on looking, or pause? | | Both work.")
+					return s, fault.Bad("Weiter suchen oder pausieren? | | Beides geht.", "Keep looking, or pause? | | Either is fine.")
 				}
 				set["state"] = *in.State
 			}
@@ -138,7 +138,7 @@ func (c *CRM) finding() {
 			}
 			return c.search(ctx, s.ID)
 		})
-	op.Add(c.R, op.Op{Name: "dropSearch", Kind: op.Write, Title: words.T{De: "Suche gelöscht", En: "Deleted a search"},
+	op.Add(c.R, op.Op{Name: "dropSearch", Kind: op.Write, Title: words.T{De: "Suche gelöscht", En: "Deleted a search"}, Does: words.T{De: "Suche löschen", En: "Delete a search"},
 		About: "Deletes a search with those nobody said yes to. Companies taken over stay."},
 		func(ctx context.Context, in one) (Done, error) {
 			s, err := c.search(ctx, in.ID)
@@ -153,7 +153,7 @@ func (c *CRM) finding() {
 		Yes    bool   `json:"yes" jsonschema:"true: take them over, and prepare how to approach them. false: they do not fit"`
 		Reason string `json:"reason,omitempty" jsonschema:"why not, in the person's words; the search learns from it"`
 	}
-	op.Add(c.R, op.Op{Name: "judgeProspect", Kind: op.Write, Title: words.T{De: "Über einen Fund entschieden", En: "Decided about a find"},
+	op.Add(c.R, op.Op{Name: "judgeProspect", Kind: op.Write, Title: words.T{De: "Über einen Fund entschieden", En: "Decided about a find"}, Does: words.T{De: "Über einen Fund entscheiden", En: "Decide about a find"},
 		About: "Says yes or no to a company the search found. With yes it is taken over and the first approach is prepared, in a way the law allows."},
 		func(ctx context.Context, in judge) (Prospect, error) { return c.decide(ctx, in.ID, in.Yes, in.Reason) })
 }
@@ -169,7 +169,7 @@ func (c *CRM) decide(ctx context.Context, id int64, yes bool, reason string) (Pr
 	}
 	p, err := store.One[Prospect](ctx, c.DB, prospectAll+`WHERE id=?`, id)
 	if err != nil {
-		return p, fault.Missing("Dieser Fund", "This find")
+		return p, fault.Missing("Diesen Fund", "This find")
 	}
 	m, err := store.One[more](ctx, c.DB, `SELECT search_id, street, zip, country, phone, mail, sole, (SELECT title FROM search WHERE id=search_id) AS title FROM prospect WHERE id=?`, id)
 	if err != nil {
@@ -257,7 +257,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	// The search runs with the rights of the person who asked for it.
 	person, err := c.Auth.Get(ctx, sub)
 	if err != nil {
-		return stop(said(ctx, "Wer die Suche begonnen hat, arbeitet nicht mehr hier. Beginn sie neu, dann mache ich weiter.", "Whoever started this search no longer works here. Start it again and I go on."))
+		return stop(said(ctx, "Wer die Suche begonnen hat, arbeitet nicht mehr hier. Beginn sie neu, dann mache ich weiter.", "Whoever started this search no longer works here. Start it again and I will carry on."))
 	}
 	person.Via = who.Auto
 	person.Lang = c.Lang()
@@ -308,7 +308,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 		found, err := c.web(ctx, x, 15)
 		if err != nil {
 			if errors.Is(err, cell.ErrOff) {
-				return stop(said(ctx, "Ich komme hier nicht ins Web. Jemand aus der Verwaltung kann die Websuche in der Console einschalten, dann mache ich weiter.", "I cannot reach the web here. An admin can switch on web search in the console, then I go on."))
+				return stop(said(ctx, "Ich komme hier nicht ins Web. Jemand aus der Verwaltung kann die Websuche in der Console einschalten, dann mache ich weiter.", "I cannot reach the web here. An admin can switch on web search in the console, then I will carry on."))
 			}
 			var f *fault.Fault
 			if errors.As(err, &f) && f.Status < 500 {
@@ -329,7 +329,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 		}
 	}
 	if len(order) == 0 {
-		return stop(said(ctx, "Diesmal war niemand Neues dabei. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "Nobody new came up this time. Describe it a little differently or wider, and I look again."))
+		return stop(said(ctx, "Diesmal war niemand Neues dabei. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "Nobody new came up this time. Describe it a little differently or more broadly, and I will look again."))
 	}
 	var l strings.Builder
 	for i, d := range order {
@@ -374,7 +374,7 @@ func (c *CRM) seek(ctx context.Context, in one) error {
 	}
 	wg.Wait()
 	if fit == 0 {
-		return stop(said(ctx, "Ich habe "+itoa(read)+" Seiten gelesen, keine davon passt wirklich. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "I read "+itoa(read)+" sites, none of them really fits. Describe it a little differently or wider, and I look again."))
+		return stop(said(ctx, "Ich habe "+itoa(read)+" Seiten gelesen, keine davon passt wirklich. Beschreib es etwas anders oder weiter, dann suche ich noch einmal.", "I read "+itoa(read)+" sites, none of them really fits. Describe it a little differently or more broadly, and I will look again."))
 	}
 	return stop(said(ctx, itoa(len(order))+" Treffer angesehen, "+itoa(read)+" Seiten gelesen, "+itoa(fit)+" passen.", "Looked at "+itoa(len(order))+" hits, read "+itoa(read)+" sites, "+itoa(fit)+" fit."))
 }

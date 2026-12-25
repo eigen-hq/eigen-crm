@@ -227,7 +227,7 @@ func demoOnly(text string) any {
 	if k == nil {
 		return only1{}
 	}
-	s := map[string]string{wayDu: "Eure " + k[1] + " kg planen wir dabei wie immer ein.", waySie: "Ihre " + k[1] + " kg planen wir dabei wie immer ein.", wayEn: "We plan your " + k[1] + " kg as always."}[after(text, "The way of speaking: ")]
+	s := map[string]string{wayDu: "Eure " + k[1] + " kg planen wir dabei wie immer ein.", waySie: "Ihre " + k[1] + " kg planen wir dabei wie immer ein.", wayEn: "We have you down for your usual " + k[1] + " kg."}[after(text, "The way of speaking: ")]
 	return only1{Sentence: s, Quote: strings.TrimSpace(k[0])}
 }
 
@@ -248,7 +248,7 @@ func (c *CRM) demoMany(ctx context.Context, at func(int, string) time.Time) erro
 		return err
 	}
 	insa := Person{Name: "Insa Behrens", Mails: []string{"behrens@planwerk-nordheide.example"}}
-	xs, err := c.find(ctx, findIn{Only: onlyCustomers, Limit: most})
+	xs, err := c.find(ctx, findIn{Which: Which{Only: onlyCustomers}, Limit: most})
 	if err != nil {
 		return err
 	}
@@ -266,7 +266,7 @@ func (c *CRM) demoMany(ctx context.Context, at func(int, string) time.Time) erro
 		"Abendschule Barkhof":      {-11, "Hallo Ida,\n\ndanke für die Info, das passt für uns.\n\nMerle"},
 		"Nordlicht Filmproduktion": {-12, "Hallo Ida,\n\ndanke dir, ist notiert.\n\nAylin"},
 	}
-	err = c.DB.Do(when(act(who.With(ctx, who.Person{Sub: "ida", Name: "Ida Brandt", Via: who.Page, Lang: "de"}), "sendToMany", "Rundmail losgeschickt", "Sent a message to many"), start), func(ctx context.Context, _ *store.Tx) error {
+	err = c.DB.Do(when(act(who.With(ctx, who.Person{Sub: "ida", Name: "Ida Brandt", Via: who.Page, Lang: "de"}), "sendToMany", "Rundmail losgeschickt", "Sent an email to many"), start), func(ctx context.Context, _ *store.Tx) error {
 		store.Current(ctx).Lasting = "some of it is out"
 		if m.ID, err = c.DB.Insert(ctx, "many", store.Set{"title": m.Title, "said": m.Said, "whom": m.Whom, "about": string(m.About), "why": m.Why, "texts": js(m.Texts), "mailbox_id": 1, "state": m.State, "by_sub": m.By,
 			"at": store.Time(start.Add(-5 * time.Minute)), "started_at": store.Time(start), "done_at": store.Time(start.Add(time.Duration(len(gs)) * pace))}); err != nil {

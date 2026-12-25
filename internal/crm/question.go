@@ -54,11 +54,11 @@ func (c *CRM) questions() {
 	type ask struct {
 		Text string `json:"text" jsonschema:"the question, such as: what do they use for it today?"`
 	}
-	op.Add(c.R, op.Op{Name: "askOfAll", Kind: op.Write, Title: words.T{De: "Frage an alle Firmen gestellt", En: "Asked a question of every company"},
+	op.Add(c.R, op.Op{Name: "askOfAll", Kind: op.Write, Title: words.T{De: "Frage an alle Firmen gestellt", En: "Asked a question of every company"}, Does: words.T{De: "Frage an alle Firmen stellen", En: "Ask a question of every company"},
 		About: "Keeps something the person wants to know of every company, and has it answered for each from everything that was said, now and whenever something new comes in. For a one-time question across companies use listMoments and findCompanies instead."},
 		func(ctx context.Context, in ask) (Question, error) {
 			if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
-				return Question{}, fault.Bad("Was möchtest du von allen wissen? | | Stell die Frage in einem Satz.", "What would you like to know of everyone? | | Ask it in one sentence.")
+				return Question{}, fault.Bad("Was möchtest du von allen wissen? | | Stell die Frage in einem Satz.", "What would you like to know about everyone? | | Ask it in one sentence.")
 			}
 			short := cut(in.Text, 40)
 			if c.AI.Ready() {
@@ -82,7 +82,7 @@ func (c *CRM) questions() {
 			}
 			return Question{ID: id, Text: in.Text, Short: short, Left: len(ids)}, err
 		})
-	op.Add(c.R, op.Op{Name: "listQuestions", Kind: op.Read, Title: words.T{De: "Fragen an alle ansehen", En: "See the questions to all"},
+	op.Add(c.R, op.Op{Name: "listQuestions", Kind: op.Read, Title: words.T{De: "Fragen an alle ansehen", En: "See the questions about everyone"},
 		About: "What one wants to know of every company, with each company's answer and how often each was given."},
 		func(ctx context.Context, _ none) (Questions, error) {
 			qs, err := store.All[Question](ctx, c.DB, `SELECT id, text, short FROM question ORDER BY id DESC`)
@@ -108,7 +108,7 @@ func (c *CRM) questions() {
 			}
 			return Questions{qs}, nil
 		})
-	op.Add(c.R, op.Op{Name: "dropQuestion", Kind: op.Write, Title: words.T{De: "Frage an alle entfernt", En: "Dropped a question to all"},
+	op.Add(c.R, op.Op{Name: "dropQuestion", Kind: op.Write, Title: words.T{De: "Frage an alle entfernt", En: "Deleted a question about everyone"}, Does: words.T{De: "Frage an alle entfernen", En: "Delete a question about everyone"},
 		About: "Stops asking something of every company. The answers go with it."},
 		func(ctx context.Context, in one) (Done, error) {
 			if err := c.DB.Delete(ctx, "question", in.ID); err != nil {
@@ -143,7 +143,7 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	t.WriteString("The question: " + q.Text + "\nThe company: " + x.Name + ". " + x.About + "\nAnswers of other companies, to use the same words for the same thing: " + strings.Join(had, "; ") + "\n")
 	left := allAsked
 	for i, m := range texts {
-		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 2500) + "\n")
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(ctx, m) + "\n" + cut(m.Text, 2500) + "\n")
 		for _, w := range m.Words {
 			t.WriteString(w.told(m.Dir, 2500, &left))
 		}
@@ -168,5 +168,6 @@ func (c *CRM) answer(ctx context.Context, in asking) error {
 	}
 	ctx = act(auto(ctx), "answer", "Frage beantwortet", "Answered a question")
 	store.Note(ctx, ref("company", x.ID), x.Name)
-	return c.keepFactIn(ctx, x.ID, nil, q.ID, q.Short, a.Value, a.Quote, texts[a.N-1].ID, file, "")
+	_, err = c.keepFactIn(ctx, x.ID, nil, q.ID, q.Short, a.Value, a.Quote, texts[a.N-1].ID, file, "")
+	return err
 }

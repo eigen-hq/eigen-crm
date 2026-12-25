@@ -44,8 +44,8 @@
   {#if !done && v.state === "draft"}<p class="t2 law">{v.law}{#if v.about !== "news" && v.why}{" "}{v.why}{/if}</p>{/if}
   <div class="who">
     <p class="n">
-      <button aria-expanded={names === "to"} onclick={() => (names = names === "to" ? "" : "to")}><b>{num(n)}</b><span>{v.state === "held" ? t(n === 1 ? "fehlt noch" : "fehlen noch", "still to come") : n === 1 ? t("Firma bekommt sie", "company gets it") : t("Firmen bekommen sie", "companies get it")}<Icon name="caret" size={10} /></span></button>
-      {#if v.not.length}<button class="no" aria-expanded={names === "not"} onclick={() => (names = names === "not" ? "" : "not")}><b>{num(v.not.length)}</b><span>{t("nicht", "do not")}<Icon name="caret" size={10} /></span></button>{/if}
+      <button aria-expanded={names === "to"} onclick={() => (names = names === "to" ? "" : "to")}><b>{num(n)}</b><span>{v.state === "held" ? t(n === 1 ? "fehlt noch" : "fehlen noch", "still to come") : n === 1 ? t("Firma bekommt sie", "company will get it") : t("Firmen bekommen sie", "companies will get it")}<Icon name="caret" size={10} /></span></button>
+      {#if v.not.length}<button class="no" aria-expanded={names === "not"} onclick={() => (names = names === "not" ? "" : "not")}><b>{num(v.not.length)}</b><span>{t("nicht", "will not")}<Icon name="caret" size={10} /></span></button>{/if}
     </p>
     {#if names}<ManyWho {v} not={names === "not"} {pick} again={many.again} />{:else}<ManyFaces {v} {i} {pick} more={() => (names = "to")} />{/if}
   </div>
@@ -54,11 +54,11 @@
   {#if !done}
     {#if v.writing}<p class="agentv">{t(`Ich schreibe noch ${some(v.writing, "Satz, der", "Sätze, die")} nur für einzelne ${v.writing === 1 ? "ist" : "sind"}.`, `I am still writing ${some(v.writing, "sentence that is", "sentences that are")} only for some of them.`)}</p>
     {:else if v.varies}<p class="t2">{sentences === v.to.length ? t("Bei jeder steht ein Satz, der nur für sie ist.", "Each has a sentence only for them.") : sentences ? t(`Bei ${num(sentences)} von ${num(v.to.length)} steht ein Satz, der nur für sie ist. Bei den anderen habe ich nichts gefunden, was sich belegen lässt.`, `${num(sentences)} of ${num(v.to.length)} have a sentence only for them. For the others I found nothing I can prove.`) : t("Einen eigenen Satz für einzelne gibt es nicht: Ich habe nichts gefunden, was sich belegen lässt.", "Nobody has a sentence of their own: I found nothing I can prove.")}</p>{/if}
-    {#if !v.from}<Fault small fault={{ message: t("Mir fehlt noch dein Postfach.", "I still need your mailbox."), code: "no-mailbox", detail: t("Die Mails gehen von deiner eigenen Adresse aus, damit Antworten bei dir landen.", "The mails go out from your own address, so that answers come to you."), next: "", raw: "" }}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Fault>
+    {#if !v.from}<Fault small fault={{ message: t("Mir fehlt noch dein Postfach.", "I still need your mailbox."), code: "no-mailbox", detail: t("Die Mails gehen von deiner eigenen Adresse aus, damit Antworten bei dir landen.", "The emails go out from your own address, so that replies come to you."), next: "", raw: "" }}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Fault>
     {:else}
       <p class="mute small">
         {t(`Jede geht einzeln hinaus, von ${v.from}.`, `Each goes out on its own, from ${v.from}.`)}
-        {#if v.days > 1}{t(`Damit dein Anbieter mitmacht, verteile ich sie auf ${num(v.days)} Tage.`, `So that your provider plays along, I spread them over ${num(v.days)} days.`)}
+        {#if v.days > 1}{t(`Damit dein Anbieter mitmacht, verteile ich sie auf ${num(v.days)} Tage.`, `To keep your provider happy, I will spread them over ${num(v.days)} days.`)}
         {:else if v.minutes > 1}{t(`Eine nach der anderen, das dauert etwa ${v.minutes > 90 ? `${num(Math.round(v.minutes / 60))} Stunden` : `${num(v.minutes)} Minuten`}.`, `One after another, which takes about ${v.minutes > 90 ? `${num(Math.round(v.minutes / 60))} hours` : `${num(v.minutes)} minutes`}.`)}{/if}
         {t("Niemand sieht, wer sie noch bekommt.", "Nobody sees who else gets it.")}
       </p>

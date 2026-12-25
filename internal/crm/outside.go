@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -31,6 +32,7 @@ const (
 func (c *CRM) outside() {
 	c.enquiries()
 	c.bookings()
+	c.appointments()
 	jobs.Handle(c.Jobs, "legal", 1, 2, c.legal)
 	c.Jobs.Daily("tidy", 5, -1, c.tidy)
 }
@@ -109,7 +111,13 @@ func (c *CRM) tidy(ctx context.Context) error {
 	if err := c.letGoHeld(ctx); err != nil {
 		return err
 	}
+	if err := c.clearTries(ctx); err != nil {
+		return err
+	}
 	if err := c.tidyMany(ctx); err != nil {
+		return err
+	}
+	if err := c.tidyLeft(ctx); err != nil {
 		return err
 	}
 	// Somebody who works here for some days and has a website: worth one hint, once.
@@ -124,8 +132,25 @@ func (c *CRM) tidy(ctx context.Context) error {
 	}
 	_, err := c.Desk.Propose(act(ctx, "prepare", "Vorschlag gemacht", "Made a suggestion"), desk.Proposal{Kind: stepDoor, Rank: 1,
 		Title: words.T{De: "Anfragen von eurer Webseite direkt hierher", En: "Enquiries from your website, right here"}.Both(),
-		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your page for enquiries is ready. Whoever writes there is here seconds later, with an answer ready to send."}.Both()})
+		Why:   words.T{De: "Eure Anfrageseite ist fertig. Wer dort etwas schreibt, steht Sekunden später hier, mit einer Antwort zum Abschicken.", En: "Your enquiry page is ready. Anyone who writes there is here seconds later, with a reply ready to send."}.Both()})
 	return err
+}
+
+// tidyLeft takes along what only somebody needed who left a month ago: the password of their mailbox, what
+// stood below their mails, and when they took meetings.
+func (c *CRM) tidyLeft(ctx context.Context) error {
+	const left = `(SELECT sub FROM kit_person WHERE gone=1 AND gone_at<?)`
+	if _, _, err := c.DB.Exec(ctx, `UPDATE x_box SET secret='' WHERE secret<>'' AND mailbox_id IN (SELECT id FROM mailbox WHERE kind<>'shared' AND sub IN `+left+`)`, ago(30)); err != nil {
+		return err
+	}
+	if _, _, err := c.DB.Exec(ctx, `DELETE FROM kit_setting WHERE key IN (SELECT 'signature.'||sub FROM kit_person WHERE sub IN `+left+`)`, ago(30)); err != nil {
+		return err
+	}
+	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM hours WHERE sub IN `+left, ago(30))
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return c.DB.Forget(act(ctx, "tidy", "Terminzeiten von jemandem gelöscht, der gegangen ist", "Deleted the meeting times of somebody who left"), map[string][]int64{"hours": ids})
 }
 
 // taker is who gets what comes in for a customer: whoever looks after them, else whoever takes what
@@ -155,6 +180,12 @@ type guest struct {
 // comeIn finds the company and the person a guest belongs to, or adds them. What is known of them
 // stays as it is: anyone may type in any address.
 func (c *CRM) comeIn(ctx context.Context, g guest) (company, person int64, err error) {
+	if own, err := c.isOurs(ctx, g.mail); err != nil || own {
+		if err != nil {
+			return 0, 0, err
+		}
+		return c.tried(ctx, g)
+	}
 	if g.mail != "" && c.has(ctx, key(g.mail)) {
 		person, company, err = c.whoIs(ctx, mail.Who{Name: g.name, Address: g.mail})
 		if err != nil || company != 0 {
@@ -181,6 +212,72 @@ func (c *CRM) comeIn(ctx context.Context, g guest) (company, person int64, err e
 		return company, person, err
 	}
 	return company, person, c.setMails(ctx, person, []string{g.mail})
+}
+
+// isOurs says whether an address is one of our own people's.
+func (c *CRM) isOurs(ctx context.Context, address string) (bool, error) {
+	if address == "" {
+		return false, nil
+	}
+	ours, err := c.ours(ctx)
+	return ours[key(address)], err
+}
+
+// tried takes in one of our own who wants to see what happens. It goes the way of a real enquiry, but
+// our company does not become its own customer: the entry says what it is, and clearTries takes it away.
+func (c *CRM) tried(ctx context.Context, g guest) (company, person int64, err error) {
+	if c.has(ctx, g.mail) {
+		if person, company, err = c.whoIs(ctx, mail.Who{Name: g.name, Address: g.mail}); err != nil || company != 0 {
+			return company, person, err
+		}
+	}
+	who := or(g.name, g.mail)
+	name := words.T{De: "Probe von " + who, En: "Test by " + who}.In(c.Lang())
+	if company, err = c.newCompany(ctx, store.Set{"name": name, "sole": true, "source": "website", "owner": c.taker(ctx, "")}); err != nil {
+		return 0, 0, err
+	}
+	if person, err = c.DB.Insert(ctx, "person", store.Set{"company_id": company, "name": who, "phone": g.phone, "at": store.Now()}); err != nil {
+		return company, person, err
+	}
+	return company, person, c.setMails(ctx, person, []string{g.mail})
+}
+
+// clearTries takes away what our own people sent through our pages to see how it goes, a day later.
+func (c *CRM) clearTries(ctx context.Context) error {
+	type try struct {
+		Company int64    `json:"company"`
+		Name    string   `json:"name"`
+		Mails   []string `json:"mails" db:"mails,json"`
+	}
+	ours, err := c.ours(ctx)
+	if err != nil {
+		return err
+	}
+	all, err := store.All[try](ctx, c.DB, `SELECT c.id AS company, c.name, json_group_array(a.mail) AS mails FROM company c JOIN person p ON p.company_id=c.id JOIN address a ON a.person_id=p.id
+		WHERE c.source='website' AND c.domain='' AND NOT EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND at>=?) GROUP BY c.id`, ago(1))
+	if err != nil {
+		return err
+	}
+	for _, t := range all {
+		if slices.ContainsFunc(t.Mails, func(m string) bool { return !ours[key(m)] }) {
+			continue
+		}
+		if err := c.DB.Do(act(ctx, "clearTry", "Probeanfrage weggeräumt", "Deleted a test enquiry"), func(ctx context.Context, _ *store.Tx) error {
+			store.Note(ctx, ref("company", t.Company), t.Name)
+			if err := c.outdated(ctx, t.Company); err != nil {
+				return err
+			}
+			for _, q := range []string{`DELETE FROM x_enquiry WHERE 'ask:'||id IN (SELECT source FROM moment WHERE company_id=?)`, `DELETE FROM moment WHERE company_id=?`, `DELETE FROM person WHERE company_id=?`, `DELETE FROM company WHERE id=?`} {
+				if _, _, err := c.DB.Exec(ctx, q, t.Company); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // byPhone finds who has this very number, however it was written: a person before the company.

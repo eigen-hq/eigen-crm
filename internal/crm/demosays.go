@@ -5,8 +5,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-kit/ai"
+	"github.com/eigen-hq/eigen-kit/op"
 )
 
 // What the example's model of rules says to the days of the people who talk to customers.
@@ -14,6 +16,23 @@ import (
 // demoSteps answers next.md where a call, a letter or a meeting led nowhere.
 func demoSteps(text, person, to, hello string) (step, bool) {
 	switch {
+	case strings.Contains(text, "A complaint of theirs is open"):
+		do, points := "call", []string{"Frag, wie es damit steht, und hör erst zu.", "Sag, wer sich darum kümmert und bis wann.", "Verkauf heute nichts."}
+		if !strings.Contains(text, "+49") {
+			do = "task"
+			points = append(points[:0], "Die Telefonnummer von "+person+" besorgen", "Anrufen und fragen, wie es damit steht")
+		}
+		return step{Do: do, Title: person + " wegen der Beschwerde anrufen", Why: "Dort ist etwas schiefgegangen, und seitdem hat niemand mit " + person + " gesprochen. Alles andere wartet so lange.", Without: "Aus einem Fehler wird ein verlorener Kunde.", Rank: 5, To: []string{person}, Points: points}, true
+	case strings.Contains(text, "The deal stands at this stage for "):
+		if to == "" {
+			return step{Do: "call", Title: person + " anrufen", Why: "Hier geht es länger nicht weiter als sonst.", Without: "Das Geschäft schläft ein.", Rank: 2, To: []string{person}, Points: []string{"Knüpf an das letzte Gespräch an.", "Frag, was für die Entscheidung noch fehlt."}}, true
+		}
+		last := after(text, "\nEarlier, ")
+		if _, gist, ok := strings.Cut(last, "): "); ok { // the day, what it was and who spoke stand before it
+			last = gist
+		}
+		return step{Do: "mail", Title: "Bei " + person + " anknüpfen", Why: "Hier geht es länger nicht weiter als sonst. Zuletzt: " + strings.TrimSuffix(last, ".") + ".", Without: "Das Geschäft schläft ein, ohne dass jemand Nein gesagt hat.", Rank: 2, To: []string{to}, Subject: "Der Kaffee für euch",
+			Text: hello + "\n\nwir hatten verabredet, dass ich mich noch einmal melde. Passt es jetzt besser?\n\nWenn ja, bringe ich diese oder nächste Woche ein Probepaket vorbei. Welcher Tag wäre gut?"}, true
 	case strings.Contains(text, "times and nobody picked up"):
 		if to == "" {
 			return step{Do: "letter", Title: "Brief an " + person, Why: "Dreimal ging niemand ans Telefon. Ein paar Zeilen liest man, wann es passt.", Without: "Ihr verliert euch aus den Augen.", Rank: 3, To: []string{person},
@@ -55,6 +74,63 @@ func demoQuiet(text string) quietStep {
 	}
 	s.Text = "Guten Tag " + person + ",\n\n" + open
 	return s
+}
+
+var (
+	setFor   = regexp.MustCompile(`(?i)(?:termin|treffen|besuch|sehen uns|komme wieder|wieder da|verkostung)[^.!?\n]*?\b(?:am|nächsten|kommenden)?\s*(?:(\d{1,2})\.\s*(januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)|(morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag))[^.!?\n]*?(?:um\s+(\d{1,2})(?::(\d{2}))?(?:\s*uhr)?)?(?:[.!?\n]|$)`)
+	newFace  = regexp.MustCompile(`(?:[Nn]eu(?:er)?(?: (?:dabei|zuständig|im Einkauf|in der Küche)[^.!?\n]*?)?(?: ist|:) |[Ee]ntscheiden (?:wird|soll|tut) )(?:jetzt )?(?:Herr |Frau )?(\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+)[^.!?\n]*[.!?]?`)
+	goneFrom = regexp.MustCompile(`(?:Herr |Frau )?(\p{Lu}[\p{L}-]+(?: \p{Lu}[\p{L}-]+)?) (?:arbeitet nicht mehr|ist nicht mehr) (?:dort|da|bei ihnen|im Haus)[^.!?\n]*[.!?]?`)
+	demoOurs = regexp.MustCompile(`(?:^|[.!?\n]\s*)((Ida|Jonas|Mara|Ben)\s+(?:schickt|sendet|bringt|ruft|macht|meldet)\b[^.!?\n]*[.!?]?)`)
+	toldBy   = regexp.MustCompile(`told by (\S+)`)
+)
+
+// demoMeets hears what one tells after a visit beside kilos and promises: the next meeting, who is new, who
+// left, and what a colleague will do.
+func demoMeets(l *learned, head, body string, n int) {
+	ours := strings.HasPrefix(head, "Our own note") || strings.HasPrefix(head, "Our notes")
+	if m := setFor.FindStringSubmatch(body); m != nil && ours {
+		day := ""
+		if m[1] != "" {
+			for i, w := range germanMonths {
+				if strings.EqualFold(w, m[2]) {
+					d, _ := strconv.Atoi(m[1])
+					at := time.Date(demoNow().Year(), time.Month(i+1), d, 0, 0, 0, 0, time.UTC)
+					if at.Before(demoNow().AddDate(0, 0, -1)) {
+						at = at.AddDate(1, 0, 0)
+					}
+					day = at.Format(time.DateOnly)
+				}
+			}
+		} else {
+			day = dueIn(m[3])
+		}
+		if len(m[4]) == 1 {
+			m[4] = "0" + m[4]
+		}
+		if m[4] != "" {
+			day += "T" + m[4] + ":" + or(m[5], "00")
+		}
+		title := "Nächster Termin"
+		if strings.Contains(strings.ToLower(m[0]), "verkostung") {
+			title = "Verkostung"
+		}
+		l.Meetings = append(l.Meetings, met{Start: day, Title: title, N: n, Quote: strings.TrimSpace(m[0])})
+	}
+	if m := newFace.FindStringSubmatch(body); m != nil {
+		l.People = append(l.People, person{Name: m[1], Role: map[bool]string{true: "Einkauf", false: "Neu dabei"}[strings.Contains(m[0], "Einkauf")]})
+	}
+	if m := goneFrom.FindStringSubmatch(body); m != nil {
+		l.Left = append(l.Left, leftThem{Person: m[1], N: n, Quote: strings.TrimSpace(m[0])})
+	}
+	teller := ""
+	if t := toldBy.FindStringSubmatch(head); t != nil {
+		teller = t[1]
+	}
+	for _, m := range demoOurs.FindAllStringSubmatch(body, 2) {
+		if m[2] != teller && ours {
+			l.Promises = append(l.Promises, pledged{Ours: true, Text: strings.Trim(m[1], ".! "), Due: dueIn(m[1]), Who: m[2], N: n, Quote: m[1]})
+		}
+	}
 }
 
 var sentenceOf = regexp.MustCompile(`(?i)[^.!?\n]*\b(sagen ab|sagt ab|abgesagt|haben sich dagegen entschieden|(?:war|ist)(?: am ende)? zu (?:hoch|teuer)|nehmen (?:den|einen) anderen?)\b[^.!?\n]*[.!?]?`)
@@ -99,16 +175,20 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		return subs, first
 	}
 	switch {
-	case says("wie stehen wir", "wie steht es um", "was kommt rein", "wie läuft das geschäft", "how do we stand", "verloren", "hängt", "steckt fest", "did we lose", "is stuck"):
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "how are we doing", "verloren", "zuletzt welche abgesagt", "hängt", "steckt fest", "did we lose", "is stuck"):
 		r, ok := result("getOutlook")
 		if !ok {
-			return call("getOutlook", struct{}{}), true
+			var ask whom
+			if subs, _ := people(); len(subs) == 1 {
+				ask.Owner = op.Whose(subs[0])
+			}
+			return call("getOutlook", ask), true
 		}
 		var o Outlook
 		_ = json.Unmarshal([]byte(r), &o)
-		euro := func(c int64) string { return demoThousand((c+5_000)/10_000*100) + " Euro" }
+		euro := func(c int64) string { return thousands((c+5_000)/10_000*100) + " Euro" }
 		firm := func(d Deal) string { return "[" + d.Company + "](#" + ref("company", d.CompanyID) + ")" }
-		if says("verloren", "did we lose") {
+		if says("verloren", "zuletzt welche abgesagt", "did we lose") {
 			var b strings.Builder
 			b.WriteString("Das kam am häufigsten vor:\n")
 			for _, w := range o.Why {
@@ -118,6 +198,16 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 				b.WriteString("\n- **" + w.Reason + "**, " + itoa(w.Count) + "-mal, zuletzt bei " + firm(w.Deals[0]))
 				if q := w.Deals[0].Quote; q != "" {
 					b.WriteString(": „" + q + "“")
+				}
+			}
+			return say(b.String()), true
+		}
+		if says("woher kommen", "where do our") {
+			var b strings.Builder
+			b.WriteString("So sind sie zu euch gekommen:\n")
+			for _, x := range o.Sources {
+				if x.Came != "" {
+					b.WriteString("\n- **" + x.Came + "**: " + itoa(x.Won) + " gewonnen, " + itoa(x.Still) + " davon noch da, sie zahlen " + euro(x.Pays.Year) + " im Jahr")
 				}
 			}
 			return say(b.String()), true
@@ -140,13 +230,16 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 			return say("Diese stehen länger als üblich:\n" + stuck.String()), true
 		}
 		s := "Aus den offenen Geschäften kommen wahrscheinlich zwischen " + euro(o.Low) + " und " + euro(o.High) + " im Jahr dazu."
+		if g := o.Goal; g != nil {
+			s = "Für das Ziel von " + euro(g.Amount) + " sind " + euro(g.Won) + " gewonnen, und " + euro(g.Coming.Likely) + " kommen wahrscheinlich noch dazu. Es fehlen " + euro(g.Missing) + ".\n\n" + s
+		}
 		if n := len(o.Months); n > 0 {
-			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before) + "."
+			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before.Year) + "."
 		}
 		if stuck.Len() > 0 {
 			s += "\n\nFest hängt gerade:\n" + stuck.String()
 		}
-		return say(s + "\n\nDie Bilder dazu stehen unter [Pipeline](/deals)."), true
+		return say(s + "\n\nDie Bilder dazu stehen unter [Geschäfte](/deals)."), true
 	case says("nächsten termin", "next meeting"):
 		r, ok := result("getToday")
 		if !ok {
@@ -236,12 +329,4 @@ func demoWritten(day string) string {
 		return day
 	}
 	return strings.TrimLeft(p[2], "0") + "." + strings.TrimLeft(p[1], "0") + "."
-}
-
-func demoThousand(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "." + s[i:]
-	}
-	return s
 }

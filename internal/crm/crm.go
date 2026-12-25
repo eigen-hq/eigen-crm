@@ -18,6 +18,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/files"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -48,8 +49,12 @@ type CRM struct {
 	// apps lists the cell's other apps for the person in the context, seen is what they said a moment ago.
 	apps func(ctx context.Context) []agent.OtherApp
 	seen glances
+	// hosts are the servers that take a domain's mail; nil: nobody is asked.
+	hosts func(ctx context.Context, domain string) []string
 	// post takes the mails of a message to many instead of a mail server; nil: they go out.
 	post func(ctx context.Context, m mail.Out) error
+	// seeks holds what companies and people are found by.
+	seeks seeker
 }
 
 // App describes the product to the kit.
@@ -61,6 +66,9 @@ func App(ui fs.FS, version string) app.App {
 			c = &CRM{Kit: k, Leave: 10 * time.Second, Pace: pace}
 			if k.Demo {
 				c.Pace = 900 * time.Millisecond // so that one sees it move
+				if k.AI.HTTP != nil && k.AI.Speech == "" {
+					k.AI.Speech = demoSpeech
+				}
 			}
 			return c.setup()
 		},
@@ -69,14 +77,27 @@ func App(ui fs.FS, version string) app.App {
 			c := &CRM{Kit: k}
 			return prompt + "\nAbout us:\n" + c.aboutUs(ctx)
 		},
+		Guide: `- What happened with a customer ("they want 20 kilos a month"): addMoment, whole, in their words. Facts, promises, the stage and the next step are read from it by themselves: do not add those again.
+- What there is to do: getToday. How a customer stands: getCompany. Which customers: findCompanies with its fields, never by reading through them. How business stands: getOutlook, whose numbers are counted; never add up your own.
+- A mail: sendMail, whole, without closing line and name. The same to many: prepareToMany, never one by one.
+- Many contacts, or a list: readContacts, never one by one.`,
 		Features: func(ctx context.Context, k *app.Kit) map[string]any {
 			n, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM company`)
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
-			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
-				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang)}}
+			out := map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
+				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang), "logMeetings": words.T{De: "Berichte vom Termin", En: "Notes on meetings"}.In(who.From(ctx).Lang)}}
+			if k.AI.Speech == demoSpeech {
+				out["said"] = demoSpoken(who.From(ctx).Lang)
+			}
+			return out
 		},
 		Short: short, Waiting: waiting, Calendar: agenda,
-		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,
+		MayFile: func(ctx context.Context, f files.File) error { return c.mayFile(ctx, f) },
+		Person: func(ctx context.Context, k *app.Kit, r string) (app.Somebody, error) {
+			return (&CRM{Kit: k}).everything(ctx, r)
+		}, PersonRef: "person/12, with the id from findPeople",
+		Periods: periods,
+		Demo:    demo, DemoPeople: demoPeople, DemoModel: demoModel,
 		Shortcuts: []app.Shortcut{
 			{Name: words.T{De: "Erzählen, was war", En: "Tell what happened"}, URL: "/?say"},
 			{Name: words.T{De: "Kunden", En: "Customers"}, URL: "/companies"},
@@ -95,7 +116,8 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
 	case stepAfter, stepEvening: // told here, in a field
 		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
-	case stepBrief, stepBooked, stepDoor, stepMany:
+	case stepBrief: // it stays until the meeting is over, there is nothing to say yes to
+	case stepBooked, stepDoor, stepMany, stepTomorrow, stepForecast:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s
@@ -114,19 +136,31 @@ func waiting(ctx context.Context, k *app.Kit) ([]app.Waiting, error) {
 }
 
 func (c *CRM) setup() error {
+	// What a word may be is said before the first operation that takes it.
 	op.Enum(c.R, Found, Contacted, Talking, Offer, Won, Lost)
 	op.Enum(c.R, Once, Monthly, Yearly)
 	op.Enum(c.R, Mail, Call, Meeting, Note, Message, Letter, Asked)
 	op.Enum(c.R, Open, Kept, Dropped)
 	op.Enum(c.R, Answer, Customer, Consent, NoAd)
+	op.Enum(c.R, onlys...)
+	op.Enum(c.R, lessQuiet, lessLate)
+	op.Enum(c.R, moveWon, moveLost, moveOn, moveSlipped, moveAmount, moveNew)
+	c.seeks.listens(c.DB)
+	c.R.Named("companyId", "name, domain or a mail address there", c.companyCalled)
 	c.companies()
+	c.searching()
 	c.people()
 	c.deals()
+	c.resting()
 	c.moments()
+	c.telling()
 	c.promises()
 	c.sending()
 	c.toMany()
 	c.mailboxes()
+	c.leavingOut()
+	c.mailProviders()
+	c.readers()
 	c.readings()
 	c.stepping()
 	c.questions()
@@ -149,8 +183,9 @@ func (c *CRM) setup() error {
 	c.offering()
 	c.filling()
 	c.papers()
+	c.DB.Derives("read", "enquiry", "prepare", "fillCompany", "describePaper", "followOffer", "handOver")
 	c.R.Alone = c.alone
-	c.Desk.Decided = c.decided
+	c.Desk.Decided, c.Desk.Handed = c.decided, c.handed
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them
 	return nil
 }
@@ -230,11 +265,11 @@ func put[T any](set store.Set, col string, v *T) {
 	}
 }
 
-func text(s *string) *string {
+func text[T ~string](s *T) *T {
 	if s == nil {
 		return nil
 	}
-	t := strings.TrimSpace(*s)
+	t := T(strings.TrimSpace(string(*s)))
 	return &t
 }
 

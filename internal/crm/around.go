@@ -33,6 +33,7 @@ type Around struct {
 	More   int      `json:"more,omitempty" jsonschema:"how many there are beyond these"`
 	Owes   int64    `json:"owes,omitempty" jsonschema:"what they still have to pay us, in cents"`
 	Late   int64    `json:"late,omitempty" jsonschema:"what of it is overdue, in cents"`
+	Upset  string   `json:"upset,omitempty" jsonschema:"since when a complaint of theirs is open: talk to them about it before you offer anything"`
 	URL    string   `json:"url,omitempty" jsonschema:"where all their invoices and offers are"`
 	Writes string   `json:"writes,omitempty" jsonschema:"the app this person can have an offer written in (writeOffer); left out: none"`
 }
@@ -327,7 +328,7 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 			cross = append(cross, r)
 			t.State = said(ctx, "Reklamation, offen "+since, "Complaint, open "+since)
 		case r.State == "waiting":
-			t.State = said(ctx, "Anfrage, wartet auf ihre Antwort", "Request, waiting for their answer")
+			t.State = said(ctx, "Anfrage, wartet auf ihre Antwort", "Request, waiting for their reply")
 		default:
 			wait = append(wait, r)
 			t.State = said(ctx, "Anfrage, wartet "+since+" auf euch", "Request, waiting for you "+since)
@@ -339,8 +340,9 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 	}
 	if n := len(cross); n > 0 {
 		r := cross[0]
+		a.Upset = or(r.since(), store.Now())
 		since := c.since(ctx, r.since())
-		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID), Tip: said(ctx, "Klär das zuerst, alles andere kann warten.", "Settle this first, everything else can wait.")}
+		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID), Tip: said(ctx, "Klär das zuerst, alles andere kann warten.", "Sort this out first, everything else can wait.")}
 		if n == 1 {
 			s.Text = said(ctx, upper(since)+" ist eine Reklamation offen", "A complaint has been open "+since) + gist(r)
 		} else {
@@ -353,9 +355,9 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 		since := c.since(ctx, r.since())
 		s := Saying{Kind: "request", URL: linkTo(app, "request", r.ID)}
 		if n == 1 {
-			s.Text = said(ctx, upper(since)+" wartet eine Anfrage von dort auf Antwort", "A request of theirs has been waiting for an answer "+since) + gist(r)
+			s.Text = said(ctx, upper(since)+" wartet eine Anfrage von dort auf Antwort", "A request of theirs has been waiting for a reply "+since) + gist(r)
 		} else {
-			s.Text = said(ctx, inWords("de", n)+" Anfragen von dort warten auf Antwort, die älteste "+since+".", inWords("en", n)+" requests of theirs are waiting for an answer, the oldest "+since+".")
+			s.Text = said(ctx, inWords("de", n)+" Anfragen von dort warten auf Antwort, die älteste "+since+".", inWords("en", n)+" requests of theirs are waiting for a reply, the oldest "+since+".")
 		}
 		a.Says = append(a.Says, s)
 	}
@@ -364,12 +366,18 @@ func (c *CRM) asks(ctx context.Context, a *Around, app agent.OtherApp, l []reque
 // cross says whether a complaint of theirs is open, as far as whoever looks after them may see it: then
 // no mail leaves without somebody's yes.
 func (c *CRM) cross(ctx context.Context, x Company, sub string) bool {
+	return c.seenBy(ctx, x, sub).Upset != ""
+}
+
+// seenBy is what the other apps say of a customer to one colleague, asked while nobody looks. What a step rests
+// on is never more than that a complaint is open or a bill overdue: nothing else of it is told or kept.
+func (c *CRM) seenBy(ctx context.Context, x Company, sub string) Around {
 	p, err := c.Auth.Active(ctx, sub)
 	if err != nil {
-		return false
+		return Around{}
 	}
 	p.Via, p.Lang = who.Auto, c.Lang()
-	return slices.ContainsFunc(c.around(who.With(ctx, p), x).Says, func(s Saying) bool { return s.Tip != "" })
+	return c.around(who.With(ctx, p), x)
 }
 
 func gist(r request) string {
@@ -383,7 +391,7 @@ func gist(r request) string {
 // owes says what they still have to pay, and how the last offers stand.
 func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company, acc account) {
 	a.URL = linkTo(app, "partner", acc.Partner.ID)
-	deals, err := store.All[Deal](ctx, c.DB, dealCols+`WHERE d.company_id=? AND d.doc<>''`, x.ID)
+	deals, err := c.dealsWhere(ctx, `WHERE d.company_id=? AND d.doc<>''`, x.ID)
 	if err != nil {
 		c.Log.Warn("offers of a company", "error", err)
 	}
@@ -435,7 +443,7 @@ func (c *CRM) owes(ctx context.Context, a *Around, app agent.OtherApp, x Company
 		what := strings.TrimSpace(said(ctx, "Angebot ", "Offer ") + name)
 		switch p.State {
 		case "draft":
-			t.State = said(ctx, "Entwurf eines Angebots, noch nicht gesendet", "Draft of an offer, not sent yet")
+			t.State = said(ctx, "Entwurf eines Angebots, noch nicht gesendet", "Draft offer, not sent yet")
 			if deal != nil {
 				a.Says = append(a.Says, Saying{Kind: "offer", URL: link, Text: said(ctx, "Euer Angebot liegt noch als Entwurf in "+app.Title+" und wartet darauf, dass es jemand abschickt.", "Your offer is still a draft in "+app.Title+", waiting for somebody to send it.")})
 			}

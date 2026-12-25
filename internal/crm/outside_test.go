@@ -143,6 +143,36 @@ func TestAStrangerChangesNothing(t *testing.T) {
 	}
 }
 
+// Whoever tries the page out with their own address sees what a customer would set off, and our own
+// company does not end up as its own customer. A day later the trace is gone.
+func TestOurOwnTry(t *testing.T) {
+	b := start(t, false)
+	h := b.Web()
+	do[Settings](b, "saveSettings", map[string]any{"website": "morgenrot.example", "lang": "de"})
+	for _, x := range [][2]string{{"Ida Brandt", "ida@morgenrot.example"}, {"Ida Brandt", "ida@morgenrot.example"}, {"Nele Harms", "nele@backstube.example"}} {
+		visit[thanks](b, h, "POST", "/ask/api/new", map[string]any{"text": "Wir suchen Kaffee, 20 Kilo im Monat. Was kostet das? " + x[0] + itoa(b.from), "name": x[0], "reach": x[1], "took": 9000})
+	}
+	b.arrive()
+	x := b.named("Probe von Ida Brandt")
+	if x.Domain != "" || x.Source != "website" || count(b, `company`) != 2 || count(b, `moment WHERE company_id=? AND kind='enquiry'`, x.ID) != 2 || len(b.cards(x.ID)) == 0 {
+		t.Fatalf("%+v, %d companies", x, count(b, `company`))
+	}
+	for _, days := range []int{0, 2} {
+		if _, _, err := b.DB.Exec(t.Context(), `UPDATE moment SET at=?`, ago(days)); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.tidy(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if n := count(b, `company WHERE name LIKE 'Probe von%'`); n != map[int]int{0: 1, 2: 0}[days] {
+			t.Fatalf("after %d days there are %d", days, n)
+		}
+	}
+	if count(b, `company`) != 1 || count(b, `proposal WHERE state='open' AND ref=?`, ref("company", x.ID)) != 0 {
+		t.Fatal("a real enquiry went with it, or a step for the try is still there")
+	}
+}
+
 func TestAdvertisingStaysOut(t *testing.T) {
 	b := start(t, false)
 	h := b.Web()
@@ -372,7 +402,7 @@ func TestPickATime(t *testing.T) {
 		t.Error("Ida was not told:", n)
 	}
 	// A change that would leave the customer in the dark is refused, and the way that tells them works.
-	if c := refused(b, "updateMoment", map[string]any{"id": id, "off": true}); c != "booked" {
+	if c := refused(b, "updateMoment", map[string]any{"id": id, "at": page.Times[9]}); c != "to-come" {
 		t.Error(c)
 	}
 	if moved := do[Moment](b, "changeAppointment", map[string]any{"id": id, "start": page.Times[9]}); moved.At != page.Times[9] {

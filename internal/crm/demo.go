@@ -74,16 +74,8 @@ type demoIDs struct {
 
 func demo(ctx context.Context, k *app.Kit) error {
 	c := &CRM{Kit: k}
-	zone := k.Config.Zone
-	now := time.Now().In(zone)
-	at := func(days int, clock string) time.Time {
-		t, _ := time.Parse("15:04", clock)
-		d := time.Date(now.Year(), now.Month(), now.Day()+days, t.Hour(), t.Minute(), 0, 0, zone)
-		if days == 0 && d.After(now) {
-			d = now.Add(-25 * time.Minute) // early risers see it too
-		}
-		return d
-	}
+	now := time.Now().In(k.Config.Zone)
+	at := demoAt(now)
 	for key, v := range map[string]string{"company": "Morgenrot", "website": "morgenrot.example", "lang": "de", "about": demoAbout} {
 		if err := c.DB.SetSetting(ctx, key, v); err != nil {
 			return err
@@ -98,8 +90,10 @@ func demo(ctx context.Context, k *app.Kit) error {
 		if _, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": "shared", "address": "hallo@morgenrot.example", "name": "Morgenrot", "sub": "ida", "since": store.Time(now.AddDate(0, -3, 0)), "at": store.Now()}); err != nil {
 			return err
 		}
-		_, _, err = c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at) VALUES (1,'on',1284,?1),(2,'on',412,?1)`, store.Now())
-		return err
+		if _, _, err = c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at,through) VALUES (1,'on',1284,?1,?1),(2,'on',412,?1,?1)`, store.Now()); err != nil {
+			return err
+		}
+		return c.demoLeftOut(ctx, at)
 	})
 	if err != nil {
 		return err
@@ -126,7 +120,25 @@ func demo(ctx context.Context, k *app.Kit) error {
 	if err := c.demoRest(ctx, at); err != nil {
 		return err
 	}
-	return c.demoMany(ctx, at)
+	if err := c.demoMany(ctx, at); err != nil {
+		return err
+	}
+	if err := c.demoDeals(ctx); err != nil {
+		return err
+	}
+	return c.tomorrow(ctx)
+}
+
+// demoAt gives the time on a day from today on.
+func demoAt(now time.Time) func(days int, clock string) time.Time {
+	return func(days int, clock string) time.Time {
+		t, _ := time.Parse("15:04", clock)
+		d := time.Date(now.Year(), now.Month(), now.Day()+days, t.Hour(), t.Minute(), 0, 0, now.Location())
+		if days == 0 && d.After(now) {
+			d = now.Add(-25 * time.Minute) // early risers see it too
+		}
+		return d
+	}
 }
 
 func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int, string) time.Time, lately time.Time) error {
@@ -138,8 +150,11 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 			me = p
 		}
 	}
-	err := c.DB.Do(when(act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Taken in from your mail"), lately.Add(-9*time.Minute)), func(ctx context.Context, _ *store.Tx) error {
-		d.company["at"], d.company["standing_at"], d.company["source"] = store.Time(at(-80, "09:00")), store.Now(), "mail"
+	err := c.DB.Do(when(act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Added from your mail"), lately.Add(-9*time.Minute)), func(ctx context.Context, _ *store.Tx) error {
+		d.company["standing_at"], d.company["source"] = store.Now(), "mail"
+		if d.company["at"] == nil {
+			d.company["at"] = store.Time(at(-80, "09:00"))
+		}
 		if d.company["owner"] == nil {
 			d.company["owner"] = me.Sub
 		}
@@ -314,6 +329,9 @@ func (c *CRM) demoRest(ctx context.Context, at func(int, string) time.Time) erro
 			}
 		}
 		if err := c.demoDouble(ctx, at); err != nil {
+			return err
+		}
+		if err := c.demoDetails(ctx); err != nil {
 			return err
 		}
 		return c.demoRoutines(ctx)

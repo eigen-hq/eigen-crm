@@ -54,15 +54,6 @@ type Offered struct {
 	Address string `json:"address"`
 }
 
-// Reading says how far the first look through the mail is.
-type Reading struct {
-	Now       bool `json:"now" jsonschema:"something is being read right now"`
-	Mails     int  `json:"mails" jsonschema:"looked at"`
-	Companies int  `json:"companies"`
-	People    int  `json:"people"`
-	Left      int  `json:"left" jsonschema:"companies still to be read"`
-}
-
 func (c *CRM) boxes(ctx context.Context) ([]Mailbox, error) {
 	return store.All[Mailbox](ctx, c.DB, boxCols+`ORDER BY b.id`)
 }
@@ -100,19 +91,12 @@ func (c *CRM) open(ctx context.Context, id int64) (*mail.Box, error) {
 	if errors.Is(err, store.ErrNone) || err == nil && sealed == "" {
 		return nil, fault.New(409, "mailbox-locked",
 			"Das Passwort für "+b.Address+" ist nicht mehr da. | Beim Trennen habe ich es gelöscht. | Gib es noch einmal ein, dann geht es weiter, wo es aufgehört hat.",
-			"The password for "+b.Address+" is no longer here. | I deleted it when the mailbox was disconnected. | Enter it once more, and it goes on where it stopped.").Then("connectMailbox")
+			"The password for "+b.Address+" is no longer here. | I deleted it when the mailbox was disconnected. | Enter it again, and I will pick up where I left off.").Then("connectMailbox")
 	}
 	if err != nil {
 		return nil, err
 	}
 	return x, auth.Unseal(c.Auth.Box(), sealed, &x.Password)
-}
-
-func (c *CRM) reading(ctx context.Context) (Reading, error) {
-	return store.One[Reading](ctx, c.DB, `SELECT
-		EXISTS (SELECT 1 FROM kit_job WHERE kind IN ('read','judge') AND state IN ('waiting','running') AND run_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 minute')) OR EXISTS (SELECT 1 FROM mailbox b LEFT JOIN x_box x ON x.mailbox_id=b.id WHERE coalesce(x.state,'first')='first') AS now,
-		(SELECT coalesce(sum(seen),0) FROM x_box) AS mails, (SELECT count(*) FROM company) AS companies, (SELECT count(*) FROM person) AS people,
-		(SELECT count(*) FROM kit_job WHERE kind='read' AND state IN ('waiting','running')) AS left`)
 }
 
 const months = 3 // of mail read when a mailbox is connected
@@ -133,7 +117,7 @@ func (c *CRM) mailboxes() {
 			for _, b := range out.Mailboxes {
 				has[b.Address] = true
 			}
-			if b, err := c.Cell.Mailbox(who.From(ctx)); err == nil && !has[b.Address] {
+			if b, err := c.ownBox(who.From(ctx)); err == nil && !has[b.Address] {
 				out.Offers = append(out.Offers, Offered{"cell", b.Address})
 			}
 			quick, cancel := context.WithTimeout(ctx, 4*time.Second)
@@ -152,12 +136,12 @@ func (c *CRM) mailboxes() {
 	type cellBox struct {
 		Address string `json:"address,omitempty" jsonschema:"a shared mailbox of the cell from listMailboxes; left out: the person's own"`
 	}
-	op.Add(c.R, op.Op{Name: "connectCellMailbox", Kind: op.Write, Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"},
+	op.Add(c.R, op.Op{Name: "connectCellMailbox", Kind: op.Write, Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
 		About: "Connects the person's own mailbox in the cell, or one of its shared ones. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out."},
 		func(ctx context.Context, in cellBox) (Mailbox, error) {
 			p := who.From(ctx)
 			kind, address, name := "cell", "", p.Name
-			if b, err := c.Cell.Mailbox(p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
+			if b, err := c.ownBox(p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
 				if err != nil {
 					return Mailbox{}, noCellBox(err)
 				}
@@ -169,7 +153,7 @@ func (c *CRM) mailboxes() {
 					return Mailbox{}, noCellBox(err)
 				}
 				if !contains(shared, address) {
-					return Mailbox{}, fault.New(404, "not-shared", "Dieses Postfach ist für das CRM nicht freigegeben. | Eine Freigabe gibt jemand aus der Verwaltung. | In der Console, bei Mail unter dem Postfach, lässt sich das CRM hinzufügen.", "This mailbox is not shared with the CRM. | An admin shares it. | In the console, under Mail at the mailbox, the CRM can be added.")
+					return Mailbox{}, fault.New(404, "not-shared", "Dieses Postfach ist für das CRM nicht freigegeben. | Eine Freigabe gibt jemand aus der Verwaltung. | In der Console, bei Mail unter dem Postfach, lässt sich das CRM hinzufügen.", "This mailbox is not shared with the CRM. | Only an admin can share it. | In the console, under Mail, they open the mailbox and add the CRM.")
 				}
 			}
 			return c.connect(ctx, Mailbox{Kind: kind, Address: address, Name: name, Sub: p.Sub}, "")
@@ -181,12 +165,15 @@ func (c *CRM) mailboxes() {
 		IMAP     *mail.Server `json:"imap,omitempty" jsonschema:"only when it is not found by itself"`
 		SMTP     *mail.Server `json:"smtp,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "connectMailbox", Kind: op.Write, Closed: "the password is for the person to type", Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"},
+	op.Add(c.R, op.Op{Name: "connectMailbox", Kind: op.Write, Closed: "the password is for the person to type", Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
 		About: "Connects a mailbox at any provider with its address and password. The servers are found by themselves."},
 		func(ctx context.Context, in other) (Mailbox, error) {
 			in.Address = strings.ToLower(strings.TrimSpace(in.Address))
 			if !strings.Contains(in.Address, "@") || in.Password == "" {
 				return Mailbox{}, fault.Bad("Adresse und Passwort fehlen noch. | | Bei Google, Apple und einigen anderen ist es ein App-Passwort, das du beim Anbieter anlegst.", "The address and the password are still missing. | | With Google, Apple and some others it is an app password you create there.")
+			}
+			if _, shut := c.mailProvider(ctx, in.Address); shut != nil {
+				return Mailbox{}, shut
 			}
 			b := &mail.Box{User: in.Address, Address: in.Address, Name: in.Name, Password: in.Password}
 			if in.IMAP != nil && in.SMTP != nil {
@@ -212,7 +199,7 @@ func (c *CRM) mailboxes() {
 	type boxID struct {
 		ID int64 `json:"id"`
 	}
-	op.Add(c.R, op.Op{Name: "disconnectMailbox", Kind: op.Write, Title: words.T{De: "Postfach getrennt", En: "Disconnected a mailbox"},
+	op.Add(c.R, op.Op{Name: "disconnectMailbox", Kind: op.Write, Title: words.T{De: "Postfach getrennt", En: "Disconnected a mailbox"}, Does: words.T{De: "Postfach trennen", En: "Disconnect a mailbox"},
 		About: "Stops reading a mailbox and sending from it. What came in stays."},
 		func(ctx context.Context, in boxID) (Done, error) {
 			b, err := store.One[Mailbox](ctx, c.DB, boxCols+`WHERE b.id=?`, in.ID)
@@ -266,6 +253,14 @@ func (c *CRM) leftBoxes(ctx context.Context) error {
 	return err
 }
 
+// ownBox is the person's own mailbox in the cell.
+func (c *CRM) ownBox(p who.Person) (*mail.Box, error) {
+	if c.Demo {
+		return &mail.Box{Address: p.Email}, nil // see demoArrives
+	}
+	return c.Cell.Mailbox(p)
+}
+
 func noCellBox(err error) error {
 	if errors.Is(err, cell.ErrOff) {
 		return fault.New(409, "no-cell-mail", "Die Zelle hat noch keine Postfächer. | Mail ist dort nicht eingeschaltet, oder das CRM darf sie nicht lesen. | Verbinde stattdessen ein Postfach bei einem anderen Anbieter.", "The cell has no mailboxes yet. | Mail is not switched on there, or the CRM may not read it. | Connect a mailbox at another provider instead.").Then("connectMailbox")
@@ -305,6 +300,12 @@ func or(a, b string) string {
 
 // look reads what came to a mailbox since the last time.
 func (c *CRM) look(ctx context.Context, id int64) error {
+	if err := c.lookedThrough(ctx, id); err != nil {
+		return err
+	}
+	if kind, _ := store.One[string](ctx, c.DB, `SELECT kind FROM mailbox WHERE id=?`, id); kind == "cell" && c.Demo {
+		return c.demoArrives(ctx, id)
+	}
 	b, err := c.open(ctx, id)
 	if err != nil {
 		return c.trouble(ctx, id, err)
@@ -344,11 +345,17 @@ func (c *CRM) look(ctx context.Context, id int64) error {
 			return c.trouble(ctx, id, err)
 		}
 		var want []uint32
+		var bulk []mail.Mail
 		for _, r := range heads {
 			m, err := mail.Parse(r.Body)
 			if err == nil && (m.Returned != nil || c.sort(ctx, ours, m) != "") {
 				want = append(want, r.UID)
+			} else if err == nil && m.Bulk != "" && m.From.Address != "" && !ours[key(m.From.Address)] {
+				bulk = append(bulk, m)
 			}
+		}
+		if err := c.leaveBulk(ctx, b.Address, bulk); err != nil {
+			return err
 		}
 		if err := c.count(ctx, id, len(heads)); err != nil {
 			return err
@@ -474,7 +481,7 @@ func (c *CRM) known(ctx context.Context, k string) string {
 		UNION ALL SELECT 'relation' FROM company WHERE domain=?1 AND domain<>''
 		UNION ALL SELECT 'relation' FROM alias WHERE domain=?1
 		UNION ALL SELECT 'relation' FROM address WHERE mail=?1
-		UNION ALL SELECT is_a FROM x_who WHERE key=?1 LIMIT 1`, k)
+		UNION ALL SELECT is_a FROM x_who WHERE key=?1 AND is_a<>'bulk' LIMIT 1`, k)
 	if err != nil {
 		return ""
 	}
@@ -530,7 +537,7 @@ func (c *CRM) returned(ctx context.Context, r mail.Returned) error {
 			}
 			continue
 		}
-		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "A mail did not arrive"), func(ctx context.Context, _ *store.Tx) error {
+		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "An email did not arrive"), func(ctx context.Context, _ *store.Tx) error {
 			store.Note(ctx, ref("company", m.CompanyID), m.Company)
 			return c.DB.Update(ctx, "moment", m.ID, store.Set{"back": js(Back{To: to, Why: r.Why})})
 		})
@@ -612,7 +619,8 @@ func (c *CRM) judge(ctx context.Context, _ struct{}) error {
 			if !ok || v.Is != "relation" && v.Is != "private" {
 				v.Is = "other"
 			}
-			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_who (key,is_a,why,at) VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET is_a=excluded.is_a, why=excluded.why, at=excluded.at`, r.Key, v.Is, v.Why, store.Now()); err != nil {
+			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_who (key,name,is_a,why,at,mailbox) VALUES (?1,?2,?3,?4,?5,coalesce((SELECT b.address FROM x_wait w JOIN mailbox b ON b.id=w.mailbox_id WHERE w.key=?1 ORDER BY b.kind='shared' LIMIT 1),''))
+				ON CONFLICT(key) DO UPDATE SET name=excluded.name, is_a=excluded.is_a, why=excluded.why, at=excluded.at, mailbox=excluded.mailbox`, r.Key, v.Name, v.Is, v.Why, store.Now()); err != nil {
 				return err
 			}
 			if v.Is == "relation" {
@@ -645,25 +653,11 @@ func (c *CRM) welcome(ctx context.Context, k string, v verdict) error {
 	if err != nil {
 		return err
 	}
-	ctx = act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Taken in from your mail")
+	ctx = act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Added from your mail")
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		s := store.Set{"name": or(v.Name, k), "sole": v.Sole, "source": "mail"}
-		if !strings.Contains(k, "@") {
-			s["domain"] = k
-		}
 		if c.known(ctx, k) != "relation" || !c.has(ctx, k) {
-			id, err := c.newCompany(ctx, s)
-			if err != nil {
+			if _, err := c.fromSender(ctx, k, or(v.Name, k), v.Sole); err != nil {
 				return err
-			}
-			if strings.Contains(k, "@") {
-				p, err := c.DB.Insert(ctx, "person", store.Set{"company_id": id, "name": or(v.Name, k), "at": store.Now()})
-				if err != nil {
-					return err
-				}
-				if err := c.setMails(ctx, p, []string{k}); err != nil {
-					return err
-				}
 			}
 		}
 		for _, r := range rows {
@@ -688,7 +682,7 @@ func (c *CRM) has(ctx context.Context, k string) bool {
 func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail.Mail) error {
 	dir, list := others(ours, m)
 	if store.Current(ctx) == nil {
-		ctx = act(ctx, "readMail", "Mail hereingeholt", "Took in mail")
+		ctx = act(ctx, "readMail", "Mail hereingeholt", "Read new mail")
 	}
 	var company int64
 	err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {

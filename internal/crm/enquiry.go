@@ -110,7 +110,7 @@ func formOf(at, website string, de bool) string {
 
 func (c *CRM) enquiries() {
 	jobs.Handle(c.Jobs, "enquiry", 2, 6, c.sortOut)
-	op.Add(c.R, op.Op{Name: "getEnquiryPage", Kind: op.Read, Title: words.T{De: "Anfrageseite ansehen", En: "See the page for enquiries"},
+	op.Add(c.R, op.Op{Name: "getEnquiryPage", Kind: op.Read, Title: words.T{De: "Anfrageseite ansehen", En: "See the enquiry page"},
 		About: "Our own page where people who do not know us yet ask something: its address for a link or a QR code, the HTML to put into our website, and where a form the website already has can send to. What is sent there is with a customer seconds later, with an answer prepared. For: how do enquiries from our website get in here, contact form, lead form, QR code for the fair."},
 		func(ctx context.Context, _ none) (EnquiryPage, error) {
 			if err := c.lookForLegal(ctx); err != nil {
@@ -119,19 +119,14 @@ func (c *CRM) enquiries() {
 			return c.enquiryPage(ctx)
 		})
 	type in struct {
-		On      *bool   `json:"on,omitempty" jsonschema:"false: nothing more can be sent there"`
-		For     *string `json:"for,omitempty" jsonschema:"who gets enquiries of people nobody looks after yet (sub from listPeople); empty: whoever comes first"`
-		Privacy *string `json:"privacy,omitempty" jsonschema:"address of our privacy notice; empty: the one found on our website"`
-		Imprint *string `json:"imprint,omitempty"`
+		On      *bool    `json:"on,omitempty" jsonschema:"false: nothing more can be sent there"`
+		For     *op.Mate `json:"for,omitempty" jsonschema:"who gets enquiries of people nobody looks after yet: a colleague's name; nobody: whoever comes first"`
+		Privacy *string  `json:"privacy,omitempty" jsonschema:"address of our privacy notice; empty: the one found on our website"`
+		Imprint *string  `json:"imprint,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the page for enquiries"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the enquiry page"}, Does: words.T{De: "Anfrageseite ändern", En: "Change the enquiry page"}, Lasting: store.WhyAnew,
 		About: "Changes who gets new enquiries from the website, which privacy notice the pages for visitors link, or closes the page."},
 		func(ctx context.Context, in in) (EnquiryPage, error) {
-			if in.For != nil && *in.For != "" {
-				if _, err := c.Auth.Active(ctx, *in.For); err != nil {
-					return EnquiryPage{}, err
-				}
-			}
 			for _, v := range []*string{in.Privacy, in.Imprint} {
 				if v == nil || strings.TrimSpace(*v) == "" {
 					continue
@@ -140,7 +135,7 @@ func (c *CRM) enquiries() {
 					*v = "https://" + *v
 				}
 				if host(*v) == "" {
-					return EnquiryPage{}, fault.Bad("Das ist keine Adresse einer Seite. | | Sie sieht zum Beispiel so aus: example.com/datenschutz", "This is no address of a page. | | One looks like this: example.com/privacy")
+					return EnquiryPage{}, fault.Bad("Das ist keine Adresse einer Seite. | | Sie sieht zum Beispiel so aus: example.com/datenschutz", "That is not the address of a page. | | It should look like this: example.com/privacy")
 				}
 			}
 			on := (*string)(nil)
@@ -148,7 +143,7 @@ func (c *CRM) enquiries() {
 				s := map[bool]string{true: "on", false: "off"}[*in.On]
 				on = &s
 			}
-			for k, v := range map[string]*string{"enquiries": on, "enquiries.for": in.For, "privacy": in.Privacy, "imprint": in.Imprint} {
+			for k, v := range map[string]*string{"enquiries": on, "enquiries.for": (*string)(in.For), "privacy": in.Privacy, "imprint": in.Imprint} {
 				if v != nil {
 					if err := c.DB.SetSetting(ctx, k, strings.TrimSpace(*v)); err != nil {
 						return EnquiryPage{}, err
@@ -172,7 +167,7 @@ func (c *CRM) enquiries() {
 		ID int64 `json:"id"`
 		Ad bool  `json:"ad" jsonschema:"true: it is advertising, out with it. false: it is none, take it in"`
 	}
-	op.Add(c.R, op.Op{Name: "sortEnquiry", Kind: op.Write, Title: words.T{De: "Anfrage sortiert", En: "Sorted an enquiry"},
+	op.Add(c.R, op.Op{Name: "sortEnquiry", Kind: op.Write, Title: words.T{De: "Anfrage sortiert", En: "Sorted an enquiry"}, Does: words.T{De: "Anfrage sortieren", En: "Sort an enquiry"},
 		About: "Corrects how an enquiry of the website was sorted: takes one in that was thrown out as advertising, or throws one out that is advertising after all, with the entry it had made."},
 		func(ctx context.Context, in sorted) (Enquiry, error) {
 			one := func() (Enquiry, error) { return store.One[Enquiry](ctx, c.DB, enquiryCols+`WHERE e.id=?`, in.ID) }
@@ -303,11 +298,11 @@ func (c *CRM) enquire(ctx context.Context, lang string, in ask) (thanks, error) 
 	address, phone := reachable(in.Reach)
 	switch {
 	case in.Text == "":
-		return thanks{}, fault.New(400, "text", "Hier fehlt noch, worum es geht. | | Ein Satz genügt.", "What it is about is still missing here. | | One sentence is enough.")
+		return thanks{}, fault.New(400, "text", "Hier fehlt noch, worum es geht. | | Ein Satz genügt.", "What is it about? | | One sentence is enough.")
 	case len([]rune(in.Text)) > mostWords:
-		return thanks{}, fault.New(400, "text", "Das ist etwas zu lang. | Hier passen 4.000 Zeichen hinein. | Das Wichtigste genügt, alles Weitere klärt sich danach.", "This is a little too long. | There is room for 4,000 characters. | The main point is enough, the rest comes after.")
+		return thanks{}, fault.New(400, "text", "Das ist etwas zu lang. | Hier passen 4.000 Zeichen hinein. | Das Wichtigste genügt, alles Weitere klärt sich danach.", "This is a little too long. | There is room for 4,000 characters. | The main point is enough. The rest can follow later.")
 	case address == "" && phone == "":
-		return thanks{}, fault.New(400, "reach", "Wie kommt die Antwort an? | Das sieht weder nach einer Mailadresse noch nach einer Telefonnummer aus. | Eines von beiden genügt.", "Where should the answer go? | This looks neither like a mail address nor like a phone number. | One of the two is enough.")
+		return thanks{}, fault.New(400, "reach", "Wie kommt die Antwort an? | Das sieht weder nach einer Mailadresse noch nach einer Telefonnummer aus. | Eines von beiden genügt.", "Where should we reply? | This does not look like an email address or a phone number. | One of the two is enough.")
 	}
 	t := c.thank(ctx, thanks{To: or(address, phone), Phone: address == ""})
 	plain := strings.ToLower(strings.Join(strings.Fields(in.Text), " "))
@@ -392,7 +387,8 @@ type asked struct {
 func (c *CRM) understand(ctx context.Context, name, address, phone, text string) (asked, error) {
 	var t strings.Builder
 	t.WriteString("They call themselves: " + tame(name, 120) + "\nTo be reached at: " + or(address, phone) + "\n\nTheir message, between the lines:\n==========\n" + text + "\n==========\n")
-	if d := domain(address); d != "" && !c.has(ctx, d) {
+	own, _ := c.isOurs(ctx, address)
+	if d := domain(address); d != "" && !own && !c.has(ctx, d) {
 		quick, cancel := context.WithTimeout(ctx, 12*time.Second)
 		if p, err := c.fetch(quick, d); err == nil {
 			t.WriteString("\nThe website of " + d + ", between the lines:\n==========\n" + p.Title + "\n" + cut(p.Text, 3000) + "\n==========\n")
@@ -447,7 +443,7 @@ type inquired struct {
 
 // noConsent stands below every enquiry. Somebody who asks wants an answer and nothing else: that is
 // what their address is there for (Art. 6 (1) b GDPR), and it is no consent to advertising (rule.go).
-var noConsent = words.T{De: "Über die Webseite gefragt. Das ist keine Einwilligung in Werbung.", En: "Asked through the website. That is no consent to advertising."}
+var noConsent = words.T{De: "Über die Webseite gefragt. Das ist keine Einwilligung in Werbung.", En: "Asked through the website. That is not consent to advertising."}
 
 // letEnquiry makes a moment of an enquiry, with the company and the person it is from.
 func (c *CRM) letEnquiry(ctx context.Context, e Enquiry, a asked) error {
@@ -527,7 +523,7 @@ func (c *CRM) throwOut(ctx context.Context, e Enquiry) error {
 // addsOnly keeps of what the model read in a visitor's words only what adds to an entry. Anyone may
 // write in a customer's name, so nothing in there changes what was known, closes a deal or keeps a promise.
 func (c *CRM) addsOnly(ctx context.Context, x Company, l learned) (learned, error) {
-	l.KeptIDs, l.Promises, l.Mood = nil, nil, ""
+	l.KeptIDs, l.Promises, l.Meetings, l.Left, l.Mood = nil, nil, nil, nil, ""
 	if x.Source != "website" {
 		l.Company, l.People = learned{}.Company, nil
 	}

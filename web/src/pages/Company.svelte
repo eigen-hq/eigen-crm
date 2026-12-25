@@ -2,34 +2,34 @@
   // Everything about one company, so whoever opens it knows in ten seconds
   // where things stand: first in words, then what comes next, then what it
   // rests on.
-  import { ago, at, data, day, Doing, go, here, prose, say, t, talk, team, tell, time, titled, view } from "@cell/app";
+  import { ago, at, data, day, daysTo, Doing, go, here, prose, say, shortDay, t, talk, team, tell, time, titled, view } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
-  import type { Proposal as P } from "@cell/app";
   import Proposal from "@cell/app/Proposal.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { call } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, moods, open as isOpen, stages, stage, type Company, type Deal, type Fact } from "../api";
+  import { api, hour, mayTake, moods, open as isOpen, stages, stage, total, type Company, type Deal, type Fact } from "../api";
   import Amount from "../parts/Amount.svelte";
+  import Money from "../parts/Money.svelte";
   import Around from "../parts/Around.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
   import DealSheet from "../parts/DealSheet.svelte";
   import HandOver from "../parts/HandOver.svelte";
-  import Mind from "../parts/Mind.svelte";
   import Moments from "../parts/Moments.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
+  import NoStep from "../parts/NoStep.svelte";
   import PersonSheet from "../parts/PersonSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
+  import Source from "../parts/Source.svelte";
   import Weeks from "../parts/Weeks.svelte";
+  import { way } from "../way";
 
   let { id }: { id: number } = $props();
-  const all = data(() => api.getCompany({ id }), ["company", "person", "address", "deal", "moment", "fact", "promise", "x_read"]);
-  const cards = data(() => call<{ proposals: P[] }>("listProposals", { ref: `company/${id}` }), ["proposal"]);
+  const all = data(() => api.getCompany({ id }), ["company", "person", "address", "deal", "moment", "fact", "promise", "x_read", "proposal", "x_looked"]);
   const v = $derived(all.value), c = $derived(v?.company);
   const around = data(() => api.getAround({ id }), ["deal"]);
   // Their website is being read: it is done in a moment, and whoever asked for it hears what came of it.
@@ -43,33 +43,35 @@
   $effect(() => {
     if (!looks || !site || site === "looking") return;
     looks = false;
-    tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it. I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website of theirs I can trust.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look. What was missing and stands there is here now."));
+    tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it, so I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website that is surely theirs.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look and filled in what was missing."));
   });
   titled(() => c?.name);
-  const steps = $derived((cards.value?.proposals ?? []).filter((p) => p.state === "open" || p.state === "failed"));
-  const main = $derived(v?.deals.find(isOpen) ?? v?.deals[0]);
   let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
   const doing = new Doing();
   // Who looks after them; where one person runs it all, nothing of it shows.
   let hand = $state(false);
   $effect(() => void team().catch(() => {}));
   const many = $derived((here.team?.length ?? 0) > 1), owner = $derived(here.team?.find((x) => x.sub === c?.owner)?.name ?? "");
-  const lead = $derived(c?.phone && !v?.people.some((p) => p.phone === c.phone) ? c.phone : "");
+  const lead = $derived(c?.phone && !v?.people.some((p) => p.call === c.phone) ? c.phone : "");
   const span = (n: number) => (n >= 60 ? t(`${Math.round(n / 30)} Monate`, `${Math.round(n / 30)} months`) : n >= 11 ? t(`${Math.round(n / 7)} Wochen`, `${Math.round(n / 7)} weeks`) : t(`${n} Tage`, `${n} days`));
   const open = (m: number) => void (moment = m);
   $effect(() => {
     talk.ref = `company/${id}`;
     return () => void (talk.ref = "");
   });
-  const next = (what = "") => doing.do(async () => (await api.prepareNext({ companyId: id, what: what || undefined }), tell(t("Ich bereite etwas vor. Es liegt gleich hier.", "I am preparing something. It will be here in a moment."))));
+  // I told it by the name and was wrong.
+  const is = (sole: boolean) => doing.do(async () => (await api.updateCompany({ id, sole }), tell(sole ? t(`${c?.name} ist jetzt ein Mensch. Wer Menschen zum ersten Mal anspricht, braucht ihre Einwilligung, darauf achte ich.`, `${c?.name} is a person now. Approaching people for the first time needs their consent, I watch that.`) : t(`${c?.name} ist jetzt eine Firma.`, `${c?.name} is a company now.`), { undo: true })));
   const items = $derived<Item[]>([
-    { label: t("Daten ändern", "Change the data"), press: () => (change = true) },
-    { label: t("Auf ihrer Webseite nachsehen", "Look at their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
+    { label: t("Daten ändern", "Edit the details"), press: () => (change = true) },
+    { label: t("Auf ihrer Webseite nachsehen", "Read their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
     { label: t("Weiteres Geschäft", "Another deal"), press: () => (newDeal = true) },
     { label: t("Mit einer anderen Firma zusammenlegen", "Merge with another company"), press: () => (merge = true) },
+    c?.sole
+      ? { label: t("Das ist eine Firma, kein einzelner Mensch", "This is a company, not a single person"), press: () => is(false) }
+      : { label: t("Das ist ein Mensch, keine Firma", "This is a person, not a company"), press: () => is(true) },
     "-",
-    { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I leave out new mail from there.`), { undo: true }), go("/companies"))) },
-    { label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) },
+    { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I will ignore new mail from them.`), { undo: true }), go("/companies"))) },
+    ...(mayTake(c?.owner) ? [{ label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) }] : []),
   ]);
   const promises = $derived(v?.promises.filter((p) => p.state === "open") ?? []);
   const kept = $derived(v?.promises.filter((p) => p.state === "kept").length ?? 0);
@@ -78,14 +80,15 @@
     doing.do(async () => {
       await api.setFact({ id: f.id, value });
       fact = undefined;
-      tell(value ? t("Gespeichert.", "Saved.") : t("Weg.", "Gone."), { undo: true });
+      tell(value ? t("Gespeichert.", "Saved.") : t("Weg.", "Deleted."), { undo: true });
     });
   let factText = $state("");
   // Two that are one.
   let q = $state("");
   const others = data(() => (merge ? api.findCompanies({ q: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
   const join = (other: Company) => doing.do(async () => (await api.mergeCompanies({ id, other: other.id }), (merge = false), tell(t(`${other.name} gehört jetzt hierher.`, `${other.name} is part of this now.`), { undo: true })));
-  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`), c.street, c.street ? [c.zip, c.city].filter(Boolean).join(" ") : c.city].filter(Boolean).join(", ") : "");
+  const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`)].filter(Boolean).join(", ") : "");
+  const address = $derived(c?.street ? [c.street, [c.zip, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : (c?.city ?? ""));
 </script>
 
 {#snippet track(d: Deal)}
@@ -93,66 +96,69 @@
   <button class="deal" onclick={() => (deal = d)}>
     <span class="dt"><b>{d.title}</b><Amount amount={d.amount} per={d.per} /></span>
     <span class="tr" class:lost={d.stage === "lost"} aria-hidden="true">{#each stages.slice(0, 5) as s, k (s.id)}<i class:on={d.stage !== "lost" && k <= i} style:--at="{k * 25}%"></i>{/each}</span>
-    <span class="dt"><small>{say(stage(d.stage)!.name)}{#if d.stageAt}{" "}{t("seit", "since")} {day(d.stageAt)}{/if}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{/if}</span>
+    <span class="dt"><small>{say(stage(d.stage)!.name)}{#if d.stageAt}{" "}{t("seit", "since")} {day(d.stageAt)}{/if}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{:else if d.runsUntil}<small>{d.runs ? (d.renews ? t(`Verlängert sich nach dem ${shortDay(d.runsUntil)}`, `Renews after ${shortDay(d.runsUntil)}`) : t(`Läuft bis ${day(d.runsUntil)}`, `Runs until ${day(d.runsUntil)}`)) : t(`War Kunde bis ${day(d.runsUntil)}`, `Was a customer until ${day(d.runsUntil)}`)}</small>{/if}</span>
+    {#if d.runs && d.noticeBy && daysTo(d.noticeBy) >= 0}<span class="t2 small">{t(`Kündigen kann man bis ${day(d.noticeBy)}.`, `Notice can be given until ${day(d.noticeBy)}.`)}</span>{/if}
+    {#if d.leftWhy}<span class="t2 small">{d.leftWhy}</span>{/if}
     {#if d.why}<span class="t2 small">{d.why}</span>{/if}
   </button>
 {/snippet}
 
 <div class="page">
-  {#if all.fault && !v}<Fault fault={all.fault} again={all.again}><a class="b" href="/companies">{t("Zu allen Firmen", "To all companies")}</a></Fault>
+  {#if all.fault && !v}<Fault fault={all.fault} again={all.again}><a class="b" class:p={all.fault.code === "gone"} href="/companies">{t("Zu allen Firmen", "To all companies")}</a></Fault>
   {:else if !v || !c}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="420px"></div>
   {:else}
     <header class="head">
       <div class="id">
-        <Avatar name={c.name} company size={56} web={c.domain || c.website} />
+        <Avatar name={c.name} company={!c.sole} size={56} web={c.domain || c.website} />
         <div>
-          <h1 class="t-num">{c.name}</h1>
-          <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
+          <h1 class="headline long">{c.name}</h1>
+          <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
         </div>
         <span class="do">
-          <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
+          <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell me something")}</button>
           {#if lead}<Phone class="b" phone={lead} companyId={id} company={c.name} label={t(`${c.name} anrufen`, `Call ${c.name}`)}><Icon name="phone" size={14} />{t("Anrufen", "Call")}</Phone>{/if}
           <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
         </span>
       </div>
       {#if c.standing}
         <div class="standing"><Mascot mood={v.reading ? "think" : c.mood === "upset" ? "worry" : c.mood === "good" ? "happy" : "neutral"} size={32} ring /><div class="lead ink"><Prose text={c.standing} /></div></div>
-      {:else if site === "looking"}<div class="standing"><Mascot mood="think" size={32} ring /><p class="lead">{t("Ich lese gerade auf ihrer Webseite nach, wer sie sind.", "I am reading on their website who they are.")}</p></div>
+      {:else if site === "looking"}<div class="standing"><Mascot mood="think" size={32} ring /><p class="lead">{t("Ich lese gerade auf ihrer Webseite nach, wer sie sind.", "I am reading their website to see who they are.")}</p></div>
       {:else if c.about && !v.reading}<div class="standing"><Mascot mood="neutral" size={32} ring /><div class="lead ink"><p>{c.about}</p></div></div>
       {:else if v.reading}<div class="standing"><Mascot mood="think" size={32} ring /><p class="lead">{t("Ich lese gerade, was ihr miteinander geschrieben habt.", "I am reading what you wrote to each other.")}</p></div>{/if}
       {#if c.mood && c.mood !== "fine"}<p class="mood small"><span class="tag">{say(moods[c.mood]!)}</span>{#if c.moodWhy}<span class="mute">{c.moodWhy}</span>{/if}</p>{/if}
     </header>
 
+    <!-- Side by side on a desk. On a phone it is one row in the order of the way there: classes n1 to n9. -->
     <div class="cols">
       <div class="stack">
-        {#each steps as p (p.id)}<section class="card ready"><Proposal {p} again={cards.again} /></section>
+        {#each v.steps as p (p.id)}<section class="card ready"><Proposal {p} again={all.again} /></section>
         {:else}
-          <section class="card none"><div class="say"><Mind company={id} /></div><p class="t2">{main?.restUntil ? t(`Ruht bis ${day(main.restUntil)}. Ich melde mich dann von selbst.`, `Rests until ${day(main.restUntil)}. I will come back to it by myself.`) : around.value?.says.length ? t("Sonst ist gerade nichts zu tun. Sobald sich etwas bewegt, bereite ich den nächsten Schritt vor.", "Nothing else to do right now. As soon as something moves, I prepare the next step.") : t("Gerade ist nichts zu tun. Sobald sich etwas bewegt, bereite ich den nächsten Schritt vor.", "Nothing to do right now. As soon as something moves, I prepare the next step.")}</p><button class="b" disabled={doing.now} onclick={() => next()}><Icon name="ai" size={14} />{t("Trotzdem etwas vorbereiten", "Prepare something anyway")}</button></section>
+          <div class="n3"><NoStep {v} says={!!around.value?.says.length} fill={() => (v.people.length === 1 ? (person = v.people[0]!.id) : (change = true))} moment={open} /></div>
         {/each}
-        <section class="card">
+        <section class="card n7">
           <h2 class="ct"><Icon name="chat" />{t("Kontakt im letzten halben Jahr", "Contact in the last half year")}</h2>
           <Weeks weeks={v.weeks} />
           {#if v.rhythm.every}<p class="beat small" class:mute={!v.rhythm.quiet}>{t(`Meist sprecht ihr alle ${span(v.rhythm.every)}`, `You usually talk every ${span(v.rhythm.every)}`)}{v.rhythm.quiet ? t(`, jetzt sind es ${span(v.rhythm.since)}.`, `, now it has been ${span(v.rhythm.since)}.`) : "."}</p>{/if}
         </section>
-        <section class="card">
+        <section class="card n8">
           <h2 class="ct"><Icon name="past" />{t("Was war", "What happened")}</h2>
           {#if v.moments.length}<Moments moments={v.moments} more={v.more} company={id} {open} />
           {:else}<p class="mute">{t("Noch hattet ihr keinen Kontakt.", "You have not been in contact yet.")}</p>{/if}
         </section>
       </div>
       <div class="stack">
-        <Around v={around.value} />
+        <div class="n2 more"><Around v={around.value} />{#if here.me?.tools && around.fault?.code === "away"}<p class="mute small">{t("Was eure anderen Apps über sie wissen, sehe ich erst wieder mit Netz.", "What your other apps know about them I can only see with a connection.")}</p>{/if}</div>
         {#if v.ahead.length}
-          <section class="card">
+          <section class="card {daysTo(v.ahead[0]!.at) <= 0 ? "n0" : "n1"}">
             <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
-            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {time(m.at)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
+            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
           </section>
         {/if}
         {#if v.deals.length}
-          <section class="card"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div></section>
+          <section class="card n5"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
         {/if}
         {#if promises.length || kept}
-          <section class="card">
+          <section class="card n4">
             <h2 class="ct"><Icon name="check" />{t("Versprochen", "Promised")}{#if kept}<span class="end mute">{t(`${kept} gehalten`, `${kept} kept`)}</span>{/if}</h2>
             {#each [[true, t("Von uns", "By us")], [false, t("Von ihnen", "By them")]] as const as [ours, l] (l)}
               {@const list = promises.filter((p) => p.ours === ours)}
@@ -161,30 +167,30 @@
             {#if !promises.length}<p class="mute">{t("Nichts mehr offen.", "Nothing open any more.")}</p>{/if}
           </section>
         {/if}
-        <section class="card">
+        <section class="card n1">
           <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}<button class="b round sm end" aria-label={t("Menschen eintragen", "Add a person")} onclick={() => (addPerson = true)}><Icon name="plus" size={14} /></button></h2>
           <div class="rows">
-            {#each v.people as p (p.id)}<div class="man"><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.phone}<Phone class="b round" phone={p.phone} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
+            {#each v.people as p (p.id)}<div class="man" class:left={p.left}><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{#if p.left}{t("arbeitet nicht mehr dort", "no longer works there")}{:else}{p.role || p.mails[0] || ""}{/if}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.call && !p.left}<Phone class="b round" phone={p.call} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
             {:else}<p class="mute pad">{t("Noch niemand.", "Nobody yet.")}</p>{/each}
           </div>
         </section>
         {#if v.facts.length}
-          <section class="card">
+          <section class="card n6">
             <h2 class="ct"><Icon name="know" />{t("Was wir wissen", "What we know")}</h2>
-            <ul class="facts">
-              {#each v.facts as f (f.id)}
+            {#each [v.facts.filter((f) => f.own), v.facts.filter((f) => !f.own)] as some, i (i)}{#if some.length}<ul class="facts" class:own={!i}>
+              {#each some as f (f.id)}
                 <li>
                   <button onclick={() => ((fact = f), (factText = f.value))}><small>{f.key}{#if f.person}, {f.person}{/if}</small><span>{f.value}</span></button>
                 </li>
               {/each}
-            </ul>
+            </ul>{/if}{/each}
           </section>
         {/if}
-        <section class="card">
+        <section class="card n9">
           <h2 class="ct"><Icon name="shield" />{t("So dürft ihr sie ansprechen", "How you may approach them")}</h2>
-          {#if v.contact.ways.every((w) => w.may === "yes" && w.why === v.contact.ways[0]!.why)}<p class="t2">{t("Mail, Anruf und Brief sind in Ordnung.", "Mail, calls and letters are fine.")} {v.contact.ways[0]?.why}</p>
+          {#if v.contact.ways.every((w) => w.may === "yes" && w.why === v.contact.ways[0]!.why)}<p class="t2">{t("Mail, Anruf und Brief sind in Ordnung.", "Emails, calls and letters are fine.")} {v.contact.ways[0]?.why}</p>
           {:else}<ul class="ways">
-            {#each v.contact.ways as w (w.kind)}<li class={w.may}><Icon name={w.may === "yes" ? "check" : w.may === "no" ? "x" : "info"} size={14} /><span><b>{w.kind === "mail" ? t("Mail", "Mail") : w.kind === "call" ? t("Anruf", "Call") : t("Brief", "Letter")}</b>{" "}<span class="t2">{w.why}</span></span></li>{/each}
+            {#each v.contact.ways as w (w.kind)}<li class={w.may}><Icon name={w.may === "yes" ? "check" : w.may === "no" ? "x" : "info"} size={14} /><span><b>{w.kind === "mail" ? t("Mail", "Email") : w.kind === "call" ? t("Anruf", "Call") : t("Brief", "Letter")}</b>{" "}<span class="t2">{w.why}</span></span></li>{/each}
           </ul>{/if}
           {#if v.contact.note}<p class="mute small">{v.contact.note}</p>{/if}
         </section>
@@ -201,10 +207,10 @@
   <Sheet title={fact.key} onclose={() => (fact = undefined)}>
     <form id="fact" onsubmit={(e) => (e.preventDefault(), setFact(fact!, factText))}>
       <label class="field"><span>{t("Was stimmt?", "What is right?")}</span><textarea bind:value={factText}></textarea></label>
-      {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.fileId}<button type="button" class="lk" onclick={() => view({ id: fact!.fileId!, name: fact!.file ?? "" })}>{t(`Steht in ${fact.file}`, `Stands in ${fact.file}`)}</button>{:else if fact.momentId}<button type="button" class="lk" onclick={() => ((moment = fact!.momentId!), (fact = undefined))}>{t("Ganz lesen", "Read it all")}</button>{:else if fact.url}<a class="lk" href={fact.url} target="_blank" rel="noreferrer">{t("Zur Seite", "To the page")}</a>{/if}</blockquote>
+      {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.fileId}<Source of={fact.file} quote={fact.file} press={() => view({ id: fact!.fileId!, name: fact!.file ?? "" })} />{:else if fact.momentId}<Source press={() => ((moment = fact!.momentId!), (fact = undefined))} />{:else if fact.url}<Source href={fact.url} of={t("ihre Webseite", "their website")} />{/if}</blockquote>
       {:else}<p class="mute small">{t("Das hat jemand von euch eingetragen.", "One of you added this.")}</p>{/if}
     </form>
-    {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, drop it")}</button>{/snippet}
+    {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, remove it")}</button>{/snippet}
   </Sheet>
 {/if}
 {#if hand && c}<HandOver company={c} onclose={() => (hand = false)} />{/if}
@@ -214,7 +220,7 @@
       <!-- svelte-ignore a11y_autofocus -->
       <input class="in" autofocus bind:value={q} placeholder={t("Name der anderen Firma", "Name of the other company")} aria-label={t("Name der anderen Firma", "Name of the other company")} />
       <div class="rows">{#each (others.value?.companies ?? []).filter((x) => x.id !== id) as x (x.id)}<button class="row" disabled={doing.now} onclick={() => join(x)}><Avatar name={x.name} company size={32} web={x.domain || x.website} /><span class="mid"><b>{x.name}</b><small>{x.domain || x.city || ""}</small></span></button>{/each}</div>
-      <p class="mute small">{t(`Alles von dort kommt zu ${c?.name}. Das lässt sich zurücknehmen.`, `Everything from there moves to ${c?.name}. You can take that back.`)}</p>
+      <p class="mute small">{t(`Alles von dort kommt zu ${c?.name}. Das lässt sich zurücknehmen.`, `Everything from there moves to ${c?.name}. You can undo that.`)}</p>
     </div>
   </Sheet>
 {/if}
@@ -229,7 +235,7 @@
   .id {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 16px;
   }
   .id > div {
@@ -237,7 +243,16 @@
     min-width: 0;
   }
   h1 {
-    overflow-wrap: anywhere;
+    margin-bottom: 4px;
+  }
+  .way {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--hl3);
+    text-underline-offset: 3px;
+  }
+  .more {
+    display: contents;
   }
   .by {
     display: flex;
@@ -275,22 +290,6 @@
     gap: var(--s3);
     align-items: start;
   }
-  .none {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  .say {
-    flex: 1 0 100%;
-  }
-  .say:empty {
-    display: none;
-  }
-  .none p {
-    max-width: 48ch;
-  }
   .row .mid {
     display: grid;
   }
@@ -317,6 +316,9 @@
     flex: 1;
     min-width: 0;
   }
+  .left .row {
+    opacity: 0.6;
+  }
   .beat {
     margin-top: 14px;
   }
@@ -332,6 +334,9 @@
   .sm {
     width: 28px;
     height: 28px;
+  }
+  .all {
+    margin-top: 12px;
   }
   .deals {
     display: grid;
@@ -375,6 +380,17 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
     gap: 4px;
     margin: 0 -10px;
+  }
+  .facts.own {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+  }
+  .facts.own span {
+    font-weight: 500;
+  }
+  .own + .facts {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hl);
   }
   .facts button {
     display: grid;
@@ -420,18 +436,57 @@
     background: var(--field);
     line-height: 1.5;
   }
-  blockquote button {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
   .m {
     display: grid;
     gap: 12px;
   }
   @container sheet (max-width: 900px) {
     .cols {
-      grid-template-columns: minmax(0, 1fr);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      reading-flow: flex-visual;
+    }
+    .stack {
+      display: contents;
+    }
+    .more {
+      display: grid;
+      gap: var(--s3);
+    }
+    .more:empty {
+      display: none;
+    }
+    /* What is to do stays first, unless they meet today. */
+    .n0 {
+      order: -1;
+    }
+    .n1 {
+      order: 1;
+    }
+    .n2 {
+      order: 2;
+    }
+    .n3 {
+      order: 3;
+    }
+    .n4 {
+      order: 4;
+    }
+    .n5 {
+      order: 5;
+    }
+    .n6 {
+      order: 6;
+    }
+    .n7 {
+      order: 7;
+    }
+    .n8 {
+      order: 8;
+    }
+    .n9 {
+      order: 9;
     }
   }
   @media (max-width: 720px) {

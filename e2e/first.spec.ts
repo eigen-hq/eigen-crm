@@ -1,12 +1,36 @@
 import { expect, test } from "@playwright/test";
 
-test("the first day: it reads the website, then asks for a mailbox", async ({ page }) => {
+test("the first day: the website, an enquiry of one's own, then the mailbox and who is in it", async ({ page }) => {
+  const title = page.getByRole("heading", { level: 1 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hallo Ida. Was macht ihr?");
+  await expect(title).toHaveText("Hallo Ida. Ich behalte eure Kunden im Blick.");
   await page.getByRole("button", { name: "Nachlesen" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Habe ich euch richtig verstanden?");
+  await expect(title).toHaveText("Habe ich euch richtig verstanden?");
   await page.getByRole("button", { name: "Stimmt so" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wo schreibt ihr mit euren Kunden?");
+  await expect(title).toHaveText("Schick dir selbst eine Anfrage.");
+
+  // It can be left out.
+  await page.getByRole("button", { name: "Lieber gleich ein Postfach verbinden" }).click();
+  await expect(title).toHaveText("Wo schreibt ihr mit euren Kunden?");
   await page.getByRole("button", { name: "Erzähl mir von eurem ersten Kunden." }).click();
   await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toBeFocused();
+
+  // The real page in the frame, with one's own name in it already.
+  await page.reload();
+  const ask = page.frameLocator("iframe");
+  await expect(ask.getByLabel("Ihr Name")).toHaveValue("Ida Brandt");
+  await ask.getByLabel("Worum geht es?").fill("Wir sind 30 Leute im Büro und suchen Kaffee, etwa 20 Kilo im Monat. Was kostet das?");
+  await page.waitForTimeout(2200); // faster than two seconds is a machine
+  await ask.getByRole("button", { name: "Abschicken" }).click();
+  await expect(title).toHaveText("Sie ist schon da.");
+  await expect(title).toHaveText("Probe von Ida Brandt wartet auf deine Antwort.");
+  await expect(page.getByRole("button", { name: "War nur eine Probe" })).toBeVisible();
+
+  // The mailbox: the page shows who turns up while the mails are read, and then the day.
+  await page.getByRole("link", { name: "Postfach verbinden" }).click();
+  await page.getByRole("button", { name: "Verbinden", exact: true }).first().click();
+  await page.goto("/");
+  await expect(title).toHaveText(/Kunden gefunden|Ich lese gerade/);
+  await expect(page.getByText("Du kannst zumachen")).toBeVisible();
+  await expect(title).toHaveText(/wartet auf deine Antwort/, { timeout: 15_000 });
 });

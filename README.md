@@ -11,17 +11,23 @@ The name is a working title. In the code it is only `crm`.
 ## What it does
 
 - **Reads along.** Mail, meeting invitations, notes, calls you tell it about. Newsletters, private
-  mail and suppliers stay out. Every fact shows the sentence it comes from.
+  mail and suppliers stay out; whom it left out and why you can look up, and take in after all. Every
+  fact shows the sentence it comes from.
 - **Reads what they send.** The PDF, Word, Excel or photo that comes with a mail is read with it: a
   requirement, an order, a signed offer. What stands in it is found like what stands in a mail.
 - **Has your papers at hand.** The price list, the certificate, the terms: what goes to customers again
   and again it keeps by itself. When somebody asks for one, the answer has it attached. Give it a new
   version, and it knows who still has the old one.
-- **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, an export of
-  another CRM, the photo of a business card. It works out what each column holds, shows what will come of
-  it and whom it knows already, and one undo takes all of it back. Out again as Excel or CSV.
+- **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, the photo of a
+  business card, or all files of your old CRM at once, with its deals and what was said. It works out what
+  each file and column holds and shows what will come of it. Then it gives you the sums to compare and
+  names whom somebody should call. One undo takes all of it back. Out again as Excel or
+  CSV, with your own details, and every note if you want.
 - **Fills itself.** A name or a web address is enough, or a first mail: it reads the company's own website
   once, the way a guest would, and adds what stands there, each with the page it is from.
+- **Finds them the way you say it.** "Frau Sommer from the hotel", half a name, a street, a word
+  somebody wrote. Or a sentence: "customers in Hamburg above €1,000 a month nobody spoke
+  to since October" becomes a list, one message to all of them, or a spreadsheet, always of the same ones.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
   way of writing a phone number finds who called.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
@@ -40,7 +46,9 @@ The name is a working title. In the code it is only `crm`.
   reach. After it, one field to say how it went. Tap a number to call; when nobody picks up, the call
   comes back by itself at another time of day.
 - **Keeps the team together.** Every customer has somebody responsible. Going on leave? "Anna is away
-  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves.
+  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves,
+  or when she says she is back. When somebody leaves for good, it says who knows whom and who has
+  room, and one yes shares them out.
 - **Says how business stands.** What is likely to come in, as an honest range, what is stuck, and why
   deals were lost. The program counts, not the model.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each
@@ -49,8 +57,10 @@ The name is a working title. In the code it is only `crm`.
 - **Has a door for people from outside.** A page for enquiries to link, print as a code or put into your
   website, and a link for each person where a customer picks a free time. Seconds later it lies on
   Today, with who that is and an answer ready to send. Advertising stays out, without a puzzle to solve.
-- **Comes along.** On the phone's home screen it also opens without a network. What you tell it there
-  waits on the phone and reaches it later, with the time you said it.
+- **Comes along.** On the phone's home screen it also opens without a network, with your day, your
+  meetings of today and tomorrow and everything about whom you meet. What you tell it there, how a
+  meeting went included, waits on the phone and reaches it later, with the time you said it. What you
+  began to type is still there when you come back.
 - **Answers.** Ask anything in the line at the bottom, or one question to all customers at once.
 - **Takes standing orders.** "Every Monday at 8, tell me who has gone quiet": say it once, and what it
   finds lies on Today.

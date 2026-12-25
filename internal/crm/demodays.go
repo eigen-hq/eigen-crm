@@ -27,7 +27,7 @@ func (c *CRM) demoTeam(ctx context.Context, at func(int, string) time.Time) erro
 				return err
 			}
 			boxes[p.Sub] = id
-			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at) VALUES (?,'on',240,?)`, id, store.Now()); err != nil {
+			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at,through) VALUES (?1,'on',240,?2,?2)`, id, store.Now()); err != nil {
 				return err
 			}
 		}
@@ -37,7 +37,7 @@ func (c *CRM) demoTeam(ctx context.Context, at func(int, string) time.Time) erro
 	if err != nil {
 		return err
 	}
-	for i, d := range append(demoField(), demoOffice()...) {
+	for i, d := range append(append(demoField(), demoOffice()...), demoLeft()) {
 		if err := c.demoAdd(ctx, d, boxes[d.by], at, now.Add(-time.Duration(40+i*2)*time.Hour)); err != nil {
 			return err
 		}
@@ -185,7 +185,7 @@ func demoOffice() []demoCompany {
 // demoDate says a day from now the way one writes it: 8. Januar.
 func demoDate(n int) string {
 	d := demoNow().AddDate(0, 0, n)
-	return itoa(d.Day()) + ". " + []string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}[d.Month()-1]
+	return itoa(d.Day()) + ". " + monthsDe[d.Month()-1]
 }
 
 func clockOn(days, hour, minute int) time.Time {

@@ -18,7 +18,7 @@
   <div class="acts">
     {#if e.phone}<a class="b" href="tel:{e.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={14} />{e.phone}</a>{/if}
     {#if e.mail}<a class="b" href="mailto:{e.mail}"><Icon name="mail" size={14} />{e.mail}</a>{/if}
-    {#if !done}<NoAsk id={e.id} />{/if}
+    {#if !done}<NoAsk id={e.id} from={e.mail} />{/if}
   </div>
   {#if !done && writing}<p class="t2" role="status">{t("Ich schreibe gerade die Antwort. Sie liegt gleich hier.", "I am writing the answer. It will be here in a moment.")}</p>
   {:else if !done && input.companyId}

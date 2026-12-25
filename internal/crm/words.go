@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/fault"
@@ -15,6 +16,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/scan"
 	"github.com/eigen-hq/eigen-kit/store"
+	"github.com/eigen-hq/eigen-kit/table"
 )
 
 // What stands in the files that come with a mail. A rule picks those worth it and opens them. Only what has
@@ -406,18 +408,6 @@ func (c *CRM) letGoHeld(ctx context.Context) error {
 	return err
 }
 
-// dropFile deletes a file for good, unless something that stays has it: a paper of ours, or a mail to others.
-func (c *CRM) dropFile(ctx context.Context, id int64, going []int64) error {
-	n, err := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM edition WHERE file_id=?1)+(SELECT count(*) FROM moment m, json_each(m.files) f WHERE m.files<>'[]' AND json_extract(f.value,'$.id')=?1 AND m.id NOT IN (`+those(going)+`))`, id)
-	if err != nil || n > 0 {
-		return err
-	}
-	if err := c.Files.Forget(ctx, id); err != nil && fault.Of(err).Status != 404 {
-		return err
-	}
-	return nil
-}
-
 // where is the part of a moment in which words stand, with the name of the file when it is one.
 func (m Moment) where(words []string) string {
 	has := func(s string) bool {
@@ -455,30 +445,82 @@ func snip(s string, words []string) string {
 	return text
 }
 
-// saidAt finds companies by what was said with them, beside those found by name: the last time for each.
-func (c *CRM) saidAt(ctx context.Context, q string, found []Company) ([]Place, error) {
-	words := slices.DeleteFunc(strings.Fields(q), func(w string) bool { return len([]rune(w)) < 3 }) // shorter ones stand everywhere
-	if len(words) == 0 {
+// inNotes is how a word may stand in what was written: Kößler for Koessler, and the other way round.
+func inNotes(w string) string {
+	ways := []string{w}
+	for _, r := range []*strings.Replacer{strings.NewReplacer("ae", "ä", "oe", "ö", "ue", "ü"), strings.NewReplacer("ä", "ae", "ö", "oe", "ü", "ue"), strings.NewReplacer("ss", "ß"), strings.NewReplacer("ß", "ss")} {
+		if x := r.Replace(strings.ToLower(w)); x != strings.ToLower(w) {
+			ways = append(ways, x)
+		}
+	}
+	for i, x := range ways {
+		ways[i] = `"` + strings.ReplaceAll(x, `"`, `""`) + `"`
+	}
+	return "(" + strings.Join(ways, " OR ") + ")"
+}
+
+// saidAt finds companies by what was said with them, beside those found by what is known of them: the last
+// time for each. Where a part of the words is known of a company, only the others have to have been said.
+func (c *CRM) saidAt(ctx context.Context, w chosen) ([]Place, error) {
+	if w.Q == "" || w.near {
 		return nil, nil
 	}
-	have := []int64{0}
-	for _, x := range found {
-		have = append(have, x.ID)
+	said := map[string]string{} // as it was typed, for the words that are folded
+	for _, t := range strings.FieldsFunc(w.Q, func(r rune) bool { return unicode.IsSpace(r) || strings.ContainsRune(`,;/()"„“”|&+-`, r) }) {
+		said[table.Fold(t)] = strings.Trim(t, ".:!?'’")
 	}
-	match := make([]string, len(words))
-	for i, w := range words {
-		match[i] = `"` + strings.ReplaceAll(w, `"`, `""`) + `"`
+	// Those who have the same words missing are asked for together.
+	missing := map[string][]int64{}
+	for id, ws := range w.rest {
+		missing[strings.Join(ws, " ")] = append(missing[strings.Join(ws, " ")], id)
 	}
-	ms, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT id FROM (SELECT m.id, row_number() OVER (PARTITION BY m.company_id ORDER BY m.at DESC, m.id DESC) AS n FROM x_find f JOIN moment m ON m.id=f.rowid WHERE x_find MATCH ? AND m.state<>'off' AND m.at<=? AND coalesce(m.company_id,0) NOT IN (`+those(have)+`)) WHERE n=1) ORDER BY m.at DESC LIMIT 5`, strings.Join(match, " "), store.Now())
-	if err != nil {
-		return nil, err
+	missing[strings.Join(w.words, " ")] = nil
+	have := append([]int64{0}, w.ids...)
+	only := ``
+	if o := w.Which; !o.onlyWords() {
+		o.Q = ""
+		these, err := c.choose(ctx, o)
+		if err != nil {
+			return nil, err
+		}
+		only = ` AND m.company_id IN (` + those(these.ids) + `)`
 	}
+	var ms []Moment
+	looked := map[int64][]string{}
+	for ws, ids := range missing {
+		var match, words []string
+		for _, f := range strings.Fields(ws) {
+			t := or(said[f], f)
+			if len([]rune(t)) < 3 { // shorter ones stand everywhere
+				continue
+			}
+			match, words = append(match, inNotes(t)), append(words, t)
+		}
+		if len(match) == 0 {
+			continue
+		}
+		there := ` AND coalesce(m.company_id,0) NOT IN (` + those(have) + `)`
+		if ids != nil {
+			there = ` AND m.company_id IN (` + those(ids) + `)`
+		}
+		found, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.id IN (SELECT id FROM (SELECT m.id, row_number() OVER (PARTITION BY m.company_id ORDER BY m.at DESC, m.id DESC) AS n FROM x_find f JOIN moment m ON m.id=f.rowid WHERE x_find MATCH ? AND m.state<>'off' AND m.at<=?`+there+only+`) WHERE n=1) ORDER BY m.at DESC LIMIT 5`, strings.Join(match, " AND "), store.Now())
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range found {
+			if looked[m.ID] == nil && !slices.ContainsFunc(ms, func(o Moment) bool { return o.CompanyID == m.CompanyID }) {
+				ms, looked[m.ID] = append(ms, m), words
+			}
+		}
+	}
+	slices.SortStableFunc(ms, func(a, b Moment) int { return strings.Compare(b.At, a.At) })
+	ms = ms[:min(len(ms), 5)]
 	if err := c.knownFiles(ctx, ms); err != nil {
 		return nil, err
 	}
 	var out []Place
 	for _, m := range ms {
-		out = append(out, Place{m.CompanyID, m.Company, m.ID, m.At, snip(m.where(words), words)})
+		out = append(out, Place{m.CompanyID, m.Company, m.ID, m.At, snip(m.where(looked[m.ID]), looked[m.ID])})
 	}
 	return out, nil
 }

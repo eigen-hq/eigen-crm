@@ -62,7 +62,7 @@ type visitIn struct {
 func (c *CRM) filling() {
 	jobs.Handle(c.Jobs, "visit", 2, 2, c.visit)
 	c.Jobs.Every("visits", 10*time.Minute, c.visits)
-	op.Add(c.R, op.Op{Name: "fillCompany", Kind: op.Write, Title: words.T{De: "Webseite nachgelesen", En: "Read their website"},
+	op.Add(c.R, op.Op{Name: "fillCompany", Kind: op.Write, Title: words.T{De: "Webseite nachgelesen", En: "Read their website"}, Does: words.T{De: "Webseite nachlesen", En: "Read their website"},
 		About: "Reads a company's website again and fills in what is still empty: what they do, industry, size, address, phone, VAT id. It takes a moment in the background. A new company is read once by itself, so this is only for when somebody asks, or its website changed. What a person entered stays."},
 		func(ctx context.Context, in one) (Site, error) {
 			x, err := c.company(ctx, in.ID)

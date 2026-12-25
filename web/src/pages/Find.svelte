@@ -17,7 +17,7 @@
   const yes = (p: Found) =>
     doing.do(async () => {
       const r = await api.judgeProspect({ id: p.id, yes: true });
-      tell(t(`${p.name} ist aufgenommen. Die erste Ansprache liegt gleich bei Heute.`, `${p.name} is taken over. The first approach will be on Today in a moment.`), { undo: true, button: r.companyId ? { label: t("Ansehen", "Open"), press: () => void go(`/companies/${r.companyId}`) } : undefined });
+      tell(t(`${p.name} ist aufgenommen. Die erste Ansprache liegt gleich bei Heute.`, `${p.name} is one of yours now. The first approach will be on Today in a moment.`), { undo: true, button: r.companyId ? { label: t("Ansehen", "Open"), press: () => void go(`/companies/${r.companyId}`) } : undefined });
     });
   const decline = (p: Found) =>
     doing.do(async () => {
@@ -39,7 +39,7 @@
 <div class="page">
   <header class="head">
     <h1 class="headline">{fresh ? t(`${Num(fresh)} ${fresh === 1 ? "Firma könnte" : "Firmen könnten"} zu euch passen.`, `${Num(fresh)} ${fresh === 1 ? "company" : "companies"} might fit you.`) : t("Wer passt gut zu euch?", "Who fits you well?")}</h1>
-    <p class="lead">{fresh ? t("Sag Ja oder Nein. Bei Ja bereite ich die erste Ansprache vor, so wie es erlaubt ist.", "Say yes or no. With a yes I prepare the first approach, in a way the law allows.") : t("Beschreib es in einem Satz. Ich suche passende Firmen, lese ihre Seiten und sage dir, warum sie passen.", "Describe it in one sentence. I look for companies, read their pages and tell you why they fit.")}</p>
+    <p class="lead">{fresh ? t("Sag Ja oder Nein. Bei Ja bereite ich die erste Ansprache vor, so wie es erlaubt ist.", "Say yes or no. If it is a yes, I will prepare the first approach, in a way the law allows.") : t("Beschreib es in einem Satz. Ich suche passende Firmen, lese ihre Seiten und sage dir, warum sie passen.", "Describe it in one sentence. I will look for companies, read their websites and tell you why they fit.")}</p>
   </header>
   {#if all.fault && !all.value}<Fault fault={all.fault} again={all.again} />
   {:else if !all.value}<div class="wait" style:height="320px"></div>
@@ -54,7 +54,7 @@
             <form onsubmit={(e) => (e.preventDefault(), doing.do(async () => (await api.updateSearch({ id: s.id, text }), (edit = 0))))}>
               <!-- svelte-ignore a11y_autofocus -->
               <textarea class="in" autofocus bind:value={text} aria-label={t("Wen suchen wir?", "Who are we looking for?")}></textarea>
-              <div class="acts"><button class="b p" disabled={doing.now}>{t("So suchen", "Look like this")}</button><button type="button" class="b" onclick={() => (edit = 0)}>{t("Abbrechen", "Cancel")}</button></div>
+              <div class="acts"><button class="b p" disabled={doing.now}>{t("So suchen", "Look for these")}</button><button type="button" class="b" onclick={() => (edit = 0)}>{t("Abbrechen", "Cancel")}</button></div>
             </form>
           {:else}
             <div class="mid"><h2>{s.text}</h2><p class="mute small">{status(s) || s.note}</p></div>
@@ -81,7 +81,7 @@
                 <form class="no" onsubmit={(e) => (e.preventDefault(), decline(p))}>
                   <!-- svelte-ignore a11y_autofocus -->
                   <input class="in" autofocus bind:value={why} placeholder={t("Was stört dich daran?", "What is wrong with it?")} aria-label={t("Was stört dich daran?", "What is wrong with it?")} onkeydown={(e) => e.key === "Escape" && (no = 0)} />
-                  <button class="b" disabled={doing.now}>{t("Weg damit", "Drop it")}</button>
+                  <button class="b" disabled={doing.now}>{t("Weg damit", "Dismiss it")}</button>
                 </form>
               {:else}
                 <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => yes(p)}>{t("Passt, ansprechen", "Fits, approach them")}</button><button class="b l" disabled={doing.now} onclick={() => ((no = p.id), (why = ""))}>{t("Passt nicht", "Does not fit")}</button></div>
@@ -91,7 +91,7 @@
             {#if s.state === "looking"}{#each [0, 1] as i (i)}<div class="wait" style:height="220px"></div>{/each}{/if}
           {/each}
         </div>
-        {#if said.length}<p class="said mute small">{t(`Schon entschieden: ${said.filter((p) => p.state === "yes").length} aufgenommen, ${some(said.filter((p) => p.state === "no").length, "passte", "passten")} nicht.`, `Already decided: ${said.filter((p) => p.state === "yes").length} taken over, ${said.filter((p) => p.state === "no").length} did not fit.`)}</p>{/if}
+        {#if said.length}<p class="said mute small">{t(`Schon entschieden: ${said.filter((p) => p.state === "yes").length} aufgenommen, ${some(said.filter((p) => p.state === "no").length, "passte", "passten")} nicht.`, `Already decided: ${said.filter((p) => p.state === "yes").length} taken in, ${said.filter((p) => p.state === "no").length} did not fit.`)}</p>{/if}
       </section>
     {/each}
     <section class="card">
@@ -100,7 +100,7 @@
         <textarea class="in" bind:value={want} placeholder={t("Zum Beispiel: Steuerbüros mit 10 bis 50 Leuten in Hamburg und Umland, die gerade jemanden suchen", "For example: tax offices with 10 to 50 people in and around Hamburg that are hiring")} aria-label={t("Wen suchen wir?", "Who are we looking for?")}></textarea>
         <div class="acts">{#each ideas as i (i)}<button type="button" class="tag" onclick={() => (want = i)}>{i}</button>{/each}</div>
         {#if start.fault}<Fault fault={start.fault} small />{/if}
-        <div class="acts"><button class="b p l" disabled={start.now || !want.trim()}>{t("Suchen lassen", "Have me look")}</button></div>
+        <div class="acts"><button class="b p l" disabled={start.now || !want.trim()}>{t("Suchen lassen", "Start looking")}</button></div>
       </form>
     </section>
   {/if}

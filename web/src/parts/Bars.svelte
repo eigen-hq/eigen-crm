@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** One month: what stands on top of each other, from the ground up. */
-  export type Bar = { key: string; label: string; /** All of it in words, for whoever points at it or cannot see it. */ says: string; parts: { value: number; look: "base" | "sure" | "maybe" | "then" | "now" }[] };
+  export type Bar = { key: string; label: string; /** All of it in words, for whoever points at it or cannot see it. */ says: string; parts: { value: number; look: "base" | "sure" | "maybe" | "then" | "now" }[]; /** What was expected: a frame behind it, from the careful number to the hopeful one. */ frame?: { low: number; high: number } };
 </script>
 
 <script lang="ts">
@@ -8,7 +8,7 @@
   // behind it shows below.
   import { money } from "@cell/app";
   let { bars, line, picked, pick, label }: { bars: Bar[]; line?: { value: number; label: string }; picked: string; pick: (key: string) => void; label: string } = $props();
-  const top = $derived(Math.max(1, line?.value ?? 0, ...bars.map((b) => b.parts.reduce((n, p) => n + p.value, 0))));
+  const top = $derived(Math.max(1, line?.value ?? 0, ...bars.map((b) => Math.max(b.frame?.high ?? 0, b.parts.reduce((n, p) => n + p.value, 0)))));
   // A scale in round steps, two or three of them.
   const step = $derived.by(() => {
     const raw = top / 2.4, ten = 10 ** Math.floor(Math.log10(raw));
@@ -28,6 +28,7 @@
     {#each bars as b, i (b.key)}
       {@const all = b.parts.filter((p) => p.value > 0)}
       <button aria-pressed={picked === b.key} onclick={() => pick(b.key)}>
+        {#if b.frame?.high}<span class="frame" aria-hidden="true"><i style:bottom={at(b.frame.low)} style:height={at(b.frame.high - b.frame.low)}></i></span>{/if}
         <span class="col" style:--i={i}>
           {#each all.toReversed() as p (p.look)}<i class={p.look} style:height={at(p.value)}></i>{/each}
         </span>
@@ -100,6 +101,7 @@
     background: var(--tint-ink);
   }
   .col {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -108,6 +110,18 @@
     height: 100%;
     transform-origin: bottom;
     animation: up 0.6s var(--ease) calc(var(--i) * 45ms) backwards;
+  }
+  .frame {
+    position: absolute;
+    inset: 0;
+  }
+  .frame i {
+    position: absolute;
+    left: 50%;
+    width: min(38px, 84%);
+    border: 1.5px dashed var(--hl3);
+    border-radius: 6px;
+    translate: -50% 0;
   }
   i {
     display: block;

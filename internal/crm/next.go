@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -47,6 +48,7 @@ type step struct {
 	Lines   []ware   `json:"lines" jsonschema:"only for offer: what they get, one line for each thing"`
 	Papers  []int64  `json:"papers" jsonschema:"for a mail: the numbers of our papers that go along, out of the list of them; mostly none"`
 	Missing []string `json:"missing" jsonschema:"for a mail: papers they asked us for that are not on that list, each in one to three words, such as: product sheet; mostly none"`
+	Promise int64    `json:"promise" jsonschema:"the number of our open promise this step keeps, from the list; 0: none"`
 	Later   string   `json:"later" jsonschema:"only with missing: the whole mail once more as it reads when that cannot go along now, honest about it"`
 }
 
@@ -72,12 +74,17 @@ func (c *CRM) stepping() {
 		CompanyID int64  `json:"companyId"`
 		What      string `json:"what,omitempty" jsonschema:"what it should do, in the person's words; empty: whatever matters most now"`
 	}
-	op.Add(c.R, op.Op{Name: "prepareNext", Kind: op.Write, Title: words.T{De: "Nächsten Schritt angestoßen", En: "Asked for the next step"},
+	op.Add(c.R, op.Op{Name: "prepareNext", Kind: op.Write, Title: words.T{De: "Nächsten Schritt angestoßen", En: "Asked for the next step"}, Does: words.T{De: "Nächsten Schritt vorbereiten", En: "Prepare the next step"},
 		About: "Has the next step with a company worked out in the background and laid on the desk. For many companies at once or when the person does not wait for it; in a conversation write the mail yourself with sendMail instead."},
 		func(ctx context.Context, in prepare) (Done, error) {
 			x, err := c.company(ctx, in.CompanyID)
 			if err != nil {
 				return Done{}, err
+			}
+			if in.What == "" {
+				if err := c.reachable(ctx, x); err != nil {
+					return Done{}, err
+				}
 			}
 			store.Note(ctx, ref("company", x.ID), x.Name)
 			return done, c.Jobs.Add(ctx, "next", ref("company", x.ID), nextIn{ID: x.ID, Asked: true, What: in.What, By: me(ctx)}, time.Time{})
@@ -89,11 +96,14 @@ type nextIn struct {
 	Asked bool   `json:"asked,omitempty"`
 	What  string `json:"what,omitempty"`
 	By    string `json:"by,omitempty"` // who asked: it goes to them
+	// Promise is one a colleague made who does not look after this customer: the step for it is theirs.
+	Promise int64 `json:"promise,omitempty"`
 }
 
 // reasons says why something should happen with a company now. A rule finds
 // them, so no model is asked where there is nothing to do.
-func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, rank int) {
+// upset is since when a complaint of theirs is open and nobody has talked to them: it goes before any sale.
+func (c *CRM) reasons(ctx context.Context, x Company, w Whole, a Around) (out []string, rank int) {
 	add := func(r int, s string) { out, rank = append(out, s), max(rank, r) }
 	today := c.day(0)
 	quiet := c.quiet(ctx)
@@ -131,28 +141,40 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 		}
 		break // they were spoken to since
 	}
-	d, open := c.openDeal(ctx, x.ID)
-	if open && d.RestUntil > today {
-		return nil, 0 // it rests, until they write themselves
+	keeper := c.keeper(ctx, x)
+	for _, p := range w.Promises {
+		if p.State == Open && p.Ours && p.Due != "" && p.Due <= c.day(1) && (p.Owner == "" || p.Owner == keeper) {
+			add(5, "We promised: "+p.Text+", due "+p.Due+". (Open promise "+strconv.FormatInt(p.ID, 10)+")")
+		}
 	}
+	if a.Upset != "" && !talkedSince(w, a.Upset) {
+		return append([]string{"A complaint of theirs is open since " + day(a.Upset) + ", and nobody has talked to them since. It comes first: call them, ask how it stands and listen. Sell nothing today. Everything else waits until they are content."}, out...), 5
+	}
+	d, open := c.openDeal(ctx, x.ID)
+	if open && d.RestUntil > today { // it rests, until they write themselves
+		if last != nil && last.Dir == "them" && since(last) < 45 && last.At > c.restsSince(ctx, d) {
+			add(5, "They wrote last and have no answer yet, "+itoa(since(last))+" days now.")
+		}
+		return out, rank
+	}
+	sells := open && a.Upset == ""
 	if at := c.drafted(ctx, d); at != "" && (last == nil || last.Dir == "us" || last.At < at) {
 		add(4, "An offer for them was written on "+day(at)+" and still waits as a draft in the app for offers. It has to be checked and sent there, a task.")
 	} else if last != nil && last.Dir == "them" && since(last) < 45 {
 		add(5, "They wrote last and have no answer yet, "+itoa(since(last))+" days now.")
 	}
 	for _, p := range w.Promises {
-		switch {
-		case p.State != Open || p.Due == "":
-		case p.Ours && p.Due <= c.day(1):
-			add(5, "We promised: "+p.Text+", due "+p.Due+".")
-		case !p.Ours && p.Due < today:
+		if p.State == Open && !p.Ours && p.Due != "" && p.Due < today {
 			add(3, "They promised: "+p.Text+", it was due "+p.Due+" and nothing came.")
 		}
+	}
+	if p := c.unfinished(ctx, x, w); p != nil {
+		add(4, "In our own old list stands: „"+p.Quote+"“. As far as we know nobody has done it yet: propose a day for it. (Open promise "+itoa(int(p.ID))+")")
 	}
 	if tried, _ := c.tries(ctx, x.ID); len(tried) >= enough {
 		add(4, "We called "+itoa(len(tried))+" times and nobody picked up, last on "+day(tried[len(tried)-1])+". Another call is not the way: write a few lines, or a letter where a mail is not allowed.")
 	}
-	if sent, posted := c.letter(w); open {
+	if sent, posted := c.letter(w); sells {
 		switch {
 		case d.RestUntil != "":
 			add(3, "We let it rest until "+d.RestUntil+". That day has come.")
@@ -163,17 +185,7 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 			add(2, "Our letter of "+sent+" has no answer. A letter is easily put aside: come back to it once, in a way that is allowed, and let go after that.")
 		case last != nil && last.Dir == "us" && since(last) >= quiet:
 			// Twice is enough: then one lets go in a friendly way.
-			n := 0
-			for _, m := range w.Moments {
-				if m.Kind != Mail && m.Kind != Message && m.Kind != Asked || strings.HasPrefix(m.Thread, "ics:") || m.Many != 0 {
-					continue
-				}
-				if m.Dir != "us" {
-					break
-				}
-				n++
-			}
-			if n <= 3 {
+			if n := unanswered(w); n <= 3 {
 				add(3, "We wrote last, "+itoa(since(last))+" days ago, and they have not answered. That was our mail number "+itoa(n)+" without an answer.")
 			}
 		case d.CloseOn != "" && d.CloseOn <= c.day(2):
@@ -181,12 +193,42 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 		}
 	}
 	for i := range w.Moments {
-		if m := &w.Moments[i]; (m.Kind == Meeting || m.Kind == Call) && m.Dir != "none" && since(m) <= 2 && (mine == nil || mine.At < m.At) && open {
+		if m := &w.Moments[i]; (m.Kind == Meeting || m.Kind == Call) && m.Dir != "none" && since(m) <= 2 && (mine == nil || mine.At < m.At) && sells {
 			add(4, "There was a "+string(m.Kind)+" on "+day(m.At)+" and nobody has written since.")
 			break
 		}
 	}
+	if len(out) == 0 && sells && len(w.Ahead) == 0 && unanswered(w) <= 3 {
+		if o, err := c.outlook(ctx, whom{}); err == nil {
+			for _, s := range o.Stuck {
+				if s.Deal.ID == d.ID {
+					add(2, "The deal stands at this stage for "+itoa(s.Days)+" days, usually it is "+itoa(s.Usual)+". Find in the texts what they were waiting for, and take that up. Do not say how long it has been.")
+				}
+			}
+		}
+	}
 	return out, rank
+}
+
+// unanswered is how many mails of ours in a row have no answer.
+func unanswered(w Whole) (n int) {
+	for _, m := range w.Moments {
+		if m.Kind != Mail && m.Kind != Message && m.Kind != Asked || strings.HasPrefix(m.Thread, "ics:") || m.Many != 0 {
+			continue
+		}
+		if m.Dir != "us" {
+			break
+		}
+		n++
+	}
+	return n
+}
+
+// talkedSince says whether we got in touch with them after a time.
+func talkedSince(w Whole, at string) bool {
+	return slices.ContainsFunc(w.Moments, func(m Moment) bool {
+		return m.At > at && (m.Dir == "us" || m.Dir == "both") && m.Many == 0 && !strings.HasPrefix(m.Thread, "ics:")
+	})
 }
 
 // letter is the one letter of ours nobody has answered, once it had two weeks. After a second one lets go.
@@ -217,14 +259,36 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if err != nil {
 		return err
 	}
+	if in.Promise == 0 && !in.Asked {
+		if err := c.owed(ctx, x, w); err != nil {
+			return err
+		}
+	}
 	if !in.Asked && !slices.ContainsFunc(w.Contact.Ways, func(y Way) bool { return y.May != "no" }) {
 		return nil // they do not want to hear from us
 	}
-	why, rank := c.reasons(ctx, x, w)
+	why, rank := c.reasons(ctx, x, w, Around{})
+	var a Around
+	if len(why) > 0 && in.Promise == 0 { // what other apps know is asked only where a step would follow
+		if a = c.seenBy(ctx, x, or(in.By, c.keeper(ctx, x))); a.Upset != "" && !in.Asked {
+			why, rank = c.reasons(ctx, x, w, a)
+		}
+	}
+	if in.Promise != 0 {
+		p, err := c.promise(ctx, in.Promise)
+		if err != nil || p.State != Open || p.CompanyID != x.ID {
+			return nil
+		}
+		in.By = p.Owner
+		why, rank = []string{"We promised: " + p.Text + ", due " + p.Due + ". (Open promise " + strconv.FormatInt(p.ID, 10) + ") " + c.somebody(ctx, p.Owner) + " does it: prepare exactly this for them, nothing else."}, 5
+	}
 	if in.Asked {
 		why, rank = append(why, "Someone here asked for it."+strings.TrimSuffix(" What they want: "+in.What, " What they want: ")), max(rank, 4)
 	}
 	if len(why) == 0 {
+		if d, open := c.openDeal(ctx, x.ID); open && d.RestUntil <= c.day(0) && unanswered(w) > 3 {
+			return c.looked(ctx, x, words.T{De: "Drei Nachfragen blieben ohne Antwort. Von selbst schreibe ich nicht noch einmal.", En: "Three reminders stayed without an answer. I will not write again by myself."}.Both())
+		}
 		return nil
 	}
 	if !in.Asked && rank < 5 && x.Source != "search" && c.enough(ctx, x) {
@@ -237,6 +301,9 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	}
 	var t strings.Builder
 	t.WriteString("Why something should happen now:\n- " + strings.Join(why, "\n- ") + "\n\nWhat the CRM knows:\n" + know)
+	if a.Late > 0 {
+		t.WriteString("\nAn invoice of theirs is overdue. A mail or call to them does not act as if it were not: one friendly half sentence or point, without amount, number or pressure.\n")
+	}
 	t.WriteString("\nHow one may approach them:\n")
 	for _, k := range w.Contact.Ways {
 		t.WriteString("- " + string(k.Kind) + ": " + k.May + ". " + k.Why + "\n")
@@ -264,7 +331,7 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	t.WriteString("\nThe last texts, newest first:\n")
 	left := allAsked / 2
 	for i, m := range texts {
-		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(m) + "\n" + cut(m.Text, 5000) + "\n")
+		t.WriteString("\n--- " + itoa(i+1) + ". " + c.head(ctx, m) + "\n" + cut(m.Text, 5000) + "\n")
 		for _, a := range m.Files {
 			if w := slices.IndexFunc(m.Words, func(w Words) bool { return w.File == a.ID }); w >= 0 {
 				t.WriteString(m.Words[w].told(m.Dir, wordsAsked/3, &left))
@@ -277,7 +344,16 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if err != nil {
 		return err
 	}
-	return c.lay(ctx, x, w, texts, papers, s, rank, in)
+	newest := func() int64 {
+		n, _ := store.One[int64](ctx, c.DB, `SELECT coalesce(max(id),0) FROM proposal`)
+		m, _ := store.One[int64](ctx, c.DB, `SELECT coalesce(max(id),0) FROM moment`)
+		return n + m
+	}
+	was := newest()
+	if err := c.lay(ctx, x, w, texts, papers, s, rank, in); err != nil || newest() != was || in.Promise != 0 {
+		return err
+	}
+	return c.looked(ctx, x, s.Why) // nothing came of it: the page says why
 }
 
 // enough says whether so much lies on somebody's desk already that more would only weigh on it, such
@@ -302,12 +378,18 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 	theirs := func(list []string) (out []string) {
 		for _, a := range list {
 			a = strings.ToLower(strings.TrimSpace(a))
+			if slices.ContainsFunc(w.People, func(p Person) bool { return p.Left != "" && (contains(p.Mails, a) || strings.EqualFold(p.Name, a)) }) {
+				continue
+			}
 			ok := x.Domain != "" && domain(a) == x.Domain
 			for _, p := range w.People {
 				ok = ok || contains(p.Mails, a) || strings.EqualFold(p.Name, a) && len(p.Mails) > 0
 				if strings.EqualFold(p.Name, a) && len(p.Mails) > 0 {
 					a = p.Mails[0]
 				}
+			}
+			for _, p := range w.People {
+				ok = ok && !(contains(p.Mails, a) && c.hasLeft(ctx, p.ID))
 			}
 			if ok && strings.Contains(a, "@") && !c.deadEnd(ctx, a) {
 				out = append(out, a)
@@ -324,25 +406,38 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 	} else if rank < p.Rank {
 		p.Rank = rank
 	}
+	if in.Promise != 0 {
+		p.Ref, p.Rank = ref("promise", in.Promise), 5
+	}
+	keeps := int64(0) // the promise this step keeps
+	for _, q := range w.Promises {
+		if q.State == Open && q.Ours && (q.ID == in.Promise || in.Promise == 0 && q.ID == s.Promise) {
+			keeps = q.ID
+			p.Why = strings.TrimSpace(c.toldBy(ctx, q, p.For) + " " + p.Why)
+		}
+	}
 	whole := true // nothing they asked for is still to be found
 	asks := false // on our website: whose address that is, nobody has checked
 	if len(texts) > 0 && texts[0].Kind == Asked {
 		p.For = c.taker(ctx, x.Owner)
 	}
-	mine := Doable{CompanyID: x.ID, Points: s.Points, Text: s.Text, Phone: x.Phone, Address: strings.TrimSpace(x.Name + "\n" + x.Street + "\n" + x.Zip + " " + x.City)}
+	if q := c.unfinished(ctx, x, w); keeps == 0 && q != nil && rank == 4 {
+		keeps = q.ID
+	}
+	mine := Doable{CompanyID: x.ID, PromiseID: keeps, Points: s.Points, Text: s.Text, Phone: x.Phone, Address: strings.TrimSpace(x.Name + "\n" + x.Street + "\n" + x.Zip + " " + x.City)}
 	var people []Person
 	people = append(people, w.People...)
 	if len(s.To) > 0 {
 		for _, q := range people {
 			if strings.EqualFold(q.Name, s.To[0]) || contains(q.Mails, strings.ToLower(s.To[0])) {
-				mine.Who, mine.Phone = q.Name, or(or(q.Phone, q.Mobile), x.Phone)
+				mine.Who, mine.Phone = q.Name, or(q.Call, x.Phone)
 			}
 		}
 	}
 	var input any = mine
 	switch s.Do {
 	case "mail", "meeting":
-		m := mailIn{CompanyID: x.ID, To: theirs(s.To), Cc: theirs(s.Cc), Subject: s.Subject, Text: strings.TrimSpace(s.Text)}
+		m := mailIn{CompanyID: x.ID, PromiseID: keeps, To: theirs(s.To), Cc: theirs(s.Cc), Subject: s.Subject, Text: strings.TrimSpace(s.Text)}
 		if s.ReplyTo >= 1 && s.ReplyTo <= len(texts) && (texts[s.ReplyTo-1].Kind == Mail || texts[s.ReplyTo-1].Kind == Asked) {
 			t := texts[s.ReplyTo-1]
 			m.ReplyTo, asks = t.ID, t.Kind == Asked
@@ -355,7 +450,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 			return nil
 		}
 		if s.Do == "meeting" && !store.Parse(s.Start).IsZero() && store.Parse(s.Start).After(time.Now()) {
-			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: s.Start, Minutes: s.Minutes, Place: s.Place}
+			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: op.Time(s.Start), Minutes: s.Minutes, Place: s.Place}
 		}
 		m.FileIDs, m.Missing = along(papers, s)
 		if whole = len(m.Missing) == 0; !whole {
@@ -390,11 +485,11 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 		}
 		p.Kind = stepTask
 		for _, q := range w.Promises {
-			if q.State == Open && q.Ours && q.Due != "" && q.Due <= c.day(1) && !asked {
-				mine.PromiseID = q.ID
-				break
+			if q.State == Open && q.Ours && q.Due != "" && q.Due <= c.day(1) && !asked && keeps == 0 {
+				keeps = q.ID
 			}
 		}
+		mine.PromiseID = keeps
 		input = mine
 	default:
 		if t := store.Parse(s.Again); t.After(time.Now()) {
@@ -409,12 +504,19 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 		if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state='open' AND ref=? AND by_sub='' AND kind<>?`, store.Now(), p.Ref, stepBrief); err != nil {
 			return err
 		}
+		if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_looked WHERE company_id=?`, x.ID); err != nil {
+			return err
+		}
 		store.Note(ctx, p.Ref, x.Name)
 		if p.Op == "sendMail" && whole && !asked && !asks && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 && !cross {
 			_, err := c.R.Run(op.Granted(ctx), "sendMail", p.Input)
 			return err
 		}
-		_, err := c.Desk.Propose(ctx, p)
+		p, err := c.Desk.Propose(ctx, p)
+		if err != nil || !asked {
+			return err
+		}
+		_, _, err = c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_asked (proposal_id) VALUES (?)`, p.ID)
 		return err
 	})
 }
@@ -425,7 +527,7 @@ func (c *CRM) outdated(ctx context.Context, company int64) error {
 	if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), ref("company", company), stepBrief); err != nil {
 		return err
 	}
-	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not left yet."}.Both()
+	said := words.T{De: "Inzwischen haben sie geschrieben, deshalb ist das noch nicht raus.", En: "They have written in the meantime, so this has not gone out yet."}.Both()
 	_, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='open', until='', why=trim(why||' '||?) WHERE state='timed' AND ref=?`, said, ref("company", company))
 	return err
 }
@@ -469,16 +571,19 @@ func (c *CRM) morning(ctx context.Context) error {
 	if err := c.belongs(ctx); err != nil {
 		return err
 	}
-	if err := c.quietOnes(ctx); err != nil {
-		return err
+	for _, look := range []func(context.Context) error{c.foresee, c.contracts, c.silent, c.quietOnes} {
+		if err := look(ctx); err != nil {
+			return err
+		}
 	}
-	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)`, c.day(1))
+	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)
+		OR id IN (SELECT p.company_id FROM promise p JOIN moment m ON m.id=p.moment_id WHERE p.state='open' AND p.ours AND p.due='' AND m.source LIKE 'list:%')`, c.day(1))
 	if err != nil {
 		return err
 	}
 	for _, id := range ids {
-		// A step that waits already stays as it is.
-		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE ref=? AND state IN ('open','timed') AND kind<>?`, ref("company", id), stepBrief); n > 0 {
+		// A step that waits already stays as it is, unless something came up that goes before it.
+		if ps, _ := store.All[desk.Proposal](ctx, c.DB, `SELECT id, kind, for_sub, by_sub, at FROM proposal WHERE ref=? AND state IN ('open','timed') AND kind<>?`, ref("company", id), stepBrief); len(ps) > 0 && !c.overtaken(ctx, id, ps) {
 			continue
 		}
 		if err := c.Jobs.Add(ctx, "next", ref("company", id), nextIn{ID: id}, time.Time{}); err != nil {
@@ -516,7 +621,11 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 		return err
 	}
 	at := store.Parse(m.At).In(c.Config.Zone)
-	b, err := ai.Ask[briefing](ctx, c.AI, ai.Req{What: "brief", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, briefPrompt)}, {Role: "user", Text: "The meeting: " + m.Title + ", " + at.Format("Monday, 2006-01-02 15:04") + ", " + m.Place + "\n\n" + know}}})
+	begins := at.Format("Monday, 2006-01-02 15:04")
+	if m.onlyDay() {
+		begins = store.Parse(m.At).Format("Monday, 2006-01-02") + ", no hour agreed yet"
+	}
+	b, err := ai.Ask[briefing](ctx, c.AI, ai.Req{What: "brief", Effort: "low", Msgs: []ai.Msg{{Role: "system", Text: c.fill(ctx, briefPrompt)}, {Role: "user", Text: "The meeting: " + m.Title + ", " + begins + ", " + m.Place + "\n\n" + know}}})
 	if err != nil && time.Until(at) > 2*time.Hour {
 		return err // it is tried again; close to the meeting, what is counted has to do
 	}
@@ -552,6 +661,11 @@ func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 	}
 	in.Said = strings.TrimSpace(in.Said)
 	m := store.Set{"company_id": x.ID, "at": store.Now(), "title": p.Title, "by_sub": me(ctx), "text": in.Said}
+	if in.PromiseID != 0 {
+		if err := c.DB.Update(ctx, "promise", in.PromiseID, store.Set{"state": string(Kept), "done_at": store.Now()}); err != nil {
+			return err
+		}
+	}
 	switch p.Kind {
 	case stepCall:
 		_, err := c.spoke(ctx, x, in.Who, in.Said, time.Now())
@@ -561,11 +675,6 @@ func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 	case stepEnquiry:
 		m["kind"], m["dir"], m["title"] = string(Message), "us", words.T{De: "Anfrage beantwortet", En: "Answered the enquiry"}.In(c.Lang())
 	case stepTask:
-		if in.PromiseID != 0 {
-			if err := c.DB.Update(ctx, "promise", in.PromiseID, store.Set{"state": string(Kept), "done_at": store.Now()}); err != nil {
-				return err
-			}
-		}
 		if in.Said == "" {
 			return nil
 		}
