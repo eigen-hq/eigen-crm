@@ -48,6 +48,8 @@ type CRM struct {
 	// apps lists the cell's other apps for the person in the context, seen is what they said a moment ago.
 	apps func(ctx context.Context) []agent.OtherApp
 	seen glances
+	// hosts are the servers that take a domain's mail; nil: nobody is asked.
+	hosts func(ctx context.Context, domain string) []string
 	// post takes the mails of a message to many instead of a mail server; nil: they go out.
 	post func(ctx context.Context, m mail.Out) error
 }
@@ -134,6 +136,8 @@ func (c *CRM) setup() error {
 	c.sending()
 	c.toMany()
 	c.mailboxes()
+	c.mailProviders()
+	c.readers()
 	c.readings()
 	c.stepping()
 	c.questions()

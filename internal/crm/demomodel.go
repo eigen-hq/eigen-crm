@@ -474,6 +474,14 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return m
 	}
 	switch {
+	case says("wer schaut", "wer liest", "wer sieht", "who looks", "who reads"):
+		r, ok := result("getReaders")
+		if !ok {
+			return call("getReaders", struct{}{})
+		}
+		var w Readers
+		_ = json.Unmarshal([]byte(r), &w)
+		return say(w.AI + "\n\n" + w.Kept + "\n\n" + w.Seen)
 	case says("wer wartet", "wartet auf", "was steht an", "was ist heute", "was gibt es"):
 		r, ok := result("getToday")
 		if !ok {

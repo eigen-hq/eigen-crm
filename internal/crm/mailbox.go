@@ -172,6 +172,9 @@ func (c *CRM) mailboxes() {
 			if !strings.Contains(in.Address, "@") || in.Password == "" {
 				return Mailbox{}, fault.Bad("Adresse und Passwort fehlen noch. | | Bei Google, Apple und einigen anderen ist es ein App-Passwort, das du beim Anbieter anlegst.", "The address and the password are still missing. | | With Google, Apple and some others it is an app password you create there.")
 			}
+			if _, shut := c.mailProvider(ctx, in.Address); shut != nil {
+				return Mailbox{}, shut
+			}
 			b := &mail.Box{User: in.Address, Address: in.Address, Name: in.Name, Password: in.Password}
 			if in.IMAP != nil && in.SMTP != nil {
 				b.IMAP, b.SMTP = mail.Named(ctx, *in.IMAP, *in.SMTP)

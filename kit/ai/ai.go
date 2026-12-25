@@ -51,6 +51,25 @@ type Client struct {
 	times int
 	// plain are the models that take no effort.
 	plain map[string]bool
+	// behind is who really answered under each name.
+	behind map[string]Behind
+}
+
+// Behind is the model that answers under a name of the cell, and who runs it: the cell itself, or a
+// provider by the name the cell has for it.
+type Behind struct{ Model, By string }
+
+// Behind says who answers here, the usual model first: by their last answers, so nothing before the first one.
+func (c *Client) Behind() []Behind {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []Behind
+	for _, n := range []string{c.Default, c.Fast} {
+		if b, ok := c.behind[n]; ok && !slices.Contains(out, b) {
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 // Still is why nobody thinks along right now; nil while the model answers. A
@@ -382,7 +401,14 @@ func (c *Client) ask(ctx context.Context, body []byte, r Req) (Msg, time.Duratio
 		if r.On != nil && s != "" {
 			r.On(s)
 		}
-	}, func() { timer.Reset(quiet) })
+	}, func() { timer.Reset(quiet) }, func(model string) {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.behind == nil {
+			c.behind = map[string]Behind{}
+		}
+		c.behind[r.Model] = Behind{model, res.Header.Get("X-Cell-Provider")}
+	})
 	if err != nil {
 		if r.On != nil && m.Text != "" {
 			return Msg{}, 0, away(err) // part of it was shown: do not say it twice
@@ -419,9 +445,10 @@ type chunk struct {
 		Out int `json:"completion_tokens"`
 	} `json:"usage"`
 	Error json.RawMessage `json:"error"`
+	Model string          `json:"model"`
 }
 
-func read(res *http.Response, on func(string), alive func()) (m Msg, in, out int, err error) {
+func read(res *http.Response, on func(string), alive func(), model func(string)) (m Msg, in, out int, err error) {
 	m.Role = "assistant"
 	var text, reasoning, signature strings.Builder
 	calls, at := []wireCall{}, map[int]int{}
@@ -453,6 +480,9 @@ func read(res *http.Response, on func(string), alive func()) (m Msg, in, out int
 		}
 		if c.Usage != nil {
 			in, out = c.Usage.In, c.Usage.Out
+		}
+		if c.Model != "" {
+			model(c.Model)
 		}
 		if len(c.Choices) > 0 {
 			if whole {

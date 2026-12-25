@@ -23,11 +23,12 @@ func TestStill(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("X-Cell-Provider", "cell")
 		if code == 0 { // it breaks off
 			_, _ = w.Write([]byte("data: {\"choices\":[{\"delta\":{\"content\":\"J\"}}]}\n\ndata: {\"error\":\"overloaded\"}\n\n"))
 			return
 		}
-		_, _ = w.Write([]byte("data: {\"choices\":[{\"delta\":{\"content\":\"Ja\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"))
+		_, _ = w.Write([]byte("data: {\"model\":\"cell-small\",\"choices\":[{\"delta\":{\"content\":\"Ja\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"))
 	}))
 	defer s.Close()
 	c := &Client{}
@@ -63,6 +64,9 @@ func TestStill(t *testing.T) {
 	ask("model-unpaid")
 	code = 200
 	ask("")
+	if b := c.Behind(); len(b) != 1 || b[0] != (Behind{"cell-small", "cell"}) {
+		t.Fatal("who answered is not known:", b)
+	}
 	if turned != 9 {
 		t.Fatalf("the pages were told %d times", turned)
 	}

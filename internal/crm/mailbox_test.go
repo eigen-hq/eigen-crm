@@ -2,7 +2,10 @@ package crm
 
 import (
 	"bytes"
+	"context"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +14,7 @@ import (
 	"github.com/emersion/go-imap/v2/imapserver"
 	"github.com/emersion/go-imap/v2/imapserver/imapmemserver"
 
+	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/auth"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -162,6 +166,53 @@ func TestHowFarTheReadingIs(t *testing.T) {
 	run(`INSERT INTO moment (company_id,kind,dir,at,title,text,source) VALUES (1,'note','none',?,'Notiz','Will im Mai mehr',?)`, store.Now(), "list:1:x:0")
 	b.soon(ctx, 1)
 	if r := do[Today](b, "getToday", nil).Reading; r.List != 1 || !r.Now {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// Who gets in nowhere with a password hears it before typing one, and an assistant hears the same.
+func TestAProviderIsRecognized(t *testing.T) {
+	b := start(t, false)
+	b.hosts = func(_ context.Context, domain string) []string {
+		return map[string][]string{
+			"hotel.example":     {"hotel-example.mail.protection.outlook.com"},
+			"neu.example":       {"neu-example.r-v1.mx.microsoft"},
+			"filter.example":    {"mx1.filter.example", "autod.ha-autod.office.com"},
+			"werkstatt.example": {"aspmx.l.google.com", "autod.ha-autod.office.com"},
+			"klein.example":     {"mail.klein.example"},
+		}[domain]
+	}
+	for address, want := range map[string]string{"anna@Outlook.de": "Microsoft", "a@hotel.example": "Microsoft", "a@neu.example": "Microsoft", "a@filter.example": "Microsoft", "a@werkstatt.example": "Google", "a@icloud.com": "Apple", "a@klein.example": "", "anna": "", "a@web.de": "WEB.DE"} {
+		p := do[MailProvider](b, "getMailProvider", map[string]any{"address": address})
+		if p.Name != want || (p.Shut != nil) != (want == "Microsoft") || (p.Hint != "") != (want != "") {
+			t.Errorf("%s: %+v", address, p)
+		}
+	}
+	if code := refused(b, "connectMailbox", map[string]any{"address": "a@neu.example", "password": "geheim"}); code != "mailbox-no-passwords" {
+		t.Error(code)
+	}
+}
+
+// Who reads the mail is said as it is: by the model that answered, and by name of the colleagues.
+func TestWhoReadsTheMail(t *testing.T) {
+	b := start(t, false)
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("X-Cell-Provider", "anthropic")
+		_, _ = w.Write([]byte(`{"model":"claude-opus-5-5","choices":[{"message":{"content":"Ja"}}]}`))
+	}))
+	defer model.Close()
+	r := do[Readers](b, "getReaders", nil)
+	if len(r.People) != 4 || !strings.Contains(r.Seen, "Jonas Keller") || strings.Contains(r.Seen, "Ida") || !strings.Contains(r.AI, "Regeln") {
+		t.Fatalf("%+v", r)
+	}
+	b.AI.HTTP, b.AI.URL = nil, model.URL
+	if r := do[Readers](b, "getReaders", nil); r.Outside || len(r.Models) != 0 || !strings.Contains(r.AI, "in der Console") {
+		t.Fatalf("it names a model that has not answered yet: %+v", r)
+	}
+	if _, err := b.AI.Chat(t.Context(), ai.Req{Msgs: []ai.Msg{{Role: "user", Text: "Hallo"}}}); err != nil {
+		t.Fatal(err)
+	}
+	if r := do[Readers](b, "getReaders", nil); !r.Outside || !strings.Contains(r.AI, "claude-opus-5-5 von Anthropic") {
 		t.Fatalf("%+v", r)
 	}
 }
