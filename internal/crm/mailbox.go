@@ -359,7 +359,7 @@ func (c *CRM) look(ctx context.Context, id int64) error {
 		var bulk []mail.Mail
 		for _, r := range heads {
 			m, err := mail.Parse(r.Body)
-			if err == nil && (m.Returned != nil || c.sort(ctx, ours, m) != "") {
+			if err == nil && (m.Returned != nil || maybeForm(ours, m) || c.sort(ctx, ours, m) != "") {
 				want = append(want, r.UID)
 			} else if err == nil && m.Bulk != "" && m.From.Address != "" && !ours[key(m.From.Address)] {
 				bulk = append(bulk, m)
@@ -501,6 +501,11 @@ func (c *CRM) known(ctx context.Context, k string) string {
 func (c *CRM) take(ctx context.Context, box int64, ours map[string]bool, m mail.Mail) error {
 	if m.Returned != nil {
 		return c.returned(ctx, *m.Returned)
+	}
+	if maybeForm(ours, m) {
+		if a, address, phone, ok := readForm(ours, m); ok {
+			return c.byForm(ctx, m, a, address, phone)
+		}
 	}
 	switch c.sort(ctx, ours, m) {
 	case "in":
