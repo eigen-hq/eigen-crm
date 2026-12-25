@@ -184,6 +184,14 @@ func (c *CRM) demoAdd(ctx context.Context, d demoCompany, box int64, at func(int
 			when := at(t.days, or(t.clock, "12:00"))
 			if t.in != 0 {
 				when = time.Now().Add(time.Duration(t.in) * time.Minute).Round(15 * time.Minute)
+				// The next meeting is always near. The others keep to the hours people meet at, also when
+				// somebody looks at the example in the evening.
+				if d := when.In(c.Config.Zone); t.in > 60 && (d.Hour() < 8 || d.Hour() >= 20) {
+					if d.Hour() >= 20 {
+						d = d.AddDate(0, 0, 1)
+					}
+					when = time.Date(d.Year(), d.Month(), d.Day(), 10, t.in-190, 0, 0, d.Location()).Round(15 * time.Minute)
+				}
 			}
 			s := store.Set{"company_id": ids.company, "kind": string(t.kind), "dir": t.dir, "at": store.Time(when), "title": t.title, "text": t.body, "gist": t.gist, "place": t.place, "by_sub": me.Sub}
 			if t.minutes > 0 {

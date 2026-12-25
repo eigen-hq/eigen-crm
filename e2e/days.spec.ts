@@ -64,7 +64,7 @@ test.describe("in the field", () => {
     await sheet.getByLabel("Neue Zeit").fill(`${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T10:30`);
     await sheet.getByRole("button", { name: "Verschieben" }).click();
     await expect(page.getByText(/Die Mail an Derya Yıldırım liegt auf Heute und wartet auf dein Ja/)).toBeVisible();
-    await page.getByRole("button", { name: /Backstube Flutlicht/ }).first().click();
+    await page.getByRole("toolbar").getByRole("button", { name: /Backstube Flutlicht/ }).click();
     await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" }).getByRole("button", { name: "Senden", exact: true })).toBeVisible();
     await undo(page).first().click();
     await expect(page.getByRole("article", { name: "Derya Yıldırım die neue Zeit schicken" })).toBeHidden();
