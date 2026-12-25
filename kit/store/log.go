@@ -128,9 +128,16 @@ func (d *DB) Log(ctx context.Context, q LogQuery, lang string) ([]Entry, error) 
 	list, err := All[Entry](ctx, d, entries+`WHERE a.op <> '-' AND (?='' OR a.ref=?) AND (?='' OR a.via=?) AND (?=0 OR a.id<?) AND a.at>=? ORDER BY a.id DESC LIMIT ?`,
 		q.Ref, q.Ref, q.Via, q.Via, q.Before, q.Before, q.Since, min(q.Limit, 1000))
 	for i := range list {
-		list[i].Title = words.T{De: list[i].TitleDe, En: list[i].TitleEn}.In(lang)
+		list[i].read(lang)
 	}
 	return list, err
+}
+
+func (e *Entry) read(lang string) {
+	e.Title = words.T{De: e.TitleDe, En: e.TitleEn}.In(lang)
+	if e.ByName == "" && e.BySub != "" { // Age took it
+		e.ByName = words.T{De: "jemand, der nicht mehr hier ist", En: "someone who has left"}.In(lang)
+	}
 }
 
 // Change is one row an act changed.

@@ -47,6 +47,8 @@ type Changed struct {
 	Act    int64    `json:"act"`
 	Tables []string `json:"tables"`
 	Ref    string   `json:"ref,omitempty"`
+	// By is whose act it was; empty: the app's own.
+	By string `json:"-"`
 }
 
 // Now is the time as the database keeps it: UTC, to the millisecond, sortable as text.
@@ -308,7 +310,7 @@ func (d *DB) Do(ctx context.Context, f func(ctx context.Context, tx *Tx) error) 
 		heard := d.heard
 		d.mu.Unlock()
 		for _, h := range heard {
-			h(Changed{Act: id, Tables: tables, Ref: ref})
+			h(Changed{Act: id, Tables: tables, Ref: ref, By: who.From(ctx).Sub})
 		}
 	}
 	return nil

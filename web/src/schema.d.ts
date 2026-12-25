@@ -2137,6 +2137,8 @@ export interface operations {
                 "application/json": {
                     /** @description the proposal's number */
                     id: number;
+                    /** @description its title word for word; an assistant gives it, so that the person sees what they agree to */
+                    title?: string;
                     /** @description when to do it, if not now: a time in UTC (RFC 3339) */
                     at?: string;
                     /** @description fields of its input the person changed on the page, by name */
