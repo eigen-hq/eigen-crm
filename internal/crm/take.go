@@ -59,7 +59,7 @@ type fileIn struct {
 type listIn struct {
 	fileIn
 	Files     []fileIn  `json:"files,omitempty" jsonschema:"instead of fileId: several files at once, in any order, such as all files of an export from another CRM. They are read as one"`
-	Text      string    `json:"text,omitempty" jsonschema:"or its words: rows copied from a table with their first line, a CSV, a vCard, a signature"`
+	Text      string    `json:"text,omitempty" jsonschema:"or its words: rows copied from a table with their first line, a CSV, a vCard, a signature. More than a few rows: bring them once with addFile and give its number in fileId"`
 	Entries   []Given   `json:"entries,omitempty" jsonschema:"or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there"`
 	Customers *bool     `json:"customers,omitempty" jsonschema:"true: they have bought from us already. false: they have not. Left out: as the list says"`
 	Alone     *bool     `json:"alone,omitempty" jsonschema:"whether people without a company come in too, each as a customer of their own. Left out: of an address book only those whose entry speaks of work, the others there are mostly private"`
@@ -1116,7 +1116,7 @@ func (c *CRM) lists() {
 	op.Enum(c.R, append(isAll(), isKept)...)
 	op.Enum(c.R, abouts...)
 	op.Enum(c.R, PerIn(Once), PerIn(Monthly), PerIn(Yearly), perName)
-	op.Add(c.R, op.Op{Name: "readContacts", Kind: op.Read, Title: words.T{De: "Liste angesehen", En: "Looked at a list"},
+	op.Add(c.R, op.Op{Name: "readContacts", Kind: op.Read, Rare: true, Title: words.T{De: "Liste angesehen", En: "Looked at a list"},
 		About: "Reads what a company has of its customers (Excel, CSV, contacts of a phone, an export of Outlook, Google, HubSpot, Pipedrive, Lexware, copied rows), a business card or a signature, and says what would come of it: who is new, whom we know and what they gain, what stays out and why. All files of an export go in at once, in files. It works out by itself what each file and column holds and changes nothing. Then takeInContacts takes it in with the same input."},
 		func(ctx context.Context, in listIn) (Preview, error) {
 			s, err := c.given(ctx, in)

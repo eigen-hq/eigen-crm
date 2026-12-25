@@ -122,7 +122,7 @@ func (c *CRM) papers() {
 		Name    string `json:"name,omitempty" jsonschema:"what they call it, such as: price list. A paper of that name gets a new version"`
 		PaperID int64  `json:"paperId,omitempty" jsonschema:"the paper this is the new version of, when the name does not say so"`
 	}
-	op.Add(c.R, op.Op{Name: "keepPaper", Kind: op.Write, Title: words.T{De: "Zu den Unterlagen gelegt", En: "Kept with our documents"}, Does: words.T{De: "Zu den Unterlagen legen", En: "Keep with our documents"},
+	op.Add(c.R, op.Op{Name: "keepPaper", Kind: op.Write, Rare: true, Title: words.T{De: "Zu den Unterlagen gelegt", En: "Kept with our documents"}, Does: words.T{De: "Zu den Unterlagen legen", En: "Keep with our documents"},
 		About: "Keeps a file as one of our own papers, for every answer that needs it (\"this is our new price list\"). It takes the place of the paper with the same name; the earlier version is remembered with everyone who got it. Never something about one customer, such as an offer or an invoice."},
 		func(ctx context.Context, in keep) (Shelved, error) {
 			f, data, err := c.brought(ctx, in.FileID)
@@ -201,7 +201,7 @@ func (c *CRM) papers() {
 		Name  *string `json:"name,omitempty"`
 		About *string `json:"about,omitempty" jsonschema:"what it is and what for, in one sentence"`
 	}
-	op.Add(c.R, op.Op{Name: "updatePaper", Kind: op.Write, Title: words.T{De: "Unterlage beschrieben", En: "Described a document"}, Does: words.T{De: "Unterlage beschreiben", En: "Describe a document"},
+	op.Add(c.R, op.Op{Name: "updatePaper", Kind: op.Write, Rare: true, Title: words.T{De: "Unterlage beschrieben", En: "Described a document"}, Does: words.T{De: "Unterlage beschreiben", En: "Describe a document"},
 		About: "Changes what one of our papers is called, or the sentence that says what it is for. What is set here stays, with later versions too."},
 		func(ctx context.Context, in update) (Paper, error) {
 			p, err := c.paper(ctx, in.ID)
@@ -221,7 +221,7 @@ func (c *CRM) papers() {
 			store.Note(ctx, ref("paper", p.ID), p.Name)
 			return p, err
 		})
-	op.Add(c.R, op.Op{Name: "dropPaper", Kind: op.Write, Title: words.T{De: "Aus den Unterlagen genommen", En: "Removed a document"}, Does: words.T{De: "Aus den Unterlagen nehmen", En: "Remove a document"},
+	op.Add(c.R, op.Op{Name: "dropPaper", Kind: op.Write, Rare: true, Title: words.T{De: "Aus den Unterlagen genommen", En: "Removed a document"}, Does: words.T{De: "Aus den Unterlagen nehmen", En: "Remove a document"},
 		About: "Takes one of our papers away: it is not attached to answers any more, and does not come back by itself. Mails that went out with it stay as they are."},
 		func(ctx context.Context, in one) (Done, error) {
 			p, err := c.paper(ctx, in.ID)
@@ -244,7 +244,7 @@ func (c *CRM) papers() {
 		ID    int64 `json:"id" jsonschema:"the paper, from listPapers"`
 		Which Has   `json:"which,omitempty" jsonschema:"old: only those who have an earlier version and not the one that counts now, such as the price list of last year. That is meant when left out. current: those who have the one that counts. any: both"`
 	}
-	op.Add(c.R, op.Op{Name: "whoHasPaper", Kind: op.Read, Title: words.T{De: "Wer welche Fassung hat", En: "Who has which version"},
+	op.Add(c.R, op.Op{Name: "whoHasPaper", Kind: op.Read, Rare: true, Title: words.T{De: "Wer welche Fassung hat", En: "Who has which version"},
 		About: "The companies that got one of our papers from us, and the people there: above all those who still have an earlier version, such as last year's price list. With their numbers, to write to them or to go on with another tool. Those a deal was lost with are left out."},
 		func(ctx context.Context, in which) (Holders, error) {
 			out := Holders{Companies: []Holder{}, CompanyIDs: []int64{}, PersonIDs: []int64{}}

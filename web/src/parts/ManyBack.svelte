@@ -64,7 +64,7 @@
   p {
     line-height: 1.5;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .r {
       display: none;
     }

@@ -6,18 +6,15 @@
   import { first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
+  import { untrack } from "svelte";
   import { api, type Settings, type Today } from "../api";
   import Mailboxes from "../parts/Mailboxes.svelte";
   import Page from "../parts/Page.svelte";
+  import { siteOf } from "../site";
   let { me, today }: { me: Me; today: Today } = $props();
-  let website = $state(""), about = $state(""), known = $state.raw<Settings>(), self = $state(false), skip = $state(false);
+  let website = $state(untrack(() => siteOf(me.person.email))), about = $state(""), known = $state.raw<Settings>(), self = $state(false), skip = $state(false);
   const doing = new Doing();
   const step = $derived(!today.settled || known ? 1 : skip ? 3 : 2);
-  // The website is most often what follows the @.
-  const mine = $derived(me.person.email.split("@")[1] ?? "");
-  $effect(() => {
-    if (!website && mine && !/^(gmail|outlook|hotmail|gmx|web|t-online|icloud|yahoo|proton)/.test(mine)) website = mine;
-  });
   const read = () => doing.do(async () => ((known = await api.learnAboutUs({ website })), (about = known.aboutUs)), true);
   const save = () => doing.do(async () => (await api.saveSettings({ aboutUs: about }), (known = undefined), (self = false)), true);
   // What became of the try: it is being read, it is a customer, or it looked like advertising.
@@ -89,7 +86,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    max-width: 480px;
+    max-width: 30em;
   }
   .one label {
     flex: 1 0 100%;

@@ -101,7 +101,7 @@
     color: var(--mute);
     font-size: var(--t-sm);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .who .row:nth-child(n + 6) {
       display: none;
     }

@@ -326,7 +326,11 @@ func TestSomebodyLeftACompany(t *testing.T) {
 		t.Error("a message to many goes to them")
 	}
 	// They do work there after all.
+	b.row("fact", store.Set{"company_id": x.ID, "person_id": p.ID, "key": worksThere.De, "value": "nicht mehr", "quote": "Sie ist weg.", "at": store.Now()})
 	do[any](b, "updatePerson", map[string]any{"id": p.ID, "left": ""})
+	if b.hasLeft(t.Context(), p.ID) {
+		t.Error("what was read about it still holds")
+	}
 	do[any](b, "sendMail", m)
 }
 
@@ -540,7 +544,7 @@ func TestSearching(t *testing.T) {
 // Whatever the page, an assistant or the agent reads works with the example, in both languages.
 func TestEverythingCanBeRead(t *testing.T) {
 	b := start(t, true)
-	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "lookAtForgetting": map[string]any{"ref": "person/1"}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getMailProvider": map[string]any{"address": "ida@gmail.com"}, "getProposal": map[string]any{"id": 1}, "understandSearch": map[string]any{"text": "Kunden im Norden"}, "getSplit": map[string]any{"from": "nobody"}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}}
+	in := map[string]any{"getCompany": map[string]any{"id": 1}, "getAround": map[string]any{"id": 1}, "getPerson": map[string]any{"id": 1}, "lookAtForgetting": map[string]any{"ref": "person/1"}, "getVCard": map[string]any{"id": 1}, "readContacts": map[string]any{"text": customers}, "getMoment": map[string]any{"id": 1}, "getMeeting": map[string]any{"id": 1}, "whoHasPaper": map[string]any{"id": 1}, "getMany": map[string]any{"id": 1}, "getMailProvider": map[string]any{"address": "ida@gmail.com"}, "getProposal": map[string]any{"id": 1}, "understandSearch": map[string]any{"text": "Kunden im Norden"}, "getSplit": map[string]any{"from": "nobody"}, "getAct": map[string]any{"act": do[app.Acts](b, "listLog", nil).Acts[0].ID}, "getFile": map[string]any{"id": b.one(`SELECT min(id) FROM kit_file`)}}
 	for _, o := range b.R.All() {
 		if o.Kind != op.Read || slices.Contains([]string{"getTalk", "say", "stopTalk"}, o.Name) {
 			continue

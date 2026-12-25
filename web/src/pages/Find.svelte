@@ -225,7 +225,7 @@
     background: var(--tint2);
     color: var(--ink);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .sh {
       flex-wrap: wrap;
     }

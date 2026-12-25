@@ -85,7 +85,7 @@
   let factText = $state("");
   // Two that are one.
   let q = $state("");
-  const others = data(() => (merge ? api.findCompanies({ q: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
+  const others = data(() => (merge ? api.findCompanies({ text: q.trim() || undefined, limit: 8 }) : globalThis.Promise.resolve({ companies: [] as Company[], total: 0 })), []);
   const join = (other: Company) => doing.do(async () => (await api.mergeCompanies({ id, other: other.id }), (merge = false), tell(t(`${other.name} gehört jetzt hierher.`, `${other.name} is part of this now.`), { undo: true })));
   const line = $derived(c ? [c.industry, c.size && t(`${c.size} Leute`, `${c.size} people`)].filter(Boolean).join(", ") : "");
   const address = $derived(c?.street ? [c.street, [c.zip, c.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") : (c?.city ?? ""));
@@ -200,7 +200,7 @@
 </div>
 
 {#if moment}<MomentSheet id={moment} onclose={() => (at.query.has("m") ? void go(`/companies/${id}`, true) : (moment = 0))} />{/if}
-{#if person || addPerson}<PersonSheet id={person} company={id} onclose={() => ((addPerson = false), at.query.has("p") ? void go(`/companies/${id}`, true) : (person = 0))} />{/if}
+{#if person || addPerson}<PersonSheet id={person} name={v?.people.find((p) => p.id === person)?.name} company={id} onclose={() => ((addPerson = false), at.query.has("p") ? void go(`/companies/${id}`, true) : (person = 0))} />{/if}
 {#if change && c}<CompanySheet company={c} site={v?.site} onclose={() => (change = false)} />{/if}
 {#if deal || newDeal}<DealSheet {deal} company={id} onclose={() => ((deal = undefined), (newDeal = false))} />{/if}
 {#if fact}
@@ -489,7 +489,7 @@
       order: 9;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .id {
       gap: 12px;
     }

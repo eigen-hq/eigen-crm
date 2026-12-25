@@ -24,15 +24,15 @@
 
   // What was picked and taken off, and what stands in the field. They are in the address too: whoever
   // opens a company and comes back finds the same ones.
-  let f = $state.raw<Which>({ ...fromQuery(at.query), q: undefined }), q = $state(at.query.get("q") ?? "");
+  let f = $state.raw<Which>({ ...fromQuery(at.query), text: undefined }), q = $state(at.query.get("text") ?? "");
   let add = $state<string>(), out = $state(false), left = $state(false), more = $state(false), most = $state(60);
   const word = $derived(q.trim());
-  const part = $derived<Which>({ ...f, q: word || undefined });
+  const part = $derived<Which>({ ...f, text: word || undefined });
   const all = data(async () => ({ of: part, ...(await api.findCompanies({ ...part, limit: most })) }), ["company", "moment", "deal", "person", "fact"]);
   const list = $derived(all.value?.companies ?? []), total = $derived(all.value?.total ?? 0);
   /** Which ones they are: a sentence is what the server read from it. */
   const now = $derived<Which>((all.value?.of === part && all.value.which) || part);
-  const set = (w: Which) => ((f = { ...w, q: undefined }), (q = w.q ?? ""));
+  const set = (w: Which) => ((f = { ...w, text: undefined }), (q = w.text ?? ""));
   const asked = $derived(narrow(part));
 
   const c = data(() => api.getCircle(), ["company", "moment", "deal"]);
@@ -45,11 +45,11 @@
   const whose = $derived(now.owner === "me" ? here.me?.person.sub ?? "" : now.owner ?? "");
   const face = $derived(faces && (whose === "nobody" ? !!team.value?.nobodys : !!team.value?.people.some((m) => m.sub === whose && (m.customers || m.away))));
   // What another part of the page shows already is not said twice.
-  const chips = $derived((all.value?.conditions ?? []).filter((x) => !(x.field === "q" && !all.value?.which) && !(x.field === "owner" && face) && !(x.field === "only" && now.only !== "never")));
+  const chips = $derived((all.value?.conditions ?? []).filter((x) => !(x.field === "text" && !all.value?.which) && !(x.field === "owner" && face) && !(x.field === "only" && now.only !== "never")));
 
   // Somebody by their name or number: who it was matters as much as where they work.
   const called = $derived(/^[+\d(][\d\s()/.–-]{4,}$/.test(word));
-  const who = data(async () => (word.length > 1 ? await api.findPeople({ q: word }) : { people: [] as Person[], near: false }), ["person"]);
+  const who = data(async () => (word.length > 1 ? await api.findPeople({ text: word }) : { people: [] as Person[], near: false }), ["person"]);
   const people = $derived(word && !all.value?.which && !who.value?.near ? (who.value?.people ?? []).slice(0, called ? 5 : 3) : []);
 
   $effect(() => {
@@ -359,7 +359,7 @@
       display: none;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .ago {
       display: none;
     }

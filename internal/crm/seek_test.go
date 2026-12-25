@@ -204,7 +204,7 @@ func TestOneSetForAll(t *testing.T) {
 		}
 		var in manyIn
 		raw, _ := json.Marshal(x.in)
-		_ = json.Unmarshal(raw, &in)
+		_ = json.Unmarshal([]byte(strings.Replace(string(raw), `"q":`, `"text":`, 1)), &in)
 		if in.Owner == "Ben" {
 			in.Owner = "ben"
 		}

@@ -44,7 +44,7 @@ type mergeIn struct {
 func (c *CRM) doubles() {
 	jobs.Handle(c.Jobs, "double", 1, 3, c.double)
 	c.Jobs.Daily("doubles", 5, -1, func(ctx context.Context) error { return c.double(ctx, none{}) })
-	op.Add(c.R, op.Op{Name: "mergePeople", Kind: op.Write, Title: words.T{De: "Einträge zusammengelegt", En: "Merged two entries"}, Does: words.T{De: "Einträge zusammenlegen", En: "Merge two entries"},
+	op.Add(c.R, op.Op{Name: "mergePeople", Kind: op.Write, Rare: true, Title: words.T{De: "Einträge zusammengelegt", En: "Merged two entries"}, Does: words.T{De: "Einträge zusammenlegen", En: "Merge two entries"},
 		About: "Two entries for one person become one: addresses, numbers, mails and what we know move over, gaps are filled. If one of them objected to advertising, that stays."},
 		func(ctx context.Context, in mergeIn) (Person, error) { return c.mergePeople(ctx, in.ID, in.Other) })
 }

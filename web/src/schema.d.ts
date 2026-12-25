@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/addFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a file
+         * @description Brings a file in from outside, such as a price list, a list of contacts or a paper to attach: with its content, or from a link. It answers the file's number, which the calls that take a file want. By itself nothing is done with it.
+         */
+        post: operations["addFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/addMoment": {
         parameters: {
             query?: never;
@@ -604,6 +624,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forgetCompanies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete old contacts for good
+         * @description Deletes several companies for good, each with its people and everything that was said, also from the log, such as those listLongAgo names. Nothing brings them back. Who said they want no advertising is still not written to.
+         */
+        post: operations["forgetCompanies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/forgetCompany": {
         parameters: {
             query?: never;
@@ -778,6 +818,26 @@ export interface paths {
          * @description Our own page where people who do not know us yet ask something: its address for a link or a QR code, the HTML to put into our website, and where a form the website already has can send to. What is sent there is with a customer seconds later, with an answer prepared. For: how do enquiries from our website get in here, contact form, lead form, QR code for the fair.
          */
         post: operations["getEnquiryPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a file
+         * @description What stands in a file here, as text: a PDF, Word, Excel, a presentation, a list. A long one comes in parts. For what a paper of ours or of somebody else really says, such as a price.
+         */
+        post: operations["getFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1344,6 +1404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listLongAgo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Looked at old contacts
+         * @description Customers nobody has been in touch with for so long that what we know about their people should go (GDPR): three full years for those who never bought, ten for those who did. For "what do we have to delete", "clean up old contacts". forgetCompanies deletes those who are not needed.
+         */
+        post: operations["listLongAgo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listMailboxes": {
         parameters: {
             query?: never;
@@ -1395,7 +1475,7 @@ export interface paths {
         put?: never;
         /**
          * Look through what was said
-         * @description Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in.
+         * @description Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With text what stands around the words comes along, and the file it stands in.
          */
         post: operations["listMoments"];
         delete?: never;
@@ -1495,7 +1575,7 @@ export interface paths {
         put?: never;
         /**
          * See prepared work
-         * @description Lists the prepared steps that wait for a decision, most important first: each with what it would do, why, and what happens without it.
+         * @description Lists the prepared steps that wait for a decision, most important first: each with why, and what happens without it. What exactly it would do, such as the text of a mail, is in getProposal.
          */
         post: operations["listProposals"];
         delete?: never;
@@ -1718,6 +1798,26 @@ export interface paths {
          * @description Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking.
          */
         post: operations["noteConsent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/postponeDay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put off a day
+         * @description Moves everything of one day to another in one go: the person's prepared steps and what they promised by then. For "I am ill", "push everything from Friday to next week". Meetings stay and are named in the answer, for others come to them. One undo brings all of it back.
+         */
+        post: operations["postponeDay"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2195,7 +2295,7 @@ export interface paths {
         put?: never;
         /**
          * Undo
-         * @description Takes back one act from listLog: everything it changed is as before. What someone changed again since stays. An undo can be undone too.
+         * @description Takes back one act, by the number in undo of the answer to it, or from listLog: everything it changed is as before. What someone changed again since stays. An undo can be undone too.
          */
         post: operations["undo"];
         delete?: never;
@@ -2497,6 +2597,58 @@ export interface operations {
                         result?: {
                             [key: string]: unknown;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    addFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description with its ending, such as Price list 2027.pdf. With link it may be left out */
+                    name?: string;
+                    /** @description what is in it, for plain text: csv, vcf, txt, md */
+                    text?: string;
+                    /** @description what is in it as base64, for any other kind, up to 5 MB */
+                    data?: string;
+                    /** @description instead: where it lies on the internet, open to everybody, up to 20 MB */
+                    link?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        file: {
+                            id: number;
+                            sha256: string;
+                            name: string;
+                            mime: string;
+                            size: number;
+                            at: string;
+                        };
+                        says: string;
                     };
                 };
             };
@@ -2825,6 +2977,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -4092,7 +4246,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                    q?: string;
+                    text?: string;
                     /**
                      * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                      * @enum {string}
@@ -4371,7 +4525,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                    q?: string;
+                    text?: string;
                     /**
                      * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                      * @enum {string}
@@ -4555,10 +4709,10 @@ export interface operations {
                             /** @description the words around them; a file's name stands before them when it is one */
                             text: string;
                         }[];
-                        /** @description q was a sentence and was read as this */
+                        /** @description text was a sentence and was read as this */
                         which?: {
                             /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                            q?: string;
+                            text?: string;
                             /**
                              * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                              * @enum {string}
@@ -4623,7 +4777,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description words in any order: a name, and what else is known, such as the company, the town, a mail address; or a phone number. Empty: the latest contacts */
-                    q?: string;
+                    text?: string;
                 };
             };
         };
@@ -4688,6 +4842,44 @@ export interface operations {
                             /** @description the last contact */
                             lastAt?: string;
                         }[];
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    forgetCompanies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the companies */
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
                     };
                 };
             };
@@ -4826,7 +5018,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description the number of the act, from listLog */
+                    /** @description the number of the act: undo in the answer to it, or from listLog */
                     act: number;
                 };
             };
@@ -5817,6 +6009,59 @@ export interface operations {
             };
         };
     };
+    getFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the file's number */
+                    id: number;
+                    /** @description to read on: more from the answer before */
+                    after?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        file: {
+                            id: number;
+                            sha256: string;
+                            name: string;
+                            mime: string;
+                            size: number;
+                            at: string;
+                        };
+                        /** @description where the person opens it */
+                        url: string;
+                        text: string;
+                        /** @description it goes on: call again with after set to this */
+                        more?: number;
+                        says?: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getFilters: {
         parameters: {
             query?: never;
@@ -6138,7 +6383,10 @@ export interface operations {
                         };
                         /** @description the address it goes out from; empty: this person has no mailbox here yet */
                         from?: string;
-                        signature: string;
+                        /** @description below each way of speaking */
+                        signature: {
+                            [key: string]: string;
+                        };
                         /** @description about how long it takes until the last one is out */
                         minutes: number;
                         /** @description over how many days it is spread; 1: all in one go */
@@ -7842,6 +8090,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -9014,6 +9264,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -9273,7 +9525,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @description a part of the name or the address */
-                    q?: string;
+                    text?: string;
                 };
             };
         };
@@ -9325,12 +9577,16 @@ export interface operations {
                 "application/json": {
                     /** @description only what was about this thing, such as company/12 */
                     ref?: string;
+                    /** @description only what this colleague did: a name or me; nobody: what the app did by itself */
+                    by?: string;
+                    /** @description only from this day or time on */
+                    since?: string;
+                    /** @description only up to this day, the day included, or this time */
+                    until?: string;
                     /** @description only what came in this way: page, chat, assistant, auto or rule */
                     via?: string;
                     /** @description only acts older than this one, to read on */
                     before?: number;
-                    /** @description only acts from this time on (UTC, RFC 3339) */
-                    since?: string;
                     /** @description how many, 50 when left out, at most 1000 */
                     limit?: number;
                 };
@@ -9367,6 +9623,52 @@ export interface operations {
                         }[];
                         /** @description there are older ones: ask again with before */
                         more?: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    listLongAgo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        companies: {
+                            id: number;
+                            name: string;
+                            web?: string;
+                            owner?: string;
+                            /** @description when somebody was last in touch; empty: never */
+                            lastAt?: string;
+                            /** @description how many people we know there */
+                            people: number;
+                            /** @description they bought from us once */
+                            bought?: boolean;
+                        }[];
                     };
                 };
             };
@@ -9595,7 +9897,7 @@ export interface operations {
                     /** @description only what was before this day or time, to see older ones */
                     before?: string;
                     /** @description words to look for in everything that was said, with all companies or one */
-                    q?: string;
+                    text?: string;
                     /** @description 30 when left out */
                     limit?: number;
                 };
@@ -10881,6 +11183,60 @@ export interface operations {
             };
         };
     };
+    postponeDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description which day's work, 2026-12-29; left out: what lies on Today now, with everything overdue */
+                    day?: string;
+                    /** @description the day it comes back, 2027-01-04 */
+                    to: string;
+                    /** @description prepared steps that stay, by their numbers */
+                    except?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                        /** @description prepared steps that come back on that day */
+                        steps: string[];
+                        /** @description promises of ours that are now due then */
+                        promises: string[];
+                        /** @description they stay, because somebody expects us: changeAppointment moves one and tells them */
+                        meetings: {
+                            id: number;
+                            at: string;
+                            title: string;
+                            company: string;
+                        }[];
+                        note: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     postponeProposal: {
         parameters: {
             query?: never;
@@ -11008,7 +11364,7 @@ export interface operations {
                     /** @description what it should say, in the person's own words, with every day and number they named. For something that differs from customer to customer, say what */
                     say: string;
                     /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                    q?: string;
+                    text?: string;
                     /**
                      * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                      * @enum {string}
@@ -11158,7 +11514,7 @@ export interface operations {
                         /** @description of an address book: people without a company who come in all the same, by their line */
                         take?: number[];
                     }[];
-                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature */
+                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature. More than a few rows: bring them once with addFile and give its number in fileId */
                     text?: string;
                     /** @description or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there */
                     entries?: {
@@ -11920,6 +12276,8 @@ export interface operations {
                         lang: string;
                         /** @description what stands below this person's own mails */
                         signature: string;
+                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+                        bye?: string;
                         /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
                         alone: string;
                         /** @description after so many days without an answer the AI prepares a friendly nudge */
@@ -11955,6 +12313,10 @@ export interface operations {
                     files?: number[];
                     /** @description what the person looks at, such as company/12 */
                     ref?: string;
+                    /** @description when that is a card: the fields they have changed on it and not sent yet */
+                    changed?: {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -12039,6 +12401,10 @@ export interface operations {
                     files?: number[];
                     /** @description what the person looked at, such as company/12 */
                     ref?: string;
+                    /** @description when that is a card: the fields they had changed on it and not sent yet */
+                    changed?: {
+                        [key: string]: unknown;
+                    };
                     /** @description it was on its way through say when the network went, so it may have arrived */
                     tried?: boolean;
                 };
@@ -12090,6 +12456,8 @@ export interface operations {
                     subject: string;
                     /** @description the whole mail with its greeting, but without a closing line and name: those are added */
                     text: string;
+                    /** @description the closing line, such as Best regards, only where the one in their signature does not fit the mail's language or tone */
+                    bye?: string;
                     /** @description the number of the mail (moment) this answers */
                     replyTo?: number;
                     /** @description files to attach */
@@ -12704,7 +13072,7 @@ export interface operations {
                         /** @description of an address book: people without a company who come in all the same, by their line */
                         take?: number[];
                     }[];
-                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature */
+                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature. More than a few rows: bring them once with addFile and give its number in fileId */
                     text?: string;
                     /** @description or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there */
                     entries?: {
@@ -12995,7 +13363,7 @@ export interface operations {
                     "application/json": {
                         which: {
                             /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                            q?: string;
+                            text?: string;
                             /**
                              * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
                              * @enum {string}
@@ -13057,7 +13425,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description the number of the act, from listLog */
+                    /** @description the number of the act: undo in the answer to it, or from listLog */
                     act: number;
                 };
             };

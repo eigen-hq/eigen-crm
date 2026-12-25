@@ -19,10 +19,11 @@
   import MyTimes from "../parts/MyTimes.svelte";
   import Papers from "../parts/Papers.svelte";
   import Website from "../parts/Website.svelte";
+  import { siteOf } from "../site";
   let { me }: { me: Me } = $props();
   const s = data(() => api.getSettings(), ["kit_setting"]);
   const v = $derived(s.value);
-  let about = $derived(v?.aboutUs ?? ""), website = $derived(v?.website ?? ""), signature = $derived(v?.signature ?? "");
+  let about = $derived(v?.aboutUs ?? ""), website = $derived(v?.website || (v ? siteOf(me.person.email) : "")), signature = $derived(v?.signature ?? "");
   const doing = new Doing(), reading = new Doing();
   const save = (x: Partial<Settings>) => doing.do(async () => (s.set((await api.saveSettings(x as Parameters<typeof api.saveSettings>[0])) as Settings), tell(t("Gespeichert.", "Saved."))));
   // What was written is kept when one leaves the field. What stood there before is one press away.
@@ -73,7 +74,7 @@
   ]);
   const parts = $derived(groups.flatMap(([, l]) => l)), known = $derived(!!v && !!boxes.value && !!door.value);
   // At a desk something is always open: what needs somebody comes first.
-  const wide = new MediaQuery("min-width: 1100px");
+  const wide = new MediaQuery("min-width: 68.75em");
   const open = $derived(parts.find((p) => p.id === at.part) ?? (wide.current && known ? (parts.find((p) => p.need) ?? parts[0]) : undefined));
   // Where one takes the other's place, the keyboard goes along: to the way back, and back to the row.
   let box = $state<HTMLElement>(), was = at.part;
@@ -111,18 +112,18 @@
         </nav>
         <div class="open">
           {#if !open}<div class="wait" style:height="320px"></div>
-          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
-          {:else if open.id === "privacy"}<Privacy />
-          {:else if open.id === "install"}<Install />
+          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} alone={!!alone} />
+          {:else if open.id === "privacy"}<Privacy alone={!!alone} />
+          {:else if open.id === "install"}<Install alone={!!alone} />
           {:else}
             <section class="card" id={open.id}>
-              <h2 class="ct" class:said={alone}><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
+              <h2 class={alone ? "vh" : "ct"}><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
               {#if open.id === "us"}
                 <p class="t2 intro">{t("Danach schreibe ich Mails, erkenne passende Kunden und nenne Preise. Je genauer, desto besser.", "I go by this when I write emails, spot good customers and quote prices. The more precise, the better.")}</p>
                 <textarea class="in" bind:value={about} onchange={() => keep("aboutUs", about)} aria-label={t("Über euch", "About you")} placeholder={t("Was macht ihr, für wen, und was kostet es?", "What do you do, for whom, and what does it cost?")}></textarea>
                 <form class="web" onsubmit={(e) => (e.preventDefault(), read())}>
                   <label class="field"><span>{t("Eure Webseite", "Your website")}</span><input bind:value={website} placeholder="example.com" autocapitalize="none" spellcheck="false" /></label>
-                  <button class="b l" disabled={reading.now || !website.trim()}>{reading.now ? t("Ich lese …", "Reading …") : t("Neu nachlesen", "Read it again")}</button>
+                  <button class="b l" disabled={reading.now || !website.trim()}>{reading.now ? t("Ich lese …", "Reading …") : about ? t("Neu nachlesen", "Read it again") : t("Nachlesen", "Look it up")}</button>
                 </form>
                 {#if reading.fault}<Fault fault={reading.fault} small />{/if}
               {:else if open.id === "papers"}
@@ -145,7 +146,7 @@
                 <Routines ideas={[t("Sag mir jeden Montag um 8, wer sich seit zwei Wochen nicht gemeldet hat", "Tell me every Monday at 8 who has not been in touch for two weeks"), t("Jeden Freitag um 15 Uhr: Was ist diese Woche reingekommen und was ist offen?", "Every Friday at 3 pm: what came in this week, and what is still open?"), t("Am 1. jedes Monats: Welche Angebote liegen schon länger als vier Wochen?", "On the 1st of every month: which offers have been out for more than four weeks?")]} />
               {:else if open.id === "me"}
                 <label class="field"><span>{t("Unter deinen Mails steht", "At the end of your emails")}</span><textarea bind:value={signature} onchange={() => keep("signature", signature)}></textarea></label>
-              {:else if open.id === "look"}<Look />{/if}
+              {:else if open.id === "look"}<Look keys={t("/ führt in die Zeile für Fragen, J und K blättern auf Heute", "/ leads to the line for questions, J and K move on Today")} />{/if}
               {#if doing.fault}<Fault fault={doing.fault} small />{/if}
             </section>
           {/if}
@@ -229,7 +230,7 @@
     padding-top: 0;
   }
   /* Where there is room for one of the two: the parts, or the one that was opened. */
-  @media (max-width: 1099.9px) {
+  @media (max-width: 68.74em) {
     .both {
       grid-template-columns: minmax(0, 1fr);
       max-width: 760px;
@@ -241,11 +242,6 @@
     .row > :global(svg:last-child) {
       display: block;
     }
-  }
-  /* The headline says it already; whoever listens to the page still needs it. */
-  .said {
-    position: absolute;
-    clip-path: inset(50%);
   }
   .intro {
     text-wrap: pretty;

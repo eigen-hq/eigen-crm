@@ -146,6 +146,7 @@ func (c *CRM) setup() error {
 	op.Enum(c.R, lessQuiet, lessLate)
 	op.Enum(c.R, moveWon, moveLost, moveOn, moveSlipped, moveAmount, moveNew)
 	c.seeks.listens(c.DB)
+	c.R.ByName = true
 	c.R.Named("companyId", "name, domain or a mail address there", c.companyCalled)
 	c.companies()
 	c.searching()
@@ -166,8 +167,10 @@ func (c *CRM) setup() error {
 	c.questions()
 	c.finding()
 	c.today()
+	c.puttingOff()
 	c.settings()
 	c.forgetting()
+	c.forgettingLongAgo()
 	c.sharing()
 	c.outside()
 	c.teaming()

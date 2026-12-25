@@ -1,5 +1,5 @@
 // What the company's other apps know, an offer from one yes, and a company that fills itself.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 test("a complaint comes before any sale, an unpaid invoice stands beside the mail, and both lead to their app", async ({ page }) => {
   await page.request.post("/auth/as/jonas");
@@ -31,7 +31,7 @@ test("one yes writes the offer, and it lies there to be checked and sent", async
   await expect(await there).toHaveURL(/\/example\/erp\/to\/document\/\d+$/);
   await page.goto("/companies/14");
   await expect(page.getByRole("link", { name: /Entwurf eines Angebots, noch nicht gesendet\s*537,50/ })).toBeVisible();
-  await expect(page.getByRole("note")).toContainText("Euer Angebot liegt noch als Entwurf in Eigen ERP");
+  await expect(page.getByRole("note")).toContainText(/Euer Angebot „.+“ liegt noch als Entwurf in Eigen ERP/);
 });
 
 test("a web address is enough for a new company", async ({ page }) => {

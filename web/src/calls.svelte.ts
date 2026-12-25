@@ -8,7 +8,7 @@ import { MediaQuery } from "svelte/reactivity";
 export type Dialed = { companyId: number; company: string; who: string; phone: string; at: number; reached?: boolean; said?: string; tapes?: Tape[]; /** The prepared step it settles. */ card?: number };
 const KEY = "call", stale = 4 * 3_600_000;
 /** Where the thumb does it: one calls right from here. */
-export const small = new MediaQuery("(max-width: 720px)");
+export const small = new MediaQuery("(max-width: 45em)");
 
 class Calls {
   now = $state.raw<Dialed>();

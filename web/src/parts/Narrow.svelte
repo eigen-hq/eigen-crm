@@ -48,7 +48,7 @@
   select {
     text-overflow: ellipsis;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .more {
       grid-template-columns: 1fr 1fr;
     }

@@ -2,12 +2,11 @@ package crm
 
 import (
 	"context"
-	"net"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -35,7 +34,7 @@ var providers = []provider{
 	// Microsoft lets no program in with a password any more: companies since 2022
 	// (learn.microsoft.com, Deprecation of Basic authentication in Exchange Online), private mailboxes since
 	// September 2024 (support.microsoft.com, Modern Authentication Methods now needed to continue syncing Outlook Email).
-	{name: "Microsoft", own: []string{"outlook.com", "outlook.de", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com"}, takes: []string{".outlook.com", ".mx.microsoft", ".office.com"}, shut: true,
+	{name: "Microsoft", own: []string{"outlook.com", "outlook.de", "hotmail.com", "hotmail.de", "live.com", "live.de", "msn.com"}, takes: mail.Microsoft, shut: true,
 		hint: words.T{De: "Eure Zelle kann auch die ganze Firma von Microsoft herüberholen, mit Mails und Kalendern. Das macht die Verwaltung in der Console unter „Bring deine Firma hierher“.", En: "Your cell can also bring the whole company over from Microsoft, with mail and calendars. An admin does that in the console, under \"Bring your company here\"."}},
 	{name: "Google", own: []string{"gmail.com", "googlemail.com"}, takes: []string{".google.com", ".googlemail.com"}, link: "https://myaccount.google.com/apppasswords",
 		hint: words.T{De: "Google will hier ein App-Passwort statt deines eigenen: 16 Buchstaben, die nur für dieses Programm gelten. Dafür muss bei Google die Bestätigung in zwei Schritten an sein.", En: "Google wants an app password here instead of your own: 16 letters that are good for this program only. For that, 2-Step Verification has to be on at Google."}},
@@ -44,25 +43,6 @@ var providers = []provider{
 	{name: "GMX", own: []string{"gmx.de", "gmx.net", "gmx.at", "gmx.ch"}, hint: words.T{De: "Bei GMX schaltest du zuerst in den Einstellungen unter „POP3/IMAP Abruf“ den Zugriff für andere Programme ein.", En: "At GMX, first switch on access for other programs in the settings, under \"POP3/IMAP\"."}},
 	{name: "WEB.DE", own: []string{"web.de"}, hint: words.T{De: "Bei WEB.DE schaltest du zuerst in den Einstellungen unter „POP3/IMAP Abruf“ den Zugriff für andere Programme ein.", En: "At WEB.DE, first switch on access for other programs in the settings, under \"POP3/IMAP\"."}},
 	{name: "Telekom", own: []string{"t-online.de", "magenta.de"}, hint: words.T{De: "Die Telekom will hier das Passwort für E-Mail-Programme. Das ist ein eigenes, du legst es im E-Mail Center an.", En: "Telekom wants the password for email programs here. It is a separate one that you create in its E-Mail Center."}},
-}
-
-// mailHosts are the servers that take a domain's mail, the first choice first. Behind a filter another
-// company's name stands there: then where Outlook looks for its settings shows whose the mailboxes are.
-func mailHosts(ctx context.Context, domain string) []string {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	var out []string
-	mx, _ := net.DefaultResolver.LookupMX(ctx, domain)
-	for _, m := range mx {
-		out = append(out, m.Host)
-	}
-	if h, err := net.DefaultResolver.LookupCNAME(ctx, "autodiscover."+domain); err == nil {
-		out = append(out, h)
-	}
-	for i, h := range out {
-		out[i] = strings.ToLower(strings.TrimSuffix(h, "."))
-	}
-	return out
 }
 
 // mailProvider recognizes who has the mailbox of an address, before anybody types a password.
@@ -75,7 +55,7 @@ func (c *CRM) mailProvider(ctx context.Context, address string) (provider, *faul
 	if i < 0 && c.hosts != nil {
 		for _, h := range c.hosts(ctx, d) {
 			if i = slices.IndexFunc(providers, func(p provider) bool {
-				return slices.ContainsFunc(p.takes, func(end string) bool { return strings.HasSuffix(h, end) })
+				return mail.Under(h, p.takes)
 			}); i >= 0 {
 				break
 			}
@@ -95,9 +75,9 @@ func (c *CRM) mailProvider(ctx context.Context, address string) (provider, *faul
 
 func (c *CRM) mailProviders() {
 	if !c.Demo {
-		c.hosts = mailHosts
+		c.hosts = mail.Hosts
 	}
-	op.Add(c.R, op.Op{Name: "getMailProvider", Kind: op.Read, Title: words.T{De: "Anbieter eines Postfachs erkennen", En: "Recognize a mailbox's provider"},
+	op.Add(c.R, op.Op{Name: "getMailProvider", Kind: op.Read, Rare: true, Title: words.T{De: "Anbieter eines Postfachs erkennen", En: "Recognize a mailbox's provider"},
 		About: "Says what connecting a mailbox at this address takes, before anyone types a password: whose it is, what kind of password it wants, and whether it can be connected at all. The person types the password on the page of the settings, never tell it to an AI."},
 		func(ctx context.Context, in struct {
 			Address string `json:"address" jsonschema:"the whole mail address"`

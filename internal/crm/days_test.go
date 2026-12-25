@@ -764,3 +764,99 @@ func TestWhyItWasLost(t *testing.T) {
 		t.Errorf("%+v", d)
 	}
 }
+
+// A day moves in one go, with what is overdue, and comes back in one go. What others count on stays.
+func TestADayIsPutOff(t *testing.T) {
+	b := start(t, false)
+	x := b.row("company", store.Set{"name": "Hafenkante", "owner": "ida", "at": store.Now()})
+	card := func(title string, s store.Set) int64 {
+		v := store.Set{"op": "", "kind": stepCall, "title": title, "input": "{}", "ref": ref("company", x), "for_sub": "ida", "state": "open", "at": store.Now(), "by_sub": ""}
+		for k, x := range s {
+			v[k] = x
+		}
+		return b.row("proposal", v)
+	}
+	meet := b.row("moment", store.Set{"company_id": x, "kind": "meeting", "dir": "none", "title": "Verkostung", "at": from(30 * time.Minute), "by_sub": "ida", "state": "here"})
+	open, keep := card("Anrufen", nil), card("Bleibt hier", nil)
+	brief, bens, anyones := card("Dein Termin", store.Set{"kind": stepBrief, "ref": ref("moment", meet)}), card("Bens", store.Set{"for_sub": "ben"}), card("Wer zuerst kommt", store.Set{"for_sub": ""})
+	due := func(day string, owner string) int64 {
+		return b.row("promise", store.Set{"company_id": x, "ours": 1, "text": "Muster schicken", "due": day, "owner": owner, "at": store.Now()})
+	}
+	late, next, his := due(b.day(-3), "ida"), due(b.day(2), "ida"), due(b.day(0), "ben")
+	to := b.day(7)
+	out := do[PutOff](b, "postponeDay", map[string]any{"to": to, "except": []int64{keep}})
+	if len(out.Steps) != 1 || out.Steps[0] != "Anrufen" || len(out.Promises) != 1 || len(out.Meetings) > 1 || !strings.Contains(out.Note, "Ein Schritt und eine Zusage kommen am ") {
+		t.Errorf("%+v", out)
+	}
+	at := func(id int64) string {
+		s, _ := store.One[string](t.Context(), b.DB, `SELECT state||' '||until FROM proposal WHERE id=?`, id)
+		return s
+	}
+	for id, want := range map[int64]string{open: "later ", keep: "open ", brief: "open ", bens: "open ", anyones: "open "} {
+		if s := at(id); !strings.HasPrefix(s, want) {
+			t.Errorf("card %d is %q, not %q", id, s, want)
+		}
+	}
+	if count(b, `promise WHERE due=? AND id=?`, to, late) != 1 || count(b, `promise WHERE due=? AND id IN (?,?)`, to, next, his) != 0 {
+		t.Error("the wrong promises moved")
+	}
+	b.undo("postponeDay")
+	if at(open) != "open " || count(b, `promise WHERE due=? AND id=?`, b.day(-3), late) != 1 {
+		t.Error("not taken back whole")
+	}
+	// Then the day it came back to moves on.
+	do[PutOff](b, "postponeDay", map[string]any{"to": to})
+	if out = do[PutOff](b, "postponeDay", map[string]any{"day": to, "to": b.day(9)}); len(out.Steps) != 2 || len(out.Promises) != 1 || len(out.Meetings) != 0 {
+		t.Errorf("%+v", out)
+	}
+	for _, in := range []map[string]any{{"to": b.day(0)}, {"day": b.day(-1), "to": b.day(1)}, {"day": to, "to": b.day(3)}} {
+		if c := refused(b, "postponeDay", in); c != "input" {
+			t.Error(in, c)
+		}
+	}
+}
+
+// TestOldContactsGo: who has not been in touch for years is laid out once a year to delete, those who bought much later.
+func TestOldContactsGo(t *testing.T) {
+	b := start(t, false)
+	add := func(name, owner string, years int, stage, per string) int64 {
+		x := do[Company](b, "createCompany", map[string]any{"name": name, "owner": owner, "person": "Kim " + name, "mail": "kim@" + strings.ToLower(name) + ".example"})
+		at := store.Time(time.Now().AddDate(-years, 0, 0))
+		if stage != "" {
+			do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee", "stage": stage, "amount": 5000, "per": per})
+		}
+		for _, q := range []string{`UPDATE company SET at=?1 WHERE id=?2`, `UPDATE moment SET at=?1 WHERE company_id=?2`} {
+			if _, _, err := b.DB.Exec(t.Context(), q, at, x.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return x.ID
+	}
+	gone, kept := add("Alt", "", 5, "", ""), add("Uralt", "", 5, "lost", "month")
+	add("Jung", "", 1, "", "")
+	add("Kaufte", "", 5, "won", "once")
+	add("Zahlt", "", 12, "won", "month")
+	add("Offen", "", 5, "offer", "month")
+	long := add("Damals", "", 12, "won", "once")
+	bens := add("Bens", "ben", 5, "", "")
+	do[any](b, "noteConsent", map[string]any{"id": do[Whole](b, "getCompany", map[string]any{"id": gone}).People[0].ID, "yes": false, "how": "am Telefon"})
+	if _, _, err := b.DB.Exec(t.Context(), `UPDATE moment SET at=? WHERE company_id=?`, store.Time(time.Now().AddDate(-5, 0, 0)), gone); err != nil {
+		t.Fatal(err)
+	}
+	b.must(b.lookAtLongAgo)
+	b.must(b.lookAtLongAgo)
+	ps := b.waiting("forgetCompanies", "for_sub=''")
+	if len(ps) != 1 || string(ps[0].Input) != js(map[string]any{"ids": []int64{gone, kept, long}}) {
+		t.Fatalf("%+v", ps)
+	}
+	if theirs := b.waiting("forgetCompanies", "for_sub='ben'"); len(theirs) != 1 || string(theirs[0].Input) != js(map[string]any{"ids": []int64{bens}}) {
+		t.Errorf("%+v", theirs)
+	}
+	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID, "changes": map[string]any{"ids": []int64{gone, long}}})
+	if n := count(b, `company WHERE id IN (?,?)`, gone, long); n != 0 || count(b, `company WHERE id=?`, kept) != 1 || count(b, `person WHERE name='Kim Alt'`) != 0 {
+		t.Error("what was agreed to is not what went")
+	}
+	if at, err := b.saidNo(t.Context(), "kim@alt.example"); err != nil || at == "" {
+		t.Errorf("their no went with them: %q %v", at, err)
+	}
+}

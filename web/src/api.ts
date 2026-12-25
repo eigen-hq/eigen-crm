@@ -9,6 +9,7 @@ type Out<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>;
 
 export type Today = Out<"getToday">;
 export type Card = Today["cards"][number];
+export type Put = Out<"listProposals">["proposals"][number];
 export type Whole = Out<"getCompany">;
 export type Company = Whole["company"];
 export type Person = Whole["people"][number];

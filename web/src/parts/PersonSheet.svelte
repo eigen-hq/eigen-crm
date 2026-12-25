@@ -14,7 +14,7 @@
   import Phone from "./Phone.svelte";
   import ToPhone from "./ToPhone.svelte";
 
-  let { id = 0, company, onclose }: { id?: number; company: number; onclose: () => void } = $props();
+  let { id = 0, name = "", company, onclose }: { id?: number; /** Who it is, known before the rest has loaded. */ name?: string; company: number; onclose: () => void } = $props();
   const p = data(async () => (id ? await api.getPerson({ id }) : undefined), ["person", "address", "fact"]);
   const x = $derived(p.value?.person);
   // svelte-ignore state_referenced_locally
@@ -54,7 +54,7 @@
 </script>
 
 {#if forget && x}<Forget ref="person/{id}" name={x.name} onclose={() => (forget = false)} ongone={onclose} />
-{:else}<Sheet title={x?.name ?? t("Neuer Mensch", "New person")} {onclose}>
+{:else}<Sheet title={x?.name ?? (name || t("Neuer Mensch", "New person"))} {onclose}>
   {#snippet lead()}{#if x}<Avatar name={x.name} size={36} />{/if}{/snippet}
   {#if p.fault}<Fault fault={p.fault} again={p.again} />
   {:else if edit}

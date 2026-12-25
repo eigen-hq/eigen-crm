@@ -73,7 +73,7 @@
     width: 28px;
     height: 28px;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .ask {
       left: 50%;
     }

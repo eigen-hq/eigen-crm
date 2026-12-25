@@ -2,6 +2,7 @@
   // A mail that is ready, on paper one can write on. What leaves is seen
   // before the button that sends it, so what it answers stands below it.
   import { data, when, t, type CardProps } from "@cell/app";
+  import { arrived } from "@cell/ui/keyboard";
   import Avatar from "@cell/app/Avatar.svelte";
   import Files from "@cell/app/Files.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -34,7 +35,7 @@
 <div class="paper">
   {#if heads && !done}
     <div class="heads">
-      <label class="field"><span>{t("An", "To")}</span><input value={(input.to ?? []).join(", ")} onchange={(e) => change({ to: list(e.currentTarget.value) })} /></label>
+      <label class="field"><span>{t("An", "To")}</span><input use:arrived value={(input.to ?? []).join(", ")} onchange={(e) => change({ to: list(e.currentTarget.value) })} /></label>
       <label class="field"><span>{t("Kopie an", "Copy to")}</span><input value={(input.cc ?? []).join(", ")} onchange={(e) => change({ cc: list(e.currentTarget.value) })} /></label>
       <label class="field wide"><span>{t("Betreff", "Subject")}</span><input value={input.subject ?? ""} oninput={(e) => change({ subject: e.currentTarget.value })} /></label>
     </div>
@@ -52,7 +53,7 @@
   {/if}
   {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
   <textarea aria-label={t("Text der Mail", "The email")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
-  {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
+  {#if mine.signature}<p class="sig">{mine.below(input.bye)}</p>{/if}
   <Attach {input} {change} {done} written={p.input.text} />
   {#if input.meeting}
     <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "The invitation goes with it")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
@@ -217,7 +218,7 @@
     border-top: 1px solid var(--hl);
     color: var(--t2);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .said {
       gap: 8px;
     }

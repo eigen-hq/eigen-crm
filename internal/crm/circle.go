@@ -47,7 +47,7 @@ type Circle struct {
 }
 
 func (c *CRM) circles() {
-	op.Add(c.R, op.Op{Name: "getCircle", Kind: op.Read, Title: words.T{De: "Wie nah alle sind", En: "How close everyone is"},
+	op.Add(c.R, op.Op{Name: "getCircle", Kind: op.Read, Brief: briefCircle, Title: words.T{De: "Wie nah alle sind", En: "How close everyone is"},
 		About: "How many companies there are, how many buy, how many have gone quiet, and who is close: the companies by how long ago the last contact was. For the names behind a number use findCompanies with only."},
 		func(ctx context.Context, _ none) (Circle, error) {
 			out := Circle{Rings: []Ring{{Days: 7}, {Days: 31}, {Days: 92}, {}}}

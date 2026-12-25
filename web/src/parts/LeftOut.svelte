@@ -7,7 +7,7 @@
   import { api } from "../api";
   let { onclose }: { onclose: () => void } = $props();
   let q = $state("");
-  const all = data(() => api.listLeftOut({ q: q.trim() || undefined }), ["company", "judged"]);
+  const all = data(() => api.listLeftOut({ text: q.trim() || undefined }), ["company", "judged"]);
   const v = $derived(all.value);
   const doing = new Doing();
   const kinds: Record<string, string> = { other: t("Kein Kunde", "Not a customer"), private: t("Privat", "Private"), bulk: t("Werbung oder Rundschreiben", "Advertising or a newsletter"), "taken-out": t("Hast du oder jemand von euch herausgenommen", "You or a colleague took them out") };

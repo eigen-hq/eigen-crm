@@ -1,7 +1,7 @@
 // The days of those who talk to customers: one in the field with a phone, one
 // who calls from the office, and the boss who asks how things stand.
 import { audit } from "@cell/ui/a11y";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./hands";
 
 test.describe.configure({ mode: "serial" });
 const as = (page: Page, who: string) => page.request.post(`/auth/as/${who}`);
@@ -101,7 +101,7 @@ test.describe("in the field", () => {
     await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toBeFocused();
     await expect(areas).toBeHidden();
     await page.keyboard.type("Harms will");
-    await page.getByRole("heading", { level: 1 }).click();
+    await page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" }).blur();
     await areas.getByRole("link", { name: "Kunden", exact: true }).click();
     await expect(page).toHaveURL(/\/companies$/);
     await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toHaveValue("Harms will");

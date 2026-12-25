@@ -9,6 +9,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
+	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -23,6 +24,7 @@ type Settings struct {
 	AboutUs   string `json:"aboutUs" jsonschema:"what we do, for whom, and what it costs: every draft and every search goes by this"`
 	Lang      string `json:"lang" jsonschema:"de or en: what the AI writes for us in here"`
 	Signature string `json:"signature" jsonschema:"what stands below this person's own mails"`
+	Bye       string `json:"bye,omitempty" jsonschema:"the closing line it begins with: a mail with another one (bye) has that in its place"`
 	Alone     string `json:"alone" jsonschema:"ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it"`
 	QuietDays int    `json:"quietDays" jsonschema:"after so many days without an answer the AI prepares a friendly nudge"`
 }
@@ -49,11 +51,13 @@ func (c *CRM) signature(ctx context.Context, sub, name string) string {
 
 func (c *CRM) current(ctx context.Context) Settings {
 	p := who.From(ctx)
-	return Settings{Company: c.Company(ctx), Website: c.setting(ctx, "website"), AboutUs: c.aboutUs(ctx), Lang: c.Lang(), Signature: c.signature(ctx, p.Sub, p.Name), Alone: c.DB.Setting(ctx, "alone", "ask"), QuietDays: c.quiet(ctx)}
+	sig := c.signature(ctx, p.Sub, p.Name)
+	bye, _ := mail.Ends(sig)
+	return Settings{Company: c.Company(ctx), Website: c.setting(ctx, "website"), AboutUs: c.aboutUs(ctx), Lang: c.Lang(), Signature: sig, Bye: bye, Alone: c.DB.Setting(ctx, "alone", "ask"), QuietDays: c.quiet(ctx)}
 }
 
 func (c *CRM) settings() {
-	op.Add(c.R, op.Op{Name: "getSettings", Kind: op.Read, Title: words.T{De: "Einstellungen ansehen", En: "See the settings"},
+	op.Add(c.R, op.Op{Name: "getSettings", Kind: op.Read, Rare: true, Title: words.T{De: "Einstellungen ansehen", En: "See the settings"},
 		About: "What we told the CRM about ourselves, how mails are signed, and what the AI may do by itself."},
 		func(ctx context.Context, _ none) (Settings, error) { return c.current(ctx), nil })
 	type in struct {
@@ -65,7 +69,7 @@ func (c *CRM) settings() {
 		Alone     *string `json:"alone,omitempty" jsonschema:"ask or answers"`
 		QuietDays *int    `json:"quietDays,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Does: words.T{De: "Einstellungen ändern", En: "Change the settings"}, Lasting: store.WhyAnew,
+	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Rare: true, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Does: words.T{De: "Einstellungen ändern", En: "Change the settings"}, Lasting: store.WhyAnew,
 		About: "Changes the settings given. To let the AI answer by itself use answerAlone."},
 		func(ctx context.Context, in in) (Settings, error) {
 			if in.Alone != nil && *in.Alone != "ask" && *in.Alone != "answers" || in.Lang != nil && *in.Lang != "de" && *in.Lang != "en" || in.QuietDays != nil && (*in.QuietDays < 1 || *in.QuietDays > 90) {
@@ -91,7 +95,7 @@ func (c *CRM) settings() {
 			c.DB.Tell("kit_setting")
 			return c.current(ctx), nil
 		})
-	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: store.WhyAnew,
+	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Rare: true, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: store.WhyAnew,
 		About: "Lets the AI answer people who wrote first by itself, half an hour later, so one can still stop it. Only when the person asks for exactly that. Back to asking each time: saveSettings with alone: ask."},
 		func(ctx context.Context, _ none) (Settings, error) {
 			if err := c.DB.SetSetting(ctx, "alone", "answers"); err != nil {
@@ -105,7 +109,7 @@ func (c *CRM) settings() {
 	type website struct {
 		Website string `json:"website"`
 	}
-	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Does: words.T{De: "Unsere Webseite lesen", En: "Read our website"}, Lasting: store.WhyAnew,
+	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Rare: true, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Does: words.T{De: "Unsere Webseite lesen", En: "Read our website"}, Lasting: store.WhyAnew,
 		About: "Reads our own website and writes down what we do, for whom and what it costs. The person can change it with saveSettings."},
 		func(ctx context.Context, in website) (Settings, error) {
 			d := host(in.Website)
@@ -180,7 +184,7 @@ type Lately struct {
 }
 
 func (c *CRM) today() {
-	op.Add(c.R, op.Op{Name: "getToday", Kind: op.Read, Title: words.T{De: "Heute ansehen", En: "See today"},
+	op.Add(c.R, op.Op{Name: "getToday", Kind: op.Read, Brief: briefToday, Title: words.T{De: "Heute ansehen", En: "See today"},
 		About: "What matters today: prepared steps to decide, meetings, promises that are due, and what the AI took care of since yesterday. For \"what is up\", \"what do I have to do\". With team: of all colleagues, with whose it is."},
 		func(ctx context.Context, in struct {
 			Team bool `json:"team,omitempty" jsonschema:"what is on everybody's desk, not only on this person's"`
@@ -239,7 +243,7 @@ func (c *CRM) today() {
 				}
 			}
 			get(func() error {
-				t.Later, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE state='later' AND (for_sub='' OR for_sub=?)`, sub)
+				t.Later, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE state IN ('later','timed') AND (for_sub='' OR for_sub=?)`, sub)
 				return err
 			})
 			get(func() error {

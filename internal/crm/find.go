@@ -108,7 +108,7 @@ func (c *CRM) finding() {
 		Text  *string `json:"text,omitempty" jsonschema:"whom to look for, said better"`
 		State *string `json:"state,omitempty" jsonschema:"looking: go on and find more. paused: stop"`
 	}
-	op.Add(c.R, op.Op{Name: "updateSearch", Kind: op.Write, Title: words.T{De: "Suche geändert", En: "Changed a search"}, Does: words.T{De: "Suche ändern", En: "Change a search"},
+	op.Add(c.R, op.Op{Name: "updateSearch", Kind: op.Write, Rare: true, Title: words.T{De: "Suche geändert", En: "Changed a search"}, Does: words.T{De: "Suche ändern", En: "Change a search"},
 		About: "Changes whom a search looks for, has it find more, or pauses it."},
 		func(ctx context.Context, in update) (Search, error) {
 			s, err := c.search(ctx, in.ID)
@@ -138,7 +138,7 @@ func (c *CRM) finding() {
 			}
 			return c.search(ctx, s.ID)
 		})
-	op.Add(c.R, op.Op{Name: "dropSearch", Kind: op.Write, Title: words.T{De: "Suche gelöscht", En: "Deleted a search"}, Does: words.T{De: "Suche löschen", En: "Delete a search"},
+	op.Add(c.R, op.Op{Name: "dropSearch", Kind: op.Write, Rare: true, Title: words.T{De: "Suche gelöscht", En: "Deleted a search"}, Does: words.T{De: "Suche löschen", En: "Delete a search"},
 		About: "Deletes a search with those nobody said yes to. Companies taken over stay."},
 		func(ctx context.Context, in one) (Done, error) {
 			s, err := c.search(ctx, in.ID)
@@ -153,7 +153,7 @@ func (c *CRM) finding() {
 		Yes    bool   `json:"yes" jsonschema:"true: take them over, and prepare how to approach them. false: they do not fit"`
 		Reason string `json:"reason,omitempty" jsonschema:"why not, in the person's words; the search learns from it"`
 	}
-	op.Add(c.R, op.Op{Name: "judgeProspect", Kind: op.Write, Title: words.T{De: "Über einen Fund entschieden", En: "Decided about a find"}, Does: words.T{De: "Über einen Fund entscheiden", En: "Decide about a find"},
+	op.Add(c.R, op.Op{Name: "judgeProspect", Kind: op.Write, Rare: true, Title: words.T{De: "Über einen Fund entschieden", En: "Decided about a find"}, Does: words.T{De: "Über einen Fund entscheiden", En: "Decide about a find"},
 		About: "Says yes or no to a company the search found. With yes it is taken over and the first approach is prepared, in a way the law allows."},
 		func(ctx context.Context, in judge) (Prospect, error) { return c.decide(ctx, in.ID, in.Yes, in.Reason) })
 }

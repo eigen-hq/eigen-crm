@@ -1,10 +1,10 @@
 // Every page as people meet it: at a desk and on a phone, in both tones, by
 // keyboard, with a screen reader, with larger letters (WCAG 2.2 AA).
 import { audit } from "@cell/ui/a11y";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 test.describe.configure({ mode: "parallel" });
-const pages = ["/", "/deals", "/deals/past", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", ...["papers", "mail", "website", "times", "alone", "routines", "look"].map((x) => `/settings#${x}`), "/settings/log"];
+const pages = ["/", "/deals", "/deals/past", "/companies", "/companies/1", "/companies/14", "/example/erp/to/document/87", "/list", "/find", "/promises", "/questions", "/many", "/many/1", "/settings", ...["papers", "mail", "website", "times", "alone", "routines", "look", "calendar", "privacy"].map((x) => `/settings#${x}`), "/settings/log"];
 
 for (const phone of [false, true])
   test.describe(phone ? "phone" : "desk", () => {
@@ -40,7 +40,7 @@ for (const phone of [false, true])
       const press = (name: string | RegExp) => (p: P) => p.getByRole("button", { name }).first().click();
       const at = { path: "/companies", phone, lang: "de" as const }, sheet = { ...at, scope: "[role=dialog]" };
       expect(await audit(page, { name: "narrowed", path: "/companies?city=Hamburg&amountFrom=600000&owner=nobody" }, { ...at, scope: "main", open: press("Eingrenzen") })).toEqual([]);
-      expect(await audit(page, { name: "nobody", path: "/companies?q=Somer" }, at)).toEqual([]);
+      expect(await audit(page, { name: "nobody", path: "/companies?text=Somer" }, at)).toEqual([]);
       expect(await audit(page, { name: "new", path: "/companies" }, { ...sheet, open: async (p) => (await press("Dazu")(p), await p.getByRole("menuitem", { name: "Neuer Kunde" }).click(), await p.getByRole("dialog").getByLabel("Name").fill("Hotel Astra")) })).toEqual([]);
       expect(await audit(page, { name: "left out", path: "/companies" }, { ...sheet, open: press("Nachsehen") })).toEqual([]);
       expect(await audit(page, { name: "for good", path: "/companies" }, { ...sheet, open: async (p) => (await press(/^(BA )?Ben/)(p), await press("Vertretung für Ben Arslan")(p), await p.getByRole("radio", { name: "Für immer" }).click()) })).toEqual([]);

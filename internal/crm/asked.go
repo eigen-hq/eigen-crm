@@ -436,7 +436,7 @@ func (c *CRM) understands(ctx context.Context, text string) (Understood, error) 
 }
 
 func (c *CRM) searching() {
-	op.Add(c.R, op.Op{Name: "getFilters", Kind: op.Read, Title: words.T{De: "Woran man Kunden unterscheidet", En: "What tells customers apart"},
+	op.Add(c.R, op.Op{Name: "getFilters", Kind: op.Read, Rare: true, Title: words.T{De: "Woran man Kunden unterscheidet", En: "What tells customers apart"},
 		About: "What the companies here can be narrowed down by: towns, industries and details of our own (a segment, a number of machines), each with how many have it. For the fields of findCompanies, prepareToMany and exportCustomers."},
 		func(ctx context.Context, _ none) (Filters, error) {
 			x, err := c.everyone(ctx)
@@ -448,7 +448,7 @@ func (c *CRM) searching() {
 	type sentence struct {
 		Text string `json:"text"`
 	}
-	op.Add(c.R, op.Op{Name: "understandSearch", Kind: op.Read, Title: words.T{De: "Suche verstanden", En: "Understood a search"},
+	op.Add(c.R, op.Op{Name: "understandSearch", Kind: op.Read, Rare: true, Title: words.T{De: "Suche verstanden", En: "Understood a search"},
 		About:  "Turns a sentence into the fields of findCompanies.",
 		Closed: "An AI fills in the fields of findCompanies by itself."},
 		func(ctx context.Context, in sentence) (Understood, error) { return c.understands(ctx, in.Text) })

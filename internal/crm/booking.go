@@ -176,7 +176,7 @@ func (c *CRM) bookings() {
 		Ahead   *int       `json:"daysAhead,omitempty"`
 		Place   *string    `json:"place,omitempty" jsonschema:"where, as the customer reads it, or a link to a video call; empty: this person calls them"`
 	}
-	op.Add(c.R, op.Op{Name: "saveMeetingLink", Kind: op.Write, Title: words.T{De: "Terminlink geändert", En: "Changed the booking link"}, Does: words.T{De: "Terminlink ändern", En: "Change the booking link"},
+	op.Add(c.R, op.Op{Name: "saveMeetingLink", Kind: op.Write, Rare: true, Title: words.T{De: "Terminlink geändert", En: "Changed the booking link"}, Does: words.T{De: "Terminlink ändern", En: "Change the booking link"},
 		About: "Changes when customers may pick a time with this person, how long it takes and where. For sentences such as: only Tuesdays and Thursdays in the afternoon; I am away next week; by video, here is the link. Give only what changes."},
 		func(ctx context.Context, in in) (MeetingLink, error) {
 			p, err := c.Auth.Active(ctx, me(ctx))

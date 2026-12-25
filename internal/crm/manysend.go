@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"regexp"
 	"slices"
@@ -73,25 +74,44 @@ func (c *CRM) midnight(add int) time.Time {
 	return time.Date(n.Year(), n.Month(), n.Day()+add, 0, 0, 0, 0, c.Config.Zone)
 }
 
-func (c *CRM) sendToMany(ctx context.Context, in goIn) (OnItsWay, error) {
+// going is a message to many that can go out now, or why it cannot.
+func (c *CRM) going(ctx context.Context, in goIn) (Many, error) {
 	m, err := c.theMany(ctx, in.ID)
 	if err != nil {
-		return OnItsWay{}, err
+		return m, err
 	}
 	switch {
 	case m.State == "going":
-		return OnItsWay{}, fault.New(409, "is-out", "Diese Mail ist schon unterwegs. | Jeder bekommt sie nur einmal. | Schau dir an, wie weit sie ist.", "This email is already on its way. | Everybody gets it only once. | See how far it has got.").Then("getMany")
+		return m, fault.New(409, "is-out", "Diese Mail ist schon unterwegs. | Jeder bekommt sie nur einmal. | Schau dir an, wie weit sie ist.", "This email is already on its way. | Everybody gets it only once. | See how far it has got.").Then("getMany")
 	case m.State == "done" || m.State == "off":
-		return OnItsWay{}, fault.New(409, "decided", "Diese Rundmail ist abgeschlossen. | | Schreib eine neue, wenn es noch etwas zu sagen gibt.", "This message is finished. | | Write a new one if there is more to say.").Then("prepareToMany")
+		return m, fault.New(409, "decided", "Diese Rundmail ist abgeschlossen. | | Schreib eine neue, wenn es noch etwas zu sagen gibt.", "This message is finished. | | Write a new one if there is more to say.").Then("prepareToMany")
 	case in.Seen != m.Version:
-		return OnItsWay{}, seenOld()
+		return m, seenOld()
 	}
 	w, err := c.wholeMany(ctx, m.ID)
+	if err == nil && w.Writing > 0 {
+		err = fault.New(409, "still-writing", "Einen Moment noch. | Ich schreibe gerade die Sätze, die nur für einzelne sind. | In einer Minute kann sie hinaus.", "One moment. | I am still writing the sentences that are only for some of them. | It can go out in a minute.")
+	}
+	return m, err
+}
+
+// manyText is what somebody reads before they say yes to it outside the app: the text in every way of speaking it has.
+func (c *CRM) manyText(ctx context.Context, in goIn) string {
+	m, err := c.theMany(ctx, in.ID)
+	if err != nil {
+		return ""
+	}
+	var all []string
+	for _, way := range slices.Sorted(maps.Keys(m.Texts)) {
+		all = append(all, strings.TrimSpace(m.Texts[way].Subject+"\n\n"+m.Texts[way].Text))
+	}
+	return strings.Join(all, "\n\n—\n\n")
+}
+
+func (c *CRM) sendToMany(ctx context.Context, in goIn) (OnItsWay, error) {
+	m, err := c.going(ctx, in)
 	if err != nil {
 		return OnItsWay{}, err
-	}
-	if w.Writing > 0 {
-		return OnItsWay{}, fault.New(409, "still-writing", "Einen Moment noch. | Ich schreibe gerade die Sätze, die nur für einzelne sind. | In einer Minute kann sie hinaus.", "One moment. | I am still writing the sentences that are only for some of them. | It can go out in a minute.")
 	}
 	b, err := c.sender(ctx, in.From, nil)
 	if err != nil {
@@ -199,7 +219,7 @@ func (c *CRM) goOn(ctx context.Context, in one) error {
 		return err
 	}
 	hint := c.hintFor(m, g, token)
-	out := mail.Out{ID: g.MailID, To: []mail.Who{{Name: g.Name, Address: g.Mail}}, Subject: subject, Text: signed(text, c.signature(ctx, m.By, b.Name), hint)}
+	out := mail.Out{ID: g.MailID, To: []mail.Who{{Name: g.Name, Address: g.Mail}}, Subject: subject, Text: signed(text, signatureFor(g.Way, c.signature(ctx, m.By, b.Name)), hint)}
 	if hint != "" {
 		out.Unsubscribe = []string{c.address("/stop/" + token), "mailto:" + b.Address + "?subject=Abmelden"}
 	}
@@ -563,7 +583,7 @@ func (c *CRM) tryMany(ctx context.Context, in tryIn) (Tried, error) {
 	}
 	store.Note(ctx, ref("many", w.ID), w.Title)
 	subject, text := manyMail(w.Many, w.To[i])
-	out := mail.Out{ID: mail.NewID(b.Address), To: []mail.Who{{Name: b.Name, Address: b.Address}}, Subject: words.T{De: "Probe: ", En: "Sample: "}.In(or(who.From(ctx).Lang, c.Lang())) + subject, Text: signed(text, w.Signature, c.hintFor(w.Many, w.To[i], "probe"))}
+	out := mail.Out{ID: mail.NewID(b.Address), To: []mail.Who{{Name: b.Name, Address: b.Address}}, Subject: words.T{De: "Probe: ", En: "Sample: "}.In(or(who.From(ctx).Lang, c.Lang())) + subject, Text: signed(text, w.Signature[or(w.To[i].Way, waySie)], c.hintFor(w.Many, w.To[i], "probe"))}
 	if out.Files, err = c.carried(ctx, w.Files); err != nil {
 		return Tried{}, err
 	}

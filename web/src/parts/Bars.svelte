@@ -198,7 +198,7 @@
       animation: none;
     }
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .bars {
       --y: 3.5rem;
       height: 200px;

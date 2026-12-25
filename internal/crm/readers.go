@@ -21,7 +21,7 @@ type Readers struct {
 }
 
 func (c *CRM) readers() {
-	op.Add(c.R, op.Op{Name: "getReaders", Kind: op.Read, Title: words.T{De: "Wer die Mails liest", En: "Who reads your mail"},
+	op.Add(c.R, op.Op{Name: "getReaders", Kind: op.Read, Rare: true, Title: words.T{De: "Wer die Mails liest", En: "Who reads your mail"},
 		About: "Who reads the mail that comes in here: which AI and where it runs, what is not kept, and which colleagues see it. For \"who looks in here\", \"where does our data go\". Give its three sentences as they are."},
 		func(ctx context.Context, _ none) (Readers, error) {
 			ps, err := c.Auth.People(ctx)

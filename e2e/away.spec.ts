@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "./hands";
 
 // The page without a network: it opens, keeps what one enters, and sends it once.
 const line = (page: Page) => page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
@@ -120,11 +120,11 @@ test("a page is loaded when one goes there, and a file the server no longer has 
   expect(got).toEqual([]);
   let gone = 1;
   await page.route(/\/assets\/Find-.*\.js$/, (r) => (gone-- > 0 ? r.fulfill({ status: 404 }) : r.continue()));
+  await page.route(/\/assets\/Deals-.*\.js$/, (r) => r.fulfill({ status: 404 }));
   await page.getByRole("link", { name: "Neue Kunden" }).click();
   await expect(page).toHaveURL(/\/find$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // It stays away: one word about it and a way on, not a page that turns in circles.
-  await page.route(/\/assets\/Deals-.*\.js$/, (r) => r.fulfill({ status: 404 }));
   await page.getByRole("link", { name: "Geschäfte" }).click();
   await expect(page.getByRole("heading", { name: "Diese Seite lässt sich gerade nicht öffnen." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Noch einmal versuchen" })).toBeVisible();

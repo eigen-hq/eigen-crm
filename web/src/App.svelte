@@ -21,6 +21,7 @@
   import Mail from "./cards/Mail.svelte";
   import Offer from "./cards/Offer.svelte";
   import ManyDone from "./cards/ManyDone.svelte";
+  import LongAgo from "./cards/LongAgo.svelte";
   import Silent from "./cards/Silent.svelte";
   import Step from "./cards/Step.svelte";
   import ToMany from "./cards/ToMany.svelte";
@@ -70,7 +71,7 @@
     sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length,
       first: (x) =>
         mine.known && !mine.boxes.length
-          ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes), or: { label: t("Text kopieren", "Copy the text"), icon: "copy", press: () => void copy([x.text, mine.signature].filter(Boolean).join("\n\n")) } }
+          ? { label: t("Postfach verbinden und senden", "Connect a mailbox and send"), press: (yes) => (mine.wants = yes), or: { label: t("Text kopieren", "Copy the text"), icon: "copy", press: () => void copy([x.text, mine.below(x.bye)].filter(Boolean).join("\n\n")) } }
           : undefined },
     keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your documents." }, icon: "files" },
     sendToMany: { card: ToMany, yes: { de: "Senden", en: "Send" }, did: { de: "Es geht los. Die erste geht in zehn Sekunden raus.", en: "Here it goes. The first one leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.hold },
@@ -95,6 +96,7 @@
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
     double: { card: Double, yes: { de: "Zusammenlegen", en: "Merge" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
     closeDeals: { card: Silent, yes: { de: "Ablegen", en: "Put them aside" }, did: { de: "Abgelegt. Wer sich wieder meldet, ist sofort wieder da.", en: "Put aside. Whoever writes again is back at once." }, icon: "card", fixed: true, ready: (x) => !!x.ids?.length },
+    forgetCompanies: { card: LongAgo, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." }, icon: "files", fixed: true, lasting: true, ready: (x) => !!x.ids?.length },
     forecast: { card: Forecast, yes: { de: "Gelesen", en: "Got it" }, did: { de: "Gelesen.", en: "Read." }, icon: "card", fixed: true },
     updateCompany: { card: NewData, yes: { de: "Stimmt, übernehmen", en: "That is right, take it" }, did: { de: "Geändert.", en: "Changed." }, icon: "shop" },
     noteConsent: { card: Consent, yes: { de: "Stimmt, festhalten", en: "That is right, keep it" }, did: { de: "Festgehalten.", en: "Kept." }, icon: "check", ready: (x) => !!x.how?.trim() },
@@ -112,7 +114,7 @@
     return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, many: `/many/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
-    const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
+    const [c, p] = await Promise.all([api.findCompanies({ text: q, limit: 4 }), api.findPeople({ text: q })]);
     // A number nobody has, but it is one of theirs: the office is all one can say.
     const near = t("eine andere Durchwahl dort", "a different extension there");
     // Nobody is called that: who comes closest is asked for, not taken for it.

@@ -73,7 +73,7 @@
         {#if !own}<p>{g.hello}</p>{/if}
         {#if edit}<textarea aria-label={t(`Text der Mail an ${g.company}`, `The email to ${g.company}`)} value={now.text} oninput={(e) => (typed = { ...now, text: e.currentTarget.value })}></textarea>{:else}<p>{now.text}</p>{/if}
         {#if g.more && !own}<p class="more" title={g.quote ? t(`Weil es dort heißt: „${g.quote}“`, `Because it says: “${g.quote}”`) : undefined}>{g.more}</p>{/if}
-        <p class="sig">{v.signature}</p>
+        <p class="sig">{v.signature[g.way || "sie"]}</p>
         {#if hint}<p class="hint">{hint}</p>{/if}
       </div>
     {/key}
@@ -213,7 +213,7 @@
     font-size: var(--t-sm);
     line-height: 1.5;
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .paper {
       padding: 16px;
     }

@@ -189,7 +189,7 @@
     color: var(--t2);
     font-size: var(--t-sm);
   }
-  @media (max-width: 720px) {
+  @media (max-width: 45em) {
     .talk {
       padding: 0 var(--s4);
     }

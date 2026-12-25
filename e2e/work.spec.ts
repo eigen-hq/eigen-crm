@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./hands";
 
 // One example company, worked through in order, as a person would.
 test.describe.configure({ mode: "serial" });
@@ -15,7 +15,7 @@ test("a prepared mail goes out with one yes and comes back with undo", async ({ 
   await undo(page).click();
   await expect(card).toBeVisible();
   // The list is one stop for the keyboard: arrows move in it, Enter goes on into the card.
-  const list = page.getByRole("navigation", { name: "Was bereitliegt" });
+  const list = page.getByRole("toolbar", { name: "Was bereitliegt" });
   await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
   await list.locator('[tabindex="0"]').focus();
   await page.keyboard.press("ArrowDown");
@@ -39,13 +39,27 @@ test("not now puts it off, and no asks why", async ({ page }) => {
   await page.getByRole("button", { name: /^Stadtbäckerei Harms Rolf/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Morgen wieder" }).click();
-  await expect(page.getByText("1 für später zurückgelegt")).toBeVisible();
+  await page.getByRole("button", { name: "1 für später" }).click();
+  await expect(page.getByRole("dialog", { name: "Für später zurückgelegt" }).getByText(/Harms/).first()).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Kanzlei Brandis/ }).click();
   await page.getByRole("button", { name: "Nicht jetzt" }).click();
   await page.getByRole("menuitem", { name: "Brauche ich nicht" }).click();
   await page.getByRole("textbox", { name: "Warum nicht?" }).fill("Ich rufe lieber an");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: /^Kanzlei Brandis/ })).toBeHidden();
+});
+
+test("a whole day is put off, and comes back with one press", async ({ page }) => {
+  await page.goto("/");
+  const ready = page.getByRole("toolbar", { name: "Was bereitliegt" }).getByRole("button");
+  await expect(ready.first()).toBeVisible();
+  const before = await ready.count();
+  await page.getByRole("button", { name: /^Heute nicht/ }).click();
+  await page.getByRole("menuitem", { name: "Alles auf morgen" }).click();
+  await expect.poll(() => ready.count()).toBeLessThan(before);
+  await page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" }).click();
+  await expect(ready).toHaveCount(before);
 });
 
 test("what one tells it is kept, read and followed up", async ({ page }) => {
@@ -68,7 +82,7 @@ test("a mail asked for in the talk waits for a yes", async ({ page }) => {
   const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
   await line.fill("Schreib Herrn Krüger vom Astra, dass die Schulung am Montag klappt");
   await line.press("Enter");
-  await expect(page.getByText("Die Mail liegt bereit.")).toBeVisible();
+  await expect(page.getByText("Die Mail liegt bereit. Lies sie kurz, dann geht sie mit deinem Ja raus.", { exact: true })).toBeVisible();
   await expect(page.getByRole("article", { name: /Krüger/ }).getByRole("button", { name: "Senden" })).toBeVisible();
 });
 
@@ -114,7 +128,7 @@ test("two entries of one company become one, a person is forgotten for good", as
   await expect(page.getByRole("link", { name: /Tagungshaus Moorhof/ }).first()).toBeVisible();
 
   await page.goto("/companies/1");
-  await page.getByRole("button", { name: /Volker Krüger/ }).first().click();
+  await page.getByRole("button", { name: "Volker Krüger Direktor" }).click();
   await sheet.getByRole("button", { name: "Mehr", exact: true }).click();
   await page.getByRole("menuitem", { name: "Für immer löschen" }).click();
   await expect(sheet.getByText("Notierte Angaben", { exact: true })).toBeVisible();

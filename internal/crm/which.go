@@ -19,7 +19,7 @@ import (
 // Which says which companies are meant. The list, a message to many and the spreadsheet take the same
 // one, so whoever sees a list writes to exactly those in it.
 type Which struct {
-	Q          string   `json:"q,omitempty" jsonschema:"words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer"`
+	Q          string   `json:"text,omitempty" also:"q" jsonschema:"words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer"`
 	Only       Only     `json:"only,omitempty" jsonschema:"customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all"`
 	Stage      Stage    `json:"stage,omitempty" jsonschema:"their most important deal is at this stage"`
 	Owner      op.Whose `json:"owner,omitempty" jsonschema:"a colleague's name or me: those they look after; nobody: those without anyone"`
@@ -294,7 +294,7 @@ func (c *CRM) says(ctx context.Context, w Which) []Condition {
 		add(fmt.Sprintf("details/%d", i+1), s, s)
 	}
 	if w.Q != "" {
-		add("q", "„"+w.Q+"“", "“"+w.Q+"”")
+		add("text", "„"+w.Q+"“", "“"+w.Q+"”")
 	}
 	return out
 }

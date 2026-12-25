@@ -1,5 +1,5 @@
 import { audit } from "@cell/ui/a11y";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 const list = `Kundennummer;Firma;Ansprechpartner;Straße;PLZ;Ort;Telefon;E-Mail;Notiz;Keine Werbung
 10;Segelschule Alsterwind GmbH;Frau Dr. Silke Boysen;Schöne Aussicht 4;22085;Hamburg;040 5550 455-0;boysen@alsterwind.example;12.05.2025: will im Frühjahr neu bestellen;
@@ -65,7 +65,7 @@ const given = (files: Record<string, string>) => Object.entries(files).map(([nam
 test("the files of an old CRM come in at once, with sums to compare and what needs somebody", async ({ page }) => {
   await page.goto("/");
   await page.locator("form.line input[type=file]").setInputFiles(given(old()));
-  await page.getByText("Alle zusammen als Kundenliste ansehen").click();
+  await page.getByRole("option", { name: "Alle zusammen als Kundenliste ansehen" }).click();
   await expect(page.getByText("Aus Pipedrive fehlen noch: Personen und Notizen.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 Firmen kommen dazu.");
   await page.getByRole("combobox", { name: /Sabine Rothe/ }).selectOption({ label: "Ida Brandt" });
@@ -84,12 +84,12 @@ test("the files of an old CRM come in at once, with sums to compare and what nee
 test("a business card in the one line becomes a person at a company", async ({ page }) => {
   await page.goto("/");
   await page.locator("form.line input[type=file]").setInputFiles("web/src/sample/visitenkarte.jpg");
-  await page.getByText("Visitenkarte eintragen").click();
+  await page.getByRole("option", { name: "Visitenkarte eintragen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Jette Albers von Hafenkontor Nord GmbH.");
   await page.getByRole("textbox", { name: /Worüber habt ihr gesprochen/ }).fill("Auf dem Hoffest getroffen");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hafenkontor Nord GmbH");
-  await expect(page.getByText("Auf dem Hoffest getroffen")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Auf dem Hoffest getroffen/ })).toBeVisible();
 });
 
 test("two entries for one bakery become one, and one again two", async ({ page }) => {

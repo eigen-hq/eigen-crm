@@ -95,7 +95,7 @@
       <h1 class="headline" class:long={headline.length > 60}>{headline}</h1>
       {#if live.length || lately}
         <p class="lead">
-          {#if live.length}{#if sum.year || sum.once}{t("Offen sind rund", "About")}{" "}<button class="lk" onclick={opened}><Money {...sum} /></button>{t(".", " is open.")}{/if}{/if}
+          {#if live.length}{#if sum.year || sum.once}{t("Offen sind rund", "About")}{" "}<button class="lk" onclick={opened}><Money {...sum} />{t(".", "")}</button>{t("", " is open.")}{/if}{/if}
           {#if lately}{" "}<button class="lk" onclick={() => (week = true)}>{t("Seit letzter Woche", "Since last week")}</button>: {lately}.{/if}
           {#if !g && live.length}{" "}<button class="lk quiet" onclick={aim}>{t("Ein Ziel setzen", "Set a goal")}</button>{/if}
         </p>
@@ -166,6 +166,7 @@
     border: 0;
     background: none;
     font: inherit;
+    text-align: start;
   }
   .lead .quiet {
     color: var(--mute);

@@ -133,7 +133,7 @@ func demoLists(ask, all string, ran func(tool string) (string, bool)) (ai.Msg, b
 	}
 	r, ok := ran("findPeople")
 	if !ok {
-		return call("findPeople", map[string]any{"q": number}), true
+		return call("findPeople", map[string]any{"text": number}), true
 	}
 	var ps People
 	_ = json.Unmarshal([]byte(r), &ps)

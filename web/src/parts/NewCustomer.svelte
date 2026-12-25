@@ -11,7 +11,7 @@
   let f = $state({ name, phone: "", mail: "", city: "" });
   const doing = new Doing();
   const word = $derived(f.name.trim());
-  const here = data(async () => (word.length > 2 ? await api.findCompanies({ q: word, limit: 3 }) : undefined), []);
+  const here = data(async () => (word.length > 2 ? await api.findCompanies({ text: word, limit: 3 }) : undefined), []);
   const same = $derived(here.value ? [...here.value.companies.filter((x) => !x.hit), ...(here.value.like ?? [])].slice(0, 3) : []);
   const save = () =>
     doing.do(async () => {
