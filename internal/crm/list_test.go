@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 )
 
@@ -313,6 +314,18 @@ func TestACraftsmansList(t *testing.T) {
 	if n := count(b, "promise WHERE company_id=? AND state='open'", x.ID); n != 0 || len(b.cards(x.ID)) != 0 {
 		t.Error("it is done, and is asked for again")
 	}
+	// Taken back, the list goes with what was read out of it. Who somebody has worked on since stays, by name.
+	u := do[store.Undone](b, "undo", map[string]any{"act": b.lastAct("takeInContacts")})
+	if n := count(b, "company"); n != 1 || len(u.Stays) != 1 || u.Stays[0] != x.Name || count(b, "person WHERE company_id=?", x.ID) != 2 {
+		t.Errorf("%d are left, told: %+v", n, u)
+	}
+	if n := count(b, "proposal WHERE state='open' AND ref LIKE 'company/%' AND ref<>?", ref("company", x.ID)); n != 0 {
+		t.Errorf("%d steps wait about customers who are gone", n)
+	}
+	do[any](b, "undo", map[string]any{"act": u.Act})
+	if n := count(b, "company"); n != 7 {
+		t.Errorf("here again are only %d", n)
+	}
 }
 
 // abroad is what somebody drops who comes from Pipedrive: all files at once, in the order the folder has them.
@@ -431,6 +444,7 @@ func TestAWholeExportIsOneList(t *testing.T) {
 		t.Error("what is done there is still to be done here")
 	}
 	b.undo("takeInContacts")
+	b.undo("updateDeal") // what somebody did there would hold it
 	do[any](b, "undo", map[string]any{"act": first})
 	for _, table := range []string{"company", "person", "address", "deal", "moment", "fact", "promise"} {
 		if n := count(b, table); n != 0 {
