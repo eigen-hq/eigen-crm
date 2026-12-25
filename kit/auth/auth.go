@@ -481,6 +481,9 @@ func (a *Auth) Active(ctx context.Context, sub string) (who.Person, error) {
 // People is everyone who may open the app, as far as it knows them.
 func (a *Auth) People(ctx context.Context) ([]who.Person, error) { return a.people(ctx, `active = 1`) }
 
+// Left is everyone who could open the app once and may no more: what they looked after still names them.
+func (a *Auth) Left(ctx context.Context) ([]who.Person, error) { return a.people(ctx, `active = 0`) }
+
 func (a *Auth) people(ctx context.Context, where string, args ...any) ([]who.Person, error) {
 	type flat struct {
 		Sub      string   `json:"sub"`
