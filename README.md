@@ -25,7 +25,7 @@ The name is a working title. In the code it is only `crm`.
 - **Fills itself.** A name or a web address is enough, or a first mail: it reads the company's own website
   once, the way a guest would, and adds what stands there, each with the page it is from.
 - **Finds them the way you say it.** "Frau Sommer from the hotel", half a name, a street, a word
-  somebody wrote. Or a sentence: "customers in Hamburg above 1.000 € a month nobody spoke
+  somebody wrote. Or a sentence: "customers in Hamburg above €1,000 a month nobody spoke
   to since October" becomes a list, one message to all of them, or a spreadsheet, always of the same ones.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
   way of writing a phone number finds who called.
@@ -45,8 +45,9 @@ The name is a working title. In the code it is only `crm`.
   reach. After it, one field to say how it went. Tap a number to call; when nobody picks up, the call
   comes back by itself at another time of day.
 - **Keeps the team together.** Every customer has somebody responsible. Going on leave? "Anna is away
-  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves, or when she says she is back. When
-  somebody leaves for good, it says who knows whom and who has room, and one yes shares them out.
+  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves,
+  or when she says she is back. When somebody leaves for good, it says who knows whom and who has
+  room, and one yes shares them out.
 - **Says how business stands.** What is likely to come in, as an honest range, what is stuck, and why
   deals were lost. The program counts, not the model.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each
