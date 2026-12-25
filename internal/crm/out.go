@@ -189,15 +189,37 @@ func halves(name string) (first, last string) {
 
 func (c *CRM) exportDeals(ctx context.Context, _ none) (table.Sheet, error) {
 	// That a list called somebody a customer is no deal.
-	ds, err := store.All[Deal](ctx, c.DB, dealCols+`WHERE d.stage_at<>'' OR d.amount IS NOT NULL ORDER BY CASE d.stage WHEN 'offer' THEN 0 WHEN 'talking' THEN 1 WHEN 'contacted' THEN 2 WHEN 'found' THEN 3 WHEN 'won' THEN 4 ELSE 5 END, coalesce(d.amount,0) DESC, d.id`)
+	ds, err := c.dealsWhere(ctx, `WHERE d.stage_at<>'' OR d.amount IS NOT NULL ORDER BY CASE d.stage WHEN 'offer' THEN 0 WHEN 'talking' THEN 1 WHEN 'contacted' THEN 2 WHEN 'found' THEN 3 WHEN 'won' THEN 4 ELSE 5 END, coalesce(d.amount,0) DESC, d.id`)
 	if err != nil {
 		return table.Sheet{}, err
 	}
 	team, err := c.colleagues(ctx)
+	if err != nil {
+		return table.Sheet{}, err
+	}
 	w := func(de, en string) string { return said(ctx, de, en) }
-	s := table.Sheet{Name: w("Geschäfte", "Deals"), Head: []string{w("Geschäft", "Deal"), w("Firma", "Company"), w("Phase", "Deal stage"), w("Wert", "Amount"), w("Abrechnung", "Billing period"), w("Entscheidung am", "Expected close date"), w("In dieser Phase seit", "At this stage since"), w("Warum", "Why"), w("Betreuer", "Owner"), w("Letzter Kontakt", "Last contact")}, Rows: [][]any{}}
+	s := table.Sheet{Name: w("Geschäfte", "Deals"), Head: []string{w("Geschäft", "Deal"), w("Firma", "Company"), w("Phase", "Deal stage"), w("Wert", "Amount"), w("Abrechnung", "Billing period"), w("Entscheidung am", "Expected close date"), w("In dieser Phase seit", "At this stage since"),
+		w("Gewonnen, weil", "Won because"), w("Absagegrund", "Lost reason"), w("Stand", "Where it stands"), w("Läuft bis", "Runs until"), w("Kündigungsfrist", "Notice period"), w("Kündbar bis", "Notice by"), w("Verlängert sich um Monate", "Renews by months"), w("Aufgehört, weil", "Left because"), w("Kam über", "Lead source"), w("Betreuer", "Owner"), w("Letzter Kontakt", "Last contact")}, Rows: [][]any{}}
+	type how struct {
+		ID   int64  `json:"id"`
+		Came string `json:"came"`
+	}
+	hs, err := store.All[how](ctx, c.DB, `SELECT id, came FROM company WHERE came<>''`)
+	came := map[int64]string{}
+	for _, h := range hs {
+		came[h.ID] = h.Came
+	}
 	for _, d := range ds {
-		s.Rows = append(s.Rows, []any{val(d.Title), val(d.Company), val(stageWord(ctx, d.Stage)), money(d.Amount), perWord(ctx, d.Amount, d.Per), date(d.CloseOn), date(d.StageAt), val(d.Why), val(team[d.Owner]), date(d.LastAt)})
+		why := map[Stage]string{d.Stage: d.Reason}
+		notice, renews := "", any(nil)
+		if n, unit, ok := period(d.Notice); ok {
+			notice = itoa(n) + " " + map[string]string{"day": w("Tage", "days"), "week": w("Wochen", "weeks"), "month": w("Monate", "months")}[unit]
+		}
+		if d.Renews > 0 {
+			renews = int64(d.Renews)
+		}
+		s.Rows = append(s.Rows, []any{val(d.Title), val(d.Company), val(stageWord(ctx, d.Stage)), money(d.Amount), perWord(ctx, d.Amount, d.Per), date(d.CloseOn), date(d.StageAt),
+			val(why[Won]), val(why[Lost]), val(d.Why), date(d.RunsUntil), val(notice), date(d.NoticeBy), renews, val(d.LeftWhy), val(came[d.CompanyID]), val(team[d.Owner]), date(d.LastAt)})
 	}
 	return s, err
 }

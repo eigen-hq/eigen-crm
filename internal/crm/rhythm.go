@@ -87,7 +87,7 @@ func (r Rhythm) says(lang string) string {
 
 // quietOnes lines up customers who went quiet: at most two a day for each colleague, the longest silence first.
 func (c *CRM) quietOnes(ctx context.Context) error {
-	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage='won')
+	xs, err := store.All[Company](ctx, c.DB, companyCols+`WHERE EXISTS (SELECT 1 FROM running WHERE company_id=c.id)
 		AND NOT EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage NOT IN ('won','lost'))
 		AND NOT EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND kind='meeting' AND state='here' AND at>?1)
 		AND NOT EXISTS (SELECT 1 FROM proposal WHERE ref='company/'||c.id AND state IN ('open','later','timed','failed'))`, store.Now())
@@ -164,7 +164,7 @@ func (c *CRM) grounds(x Company, w Whole) (out []string) {
 	now := time.Now().In(c.Config.Zone)
 	for _, d := range w.Deals {
 		at := store.Parse(d.StageAt).In(c.Config.Zone)
-		if d.Stage != Won || at.IsZero() {
+		if !d.Runs || at.IsZero() {
 			continue
 		}
 		for _, year := range []int{now.Year(), now.Year() + 1} {

@@ -398,20 +398,9 @@ func (c *CRM) whomOf(ctx context.Context, in manyIn) ([]Company, string, error) 
 	if in.Only == "" && in.Stage == "" && in.Owner == "" && strings.TrimSpace(in.Q) == "" && !in.All {
 		in.Only = onlyCustomers
 	}
-	only := in.Only
-	if only == onlyCustomers { // one who is talking about something new is still a customer
-		only = ""
-	}
-	xs, err := c.find(ctx, findIn{Q: in.Q, Only: only, Stage: in.Stage, Owner: in.Owner, Limit: most})
+	xs, err := c.find(ctx, findIn{Q: in.Q, Only: in.Only, Stage: in.Stage, Owner: in.Owner, Limit: most})
 	if err != nil {
 		return nil, "", err
-	}
-	if in.Only == onlyCustomers {
-		bs, err := c.bonds(ctx)
-		if err != nil {
-			return nil, "", err
-		}
-		xs.Companies = slices.DeleteFunc(xs.Companies, func(x Company) bool { return !bs[x.ID].won })
 	}
 	whom := map[Only]string{"": said(ctx, "Alle", "Everyone"), onlyCustomers: said(ctx, "Alle Kunden", "All customers"), onlyOpen: said(ctx, "Alle mit offenem Geschäft", "Everyone with an open deal"),
 		onlyQuiet: said(ctx, "Alle, bei denen es still geworden ist", "Everyone who has gone quiet"), onlyNever: said(ctx, "Alle ohne Kontakt bisher", "Everyone without any contact so far")}[in.Only]
@@ -1103,7 +1092,7 @@ func (c *CRM) sayable(ctx context.Context, company int64) (string, error) {
 	}
 	var s strings.Builder
 	for _, d := range w.Deals {
-		if d.Stage == Won {
+		if d.Runs {
 			s.WriteString("They buy from us: " + d.Title + "\n")
 		}
 	}

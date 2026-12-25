@@ -40,12 +40,17 @@ type Company struct {
 	StandingAt  string `json:"standingAt,omitempty" db:"standing_at"`
 	Mood        string `json:"mood,omitempty" jsonschema:"how they feel about us: good, fine, unsure or upset"`
 	MoodWhy     string `json:"moodWhy,omitempty" db:"mood_why"`
-	Source      string `json:"source,omitempty" jsonschema:"how they came here"`
+	Came        string `json:"came,omitempty" jsonschema:"how they came to us, such as: recommended, fair, website"`
+	CameQuote   string `json:"cameQuote,omitempty" db:"came_quote" jsonschema:"the sentence that says so"`
+	Source      string `json:"source,omitempty" jsonschema:"how the entry got in here: mail, search, website or a list by its name"`
 	At          string `json:"at"`
 
-	Stage   Stage  `json:"stage,omitempty" db:"stage" jsonschema:"of their most important deal; empty: none"`
-	Amount  *int64 `json:"amount,omitempty" db:"amount" jsonschema:"of that deal, in cents"`
-	Per     Per    `json:"per,omitempty" db:"per"`
+	Stage  Stage  `json:"stage,omitempty" db:"stage" jsonschema:"won: a customer, something they bought runs now. Else of their most important deal; empty: none"`
+	Amount *int64 `json:"amount,omitempty" db:"amount" jsonschema:"for a customer what they pay in all, else of that deal; in cents"`
+	Per    Per    `json:"per,omitempty" db:"per"`
+	// A customer who may buy more stays a customer.
+	Beside  Stage  `json:"beside,omitempty" db:"beside" jsonschema:"a customer's further deal under way: its stage"`
+	Left    string `json:"left,omitempty" db:"left_on" jsonschema:"they were a customer until this day"`
 	LastAt  string `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact"`
 	LastDir string `json:"lastDir,omitempty" db:"last_dir" jsonschema:"who spoke last: them, us or both"`
 	// Warmth says how alive the contact is.
@@ -53,11 +58,14 @@ type Company struct {
 }
 
 const companyCols = `SELECT c.id, c.name, c.domain, c.website, c.about, c.industry, c.size, c.street, c.zip, c.city, c.country, c.phone, c.vat, c.billing_mail, c.sole, c.owner,
-  c.standing, c.standing_at, c.mood, c.mood_why, c.source, c.at,
-  coalesce(d.stage,'') AS stage, d.amount AS amount, coalesce(d.per,'') AS per,
+  c.standing, c.standing_at, c.mood, c.mood_why, c.source, c.came, c.came_quote, c.at,
+  coalesce(d.stage,'') AS stage, CASE WHEN d.stage='won' THEN (SELECT amount FROM customer WHERE company_id=c.id) ELSE d.amount END AS amount,
+  coalesce(CASE WHEN d.stage='won' THEN (SELECT per FROM customer WHERE company_id=c.id) ELSE d.per END,'') AS per,
+  CASE WHEN d.stage='won' THEN coalesce((SELECT stage FROM deal WHERE company_id=c.id AND stage NOT IN ('won','lost') ORDER BY coalesce(amount,0) DESC, id DESC LIMIT 1),'') ELSE '' END AS beside,
+  CASE WHEN d.stage='won' THEN '' ELSE coalesce((SELECT max(runs_until) FROM deal WHERE company_id=c.id AND stage='won'),'') END AS left_on,
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir
   FROM company c
-  LEFT JOIN deal d ON d.id = (SELECT id FROM deal WHERE company_id=c.id ORDER BY CASE stage WHEN 'lost' THEN 2 WHEN 'won' THEN 1 ELSE 0 END, coalesce(amount,0) DESC, id DESC LIMIT 1)
+  LEFT JOIN deal d ON d.id = (SELECT id FROM deal WHERE company_id=c.id AND (stage<>'won' OR id IN (SELECT id FROM running WHERE company_id=c.id)) ORDER BY CASE stage WHEN 'won' THEN 0 WHEN 'lost' THEN 2 ELSE 1 END, coalesce(amount,0) DESC, id DESC LIMIT 1)
   LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
 
 // warmth is how alive a contact is, by a rule: customers may be quiet longer.
@@ -134,7 +142,7 @@ type companyIn struct {
 	BillingMail *string `json:"billingMail,omitempty" jsonschema:"where invoices go"`
 	Sole        *bool   `json:"sole,omitempty" jsonschema:"one person, not a company: a freelancer, a sole trader, a private customer"`
 	Owner       *string `json:"owner,omitempty" jsonschema:"which colleague looks after them (sub from listPeople)"`
-	Source      *string `json:"source,omitempty" jsonschema:"how they came here, such as: met at the fair"`
+	Came        *string `json:"came,omitempty" jsonschema:"how they came to us, in one or two words other customers share, such as: fair, recommended, website"`
 }
 
 func (in companyIn) set() store.Set {
@@ -149,7 +157,7 @@ func (in companyIn) set() store.Set {
 		in.Country = &u
 	}
 	for col, v := range map[string]*string{"name": in.Name, "website": in.Website, "domain": in.Domain, "about": in.About, "industry": in.Industry, "size": in.Size, "street": in.Street, "zip": in.Zip,
-		"city": in.City, "country": in.Country, "phone": in.Phone, "vat": in.VAT, "billing_mail": in.BillingMail, "owner": in.Owner, "source": in.Source} {
+		"city": in.City, "country": in.Country, "phone": in.Phone, "vat": in.VAT, "billing_mail": in.BillingMail, "owner": in.Owner, "came": in.Came} {
 		put(s, col, text(v))
 	}
 	put(s, "sole", in.Sole)
@@ -292,7 +300,7 @@ func (c *CRM) whole(ctx context.Context, in companyID) (Whole, error) {
 	}
 	read(func() error { w.People, err = c.peopleOf(ctx, id); return err })
 	read(func() error {
-		w.Deals, err = store.All[Deal](ctx, c.DB, dealCols+`WHERE d.company_id=? ORDER BY CASE d.stage WHEN 'lost' THEN 2 WHEN 'won' THEN 1 ELSE 0 END, d.id DESC`, id)
+		w.Deals, err = c.dealsWhere(ctx, `WHERE d.company_id=? ORDER BY CASE d.stage WHEN 'lost' THEN 2 WHEN 'won' THEN 1 ELSE 0 END, d.id DESC`, id)
 		return err
 	})
 	read(func() error {

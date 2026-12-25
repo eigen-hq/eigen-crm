@@ -118,9 +118,10 @@ func demoCompanies() []demoCompany {
 				"standing": "Eure treuste Kundin: 48 kg im Monat seit zwei Jahren. Lena hat euch dem Hotel Astra empfohlen. Bedankt habt ihr euch dafür noch nicht."},
 			people: []store.Set{{"name": "Lena Lindgrün", "role": "Inhaberin", "mail": "lena@lindgruen.example", "phone": "+49 176 5550 320", "lang": "de"}},
 			deal:   store.Set{"title": "Café, 48 kg im Monat", "stage": "won", "amount": euros(1032), "per": "month"}, since: 710, steps: []demoStage{{724, Talking}, {718, Offer}},
-			hum:   []int{175, 168, 161, 154, 147, 140, 133, 126, 119, 112, 105, 98, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 6},
-			told:  []told{{days: -4, clock: "12:30", kind: Mail, dir: "them", title: "Januar", gist: "Im Januar zwei Wochen Betriebsferien", body: "Liebe Ida,\n\nim Januar machen wir zwei Wochen zu, vom 4. bis 17. Bitte da nichts liefern. Danach brauche ich eher mehr, wir bekommen eine zweite La Marzocco.\n\nLena"}},
-			facts: []demoFact{{"Maschine", "La Marzocco", "wir bekommen eine zweite La Marzocco", 0, 0}, {"Betriebsferien", "4. bis 17. Januar, keine Lieferung", "vom 4. bis 17. Bitte da nichts liefern", 0, 0}},
+			hum: []int{175, 168, 161, 154, 147, 140, 133, 126, 119, 112, 105, 98, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 6},
+			told: []told{{days: -299, clock: "09:15", kind: Mail, dir: "them", title: "Noch ein Jahr", gist: "Bleibt ein weiteres Jahr dabei", body: "Liebe Ida,\n\n" + demoStays() + " Falls sich bei uns etwas ändert, sage ich es vier Wochen vorher.\n\nLena"},
+				{days: -4, clock: "12:30", kind: Mail, dir: "them", title: "Januar", gist: "Im Januar zwei Wochen Betriebsferien", body: "Liebe Ida,\n\nim Januar machen wir zwei Wochen zu, vom 4. bis 17. Bitte da nichts liefern. Danach brauche ich eher mehr, wir bekommen eine zweite La Marzocco.\n\nLena"}},
+			facts: []demoFact{{"Maschine", "La Marzocco", "wir bekommen eine zweite La Marzocco", 1, 0}, {"Betriebsferien", "4. bis 17. Januar, keine Lieferung", "vom 4. bis 17. Bitte da nichts liefern", 1, 0}},
 		},
 		{
 			company: store.Set{"name": "Nordlicht Filmproduktion", "domain": "nordlicht-film.example", "website": "https://nordlicht-film.example", "about": "Produziert Dokumentarfilme, 18 Leute.", "industry": "Film", "size": "18", "city": "Hamburg", "country": "DE", "mood": "good", "mood_why": "Hat schnell zugesagt",

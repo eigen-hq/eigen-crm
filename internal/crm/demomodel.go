@@ -319,6 +319,7 @@ func demoRead(text string) learned {
 			}
 		}
 		demoLost(&l, body, n)
+		demoTerms(&l, body, n)
 		if l.Standing == "" {
 			l.Standing = or(first, body)
 		}
@@ -450,6 +451,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		return m
 	}
 	if m, ok := demoHours(ask, has, result); ok {
+		return m
+	}
+	if m, ok := demoGoal(ask, result); ok {
 		return m
 	}
 	if m, ok := demoDays(ask, result); ok {

@@ -3,7 +3,6 @@ package crm
 import (
 	"encoding/json"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/eigen-hq/eigen-kit/ai"
@@ -106,7 +105,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		}
 		var o Outlook
 		_ = json.Unmarshal([]byte(r), &o)
-		euro := func(c int64) string { return demoThousand((c+5_000)/10_000*100) + " Euro" }
+		euro := func(c int64) string { return thousands((c+5_000)/10_000*100) + " Euro" }
 		firm := func(d Deal) string { return "[" + d.Company + "](#" + ref("company", d.CompanyID) + ")" }
 		if says("verloren", "did we lose") {
 			var b strings.Builder
@@ -141,7 +140,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		}
 		s := "Aus den offenen Geschäften kommen wahrscheinlich zwischen " + euro(o.Low) + " und " + euro(o.High) + " im Jahr dazu."
 		if n := len(o.Months); n > 0 {
-			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before) + "."
+			s += " Diesen Monat habt ihr " + euro(o.Months[n-1].Won) + " im Jahr gewonnen, sonst sind es im Schnitt " + euro(o.Before.Year) + "."
 		}
 		if stuck.Len() > 0 {
 			s += "\n\nFest hängt gerade:\n" + stuck.String()
@@ -236,12 +235,4 @@ func demoWritten(day string) string {
 		return day
 	}
 	return strings.TrimLeft(p[2], "0") + "." + strings.TrimLeft(p[1], "0") + "."
-}
-
-func demoThousand(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "." + s[i:]
-	}
-	return s
 }

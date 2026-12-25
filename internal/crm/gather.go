@@ -305,7 +305,7 @@ func rows(l table.List, cols []col, o choices) (out []*firm, leave []left) {
 		}
 		f.set["industry"], f.set["size"], f.set["about"] = get(isIndustry), get(isSize), get(isAbout)
 		f.set["vat"] = strings.ToUpper(strings.ReplaceAll(get(isVAT), " ", ""))
-		f.set["billing_mail"], f.set["source"] = strings.ToLower(get(isBilling)), get(isSource)
+		f.set["billing_mail"], f.set["came"] = strings.ToLower(get(isBilling)), get(isSource)
 		if f.number = get(isNumber); f.number != "" {
 			f.facts = append(f.facts, known{key: said1(o.lang, "Kundennummer", "Customer number"), value: f.number, quote: names[isNumber] + ": " + f.number})
 		}

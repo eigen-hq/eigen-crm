@@ -469,8 +469,10 @@ func (c *CRM) morning(ctx context.Context) error {
 	if err := c.belongs(ctx); err != nil {
 		return err
 	}
-	if err := c.quietOnes(ctx); err != nil {
-		return err
+	for _, look := range []func(context.Context) error{c.foresee, c.contracts, c.silent, c.quietOnes} {
+		if err := look(ctx); err != nil {
+			return err
+		}
 	}
 	ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM company WHERE id IN (SELECT company_id FROM deal WHERE stage NOT IN ('won','lost')) OR id IN (SELECT company_id FROM promise WHERE state='open' AND due<>'' AND due<=?)`, c.day(1))
 	if err != nil {
