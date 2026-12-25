@@ -66,10 +66,15 @@ func (c *CRM) settings() {
 		QuietDays *int    `json:"quietDays,omitempty"`
 	}
 	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Lasting: "settings are set anew",
-		About: "Changes the settings given. Letting the AI answer by itself (alone: answers) only when the person asks for exactly that."},
+		About: "Changes the settings given. To let the AI answer by itself use answerAlone."},
 		func(ctx context.Context, in in) (Settings, error) {
 			if in.Alone != nil && *in.Alone != "ask" && *in.Alone != "answers" || in.Lang != nil && *in.Lang != "de" && *in.Lang != "en" || in.QuietDays != nil && (*in.QuietDays < 1 || *in.QuietDays > 90) {
 				return Settings{}, fault.Bad("Das kann ich so nicht einstellen. | | Wähle eine der Möglichkeiten auf der Seite.", "I cannot set it like that. | | Pick one of the choices on the page.")
+			}
+			if v := who.From(ctx).Via; in.Alone != nil && *in.Alone == "answers" && (v == who.Chat || v == who.Assistant || v == who.Auto) {
+				return Settings{}, fault.New(403, "needs-yes",
+					"Das braucht ein Ja auf einer Karte. | Danach gehen Mails ohne Rückfrage raus. | Ich lege die Karte hin.",
+					"This needs a yes on a card. | From then on mails leave without asking. | Call answerAlone: it lays that card down.")
 			}
 			days := (*string)(nil)
 			if in.QuietDays != nil {
@@ -86,6 +91,17 @@ func (c *CRM) settings() {
 			c.DB.Tell("kit_setting")
 			return c.current(ctx), nil
 		})
+	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: "settings are set anew",
+		About: "Lets the AI answer people who wrote first by itself, half an hour later, so one can still stop it. Only when the person asks for exactly that. Back to asking each time: saveSettings with alone: ask."},
+		func(ctx context.Context, _ none) (Settings, error) {
+			if err := c.DB.SetSetting(ctx, "alone", "answers"); err != nil {
+				return Settings{}, err
+			}
+			c.DB.Tell("kit_setting")
+			return c.current(ctx), nil
+		}, op.Card(func(context.Context, none) (string, string) {
+			return map[bool]string{true: "Wer zuerst schreibt, bekommt von mir ohne Rückfrage eine Antwort", false: "Whoever writes first gets an answer from me without asking you"}[c.Lang() == "de"], ""
+		}))
 	type website struct {
 		Website string `json:"website"`
 	}

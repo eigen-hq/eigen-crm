@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/answerAlone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let the AI answer by itself
+         * @description Lets the AI answer people who wrote first by itself, half an hour later, so one can still stop it. Only when the person asks for exactly that. Back to asking each time: saveSettings with alone: ask.
+         */
+        post: operations["answerAlone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/askOfAll": {
         parameters: {
             query?: never;
@@ -895,7 +915,7 @@ export interface paths {
         put?: never;
         /**
          * Changed the settings
-         * @description Changes the settings given. Letting the AI answer by itself (alone: answers) only when the person asks for exactly that.
+         * @description Changes the settings given. To let the AI answer by itself use answerAlone.
          */
         post: operations["saveSettings"];
         delete?: never;
@@ -1177,7 +1197,7 @@ export interface operations {
                 "application/json": {
                     /** @description the proposal's number */
                     id: number;
-                    /** @description fields of its input the person changed, by name */
+                    /** @description fields of its input the person changed on the page, by name */
                     changes?: {
                         [key: string]: unknown;
                     };
@@ -1396,6 +1416,53 @@ export interface operations {
                         state: "open" | "kept" | "dropped";
                         doneAt?: string;
                         at: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    answerAlone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description our company's name */
+                        company: string;
+                        website: string;
+                        /** @description what we do, for whom, and what it costs: every draft and every search goes by this */
+                        aboutUs: string;
+                        /** @description de or en: what the AI writes for us in here */
+                        lang: string;
+                        /** @description what stands below this person's own mails */
+                        signature: string;
+                        /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
+                        alone: string;
+                        /** @description after so many days without an answer the AI prepares a friendly nudge */
+                        quietDays: number;
                     };
                 };
             };
