@@ -1,6 +1,6 @@
 <script lang="ts">
   // What the AI goes by, whose mail it reads, and what it may do alone.
-  import { at, data, Doing, t, tell, type Me } from "@cell/app";
+  import { at, data, Doing, t, tell, titled, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
@@ -15,6 +15,7 @@
   const save = (x: Partial<Settings>, said = t("Gespeichert.", "Saved.")) => doing.do(async () => (s.set((await api.saveSettings(x as Parameters<typeof api.saveSettings>[0])) as Settings), tell(said)));
   const read = () => reading.do(async () => (s.set(await api.learnAboutUs({ website })), tell(t("Gelesen. Schau, ob es stimmt.", "Read it. See if it is right."))), true);
   const days = [4, 7, 10, 14, 21];
+  titled(() => (at.path === "/settings/log" ? t("Verlauf", "History") : undefined));
 </script>
 
 <div class="page">

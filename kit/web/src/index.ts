@@ -1,5 +1,6 @@
 import "./tone.ts";
 export * from "./words.ts";
+export { titled } from "./title.svelte.ts";
 export { asFault, call, download, Fault, fileURL, hear, lastAct, ops, tableURL, upload, type Ops, type Uploaded } from "./api.ts";
 export { data, onChange, onTalk, type Data } from "./data.svelte.ts";
 export { at, go, links } from "./router.svelte.ts";

@@ -2,7 +2,7 @@
   // Everything about one company, so whoever opens it knows in ten seconds
   // where things stand: first in words, then what comes next, then what it
   // rests on.
-  import { ago, at, data, day, Doing, go, prose, say, t, talk, tell, time } from "@cell/app";
+  import { ago, at, data, day, Doing, go, prose, say, t, talk, tell, time, titled } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
@@ -27,6 +27,7 @@
   const all = data(() => api.getCompany({ id }), ["company", "person", "address", "deal", "moment", "fact", "promise", "x_read"]);
   const cards = data(() => call<{ proposals: P[] }>("listProposals", { ref: `company/${id}` }), ["proposal"]);
   const v = $derived(all.value), c = $derived(v?.company);
+  titled(() => c?.name);
   const steps = $derived((cards.value?.proposals ?? []).filter((p) => p.state === "open" || p.state === "failed"));
   const main = $derived(v?.deals.find(isOpen) ?? v?.deals[0]);
   let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);

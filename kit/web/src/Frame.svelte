@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import type { IconName } from "@cell/ui/icons";
-  export type Area = { href: string; label: string; icon: IconName; /** Something waits there: how many. */ count?: number };
+  export type Area = { href: string; label: string; icon: IconName; /** Something waits there: how many. That of the first area also stands on the app's icon and in the title. */ count?: number };
   export type Mood = "ok" | "warn" | "bad";
 </script>
 
@@ -18,6 +18,7 @@
   import { strip } from "./more.ts";
   import One from "./One.svelte";
   import { at, links } from "./router.svelte.ts";
+  import { named } from "./title.svelte.ts";
   import Toasts from "./Toasts.svelte";
   import View from "./View.svelte";
   import { initials, t } from "./words.ts";
@@ -51,7 +52,12 @@
     void at.path;
     menu = false;
   });
+  const page = $derived(named() ?? tabs.find((x) => x.href === at.path)?.label ?? (at.path.startsWith("/settings") ? t("Einstellungen", "Settings") : areas.find(on)?.label));
+  const waits = $derived(areas[0]?.count ?? 0);
+  $effect(() => void (waits ? navigator.setAppBadge?.(waits) : navigator.clearAppBadge?.())?.catch(() => {})); // the icon on a home screen
 </script>
+
+<svelte:head><title>{waits ? `(${waits}) ` : ""}{page ? `${page} | ` : ""}{title}</title></svelte:head>
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && (menu = false)} />
 
