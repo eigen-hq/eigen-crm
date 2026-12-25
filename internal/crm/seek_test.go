@@ -179,7 +179,7 @@ func TestOneSetForAll(t *testing.T) {
 		// The same as a sentence.
 		{map[string]any{"q": "Alle Kunden in Hamburg über 1.000 € im Monat, mit denen seit 2 Monaten niemand gesprochen hat"}, "Hotel Astra GmbH"},
 		{map[string]any{"q": "All customers in Hamburg above 1,000 € a month nobody has spoken to for two months"}, "Hotel Astra GmbH"},
-		{map[string]any{"q": "customers in Hamburg above €1,000 a month"}, "Hotel Astra GmbH"},
+		{map[string]any{"q": "customers in Hamburg above €1,000 a month"}, "Hotel Astra GmbH, Werft 9 Coworking"},
 		{map[string]any{"q": "customers in Hamburg who pay at least 12k a year"}, "Hotel Astra GmbH, Werft 9 Coworking"},
 		{map[string]any{"q": "Bens Kunden"}, "Lotsenkoje"},
 		{map[string]any{"q": "Hotels, die Kunden sind"}, "Hotel Astra GmbH, Lotsenkoje"},
