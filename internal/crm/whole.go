@@ -485,10 +485,10 @@ func (s *source) compared(ctx context.Context, here Sums) string {
 	a, b := here.all(), s.sums.all()
 	if gone.N > 0 && a.N+gone.N == b.N {
 		return said(ctx, strconv.Itoa(gone.N)+" "+map[bool]string{true: "Geschäft", false: "Geschäfte"}[gone.N == 1]+" über "+inEuros(ctx, gone.Amount)+" "+map[bool]string{true: "blieb", false: "blieben"}[gone.N == 1]+" draußen, weil dort keine Firma steht.",
-			strconv.Itoa(gone.N)+" "+map[bool]string{true: "deal", false: "deals"}[gone.N == 1]+" over "+inEuros(ctx, gone.Amount)+" stayed out, because no company stands there.")
+			strconv.Itoa(gone.N)+" "+map[bool]string{true: "deal", false: "deals"}[gone.N == 1]+" worth "+inEuros(ctx, gone.Amount)+" stayed out, because the list names no company there.")
 	}
 	if a.N == b.N {
-		return said(ctx, "Es sind gleich viele. Bei einigen steht hier etwas anderes als in "+from+", weil ihr es hier geändert habt.", "There are as many. Some differ from "+from+", because you changed them here.")
+		return said(ctx, "Es sind gleich viele. Bei einigen steht hier etwas anderes als in "+from+", weil ihr es hier geändert habt.", "The number is the same. Some differ from "+from+" because you changed them here.")
 	}
-	return said(ctx, "Hier sind "+strconv.Itoa(a.N)+", in "+from+" "+strconv.Itoa(b.N)+".", "Here are "+strconv.Itoa(a.N)+", in "+from+" "+strconv.Itoa(b.N)+".")
+	return said(ctx, "Hier sind "+strconv.Itoa(a.N)+", in "+from+" "+strconv.Itoa(b.N)+".", "There are "+strconv.Itoa(a.N)+" here and "+strconv.Itoa(b.N)+" in "+from+".")
 }
