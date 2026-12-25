@@ -1,6 +1,7 @@
 package crm
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"html"
@@ -47,6 +48,7 @@ type firm struct {
 	won      bool   // they have bought before, and nothing here says so yet
 	of       string // nobody is named, only the deal it was about
 	pick     bool   // of an address book: the entry says that they want something from us
+	asks     bool   // of an address book: a firm, and nothing says that it is a customer
 
 	is     *entry // the company in the CRM
 	how    string // by what one knows it
@@ -374,7 +376,7 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 			}
 		}
 		if x.book && f.sole {
-			f.fromBook(people)
+			people = f.fromBook(people)
 		} else if o.skip[at] {
 			out1("asked", f.name)
 			continue
@@ -421,7 +423,7 @@ func rows(x *sheet, o choices) (out []*firm, leave []left) {
 			continue
 		}
 		if past {
-			f.done(r, one)
+			f.done(r, one, names)
 		} else {
 			f.jots(r, one, x.about == aboutNotes)
 			f.bids(r, names, o, x)
@@ -575,22 +577,32 @@ func (f *firm) address(r table.Row, land string, wide bool) {
 var work = regexp.MustCompile(`(?i)(?:treppe|regal|küche|kueche|fenster|t[üu]ren?\b|haust[üu]r|schrank|schränke|tisch|möbel|moebel|einbau|umbau|dach|bad\b|badezimmer|heizung|garten|zaun|carport|terrasse|parkett|boden\b|fliesen|maler|elektro|solar|reparatur|montage|baustelle|angebot|auftrag|kunde|kundin|projekt|website|webseite|logo|foto|hochzeit|umzug|versicherung|beratung|büro|buero|verwaltung|kitchen|stairs|shelf|shelves|window|door|roof|repair|customer|client|project|quote|job\b|office)`)
 
 // fromBook reads an entry of an address book: what stands behind a name says what it is about, and
-// whether it is about work.
-func (f *firm) fromBook(people []*human) {
+// whether it is about work. A name nobody is called by is a firm: the Hausverwaltung Reiter comes in, and
+// for the Pizzeria Roma somebody has to say so.
+func (f *firm) fromBook(people []*human) []*human {
 	if len(people) == 0 {
-		return
+		return people
 	}
 	p := people[0]
 	ws := strings.Fields(p.name)
 	i := slices.IndexFunc(ws, work.MatchString)
-	if i < 0 {
-		return
-	}
-	if f.pick = true; i > 1 || i == 1 && isHuman(ws[0]) {
+	if f.pick = i >= 0; i > 1 || i == 1 && isHuman(ws[0]) {
 		f.notes = append(f.notes, jot{text: strings.Join(ws[i:], " "), of: p})
 		f.name = strings.Join(ws[:i], " ")
 		p.name, p.parts = f.name, nameParts(f.name)
 	}
+	if !isFirm(f.name) || isHuman(f.name) {
+		return people
+	}
+	for i := range f.notes {
+		f.notes[i].of = nil
+	}
+	f.sole, f.asks = false, !f.pick
+	f.set["phone"] = or(f.set["phone"], or(p.phone, p.mobile))
+	if len(p.mails) > 0 {
+		f.facts = append(f.facts, known{key: "Mail", value: p.mails[0], quote: p.mails[0]})
+	}
+	return nil
 }
 
 // home fills in where somebody lives who buys for themselves.
@@ -658,9 +670,10 @@ const stale = 30
 
 // done is a row of what was done with them, or is to be done. That a call was made does not say that
 // they spoke: it opens no door the law keeps shut (rule.go). A meeting is one with both.
-func (f *firm) done(r table.Row, one *human) {
+func (f *firm) done(r table.Row, one *human, names map[Is]string) {
 	get := func(is Is) string { return strings.Join(strings.Fields(r.Text(string(is))), " ") }
-	j := jot{title: get(isSubject), of: one, by: get(isOwner), kind: sortOf(or(get(isSort), get(isSubject))), dir: "us"}
+	sort := or(get(isSort), names[isSubject]) // a file of calls says so above them: Call title
+	j := jot{title: get(isSubject), of: one, by: get(isOwner), kind: cmp.Or(sortOf(sort), sortOf(get(isSubject))), dir: "us"}
 	j.day, _ = r.Day(string(isNoteDay))
 	j.due = j.day
 	var texts []string
@@ -686,7 +699,7 @@ func (f *firm) done(r table.Row, one *human) {
 	case j.kind == Meeting:
 		j.dir = "both"
 	case j.kind == "" || j.kind == Note:
-		if j.kind = Note; !strings.Contains(table.Fold(get(isSort)), "mail") {
+		if j.kind = Note; !strings.Contains(table.Fold(sort), "mail") {
 			j.dir = "none"
 		}
 	}
@@ -1002,7 +1015,7 @@ func (f *firm) take(r *firm) (news bool) {
 	if f.domain == "" && r.domain != "" {
 		f.domain, news = r.domain, true
 	}
-	f.book, f.pick = f.book && r.book, f.pick || r.pick
+	f.book, f.pick, f.asks = f.book && r.book, f.pick || r.pick, f.asks && r.asks
 	for k, v := range r.set {
 		if f.set[k] == "" {
 			f.set[k], news = v, true

@@ -200,6 +200,93 @@ Bäckerei Kern;10001;;Frau;;Kern;Pia;Kirchgasse 2;89073;Ulm;Deutschland;0731 555
 	}
 }
 
+// The history comes along from HubSpot in English and in German and from Pipedrive in German, whatever the
+// order of the files, and without a model.
+func TestHistoryInTwoLanguages(t *testing.T) {
+	on := func(days int) string { return time.Now().AddDate(0, 0, days).Format(time.DateOnly) }
+	for name, files := range map[string][]string{
+		"HubSpot English": {
+			`Record ID,Task Title,Task Status,Due Date,Assigned to,Associated Company` + "\n" + `501,Send the plan,Not started,` + on(4) + ` 09:00,Ida Brandt,Lindenhof KG`,
+			`Record ID,Call Title,Call Notes,Activity Date,Activity assigned to,Associated Company` + "\n" + `401,Call with Mr Ruge,<p>Wants it in spring.</p>,` + on(-9) + ` 14:30,Ida Brandt,Lindenhof KG`,
+			`Record ID,Deal Name,Deal Stage,Close Date,Create Date,Deal owner,Amount,Closed Lost Reason,Associated Company` + "\n" + `9901,Windows,Closed Won,` + on(-40) + ` 10:00,` + on(-90) + ` 10:00,Ida Brandt,12500,,Haus am Park GmbH` + "\n" + `9902,Doors,Closed Lost,` + on(-60) + ` 10:00,` + on(-95) + ` 10:00,Ida Brandt,900,Too expensive,Lindenhof KG`,
+			`Record ID,Company name,Company owner,Create Date,Phone Number,Last Activity Date,City,Country/Region,Industry` + "\n" + `1,Haus am Park GmbH,Ida Brandt,2024-01-05 09:00,040 5550101,,Hamburg,Germany,Hotels` + "\n" + `2,Lindenhof KG,Ida Brandt,2024-01-05 09:00,040 5550102,,Kiel,Germany,`,
+			`Record ID,First Name,Last Name,Email,Phone Number,Contact owner,Create Date,Associated Company` + "\n" + `11,Miriam,Sommer,m.sommer@haus-am-park.example,040 5550111,Ida Brandt,2024-01-05 09:00,Haus am Park GmbH` + "\n" + `12,Tammo,Ruge,ruge@lindenhof.example,040 5550112,Ida Brandt,2024-01-05 09:00,Lindenhof KG`,
+			`Record ID,Note body,Activity date,Activity assigned to,Associated Company` + "\n" + `301,<div>Has three houses.</div>,` + on(-20) + ` 11:00,Ida Brandt,Haus am Park GmbH`,
+		},
+		"HubSpot Deutsch": {
+			`Datensatz-ID,Aufgabentitel,Aufgabenstatus,Fälligkeitsdatum,Zugewiesen an,Associated Company` + "\n" + `501,Plan schicken,Nicht begonnen,` + on(4) + ` 09:00,Ida Brandt,Lindenhof KG`,
+			`Datensatz-ID,Anruftitel,Anrufnotizen,Aktivitätsdatum,Aktivität zugewiesen an,Associated Company` + "\n" + `401,Anruf bei Herrn Ruge,<p>Will es im Frühjahr.</p>,` + on(-9) + ` 14:30,Ida Brandt,Lindenhof KG`,
+			`Datensatz-ID,Deal-Name,Deal-Phase,Abschlussdatum,Erstellungsdatum,Für Deal zuständiger Mitarbeiter,Betrag,Grund für verlorenen Abschluss,Associated Company` + "\n" + `9901,Fenster,Abgeschlossen und gewonnen,` + on(-40) + ` 10:00,` + on(-90) + ` 10:00,Ida Brandt,12500,,Haus am Park GmbH` + "\n" + `9902,Türen,Abgeschlossen und verloren,` + on(-60) + ` 10:00,` + on(-95) + ` 10:00,Ida Brandt,900,Zu teuer,Lindenhof KG`,
+			`Datensatz-ID,Unternehmensname,Für Unternehmen zuständiger Mitarbeiter,Erstellungsdatum,Telefonnummer,Datum der letzten Aktivität,Stadt,Land/Region,Branche` + "\n" + `1,Haus am Park GmbH,Ida Brandt,2024-01-05 09:00,040 5550101,,Hamburg,Germany,Hotels` + "\n" + `2,Lindenhof KG,Ida Brandt,2024-01-05 09:00,040 5550102,,Kiel,Germany,`,
+			`Datensatz-ID,Vorname,Nachname,E-Mail,Telefonnummer,Für Kontakt zuständiger Mitarbeiter,Erstellungsdatum,Associated Company` + "\n" + `11,Miriam,Sommer,m.sommer@haus-am-park.example,040 5550111,Ida Brandt,2024-01-05 09:00,Haus am Park GmbH` + "\n" + `12,Tammo,Ruge,ruge@lindenhof.example,040 5550112,Ida Brandt,2024-01-05 09:00,Lindenhof KG`,
+			`Datensatz-ID,Notiztext,Aktivitätsdatum,Aktivität zugewiesen an,Associated Company` + "\n" + `301,<div>Hat drei Häuser.</div>,` + on(-20) + ` 11:00,Ida Brandt,Haus am Park GmbH`,
+		},
+		"Pipedrive Deutsch": {
+			`Aktivität - Betreff,Aktivität - Typ,Aktivität - Fälligkeitsdatum,Aktivität - Erledigt,Aktivität - Notiz,Aktivität - Organisation,Aktivität - Kontaktperson,Aktivität - Zugewiesen an Nutzer` + "\n" + `Plan schicken,Aufgabe,` + on(4) + `,Zu erledigen,,Lindenhof KG,Tammo Ruge,Ida Brandt` + "\n" + `Anruf,Anruf,` + on(-9) + `,Erledigt,Will es im Frühjahr.,Lindenhof KG,Tammo Ruge,Ida Brandt`,
+			`Deal - ID,Deal - Titel,Deal - Besitzer,Deal - Wert,Deal - Währung,Deal - Organisation,Deal - Kontaktperson,Deal - Phase,Deal - Status,Deal - Deal erstellt,Deal - Gewonnen am,Deal - Verloren am,Deal - Verlustgrund` + "\n" + `1,Fenster,Ida Brandt,12500,EUR,Haus am Park GmbH,Miriam Sommer,Angebot,Gewonnen,` + on(-90) + `,` + on(-40) + `,,` + "\n" + `2,Türen,Ida Brandt,900,EUR,Lindenhof KG,Tammo Ruge,Angebot,Verloren,` + on(-95) + `,,` + on(-60) + `,Zu teuer`,
+			`Notiz - Inhalt,Notiz - Organisation,Notiz - Kontaktperson,Notiz - Hinzugefügt am,Notiz - Nutzer` + "\n" + `<p>Hat drei Häuser.</p>,Haus am Park GmbH,Miriam Sommer,` + on(-20) + ` 11:00:00,Ida Brandt`,
+			`Organisation - Name,Organisation - Besitzer,Organisation - Adresse,Organisation - Offene Deals` + "\n" + `Haus am Park GmbH,Ida Brandt,"Parkallee 1, 20144 Hamburg, Deutschland",0` + "\n" + `Lindenhof KG,Ida Brandt,"Lindenweg 2, 24103 Kiel, Deutschland",0`,
+			`Person - Name,Person - Organisation,Person - E-Mail - Arbeit,Person - Telefon - Arbeit,Person - Besitzer` + "\n" + `Miriam Sommer,Haus am Park GmbH,m.sommer@haus-am-park.example,040 5550111,Ida Brandt` + "\n" + `Tammo Ruge,Lindenhof KG,ruge@lindenhof.example,040 5550112,Ida Brandt`,
+		},
+	} {
+		b := start(t, false)
+		var in []map[string]any
+		for i, text := range files {
+			in = append(in, map[string]any{"fileId": b.file(fmt.Sprintf("export-%d.csv", i), text+"\n")})
+		}
+		p := do[Preview](b, "readContacts", map[string]any{"files": in})
+		for _, f := range p.Files {
+			for _, c := range f.Columns {
+				if c.Is == isKept {
+					t.Errorf("%s, %s: nobody knows what %s is", name, f.About, c.Name)
+				}
+			}
+		}
+		if !strings.HasPrefix(name, p.From) || p.From == "" || p.Companies != 2 || p.Alone != 0 || p.People != 2 || p.Deals != 2 || p.Notes != 1 || p.Past != 1 || p.Todo != 1 || len(p.Out) != 0 {
+			t.Errorf("%s, taken for %q: %d companies, %d alone, %d people, %d deals, %d notes, %d past, %d to do, out %+v", name, p.From, p.Companies, p.Alone, p.People, p.Deals, p.Notes, p.Past, p.Todo, p.Out)
+		}
+		r := do[TakenIn](b, "takeInContacts", map[string]any{"files": in})
+		if r.Sums == nil || r.Sums.Won != (Sum{1, 1250000}) || r.Sums.Lost != (Sum{1, 90000}) {
+			t.Errorf("%s: the sums are %+v", name, r.Sums)
+		}
+		for q, why := range map[string]string{
+			"deal WHERE stage='won' AND stage_at LIKE '" + on(-40) + "%'":                                                                         "won on its day",
+			"deal WHERE stage='lost' AND reason IN ('Zu teuer','Too expensive') AND stage_at LIKE '" + on(-60) + "%'":                             "lost on its day, and why",
+			"moment WHERE kind='call' AND at LIKE '" + on(-9) + "%' AND text NOT LIKE '%<%'":                                                      "a call on its day",
+			"moment WHERE kind='note' AND at LIKE '" + on(-20) + "%' AND text NOT LIKE '%<%'":                                                     "a note on its day",
+			"promise p JOIN company c ON c.id=p.company_id WHERE c.name='Lindenhof KG' AND p.state='open' AND p.due='" + on(4) + "' AND p.ours=1": "what is still to be done",
+		} {
+			if n := count(b, q); n != 1 {
+				t.Errorf("%s, %s: %d", name, why, n)
+			}
+		}
+	}
+}
+
+// Of the contacts on a phone those come in whose entry speaks of work, and whoever somebody ticks.
+func TestAPhonesContacts(t *testing.T) {
+	card := func(name, more string) string {
+		return "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:" + name + "\r\nTEL;TYPE=CELL:0171 55501" + itoa(10+len(name)) + "\r\n" + more + "END:VCARD\r\n"
+	}
+	b := start(t, false)
+	id := b.file("Kontakte.vcf", card("Petra Lackner Treppe", "")+card("Mama", "")+card("Hausverwaltung Reiter", "")+card("Pizzeria Roma", "")+card("Gabi Obermüller", ""))
+	p := do[Preview](b, "readContacts", map[string]any{"fileId": id})
+	in := map[string]int{}
+	for _, x := range p.Private {
+		in[x.Name] = x.Line
+		if x.In != (x.Name == "Petra Lackner") {
+			t.Errorf("%+v", x)
+		}
+	}
+	if p.Companies != 2 || p.Alone != 1 || len(p.Private) != 4 {
+		t.Fatalf("%+v", p)
+	}
+	do[TakenIn](b, "takeInContacts", map[string]any{"fileId": id, "take": []int{in["Gabi Obermüller"]}, "skip": []int{in["Petra Lackner"]}})
+	if n := count(b, "company WHERE name IN ('Gabi Obermüller','Hausverwaltung Reiter')"); n != 2 || count(b, "company") != 2 {
+		t.Errorf("%d came in, %d of those ticked", count(b, "company"), n)
+	}
+}
+
 func TestThousandsAtOnce(t *testing.T) {
 	b := start(t, false)
 	var s strings.Builder

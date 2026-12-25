@@ -333,7 +333,7 @@ func (s *source) build(in listIn) error {
 		if f.owner != "" && colleague(s.team, f.owner) == "" { // no longer here, or never: still worth knowing
 			f.facts = append(f.facts, known{key: said1(s.o.lang, "Früher betreut von", "Looked after before by"), value: f.owner, quote: f.owner + ", " + s.name})
 		}
-		if f.sole && (f.book || s.o.alone != nil && !*s.o.alone) {
+		if f.asks || f.sole && (f.book || s.o.alone != nil && !*s.o.alone) {
 			if s.alone = append(s.alone, f); !s.comes(f) {
 				s.left = append(s.left, left{why: "alone", at: f.lines[0], said: f.name})
 				continue
