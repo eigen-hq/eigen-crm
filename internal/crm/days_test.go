@@ -382,6 +382,12 @@ func TestAColleagueIsGone(t *testing.T) {
 	if n := count(b, `company WHERE owner='ben'`); n != 2 {
 		t.Errorf("Ben has %d", n)
 	}
+	// A tap on the card puts somebody else beside the one who was proposed.
+	b.undo("handOver")
+	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID, "changes": map[string]any{"to": "", "among": []string{"jonas"}}})
+	if n := count(b, `company WHERE owner='jonas'`); n != 2 {
+		t.Errorf("Jonas has %d", n)
+	}
 }
 
 // Whoever writes with a company looks after it. What a person set stays.

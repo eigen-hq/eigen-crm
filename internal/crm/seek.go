@@ -403,7 +403,7 @@ func (x *index) near(ws []string, n int) []hit {
 				}
 			}
 			if who != nil {
-				if near++; who.at == inPerson {
+				if near++; who.at != inName {
 					h.how, h.person = who.text, who.person
 				}
 			}

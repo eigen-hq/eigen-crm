@@ -47,6 +47,7 @@ var (
 	given     = regexp.MustCompile(`(?i)\b(?:verloren(?:e|en)?|lost)\b`)
 	mine      = regexp.MustCompile(`(?i)\b(?:meine[nrms]?|my|mine|(?:bei|von)\s+mir|(?:um\s+die\s+)?ich\s+(?:mich\s+)?(?:kümmere|betreue)|i\s+look\s+after)\b`)
 	ownerless = regexp.MustCompile(`(?i)\b(?:ohne\s+(?:betreuer|jemanden|zuständige[nr]?|ansprechpartner\s+bei\s+uns)|(?:von\s+)?niemandem(?:\s+betreut(?:e|en)?)?|unbetreute?n?|unassigned|nobody\s+looks\s+after|looked\s+after\s+by\s+nobody|without\s+(?:an\s+owner|anyone))\b`)
+	ahead     = regexp.MustCompile(`(?i)(?:€|\beur(?:os?)?)\s?(\d[\d.,']*\d|\d)(\s?(?:k|tausend|thousand)\b)?`)
 	area      = regexp.MustCompile(`(?i)\b(?:plz|postleitzahl(?:engebiet)?|postleitzahlen|postcodes?|zip)\s*(?:mit\s+|gebiet\s+)?(\d{1,5})\b`)
 
 	// holds are words that hold such a sentence together.
@@ -66,6 +67,7 @@ var (
 // asked reads a sentence by rules. ok is false where it is no sentence but words to look for.
 func (c *CRM) asked(ctx context.Context, x *index, w Which) (Which, bool) {
 	s := " " + strings.Join(strings.Fields(w.Q), " ") + " "
+	s = ahead.ReplaceAllString(s, "$1$2 €") // €1,000 is 1,000 €
 	ok, now := false, time.Now().In(c.Config.Zone)
 	took := func(re *regexp.Regexp) []string { // what it says is out of the sentence then
 		at := re.FindStringSubmatchIndex(s)
