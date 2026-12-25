@@ -262,6 +262,9 @@ func (k *Kit) outside(mux *http.ServeMux) {
 			}
 		}))
 	}
+	if k.App.Calendar != nil {
+		mux.HandleFunc("GET /calendar/{file}", k.Limit(120, k.calendarFile))
+	}
 }
 
 func (k *Kit) house(ctx context.Context) House {
