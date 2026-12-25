@@ -10,6 +10,7 @@
   import { tick, untrack } from "svelte";
   import { fileURL } from "./api.ts";
   import Avatar from "./Avatar.svelte";
+  import Away from "./Away.svelte";
   import { moves } from "./alive.ts";
   import { onTalk } from "./data.svelte.ts";
   import { go } from "./router.svelte.ts";
@@ -140,6 +141,7 @@
       {/each}
     </div>
   {/if}
+  <Away />
   <form class="line" class:focused onsubmit={(e) => (e.preventDefault(), send())}>
     {#if talk.about}
       <span class="about"><Icon name="arrow" size={12} /><span class="cut">{talk.about.label}</span><button type="button" aria-label={t("Nicht dazu", "Not about this")} onclick={() => (talk.about = undefined)}><Icon name="x" size={10} /></button></span>
