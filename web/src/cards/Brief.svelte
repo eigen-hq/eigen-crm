@@ -10,6 +10,7 @@
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
+  import { way } from "../way";
 
   let { p, input, done }: CardProps = $props();
   // svelte-ignore state_referenced_locally
@@ -24,18 +25,13 @@
   const mins = $derived(m ? Math.round((new Date(m.at).getTime() - now) / 60_000) : 0);
   const soon = $derived(mins > 0 && mins < 100 ? t(`in ${mins} Minuten`, `in ${mins} minutes`) : mins <= 0 && mins > -60 ? t("läuft gerade", "going on now") : daysTo(m?.at ?? "") === 0 ? t("heute", "today") : day(m?.at ?? ""));
   const join = $derived(!!v?.way?.includes("://"));
-  // Each phone opens its own map; a desk gets the free one.
-  const way = $derived.by(() => {
-    if (!v?.way || join) return v?.way ?? "";
-    const q = encodeURIComponent(v.way);
-    return /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? `https://maps.apple.com/?daddr=${q}` : /Android/.test(navigator.userAgent) ? `geo:0,0?q=${q}` : `https://www.openstreetmap.org/search?query=${q}`;
-  });
+  const there = $derived(v?.way && !join ? way(v.way) : (v?.way ?? ""));
 </script>
 
 {#if v && m}
   <div class="top">
     <p class="at"><b>{time(m.at)}</b><span>{soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
-    {#if way && !done}<a class="b" href={way} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
+    {#if there && !done}<a class="b" href={there} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
     {#if v.phone && !done && mins < 180}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
   </div>
   {#if m.companyId && !done}<Mind company={m.companyId} />{/if}
