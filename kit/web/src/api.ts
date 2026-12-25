@@ -94,7 +94,8 @@ export async function get(address: string, how: RequestInit = {}): Promise<Respo
   let res: Response;
   try {
     res = await fetch(address, { ...how, headers: { "X-Lang": lang, ...how.headers } });
-  } catch {
+  } catch (e) {
+    if (how.signal?.aborted) throw e; // whoever asked wants it no more, the network is fine
     throw away();
   }
   if (!res.ok) await answer(res);
