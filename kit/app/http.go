@@ -59,6 +59,7 @@ func (k *Kit) Handler() http.Handler {
 	mux.HandleFunc("GET /api/files/{id}", k.signed(k.download))
 	mux.HandleFunc("GET /api/files/{id}/pages", k.signed(k.pages))
 	mux.HandleFunc("GET /api/files/{id}/pages/{page}", k.signed(k.picture))
+	mux.HandleFunc("GET /api/logo/{domain}", k.signed(k.logo))
 	mux.HandleFunc("POST /api/hear", k.signed(k.hear))
 	mux.Handle("/mcp", k.mcp())
 	if k.Cell.KnowledgeKey != "" {
