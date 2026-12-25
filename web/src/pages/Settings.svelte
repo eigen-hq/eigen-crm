@@ -11,6 +11,7 @@
   import { api, type Settings } from "../api";
   import Mailboxes from "../parts/Mailboxes.svelte";
   import MyTimes from "../parts/MyTimes.svelte";
+  import Papers from "../parts/Papers.svelte";
   import Website from "../parts/Website.svelte";
   let { me }: { me: Me } = $props();
   const s = data(() => api.getSettings(), ["kit_setting"]);
@@ -26,7 +27,7 @@
 <div class="page">
   {#if at.path === "/settings/log"}
     <header class="head"><h1 class="headline">{t("Alles, was hier passiert ist.", "Everything that happened here.")}</h1><p class="lead">{t("Was ihr getan habt und was die KI getan hat. Fast alles lässt sich zurücknehmen.", "What you did and what the AI did. Almost everything can be taken back.")}</p></header>
-    <section class="card"><Log tables={["company", "moment", "deal", "fact", "promise", "person"]} /></section>
+    <section class="card"><Log tables={["company", "moment", "deal", "fact", "promise", "person", "paper", "edition"]} /></section>
   {:else}
     <header class="head"><h1 class="headline">{t("So arbeite ich für euch.", "How I work for you.")}</h1></header>
     {#if s.fault && !v}<Fault fault={s.fault} again={s.again} />
@@ -43,6 +44,7 @@
           {#if reading.fault}<Fault fault={reading.fault} small />{/if}
         </form>
       </section>
+      <section class="card" id="papers"><h2 class="ct"><Icon name="files" />{t("Unterlagen", "Papers")}</h2><p class="t2 intro">{t("Was ihr Kunden immer wieder schickt. Fragt jemand danach, hängt es an meiner Antwort.", "What you send customers again and again. When somebody asks for it, my answer has it attached.")}</p><Papers /></section>
       <section class="card" id="mail"><h2 class="ct"><Icon name="mail" />{t("Postfächer", "Mailboxes")}</h2><p class="t2 intro">{t("Aus ihnen erfahre ich, was mit euren Kunden passiert. Privates, Werbung und Rundschreiben lasse ich liegen.", "From them I learn what happens with your customers. I leave private mail, advertising and newsletters alone.")}</p><Mailboxes /></section>
       <section class="card" id="website"><h2 class="ct"><Icon name="globe" />{t("Für eure Webseite", "For your website")}</h2><Website /></section>
       <section class="card" id="times"><h2 class="ct"><Icon name="calendar" />{t("Dein Terminlink", "Your link for picking a time")}</h2><MyTimes /></section>

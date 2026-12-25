@@ -12,6 +12,7 @@
   import Consent from "./cards/Consent.svelte";
   import CustomerList from "./cards/List.svelte";
   import NewData from "./cards/NewData.svelte";
+  import OwnPaper from "./cards/OwnPaper.svelte";
   import Brief from "./cards/Brief.svelte";
   import HandOver from "./cards/HandOver.svelte";
   import Double from "./cards/Double.svelte";
@@ -33,7 +34,8 @@
 
   const heard = { de: "Notiert. Den Rest lese ich heraus.", en: "Noted. I read the rest from it." };
   cards({
-    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true },
+    sendMail: { card: Mail, yes: { de: "Senden", en: "Send" }, did: { de: "Geht in zehn Sekunden raus.", en: "Leaves in ten seconds." }, icon: "mail", later: true, ready: (x) => !x.missing?.length },
+    keepPaper: { card: OwnPaper, yes: { de: "Ja, dazulegen", en: "Yes, keep it" }, did: { de: "Liegt bei euren Unterlagen.", en: "It is with your papers." }, icon: "files" },
     call: { card: Step, yes: { de: "Habe angerufen", en: "I called" }, did: { de: "Notiert.", en: "Noted." }, icon: "phone" },
     letter: { card: Step, yes: { de: "Ist in der Post", en: "It is posted" }, did: { de: "Notiert.", en: "Noted." }, icon: "book" },
     task: { card: Step, yes: { de: "Erledigt", en: "Done" }, icon: "check" },
@@ -58,13 +60,15 @@
       const [op, q] = id.split("?");
       return tableURL(op!, Object.fromEntries(new URLSearchParams(q)));
     }
-    return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail" }[what!];
+    return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
   });
   const find = async (q: string): Promise<Hit[]> => {
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
     // A number nobody has, but it is one of theirs: the office is all one can say.
     const near = t("eine andere Durchwahl dort", "another extension there");
-    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
+    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") })),
+      // Found by what was said, or by a word in a file.
+      ...(c.said ?? []).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?m=${x.momentId}`, title: x.company, sub: x.text, company: true }))];
   };
   // What a file given to the line is good for here, before anyone has to say so.
   const offer = (f: Uploaded): Hit | undefined =>
@@ -72,7 +76,9 @@
       ? { href: `/list?file=${f.id}`, title: t("Als Kundenliste ansehen", "Look at it as a customer list"), sub: t("Ich zeige dir, was daraus wird", "I show you what will come of it"), icon: "team" }
       : f.mime.startsWith("image/")
         ? { href: `/list?file=${f.id}`, title: t("Visitenkarte eintragen", "Add the business card"), sub: t("Ich lese, wer darauf steht", "I read who is on it"), icon: "team" }
-        : undefined;
+        : /\.(pdf|docx|pptx)$/i.test(f.name)
+          ? { href: `/settings?file=${f.id}#papers`, title: t("Zu euren Unterlagen legen", "Put it with your papers"), sub: t("Wer danach fragt, bekommt es mit der Antwort", "Whoever asks for it gets it with the answer"), icon: "files" }
+          : undefined;
   const id = $derived(Number(/^\/companies\/(\d+)$/.exec(at.path)?.[1] ?? 0));
   const customers = $derived(["/companies", "/promises", "/questions"].includes(at.path));
 </script>

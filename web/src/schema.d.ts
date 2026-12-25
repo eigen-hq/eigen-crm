@@ -8690,6 +8690,8 @@ export interface operations {
                     fileIds?: number[];
                     /** @description papers they asked for that are neither among ours (listPapers) nor attached, each in one to three words: the card asks the person for them, and the mail does not leave before */
                     missing?: string[];
+                    /** @description with missing: the whole mail once more as it reads when they cannot go along now, honest about it, such as: I send it as soon as I have it */
+                    later?: string;
                     /** @description an invitation that goes along; it lands in their calendar */
                     meeting?: {
                         title: string;
@@ -9840,6 +9842,8 @@ export interface operations {
                             old: boolean;
                             /** @description the mail it went with */
                             momentId: number;
+                            /** @description a mail that brings them the one that counts is prepared already, or on its way */
+                            waits?: boolean;
                             /** @description who there got it */
                             people: {
                                 id: number;

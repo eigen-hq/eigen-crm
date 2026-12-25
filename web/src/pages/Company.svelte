@@ -2,7 +2,7 @@
   // Everything about one company, so whoever opens it knows in ten seconds
   // where things stand: first in words, then what comes next, then what it
   // rests on.
-  import { ago, at, data, day, Doing, go, here, prose, say, t, talk, team, tell, time, titled } from "@cell/app";
+  import { ago, at, data, day, Doing, go, here, prose, say, t, talk, team, tell, time, titled, view } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
@@ -180,7 +180,7 @@
   <Sheet title={fact.key} onclose={() => (fact = undefined)}>
     <form id="fact" onsubmit={(e) => (e.preventDefault(), setFact(fact!, factText))}>
       <label class="field"><span>{t("Was stimmt?", "What is right?")}</span><textarea bind:value={factText}></textarea></label>
-      {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.momentId}<button type="button" class="lk" onclick={() => ((moment = fact!.momentId!), (fact = undefined))}>{t("Ganz lesen", "Read it all")}</button>{:else if fact.url}<a class="lk" href={fact.url} target="_blank" rel="noreferrer">{t("Zur Seite", "To the page")}</a>{/if}</blockquote>
+      {#if fact.quote}<blockquote>„{fact.quote}“{#if fact.fileId}<button type="button" class="lk" onclick={() => view({ id: fact!.fileId!, name: fact!.file ?? "" })}>{t(`Steht in ${fact.file}`, `Stands in ${fact.file}`)}</button>{:else if fact.momentId}<button type="button" class="lk" onclick={() => ((moment = fact!.momentId!), (fact = undefined))}>{t("Ganz lesen", "Read it all")}</button>{:else if fact.url}<a class="lk" href={fact.url} target="_blank" rel="noreferrer">{t("Zur Seite", "To the page")}</a>{/if}</blockquote>
       {:else}<p class="mute small">{t("Das hat jemand von euch eingetragen.", "One of you added this.")}</p>{/if}
     </form>
     {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, drop it")}</button>{/snippet}

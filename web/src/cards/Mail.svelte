@@ -8,10 +8,11 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
   import { mine } from "../mine.svelte";
+  import Attach from "../parts/Attach.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import NoAsk from "../parts/NoAsk.svelte";
 
-  let { input, change, done }: CardProps = $props();
+  let { p, input, change, done }: CardProps = $props();
   let whole = $state(false), heads = $state(false);
   const answers = $derived(Number(input.replyTo ?? 0));
   const last = data(async (): Promise<Moment | undefined> => (answers ? await api.getMoment({ id: answers }) : undefined));
@@ -35,6 +36,7 @@
       <span class="tx">{said.text?.replace(/\n{2,}/g, "\n")}</span>
     </span>
   </button>
+  {#if theirs && said.files.some((f) => f.id)}<div class="with"><Files ids={said.files.flatMap((f) => f.id || [])} /></div>{/if}
   {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} /></div>{/if}
 {/if}
 <div class="paper">
@@ -59,7 +61,7 @@
   {#if strangers.length && !done}<p class="note"><Icon name="eye" size={14} />{strangers.length === 1 ? t(`${strangers[0]} gehört nicht zu ${firm.value?.company.name}.`, `${strangers[0]} does not belong to ${firm.value?.company.name}.`) : t(`${strangers.join(" und ")} gehören nicht zu ${firm.value?.company.name}.`, `${strangers.join(" and ")} do not belong to ${firm.value?.company.name}.`)}</p>{/if}
   <textarea aria-label={t("Text der Mail", "Text of the mail")} readonly={done} value={input.text ?? ""} oninput={(e) => change({ text: e.currentTarget.value })}></textarea>
   {#if mine.signature}<p class="sig">{mine.signature}</p>{/if}
-  {#if input.fileIds?.length}<Files ids={input.fileIds} drop={done ? undefined : (id) => change({ fileIds: input.fileIds.filter((x: number) => x !== id) })} />{/if}
+  <Attach {input} {change} {done} written={p.input.text} />
   {#if input.meeting}
     <p class="meet"><Icon name="calendar" size={14} />{t("Einladung liegt bei", "Invitation goes along")}: {when(input.meeting.start)}{#if input.meeting.place}, {input.meeting.place}{/if}</p>
   {/if}
@@ -90,6 +92,9 @@
   }
   .noad {
     margin: -8px 0 0 36px;
+  }
+  .with {
+    margin: -6px 0 0 40px;
   }
   .ours {
     opacity: 0.72;
@@ -208,6 +213,9 @@
   @media (max-width: 720px) {
     .said {
       gap: 8px;
+    }
+    .with {
+      margin-left: 36px;
     }
     .top {
       display: grid;

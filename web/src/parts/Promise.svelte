@@ -1,7 +1,7 @@
 <script lang="ts">
   // Something promised. One press says it is done; the sentence it was read
   // from is one click away.
-  import { ago, day, daysTo, Doing, t, tell } from "@cell/app";
+  import { ago, day, daysTo, Doing, t, tell, view } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Promised } from "../api";
   let { p, company = false, open }: { p: Promised; /** Name the company too. */ company?: boolean; open?: (moment: number) => void } = $props();
@@ -19,7 +19,7 @@
   <div class="mid">
     <span class:kept>{p.text}</span>
     <small>
-      {#if company}<a href="/companies/{p.companyId}">{p.company}</a>{:else if !p.ours && p.person}{p.person}{/if}{#if p.quote && p.momentId && open}{#if company || (!p.ours && p.person)},{" "}{/if}<button class="q" title={p.quote} onclick={() => open(p.momentId!)}>{t("wo das steht", "where it says so")}</button>{/if}
+      {#if company}<a href="/companies/{p.companyId}">{p.company}</a>{:else if !p.ours && p.person}{p.person}{/if}{#if p.quote && p.momentId && open}{#if company || (!p.ours && p.person)},{" "}{/if}<button class="q" title={p.quote} onclick={() => (p.fileId ? view({ id: p.fileId, name: p.file ?? "" }) : open(p.momentId!))}>{p.fileId ? t(`steht in ${p.file}`, `stands in ${p.file}`) : t("wo das steht", "where it says so")}</button>{/if}
     </small>
   </div>
   {#if p.due && !kept}<span class="due" class:late title={ago(p.due)}>{late ? t("war fällig ", "was due ") : ""}{day(p.due)}</span>{/if}
