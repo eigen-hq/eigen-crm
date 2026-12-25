@@ -21,6 +21,8 @@ export function hold(id: number, ms = 0) {
   ends.delete(id);
   if (ms) ends.set(id, setTimeout(() => (ends.delete(id), hush(id)), ms));
 }
+/** What was good news goes sooner: something opens over the page. */
+export const soon = () => news.lines.forEach((l) => l.fault || l.button || hold(l.id, 2500));
 /** Says it, with undo when the change just made can be taken back. */
 export const tell = (text: string, o: { undo?: boolean; act?: number; button?: Line["button"] } = {}) => put({ text, act: o.act ?? (o.undo ? lastAct() || undefined : undefined), button: o.button }, 8000);
 export const wrong = (e: unknown) => {

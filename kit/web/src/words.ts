@@ -109,6 +109,13 @@ export function day(iso: string): string {
   const same = dayKey(d).slice(-4) === dayKey(new Date()).slice(-4);
   return fmt({ day: "numeric", month: "long", ...(same ? {} : { year: "numeric" }) }).format(d);
 }
+/** The same inside a sentence: heute, gestern, am Freitag, am 3. März. */
+export const onDay = (iso: string) => (!iso || Math.abs(daysTo(iso)) < 2 ? day(iso) : t(`am ${day(iso)}`, `on ${day(iso)}`));
+const named = (iso: string) => ((n) => n > -2 && n < 7)(daysTo(iso));
+/** Where something is from: von gestern, vom 3. März. */
+export const ofDay = (iso: string) => (iso ? t(`${named(iso) ? "von" : "vom"} ${day(iso)}`, `of ${day(iso)}`) : "");
+/** Since when: seit gestern, seit dem 3. März. */
+export const sinceDay = (iso: string) => (iso ? t(`${named(iso) ? "seit" : "seit dem"} ${day(iso)}`, `since ${day(iso)}`) : "");
 export const shortDay = (iso: string) => (iso ? fmt({ day: "numeric", month: "short" }).format(at(iso)) : "");
 export const month = (iso: string) => fmt({ month: "long", year: "numeric" }).format(at(iso));
 export const when = (iso: string) => (iso ? `${day(iso)}, ${time(iso)}` : "");

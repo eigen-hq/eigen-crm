@@ -1,7 +1,7 @@
 <script lang="ts">
   // The mails of one message, to flip through: exactly what each of them gets. Before it goes out one writes
   // on it, for all at once or for this one alone.
-  import { day, Doing, num, t, tell } from "@cell/app";
+  import { day, Doing, num, ofDay, onDay, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -42,7 +42,7 @@
   const ways = [["du", t("Per Du schreiben", "Write in German, per du")], ["sie", t("Per Sie schreiben", "Write in German, per Sie")], ["en", t("Auf Englisch schreiben", "Write in English")]] as const;
   const voice = $derived.by(() => {
     if (!g?.way || own) return "";
-    const like = g.fixed ? t("wie du gesagt hast", "as you said") : g.learned ? t(`wie in der Mail vom ${day(g.learned)}`, `as in the mail of ${day(g.learned)}`) : g.way === "sie" ? t("weil ich es nicht besser weiß", "because I do not know better") : "";
+    const like = g.fixed ? t("wie du gesagt hast", "as you said") : g.learned ? t(`wie in der Mail ${ofDay(g.learned)}`, `as in the mail ${ofDay(g.learned)}`) : g.way === "sie" ? t("weil ich es nicht besser weiß", "because I do not know better") : "";
     const how = { du: t("Per Du", "Per du"), sie: t("Per Sie", "Per Sie"), en: t("Auf Englisch", "In English") }[g.way as "du" | "sie" | "en"];
     return like ? `${how}, ${like}.` : `${how}.`;
   });
@@ -95,7 +95,7 @@
     <div class="about">
       <p>
         {#if own}{t("Eine eigene Mail, nur für sie.", "A mail of their own.")} <button class="lk" onclick={() => one({ text: "" })}>{t("Doch die gemeinsame", "The common one after all")}</button>
-        {:else}{#if g.others?.length && g.lastAt}{t(`${g.name}, weil ihr dort zuletzt miteinander zu tun hattet, ${day(g.lastAt)}.`, `${g.name}, because that is whom you last had to do with there, ${day(g.lastAt)}.`)}{/if} {voice}{/if}
+        {:else}{#if g.others?.length && g.lastAt}{t(`${g.name}, weil ihr dort zuletzt miteinander zu tun hattet, ${onDay(g.lastAt)}.`, `${g.name}, because that is whom you last had to do with there, ${onDay(g.lastAt)}.`)}{/if} {voice}{/if}
       </p>
       <div class="acts">
         <button class="b" disabled={doing.now || open} onclick={() => one({ out: true }, t(`${g.company} bekommt sie nicht.`, `${g.company} does not get it.`))}>{t("Herausnehmen", "Take out")}</button>

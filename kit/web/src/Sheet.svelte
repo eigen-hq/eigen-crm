@@ -4,10 +4,14 @@
   import type { Snippet } from "svelte";
   import { dialog } from "./dialog.ts";
   import { more } from "./more.ts";
+  import { soon } from "./say.svelte.ts";
   import { t } from "./words.ts";
   /** A sheet lies over everything, the line and the bar on a phone too, wherever in the page it was opened. */
   function over(box: HTMLElement) {
     document.body.append(box);
+    // A field that asks for it has the keyboard first.
+    if (!box.querySelector("[data-first]")) box.querySelector("[autofocus]")?.setAttribute("data-first", "");
+    soon(); // what was said before does not lie over the title
     const open = dialog(box.querySelector<HTMLElement>('[role="dialog"]')!);
     return { destroy: () => (open.destroy(), box.remove()) };
   }

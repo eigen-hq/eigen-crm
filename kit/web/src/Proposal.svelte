@@ -11,8 +11,9 @@
   import Menu from "./Menu.svelte";
   import Prose from "./Prose.svelte";
   import { Doing, tell } from "./say.svelte.ts";
+  import { shown } from "./shown.ts";
   import { talk } from "./talk.svelte.ts";
-  import { ahead, day, first, say, t, time, utc, when } from "./words.ts";
+  import { ahead, day, first, onDay, say, t, time, utc, when } from "./words.ts";
 
   let { p, lead, again }: { p: Proposal; lead?: Snippet; again?: () => void } = $props();
   const look = $derived(lookOf(p));
@@ -49,7 +50,7 @@
     doing.do(async () => {
       const until = ahead(days, 7);
       await call("postponeProposal", { id: p.id, until });
-      tell(t(`Kommt ${day(until)} wieder.`, `Comes back ${day(until)}.`), { undo: true });
+      tell(t(`Kommt ${onDay(until)} wieder.`, `Comes back ${onDay(until)}.`), { undo: true });
       again?.();
     });
   // Not yet after all: it is on the desk again.
@@ -82,9 +83,9 @@
       : p.state === "no"
         ? t("Abgelehnt", "Declined")
         : p.state === "later"
-          ? t(`Kommt ${day(p.until ?? "")} wieder`, `Comes back ${day(p.until ?? "")}`)
+          ? t(`Kommt ${onDay(p.until ?? "")} wieder`, `Comes back ${onDay(p.until ?? "")}`)
           : p.state === "timed"
-            ? t(`Abgemacht für ${day(p.until ?? "")} um ${time(p.until ?? "")}`, `Agreed for ${day(p.until ?? "")} at ${time(p.until ?? "")}`)
+            ? t(`Geht ${onDay(p.until ?? "")} um ${time(p.until ?? "")} los`, `Starts ${onDay(p.until ?? "")} at ${time(p.until ?? "")}`)
             : t("Nicht mehr nötig", "No longer needed"),
   );
   // Agreed for later and did not work: the card is back and says why.
@@ -121,7 +122,7 @@
   {:else if plain.length && !report}
     <dl>{#each plain as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
   {/if}
-  {#if doing.fault}<Fault fault={doing.fault} small />{:else if went}<Fault fault={went} small />{/if}
+  {#if doing.fault}<div class="broke" tabindex="-1" use:shown><Fault fault={doing.fault} small /></div>{:else if went}<Fault fault={went} small />{/if}
   {#if p.state === "timed"}
     <div class="acts">
       <button class="b" disabled={doing.now} onclick={() => yes()}>{t("Doch gleich", "Do it now")}</button>
@@ -263,6 +264,10 @@
     border-bottom-left-radius: 6px;
   }
   /* The yes stays in reach while one reads: above the line, as long as the card is in sight. */
+  .broke {
+    scroll-margin: 90px 0 calc(var(--dock, 92px) + 76px);
+    outline: 0;
+  }
   .bar {
     position: sticky;
     z-index: 2;

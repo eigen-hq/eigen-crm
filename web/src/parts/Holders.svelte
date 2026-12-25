@@ -1,6 +1,6 @@
 <script lang="ts">
   // Who got a paper of ours and has not seen its latest version. One press, and the mail that brings it is written.
-  import { data, day, Doing, go, t, tell } from "@cell/app";
+  import { data, Doing, go, sinceDay, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -51,7 +51,7 @@
       {#each rows as c (c.companyId)}
         <li class="row">
           <Avatar name={c.company} company size={32} />
-          <span class="mid"><a href="/companies/{c.companyId}?m={c.momentId}">{c.company}</a><small>{same ? t(`Seit ${day(c.at)}`, `Since ${day(c.at)}`) : t(`${c.file}, seit ${day(c.at)}`, `${c.file}, since ${day(c.at)}`)}{#if c.people?.length && c.people.every((p) => p.objected)}{t(", möchte keine Angebote", ", wants no offers")}{/if}</small></span>
+          <span class="mid"><a href="/companies/{c.companyId}?m={c.momentId}">{c.company}</a><small>{same ? sinceDay(c.at).replace(/^./, (x) => x.toUpperCase()) : `${c.file}, ${sinceDay(c.at)}`}{#if c.people?.length && c.people.every((p) => p.objected)}{t(", möchte keine Angebote", ", wants no offers")}{/if}</small></span>
           {#if c.old && (c.waits || asked.includes(c.companyId))}<span class="tag"><Icon name="check" size={12} />{c.waits ? t("Liegt auf Heute", "Is on Today") : t("Kommt auf Heute", "Coming to Today")}</span>
           {:else if c.old && !c.people?.every((p) => p.objected && c.people!.length)}<button class="b" disabled={doing.now} aria-label={t(`Neue schicken an ${c.company}`, `Send the new one to ${c.company}`)} onclick={() => send(c)}>{t("Neue schicken", "Send the new one")}</button>{/if}
         </li>

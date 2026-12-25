@@ -1,7 +1,7 @@
 <script lang="ts">
   // Our own papers at hand. They gather by themselves; here one sees them, gives a new version, and finds out who
   // still has the old one.
-  import { at, data, day, Doing, fileURL, go, t, talk, tell, upload, view } from "@cell/app";
+  import { at, data, Doing, fileURL, go, sinceDay, t, talk, tell, upload, view } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
@@ -77,7 +77,7 @@
             </button>
             <div class="top"><h3>{p.name}</h3><Menu class="dots" label={t(`Mehr zu ${p.name}`, `More about ${p.name}`)} items={items(p)}><Icon name="dots" size={16} /></Menu></div>
             {#if p.about}<p>{p.about}</p>{/if}
-            <small>{t(`Seit ${day(p.since)}`, `Since ${day(p.since)}`)}{#if p.got}{t(`, bei ${some(p.got, "Kunden", "Kunden")}`, `, with ${some(p.got, "customer", "customers")}`)}{/if}</small>
+            <small>{sinceDay(p.since).replace(/^./, (x) => x.toUpperCase())}{#if p.got}{t(`, bei ${some(p.got, "Kunden", "Kunden")}`, `, with ${some(p.got, "customer", "customers")}`)}{/if}</small>
             {#if p.twin}
               {@const old = papers.find((x) => x.id === p.twin)}
               {#if old}<button type="button" class="b" disabled={doing.now} onclick={() => join(p, old)}>{t("Ersetzt die ältere", "Takes the place of the older one")}</button>{/if}
