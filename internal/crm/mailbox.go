@@ -360,25 +360,23 @@ func (c *CRM) look(ctx context.Context, id int64) error {
 		if err := c.count(ctx, id, len(heads)); err != nil {
 			return err
 		}
-		for len(want) > 0 {
-			n := min(len(want), 20)
-			raws, err := x.Read(want[:n])
+		var failed error // here, not at the mail server
+		err = x.Each(want, func(r mail.Raw) error {
+			m, err := mail.Parse(r.Body)
 			if err != nil {
-				return c.trouble(ctx, id, err)
+				return nil
 			}
-			for _, r := range raws {
-				m, err := mail.Parse(r.Body)
-				if err != nil {
-					continue
-				}
-				if m.At.IsZero() {
-					m.At = r.At
-				}
-				if err := c.take(ctx, id, ours, m); err != nil {
-					return err
-				}
+			if m.At.IsZero() || m.At.After(time.Now().Add(time.Hour)) { // its sender writes the date, and with one of next year it stays the newest
+				m.At = r.At
 			}
-			want = want[n:]
+			failed = c.take(ctx, id, ours, m)
+			return failed
+		})
+		if failed != nil {
+			return failed
+		}
+		if err != nil {
+			return c.trouble(ctx, id, err)
 		}
 		places[f] = place
 		if _, _, err := c.DB.Exec(ctx, `UPDATE x_box SET places=? WHERE mailbox_id=?`, js(places), id); err != nil {
@@ -460,7 +458,7 @@ func others(ours map[string]bool, m mail.Mail) (dir string, out []mail.Who) {
 // sort says what a mail is to us by a rule: "in" (someone we do business
 // with), "ask" (nobody has judged them yet) or "" (not for here).
 func (c *CRM) sort(ctx context.Context, ours map[string]bool, m mail.Mail) string {
-	if m.From.Address == "" || m.Bulk != "" || absent.MatchString(m.Subject) {
+	if m.From.Address == "" || m.Bulk != "" || absent.MatchString(m.Subject) || m.Forged && ours[key(m.From.Address)] { // the last: somebody writes as us
 		return ""
 	}
 	_, list := others(ours, m)
