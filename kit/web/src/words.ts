@@ -16,6 +16,8 @@ function pick(): Lang {
   return (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l === "de" || l === "en") === "de" ? "de" : "en";
 }
 export const lang: Lang = pick();
+// Long names part where this language parts them, and a screen reader speaks it.
+document.documentElement.lang = lang;
 
 /** Another language is another page: everything is drawn anew. */
 export function speak(l: Lang) {
