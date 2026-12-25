@@ -15,6 +15,7 @@
   import Aurora from "./Aurora.svelte";
   import Fault from "./Fault.svelte";
   import Line, { type Hit } from "./Line.svelte";
+  import type { Uploaded } from "./api.ts";
   import type { Me } from "./me.svelte.ts";
   import { strip } from "./more.ts";
   import One from "./One.svelte";
@@ -32,6 +33,7 @@
     mood = "ok",
     ideas,
     find,
+    offer,
     on = (a) => (a.href === "/" ? at.path === "/" : at.path === a.href || at.path.startsWith(a.href + "/")),
     children,
   }: {
@@ -44,6 +46,8 @@
     mood?: Mood;
     ideas: string[];
     find?: (q: string) => Promise<Hit[]>;
+    /** What the app does by itself with a file given to the line. */
+    offer?: (file: Uploaded) => Hit | undefined;
     on?: (a: Area) => boolean;
     children: Snippet;
   } = $props();
@@ -101,7 +105,7 @@
       {#if one}{#key one}<One id={one} home={areas[0]?.label ?? title} />{/key}{:else}{@render children()}{/if}
     </main>
   </div>
-  <Line {ideas} {find} speech={me.speech} model={me.model} />
+  <Line {ideas} {find} {offer} speech={me.speech} model={me.model} />
 </div>
 <View />
 <Toasts />
