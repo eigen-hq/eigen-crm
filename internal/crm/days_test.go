@@ -333,12 +333,16 @@ func TestHandingOver(t *testing.T) {
 	b := start(t, true)
 	owner := func(name string) string { return b.named(name).Owner }
 	of := func(sub string) [3]int {
-		return [3]int{count(b, `company WHERE owner=?`, sub), count(b, `proposal WHERE for_sub=? AND state='open' AND kind<>'after'`, sub), count(b, `moment WHERE by_sub=? AND kind='meeting' AND at>?`, sub, store.Now())}
+		return [3]int{count(b, `company WHERE owner=?`, sub), count(b, `proposal WHERE for_sub=? AND state='open' AND kind NOT IN ('after','tomorrow')`, sub), count(b, `moment WHERE by_sub=? AND kind='meeting' AND at>?`, sub, store.Now())}
 	}
 	mara, ben := of("mara"), of("ben")
+	b.row("proposal", store.Set{"kind": stepTomorrow, "title": "Dein Tag morgen", "for_sub": "mara", "ref": "tomorrow/mara", "input": `{"day":"` + b.day(1) + `"}`, "at": store.Now()})
 	h := do[Handover](b, "handOver", map[string]any{"from": "mara", "to": "ben", "until": b.day(9)})
 	if h.Customers != mara[0] || owner("Hotel Lotsenkoje") != "ben" || of("mara") != [3]int{} || of("ben") != [3]int{mara[0] + ben[0], mara[1] + ben[1], mara[2] + ben[2]} {
 		t.Fatalf("%+v: %v %v, before %v %v", h, of("mara"), of("ben"), mara, ben)
+	}
+	if n := len(b.waiting(stepTomorrow, "for_sub='mara'")); n != 0 {
+		t.Errorf("whoever is away is shown a day of theirs tomorrow: %d", n)
 	}
 	if n := len(b.waiting(stepAfter, "for_sub='mara'")); n != 1 {
 		t.Errorf("how it was is asked of the one who was there: %d", n)

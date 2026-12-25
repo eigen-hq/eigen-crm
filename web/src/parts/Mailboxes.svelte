@@ -1,7 +1,7 @@
 <script lang="ts">
   // Whose mail comes in, and connecting one: the cell's own with a click,
   // any other with its address and password.
-  import { ago, data, Doing, t, tell } from "@cell/app";
+  import { ago, data, Doing, here, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, some, type Boxes } from "../api";
@@ -35,15 +35,18 @@
   const connect = () =>
     doing.do(async () => {
       try {
-        await api.connectMailbox({ address, password, ...(servers ? { imap: { host: imap, port: 0, tls: "" }, smtp: { host: smtp, port: 0, tls: "" } } : {}) });
+        const b = await api.connectMailbox({ address, password, ...(servers ? { imap: { host: imap, port: 0, tls: "" }, smtp: { host: smtp, port: 0, tls: "" } } : {}) });
         address = password = "";
         other = false;
+        if (b.everyone) tell(t(`${b.address} ist verbunden. Alle hier schreiben daraus.`, `${b.address} is connected. Everyone here writes from it.`));
       } catch (e) {
         // Not found by itself, or it is not where one would look: then someone says where.
         if (["mailbox-unknown", "mailbox-away"].includes((e as { code?: string }).code ?? "")) servers = true;
         throw e;
       }
     }, true);
+  const me = $derived(here.me?.person.sub);
+  const share = (id: number, everyone: boolean) => doing.do(async () => (await api.changeMailbox({ id, everyone }), tell(everyone ? t("Alle hier können jetzt daraus schreiben.", "Everyone here can write from it now.") : t("Jetzt schreibst nur noch du daraus.", "Now only you write from it."), { undo: true })));
   const drop = (id: number, a: string) => doing.do(async () => (await api.disconnectMailbox({ id }), tell(t(`${a} ist getrennt. Was schon da ist, bleibt.`, `${a} is disconnected. What is already here stays.`))));
 </script>
 
@@ -53,7 +56,12 @@
     {#each v.mailboxes as b (b.id)}
       <div class="box">
         <Icon name="mail" size={18} />
-        <div><b>{b.address}</b><small>{says(b)}</small></div>
+        <div>
+          <b>{b.address}</b><small>{says(b)}</small>
+          {#if !first && b.kind === "other" && (b.everyone || b.sub === me)}
+            <small>{b.everyone ? t("Alle hier schreiben daraus.", "Everyone here writes from it.") : t("Nur du schreibst daraus.", "Only you write from it.")}{#if b.sub === me}{" "}<button class="lk" disabled={doing.now} onclick={() => share(b.id, !b.everyone)}>{b.everyone ? t("Nur für mich", "Keep it to myself") : t("Für alle öffnen", "Open it to everyone")}</button>{/if}</small>
+          {/if}
+        </div>
         {#if b.state === "trouble"}<button class="b" disabled={doing.now} onclick={() => again(b)}>{t("Neu verbinden", "Connect again")}</button>{/if}
         {#if !first}<button class="b" disabled={doing.now} onclick={() => drop(b.id, b.address)}>{t("Trennen", "Disconnect")}</button>{/if}
       </div>

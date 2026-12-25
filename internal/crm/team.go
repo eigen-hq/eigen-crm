@@ -542,6 +542,11 @@ func (c *CRM) giveSome(ctx context.Context, h *Handover, to, which string, args 
 		return err
 	}
 	h.Steps += int(steps)
+	if h.Away { // their evening shows a day somebody else has now
+		if _, err := run(`UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND kind=? AND for_sub=?`, store.Now(), stepTomorrow, h.From); err != nil {
+			return err
+		}
+	}
 	_, err = run(`UPDATE company SET owner=?3, `+fix+` WHERE `+mine, h.ID, h.From, to)
 	return err
 }

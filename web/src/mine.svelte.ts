@@ -24,8 +24,8 @@ export function keepMine() {
   const settings = data(() => api.getSettings(), ["kit_setting"]);
   // A colleague's own mailbox is not mine to write from; my own comes before the shared ones.
   $effect(() => {
-    const me = here.me?.person.sub, own = (b: Boxes["mailboxes"][number]) => b.kind !== "shared" && b.sub === me;
-    mine.boxes = (boxes.value?.mailboxes ?? []).filter((b) => b.kind === "shared" || b.sub === me).sort((a, b) => Number(own(b)) - Number(own(a)));
+    const me = here.me?.person.sub, own = (b: Boxes["mailboxes"][number]) => !b.everyone && b.sub === me;
+    mine.boxes = (boxes.value?.mailboxes ?? []).filter((b) => b.everyone || b.sub === me).sort((a, b) => Number(own(b)) - Number(own(a)));
     mine.known = !!boxes.value;
   });
   $effect(() => {

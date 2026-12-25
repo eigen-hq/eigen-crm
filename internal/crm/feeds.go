@@ -253,7 +253,7 @@ func (c *CRM) keepFeed(ctx context.Context, id int64, sub string, f ical.Feed) e
 
 // mine are the addresses a person is invited at. Google calls a calendar by one of them.
 func (c *CRM) mine(ctx context.Context, sub, name string) (map[string]bool, error) {
-	all, err := store.All[string](ctx, c.DB, `SELECT address FROM mailbox WHERE sub=?1 AND kind<>'shared' UNION SELECT email FROM kit_person WHERE sub=?1`, sub)
+	all, err := store.All[string](ctx, c.DB, `SELECT address FROM mailbox WHERE sub=?1 AND everyone=0 UNION SELECT email FROM kit_person WHERE sub=?1`, sub)
 	out := map[string]bool{strings.ToLower(name): true}
 	for _, a := range all {
 		out[strings.ToLower(a)] = true

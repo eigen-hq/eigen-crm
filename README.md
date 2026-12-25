@@ -29,7 +29,8 @@ The name is a working title. In the code it is only `crm`.
   somebody wrote. Or a sentence: "customers in Hamburg above €1,000 a month nobody spoke
   to since October" becomes a list, one message to all of them, or a spreadsheet, always of the same ones.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
-  way of writing a phone number finds who called.
+  way of writing a phone number finds who called, and a phone system that opens `/companies?phone=<number>`
+  shows the customer before you pick up.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
   went quiet, a meeting is tomorrow. Nothing leaves without a yes, and a yes can be taken back for ten
   seconds. Ill, or too much for one day? All of it moves in one go, and comes back in one go.
@@ -42,6 +43,8 @@ The name is a working title. In the code it is only `crm`.
   (`internal/crm/manylaw.go`), and nobody is watched opening it.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
+- **Answers info@ together.** A mailbox like info@ or sales@ belongs to everybody: whoever writes to a
+  customer from there writes from the company, and nothing gets lost when somebody is away or has left.
 - **Reads your calendar along.** Dates at Google, Outlook or Apple? Paste its secret address once. Nobody
   books a time that is taken, and a meeting there with a customer is prepared like one from here. Of
   everything else it keeps only when you have no time.

@@ -179,18 +179,41 @@ func (c *Cell) send(ctx context.Context, method, to, key string, in, out any) er
 		return err
 	}
 	if res.StatusCode > 299 {
-		var s fault.Said
-		_ = json.Unmarshal(raw, &s)
-		if s.Error == "" {
-			s.Error, s.Code = "HTTP "+res.Status, "platform"
+		f := refused(raw, res.StatusCode)
+		if f == nil {
+			text := "HTTP " + res.Status
+			f = fault.New(res.StatusCode, "platform", text, text)
 		}
-		text := s.Error + " | " + s.Detail + " | " + s.Next
-		return fault.New(res.StatusCode, s.Code, text, text).With(fmt.Errorf("%s %s: HTTP %d: %.500s", method, to, res.StatusCode, raw))
+		return f.With(fmt.Errorf("%s %s: HTTP %d: %.500s", method, to, res.StatusCode, raw))
 	}
 	if out == nil || len(raw) == 0 {
 		return nil
 	}
 	return json.Unmarshal(raw, out)
+}
+
+// refused reads why the platform or an app of the cell said no: what happened, why, and what now, in the
+// language it was asked in. What now is a sentence at an app like this one, and a list of steps at the
+// platform. nil: it does not say.
+func refused(raw []byte, status int) *fault.Fault {
+	var s struct {
+		Error, Code, Detail string
+		Next                json.RawMessage
+	}
+	if json.Unmarshal(raw, &s) != nil || s.Error == "" {
+		return nil
+	}
+	var next string
+	var steps []struct{ Text, Link string }
+	if json.Unmarshal(s.Next, &next) != nil && json.Unmarshal(s.Next, &steps) == nil {
+		var all []string
+		for _, x := range steps {
+			all = append(all, strings.TrimSpace(x.Text+" "+x.Link))
+		}
+		next = strings.Join(all, " ")
+	}
+	text := s.Error + " | " + s.Detail + " | " + next
+	return fault.New(status, s.Code, text, text)
 }
 
 // Hit is one page the web search found.
@@ -296,10 +319,8 @@ func (c *Cell) Use(ctx context.Context, tool string, in, out any) error {
 		}
 	}
 	if r.IsError {
-		var said fault.Said
-		if json.Unmarshal([]byte(text.String()), &said) == nil && said.Error != "" {
-			line := said.Error + " | " + said.Detail + " | " + said.Next
-			return fault.New(502, said.Code, line, line)
+		if f := refused([]byte(text.String()), 502); f != nil {
+			return f
 		}
 		return fmt.Errorf("%s: %s", tool, text.String())
 	}

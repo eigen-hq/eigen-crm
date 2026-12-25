@@ -80,3 +80,11 @@ test("a long talk is written down to the end", async ({ page }) => {
   await expect(line).toHaveValue(`${said[0]} ${said[2]}`);
   await expect(page.getByText("Aufnahme.webm")).toBeVisible();
 });
+
+test("when the phone rings, the phone system opens who it is", async ({ page }) => {
+  await page.goto("/companies?phone=+49405550860");
+  await expect(page).toHaveURL(/\/companies\/1(\?p=\d+)?$/);
+  await page.goto("/companies?phone=0301234567");
+  await expect(page.getByText("Diese Nummer kenne ich nicht.")).toBeVisible();
+  await expect(page).toHaveURL(/\/companies\?text=0301234567$/);
+});

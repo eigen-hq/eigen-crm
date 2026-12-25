@@ -36,7 +36,7 @@ type Outsiders struct {
 
 // leftOf are the senders left out (at most ?2), without those who came to be here otherwise. ?1 is who asks.
 const leftOf = `FROM (
-    SELECT key, name, is_a, why, at, EXISTS (SELECT 1 FROM mailbox b WHERE b.address=x_who.mailbox AND (b.kind='shared' OR b.sub=?1)) AS mine FROM x_who WHERE is_a<>'relation' AND key NOT IN (SELECT key FROM judged)
+    SELECT key, name, is_a, why, at, EXISTS (SELECT 1 FROM mailbox b WHERE b.address=x_who.mailbox AND (b.everyone=1 OR b.sub=?1)) AS mine FROM x_who WHERE is_a<>'relation' AND key NOT IN (SELECT key FROM judged)
     UNION ALL SELECT j.key, coalesce(w.name,''), 'taken-out', '', j.at, 1 FROM judged j LEFT JOIN x_who w ON w.key=j.key WHERE j.is_a<>'relation')
   WHERE key NOT IN (SELECT domain FROM company UNION SELECT domain FROM alias UNION SELECT mail FROM address)`
 
