@@ -19,6 +19,8 @@
   let patch = $state.raw<Record<string, any>>({});
   const input = $derived({ ...p.input, ...patch });
   const over = $derived(p.state !== "open" && p.state !== "failed");
+  // What is not complete yet can be agreed to neither now nor for later.
+  const ready = $derived(look.ready?.(input) !== false);
   // What a standing order found: there to read and to ask on about, nothing is carried out.
   const report = $derived(p.kind === "report");
   const doing = new Doing();
@@ -159,9 +161,9 @@
     {:else}
       <div class="veil" aria-hidden="true"><i></i></div>
       <div class="acts bar">
-        <span class="yes" class:two={look.later}>
-          <button class="b p l" disabled={doing.now || look.ready?.(input) === false} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
-          {#if look.later}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
+        <span class="yes" class:two={look.later && ready}>
+          <button class="b p l" disabled={doing.now || !ready} onclick={() => yes()}>{look.yes ? say(look.yes) : t("Ja, machen", "Yes, do it")}</button>
+          {#if look.later && ready}<Menu label={t("Später machen", "Do it later")} class="b p l at" items={[...times(), { label: t("Andere Zeit", "Another time"), press: () => (more = "time") }]}><Icon name="caret" size={12} /></Menu>{/if}
         </span>
         {#if !look.fixed}<button class="b l" onclick={() => talk.begin({ ref: `proposal/${p.id}`, label: p.title })}><Icon name="ai" size={14} /><span class="long">{t("Ändern lassen", "Have it changed")}</span><span class="short">{t("Ändern", "Change")}</span></button>{/if}
         <Menu
