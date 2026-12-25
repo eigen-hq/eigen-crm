@@ -101,13 +101,7 @@ export const fileURL = (id: number) => `/api/files/${id}`;
 export const tableURL = (name: string, input: object = {}, kind: "xlsx" | "csv" = "xlsx") => `/api/table/${name}.${kind}?in=${encodeURIComponent(JSON.stringify(input))}`;
 /** Downloads it. Behind a button and not a link: what did not work is thrown, a link would show it raw. */
 export async function download(name: string, input: object = {}, kind: "xlsx" | "csv" = "xlsx") {
-  let res: Response;
-  try {
-    res = await fetch(tableURL(name, input, kind), { headers: { "X-Lang": lang } });
-  } catch {
-    throw away();
-  }
-  if (!res.ok) await answer(res);
+  const res = await get(tableURL(name, input, kind));
   const [, wide, plain] = /filename\*=utf-8''([^;]+)|filename="?([^";]+)/i.exec(res.headers.get("Content-Disposition") ?? "") ?? [];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(await res.blob());
