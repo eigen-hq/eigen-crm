@@ -38,6 +38,7 @@ type mailIn struct {
 	ReplyTo   int64    `json:"replyTo,omitempty" jsonschema:"the number of the mail (moment) this answers"`
 	FileIDs   []int64  `json:"fileIds,omitempty" jsonschema:"files to attach"`
 	Missing   []string `json:"missing,omitempty" jsonschema:"papers they asked for that are neither among ours (listPapers) nor attached, each in one to three words: the card asks the person for them, and the mail does not leave before"`
+	Later     string   `json:"later,omitempty" jsonschema:"with missing: the whole mail once more as it reads when they cannot go along now, honest about it, such as: I send it as soon as I have it"`
 	Meeting   *Meet    `json:"meeting,omitempty" jsonschema:"an invitation that goes along; it lands in their calendar"`
 	From      string   `json:"from,omitempty" jsonschema:"which of our mailboxes sends it; left out: the one that fits"`
 	Basis     Basis    `json:"basis,omitempty" jsonschema:"only for people who never wrote to us: why a mail is fine. consent: noted with noteConsent. no-ad: it sells nothing, such as something they asked for"`

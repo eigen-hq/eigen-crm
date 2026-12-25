@@ -79,6 +79,7 @@ type Holder struct {
 	File      string    `json:"file" jsonschema:"the version they got"`
 	Old       bool      `json:"old" jsonschema:"it is not the one that counts now"`
 	MomentID  int64     `json:"momentId" jsonschema:"the mail it went with"`
+	Waits     bool      `json:"waits,omitempty" jsonschema:"a mail that brings them the one that counts is prepared already, or on its way"`
 	People    []Reached `json:"people" jsonschema:"who there got it"`
 }
 
@@ -254,7 +255,13 @@ func (c *CRM) papers() {
 			if err != nil {
 				return out, err
 			}
+			ready, err := store.All[string](ctx, c.DB, `SELECT p.ref FROM proposal p, json_each(p.input,'$.fileIds') f WHERE p.state IN ('open','later','timed') AND p.op='sendMail' AND f.value=?1
+				UNION SELECT 'company/'||m.company_id FROM moment m, json_each(m.files) f WHERE m.state='leaving' AND m.files<>'[]' AND json_extract(f.value,'$.id')=?1`, out.Paper.FileID)
+			if err != nil {
+				return out, err
+			}
 			for _, h := range all[in.ID] {
+				h.Waits = slices.Contains(ready, ref("company", h.CompanyID))
 				if w := or(string(in.Which), string(hasOld)); w != string(hasAny) && h.Old != (w == string(hasOld)) {
 					continue
 				}
@@ -282,7 +289,7 @@ func (c *CRM) papers() {
 
 var noPaper = fault.Missing("Diese Unterlage", "This paper")
 
-// shelf is every paper, by name, with who has it.
+// shelf is every paper with who has it, the one most customers have first.
 func (c *CRM) shelf(ctx context.Context) ([]Paper, error) {
 	ps, err := store.All[Paper](ctx, c.DB, paperCols+`ORDER BY p.name COLLATE NOCASE, p.id`)
 	if err != nil || len(ps) == 0 {
@@ -305,6 +312,7 @@ func (c *CRM) shelf(ctx context.Context) ([]Paper, error) {
 			}
 		}
 	}
+	slices.SortStableFunc(ps, func(a, b Paper) int { return b.Got + b.Old - a.Got - a.Old })
 	return ps, err
 }
 

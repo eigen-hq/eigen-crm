@@ -81,7 +81,7 @@ func TestFilesAreReadWithTheirMail(t *testing.T) {
 	if ms := do[Moments](b, "listMoments", map[string]any{"q": "Rampe Kanal"}).Moments; len(ms) != 1 || !strings.HasPrefix(ms[0].Text, "Anfahrt.docx: ") {
 		t.Errorf("found by a word in a file: %+v", ms)
 	}
-	if f := do[Companies](b, "findCompanies", map[string]any{"q": "Foyer"}); len(f.Companies) != 0 || len(f.Said) != 1 || f.Said[0].CompanyID != x.ID {
+	if f := do[Companies](b, "findCompanies", map[string]any{"q": "im Foyer"}); len(f.Companies) != 0 || len(f.Said) != 1 || f.Said[0].CompanyID != x.ID {
 		t.Errorf("%+v", f)
 	}
 	if n := count(b, `x_held`); n != 0 {

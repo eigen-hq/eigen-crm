@@ -153,7 +153,7 @@ func demoAsking(year int, prices, organic int64) []demoCompany {
 			people: []store.Set{{"name": "Hanna Reuter", "role": "Einkauf", "mail": "reuter@campus-zuckerfabrik.example", "phone": "+49 40 5550 640", "lang": "de"}, {"name": "Jens Baumann", "role": "Küchenleitung", "mail": "baumann@campus-zuckerfabrik.example", "lang": "de"}},
 			deal:   store.Set{"title": "Kantine, Foyer und Seminare, 80 kg im Monat", "stage": "talking", "amount": euros(1584), "per": "month", "close_on": demoDay(20), "why": "Hat den ganzen Bedarf geschickt und um die Preise gebeten."}, since: 1,
 			told:  []told{{days: -1, clock: "16:32", kind: Mail, dir: "them", title: "Kaffee für unseren Campus", gist: "Braucht 80 kg im Monat für drei Orte, höchstens 20,50 Euro je Kilo", body: "Guten Tag,\n\nwir suchen für das neue Jahr einen Röster. Was wir brauchen, steht im Anhang.\n\nKönnten Sie uns Ihre Preisliste und Ihr Bio-Zertifikat schicken?\n\nHanna Reuter"}},
-			facts: []demoFact{{"Bedarf", "80 kg im Monat an drei Orten", "Zusammen sind es 80 Kilo im Monat.", 0, 0}, {"Preis", "Höchstens 20,50 Euro je Kilo, frei Haus", "Höchstens 20,50 Euro je Kilo, netto und frei Haus.", 0, 0}, {"Entscheidung", "Jens Baumann, am " + demoDate(20), "Jens Baumann, unser Küchenleiter, entscheidet am " + demoDate(20) + ".", 0, 2}, {"Lieferung", "Dienstags oder donnerstags vor 8 Uhr", "Lieferung dienstags oder donnerstags vor 8 Uhr, über die Rampe am Kanal.", 0, 0}, {"Wichtig", "Bio-Nachweis für die Seminaretage", "Für die Seminaretage brauchen wir einen Bio-Nachweis.", 0, 0}},
+			facts: []demoFact{{"Bedarf", "80 kg im Monat an drei Orten", "Zusammen sind es 80 Kilo im Monat.", 0, 0}, {"Preis", "Höchstens 20,50 Euro je Kilo, frei Haus", "Höchstens 20,50 Euro je Kilo, netto und frei Haus.", 0, 0}, {"Entscheidung", "Jens Baumann, am " + demoDate(20), "Jens Baumann, unser Küchenleiter, entscheidet am " + demoDate(20) + ".", 0, 0}, {"Lieferung", "Dienstags oder donnerstags vor 8 Uhr", "Lieferung dienstags oder donnerstags vor 8 Uhr, über die Rampe am Kanal.", 0, 0}, {"Wichtig", "Bio-Nachweis für die Seminaretage", "Für die Seminaretage brauchen wir einen Bio-Nachweis.", 0, 0}},
 			card: func(i demoIDs) *desk.Proposal {
 				return &desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 4, Title: "Antwort an Hanna Reuter", Why: "Sie hat [ihren ganzen Bedarf](#moment/" + itoa(int(i.told[0])) + ") als PDF geschickt und um Preise und Bio-Nachweis gebeten. Beides hängt an. Mit 19,80 Euro liegt ihr unter ihrer Grenze.", Without: "Sie vergleicht ohne euch.",
 					Input: input(mailIn{CompanyID: i.company, To: []string{"reuter@campus-zuckerfabrik.example"}, Subject: "Re: Kaffee für unseren Campus", ReplyTo: i.told[0], FileIDs: []int64{prices, organic}, Text: "Guten Tag Frau Reuter,\n\nvielen Dank für die genaue Aufstellung. 80 Kilo im Monat rösten wir gern für Sie, und dienstags vor 8 Uhr an der Rampe passt gut in unsere Tour.\n\nIm Anhang finden Sie unsere Preisliste für " + itoa(year) + " und das Bio-Zertifikat. Bei Ihrer Menge sind es 19,80 Euro je Kilo, frei Haus.\n\nEine Frage zur Seminaretage: Bio ist bei uns die Alster, entkoffeiniert der Deich. Was von beidem ist Ihnen dort wichtiger?"})}
@@ -170,7 +170,8 @@ func demoAsking(year int, prices, organic int64) []demoCompany {
 			},
 			card: func(i demoIDs) *desk.Proposal {
 				return &desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 3, Title: "Antwort an Lotte Behrens", Why: "Sie braucht für eine Kundin das Datenblatt zur Pfanddose. Das habe ich nicht, die neue Preisliste liegt schon bei.", Without: "Ihre Kundin wartet weiter auf eine Antwort.",
-					Input: input(mailIn{CompanyID: i.company, To: []string{"lotte@kornundkern.example"}, Subject: "Re: Pfanddosen", ReplyTo: i.told[1], FileIDs: []int64{prices}, Missing: []string{"Datenblatt zur Pfanddose"}, Text: "Hallo Lotte,\n\nja, die Dosen sind lebensmittelecht. Das Datenblatt hängt an, das kannst du deiner Kundin gern weitergeben.\n\nUnsere Preisliste für " + itoa(year) + " liegt auch dabei. Bleibt es im Januar bei 10 Kilo?"})}
+					Input: input(mailIn{CompanyID: i.company, To: []string{"lotte@kornundkern.example"}, Subject: "Re: Pfanddosen", ReplyTo: i.told[1], FileIDs: []int64{prices}, Missing: []string{"Datenblatt zur Pfanddose"}, Text: "Hallo Lotte,\n\ndas Datenblatt zur Pfanddose hängt an, das kannst du deiner Kundin gern so weitergeben.\n\nUnsere Preisliste für " + itoa(year) + " liegt auch dabei. Bleibt es im Januar bei 10 Kilo?",
+						Later: "Hallo Lotte,\n\ndas Datenblatt zur Pfanddose habe ich gerade nicht zur Hand. Du bekommst es, sobald ich es habe.\n\nUnsere Preisliste für " + itoa(year) + " hängt schon an. Bleibt es im Januar bei 10 Kilo?"})}
 			},
 		},
 	}
@@ -199,6 +200,13 @@ func demoAlong(text string, s step) step {
 	asked, _, _ := strings.Cut(text[at[0][1]:end], "[file with it")
 	asked = strings.ToLower(asked + " " + after(text, "What they want: "))
 	var names []string
+	if _, what, ok := strings.Cut(after(text, "What they want: "), "die neue Fassung: "); ok {
+		what, _, _ = strings.Cut(what, ".")
+		s.Title, s.Why, s.Subject = "Neue "+what+" für "+after(text, "\nPerson: "), "Dort liegt noch eine ältere Fassung.", "Unsere neue "+what
+		s.Title, _, _ = strings.Cut(s.Title, ",")
+		hello, _, _ := strings.Cut(s.Text, "\n")
+		s.Text, s.Without = hello+"\n\nim Anhang ist unsere neue "+what+". Sie ersetzt die Fassung, die Sie haben.\n\nGibt es dazu Fragen, antworten Sie einfach hier.", "Sie rechnen mit alten Angaben."
+	}
 	for _, p := range shelfLine.FindAllStringSubmatch(text, -1) {
 		if strings.Contains(asked, strings.ToLower(p[2])) {
 			n, _ := strconv.ParseInt(p[1], 10, 64)
@@ -210,7 +218,10 @@ func demoAlong(text string, s step) step {
 			s.Missing, names = append(s.Missing, strings.ToUpper(w[:1])+w[1:]), append(names, strings.ToUpper(w[:1])+w[1:])
 		}
 	}
-	if len(names) > 0 {
+	if len(s.Missing) > 0 {
+		s.Later = s.Text + "\n\nDas bekommen Sie, sobald ich es habe: " + strings.Join(s.Missing, ", ") + "."
+	}
+	if len(names) > 0 && !strings.Contains(s.Text, "im Anhang") {
 		s.Text += "\n\nIm Anhang: " + strings.Join(names, ", ") + "."
 	}
 	return s
@@ -246,9 +257,12 @@ func demoShelf(ask, all string, ran func(tool string) (string, bool)) (ai.Msg, b
 		}
 		var s Shelved
 		_ = json.Unmarshal([]byte(r), &s)
+		if s.Paper.ID == 0 { // it waits for a yes
+			return say("Die Datei kam von einem Kunden. Schau kurz, ob sie wirklich zu euren Unterlagen soll."), true
+		}
 		text := "[" + s.Paper.Name + "](#" + ref("paper", s.Paper.ID) + ") liegt jetzt bei euren Unterlagen. Wer danach fragt, bekommt sie."
 		if s.Replaced && s.Paper.Old > 0 {
-			text = "Gut, ab jetzt geht die neue [" + s.Paper.Name + "](#" + ref("paper", s.Paper.ID) + ") mit. " + itoa(s.Paper.Old) + " Kunden haben noch eine ältere. Soll ich ihnen schreiben?"
+			text = "Gut, ab jetzt geht die neue [" + s.Paper.Name + "](#" + ref("paper", s.Paper.ID) + ") mit. [" + itoa(s.Paper.Old) + " Kunden](#" + ref("paper", s.Paper.ID) + ") haben noch eine ältere."
 		}
 		return say(text), true
 	}

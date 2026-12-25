@@ -46,6 +46,7 @@ type step struct {
 	Again   string   `json:"again" jsonschema:"for nothing: the day to look again, 2026-01-31, or empty"`
 	Papers  []int64  `json:"papers" jsonschema:"for a mail: the numbers of our papers that go along, out of the list of them; mostly none"`
 	Missing []string `json:"missing" jsonschema:"for a mail: papers they asked us for that are not on that list, each in one to three words, such as: product sheet; mostly none"`
+	Later   string   `json:"later" jsonschema:"only with missing: the whole mail once more as it reads when that cannot go along now, honest about it"`
 }
 
 // Doable is the input of a step that is the person's own, for its card.
@@ -349,7 +350,9 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 			m.Meeting = &Meet{Title: or(s.Subject, x.Name), Start: s.Start, Minutes: s.Minutes, Place: s.Place}
 		}
 		m.FileIDs, m.Missing = along(papers, s)
-		whole = len(m.Missing) == 0
+		if whole = len(m.Missing) == 0; !whole {
+			m.Later = strings.TrimSpace(s.Later)
+		}
 		p.Op, p.Kind, input = "sendMail", "sendMail", m
 	case "call":
 		if !may(Call) {

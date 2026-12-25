@@ -434,10 +434,31 @@ func (m Moment) where(words []string) string {
 	return around(m.Text, words)
 }
 
+// snip shortens what where gives for one line: the found word comes soon, and nothing starts in the middle of a word.
+func snip(s string, words []string) string {
+	name, text, ok := strings.Cut(s, ": ")
+	if !ok || !strings.Contains(name, ".") || len(name) > 120 { // not a file's name
+		name, text = "", s
+	}
+	low := strings.ToLower(text)
+	for _, w := range words {
+		if i := strings.Index(low, strings.ToLower(w)); i > 24 && len(low) == len(text) {
+			if j := strings.LastIndexByte(text[:i-16], ' '); j >= 0 {
+				text = "… " + text[j+1:]
+			}
+			break
+		}
+	}
+	if name != "" {
+		return name + ": " + text
+	}
+	return text
+}
+
 // saidAt finds companies by what was said with them, beside those found by name: the last time for each.
 func (c *CRM) saidAt(ctx context.Context, q string, found []Company) ([]Saying, error) {
-	words := strings.Fields(q)
-	if len(words) == 0 || slices.ContainsFunc(words, func(w string) bool { return len([]rune(w)) < 3 }) {
+	words := slices.DeleteFunc(strings.Fields(q), func(w string) bool { return len([]rune(w)) < 3 }) // shorter ones stand everywhere
+	if len(words) == 0 {
 		return nil, nil
 	}
 	have := []int64{0}
@@ -457,7 +478,7 @@ func (c *CRM) saidAt(ctx context.Context, q string, found []Company) ([]Saying, 
 	}
 	var out []Saying
 	for _, m := range ms {
-		out = append(out, Saying{m.CompanyID, m.Company, m.ID, m.At, m.where(words)})
+		out = append(out, Saying{m.CompanyID, m.Company, m.ID, m.At, snip(m.where(words), words)})
 	}
 	return out, nil
 }
