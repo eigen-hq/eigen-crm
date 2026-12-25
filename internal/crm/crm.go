@@ -95,7 +95,8 @@ func short(_ context.Context, p desk.Proposal) app.Short {
 		s.Yes = words.T{De: "Ist beantwortet", En: "It is answered"}
 	case stepAfter, stepEvening: // told here, in a field
 		s.No = words.T{De: "Nichts Besonderes", En: "Nothing special"}
-	case stepBrief, stepBooked, stepDoor, stepMany:
+	case stepBrief: // it stays until the meeting is over, there is nothing to say yes to
+	case stepBooked, stepDoor, stepMany, stepTomorrow:
 		s.Yes = words.T{De: "Alles klar", En: "Got it"}
 	}
 	return s

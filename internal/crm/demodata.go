@@ -120,9 +120,14 @@ func demoCompanies() []demoCompany {
 				"standing": "Eure treuste Kundin: 48 kg im Monat seit zwei Jahren. Lena hat euch dem Hotel Astra empfohlen. Bedankt habt ihr euch dafür noch nicht."},
 			people: []store.Set{{"name": "Lena Lindgrün", "role": "Inhaberin", "mail": "lena@lindgruen.example", "phone": "+49 176 5550 320", "lang": "de"}},
 			deal:   store.Set{"title": "Café, 48 kg im Monat", "stage": "won", "amount": euros(1032), "per": "month"}, since: 710, steps: []demoStage{{724, Talking}, {718, Offer}},
-			hum:   []int{175, 168, 161, 154, 147, 140, 133, 126, 119, 112, 105, 98, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 6},
-			told:  []told{{days: -4, clock: "12:30", kind: Mail, dir: "them", title: "Januar", gist: "Im Januar zwei Wochen Betriebsferien", body: "Liebe Ida,\n\nim Januar machen wir zwei Wochen zu, vom 4. bis 17. Bitte da nichts liefern. Danach brauche ich eher mehr, wir bekommen eine zweite La Marzocco.\n\nLena"}},
+			hum: []int{175, 168, 161, 154, 147, 140, 133, 126, 119, 112, 105, 98, 91, 84, 77, 70, 63, 56, 49, 42, 35, 28, 21, 14, 7, 6},
+			told: []told{{days: -4, clock: "12:30", kind: Mail, dir: "them", title: "Januar", gist: "Im Januar zwei Wochen Betriebsferien", body: "Liebe Ida,\n\nim Januar machen wir zwei Wochen zu, vom 4. bis 17. Bitte da nichts liefern. Danach brauche ich eher mehr, wir bekommen eine zweite La Marzocco.\n\nLena"},
+				{days: 1, clock: "14:30", kind: Meeting, dir: "both", title: "Zweite Maschine ansehen", minutes: 45, place: "Café Lindgrün, Mühlenkamp 32"}},
 			facts: []demoFact{{"Maschine", "La Marzocco", "wir bekommen eine zweite La Marzocco", 0, 0}, {"Betriebsferien", "4. bis 17. Januar, keine Lieferung", "vom 4. bis 17. Bitte da nichts liefern", 0, 0}},
+			card: func(i demoIDs) *desk.Proposal {
+				return &desk.Proposal{Kind: stepBrief, Rank: 4, For: "ida", Ref: ref("moment", i.told[1]), Title: "Dein Termin mit Café Lindgrün", Why: "Danach steht fest, wie viel Lena ab dem 18. Januar bekommt.",
+					Input: input(Doable{CompanyID: i.company, MomentID: i.told[1], Points: []string{"Bedank dich: Lena hat euch dem Hotel Astra empfohlen.", "Ab dem 18. Januar braucht sie mehr. Rechnet zusammen aus, wie viel.", "Frag, wer die neuen Leute an der zweiten Maschine einweist."}})}
+			},
 		},
 		{
 			company: store.Set{"name": "Nordlicht Filmproduktion", "domain": "nordlicht-film.example", "website": "https://nordlicht-film.example", "about": "Produziert Dokumentarfilme, 18 Leute.", "industry": "Film", "size": "18", "city": "Hamburg", "country": "DE", "mood": "good", "mood_why": "Hat schnell zugesagt",
@@ -136,9 +141,9 @@ func demoCompanies() []demoCompany {
 			facts: []demoFact{{"Besonderheit", "Braucht Kaffee auch für Drehs", "Start gern im Januar", 1, 0}},
 		},
 		{
-			company: store.Set{"name": "Fahrradmanufaktur Eilbek", "domain": "eilbek-raeder.example", "website": "https://eilbek-raeder.example", "about": "Baut Räder nach Maß, 26 Leute.", "industry": "Handwerk", "size": "26", "city": "Hamburg", "country": "DE", "mood": "fine", "mood_why": "War interessiert, dann still",
+			company: store.Set{"name": "Fahrradmanufaktur Eilbek", "domain": "eilbek-raeder.example", "website": "https://eilbek-raeder.example", "about": "Baut Räder nach Maß, 26 Leute.", "industry": "Handwerk", "size": "26", "street": "Wandsbeker Chaussee 174", "zip": "22089", "city": "Hamburg", "country": "DE", "mood": "fine", "mood_why": "War interessiert, dann still",
 				"standing": "Wollte nach dem Umzug der Werkstatt neu über Kaffee nachdenken. Der Umzug war für Ende November geplant, seitdem kein Kontakt."},
-			people: []store.Set{{"name": "Sven Matthiesen", "role": "Geschäftsführer", "mail": "sven@eilbek-raeder.example", "lang": "de"}},
+			people: []store.Set{{"name": "Sven Matthiesen", "role": "Geschäftsführer", "mail": "sven@eilbek-raeder.example", "phone": "+49 40 5550 260", "lang": "de"}},
 			deal:   store.Set{"title": "Werkstatt und Laden, 10 kg im Monat", "stage": "contacted", "amount": euros(240), "per": "month", "why": "Wartet auf den Umzug."}, since: 41,
 			told: []told{{days: -41, clock: "16:00", kind: Call, dir: "both", title: "Kurzes Telefonat", gist: "Erst nach dem Umzug Ende November wieder melden", body: "Sven ziehen gerade um. Er will nach dem Umzug Ende November neu darüber nachdenken. Freut sich, wenn wir uns dann melden."}},
 		},

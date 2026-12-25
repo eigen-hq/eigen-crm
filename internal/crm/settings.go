@@ -226,6 +226,7 @@ func (c *CRM) today() {
 				}
 				t.Cards = append(t.Cards, k)
 			}
+			t.Cards = c.within(t.Cards)
 			inOrder(t.Cards)
 			now, week := store.Now(), time.Now().AddDate(0, 0, 7)
 			since := store.Time(time.Now().Add(-26 * time.Hour))

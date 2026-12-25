@@ -704,6 +704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/getDay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * See a day
+         * @description This person's meetings of one day in order, which of them overlap, and for a long gap a customer nearby who should hear from them. For "what does tomorrow look like", "whom could I visit in between".
+         */
+        post: operations["getDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/getEnquiryPage": {
         parameters: {
             query?: never;
@@ -5274,6 +5294,77 @@ export interface operations {
             };
         };
     };
+    getDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description such as 2026-01-31; left out: tomorrow */
+                    day?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        day: string;
+                        stops: {
+                            momentId: number;
+                            companyId: number;
+                            company: string;
+                            title?: string;
+                            at: string;
+                            endAt: string;
+                            /** @description only the day is known, no time */
+                            wholeDay?: boolean;
+                            /** @description the address to go to, or the link to join */
+                            way?: string;
+                            /** @description the meeting before it that is not over yet when this one begins */
+                            over?: string;
+                        }[];
+                        /** @description for a gap of two hours or more: a customer of theirs close by who should hear from us. Propose to call and ask whether a short visit suits */
+                        nearby?: {
+                            /** @description when the time between two visits begins */
+                            from: string;
+                            to: string;
+                            /** @description the company's number */
+                            id: number;
+                            name: string;
+                            /** @description the visit it is close to, by postcode */
+                            near: string;
+                            address: string;
+                            /** @description whom to call */
+                            who?: string;
+                            phone: string;
+                            /** @description how long nobody has talked to them */
+                            why: string;
+                            /** @description what was said last */
+                            last?: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     getEnquiryPage: {
         parameters: {
             query?: never;
@@ -5910,6 +6001,10 @@ export interface operations {
                         way?: string;
                         /** @description whom to call when one is late */
                         phone?: string;
+                        /** @description what to know and what to ask, as it was prepared */
+                        points?: string[];
+                        /** @description what the meeting should end with */
+                        aim?: string;
                     };
                 };
             };

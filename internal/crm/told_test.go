@@ -337,3 +337,66 @@ func TestNothingToDoIsTrue(t *testing.T) {
 		t.Errorf("%q", why)
 	}
 }
+
+// The evening before there is one card for the day: its visits in order, what overlaps, and in a long gap somebody close by.
+func TestTomorrowOnOneCard(t *testing.T) {
+	b := start(t, false)
+	visit := func(name, zip, at string, minutes int) int64 {
+		x := do[Company](b, "createCompany", map[string]any{"name": name, "street": "Hauptstraße 1", "zip": zip, "city": "Hamburg", "country": "DE", "phone": "+49 40 5550 7"})
+		if at == "" {
+			do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee"})
+			b.row("moment", store.Set{"company_id": x.ID, "kind": "call", "dir": "both", "at": from(-30 * 24 * time.Hour), "gist": "Im Winter noch einmal", "by_sub": "ida"})
+			return x.ID
+		}
+		begin, err := time.ParseInLocation("2006-01-02 15:04", b.day(1)+" "+at, b.Config.Zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return do[Moment](b, "addMoment", map[string]any{"companyId": x.ID, "kind": "meeting", "at": store.Time(begin), "endAt": store.Time(begin.Add(time.Duration(minutes) * time.Minute))}).ID
+	}
+	visit("Weit weg", "80331", "", 0)
+	visit("Drei Straßen weiter", "22763", "", 0)
+	near := visit("Um die Ecke", "22089", "", 0)
+	first := visit("Morgens", "22087", "09:00", 60)
+	b.must(b.tomorrow)
+	if len(b.waiting(stepTomorrow, "")) != 0 {
+		t.Error("one visit has its own card")
+	}
+	second := visit("Mittags", "22301", "13:00", 60)
+	visit("Dazwischengerutscht", "22301", "13:30", 30)
+	b.must(b.evening)
+	ps := b.waiting(stepTomorrow, "for_sub='ida'")
+	if len(ps) != 1 || !strings.Contains(ps[0].Why, "Drei Termine, der erste um 09:00. Zwei überschneiden sich.") || strings.Contains(js(ps[0]), "Mittags") {
+		t.Fatalf("%+v", ps)
+	}
+	d := do[Day](b, "getDay", nil)
+	if len(d.Stops) != 3 || d.Stops[1].Over != "" || d.Stops[2].Over != "Mittags" || d.Nearby == nil || d.Nearby.ID != near || d.Nearby.Near != "Morgens" || d.Nearby.Last != "Im Winter noch einmal" {
+		t.Fatalf("%+v %+v", d, d.Nearby)
+	}
+	// The visits of that day open from it and take no place of their own beside it.
+	for _, m := range []int64{first, second} {
+		if err := b.brief(b.rule(), one{m}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if today := do[Today](b, "getToday", nil); len(today.Cards) != 1 || today.Cards[0].Proposal.Kind != stepTomorrow {
+		t.Errorf("%+v", today.Cards)
+	}
+	if r := do[Ready](b, "getMeeting", map[string]any{"id": first}); len(r.Points) == 0 {
+		t.Error("prepared, and nowhere to read")
+	}
+	// It moved: what was prepared for the old hour is prepared again for the new one.
+	do[Moment](b, "changeAppointment", map[string]any{"id": first, "start": from(5 * time.Hour)})
+	b.must(b.meetings)
+	b.settle()
+	if len(b.waiting(stepBrief, "ref=?", ref("moment", first))) != 1 {
+		t.Error("moved, and nobody prepares it")
+	}
+	if _, _, err := b.DB.Exec(t.Context(), `UPDATE proposal SET input=json_set(input,'$.day',?) WHERE kind=?`, b.day(0), stepTomorrow); err != nil {
+		t.Fatal(err)
+	}
+	b.must(b.meetings)
+	if len(b.waiting(stepTomorrow, "")) != 0 {
+		t.Error("the day is here, and its card still says tomorrow")
+	}
+}
