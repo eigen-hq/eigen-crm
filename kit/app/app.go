@@ -47,7 +47,7 @@ type App struct {
 	Prompt func(ctx context.Context, k *Kit) string
 	// Features adds what the page has to know at its start to getMe.
 	Features func(ctx context.Context, k *Kit) map[string]any
-	// Public adds addresses that need no sign-in: Visit, k.Front. Anything else goes in k.Limit.
+	// Public adds addresses that need no sign-in: Visit, Form, k.Front. Anything else goes in k.Limit.
 	Public func(k *Kit, mux *http.ServeMux)
 	// House is what visitors see of the company beside its name.
 	House func(ctx context.Context, k *Kit) House
@@ -90,6 +90,7 @@ type Kit struct {
 	Demo   bool
 
 	built func() (built, error)
+	forms *http.ServeMux // what Form opened, for Web
 }
 
 // Config is the app's settings, from the environment.
@@ -303,7 +304,7 @@ func serve(ctx context.Context, a App, log *slog.Logger, demo bool, dir, port st
 			return err
 		}
 	}
-	s := &http.Server{Addr: ":" + port, Handler: k.Handler(), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute}
+	s := &http.Server{Addr: ":" + port, Handler: k.Web(), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute}
 	done := make(chan error, 2)
 	go func() { done <- s.ListenAndServe() }()
 	go func() { done <- k.Jobs.Run(ctx) }()
