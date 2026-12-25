@@ -1,43 +1,42 @@
 <script lang="ts">
   // After a call: reached or not. Two quiet buttons above the line, and for
   // the one who got through one field for what was said.
-  import { Doing, t, talk, tell, when } from "@cell/app";
+  import { Doing, forCard, t, talk, tell, when } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
+  import { typed } from "@cell/app/voice";
   import Icon from "@cell/ui/Icon.svelte";
-  import { tick } from "svelte";
   import { api } from "../api";
   import { calls } from "../calls.svelte";
   import Tell from "./Tell.svelte";
 
-  let reached = $state(false), said = $state(""), box = $state<HTMLElement>();
   const d = $derived(calls.now), whom = $derived(d?.who || d?.company || "");
+  const reached = $derived(!!d?.reached), said = $derived(d?.said ?? ""), tapes = $derived(d?.tapes ?? []);
   const doing = new Doing();
-  // Another call: the question begins anew.
-  $effect(() => {
-    void d?.at;
-    reached = false;
-    said = "";
-  });
   const done = (yes: boolean) =>
     doing.do(async () => {
       const c = d!;
-      const r = await api.logCall({ companyId: c.companyId, who: c.who || undefined, reached: yes, said: said.trim() || undefined });
+      const r = await forCard(c.card ?? 0, () => api.logCall({ companyId: c.companyId, who: c.who || undefined, reached: yes, said: said.trim() || undefined, recordings: tapes.length ? tapes.map((x) => x.id) : undefined }));
       calls.over();
       if (!r) return; // it waits for the network, and that was said
       if (yes) tell(said.trim() ? t("Notiert. Zusagen und den nächsten Schritt lese ich heraus.", "Noted. I read the promises and the next step from it.") : t("Notiert.", "Noted."), { undo: true });
       else if (r.mail) tell(t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I prepare a short mail instead.`), { undo: true });
       else tell(r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. The call is back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true });
     }, true);
+  const drop = () => {
+    const c = d!;
+    calls.over();
+    if (c.said?.trim() || c.tapes?.length) tell(t("Nichts notiert.", "Nothing noted."), { button: { label: t("Zurückholen", "Bring it back"), press: () => calls.back(c) } });
+  };
 </script>
 
 {#if d && !talk.open}
-  <section class="ask" bind:this={box} aria-label={t(`Anruf bei ${whom}`, `Call to ${whom}`)}>
-    <p><Icon name="phone" size={16} /><span>{reached ? t(`Was habt ihr besprochen, du und ${whom}?`, `What did you and ${whom} talk about?`) : t(`${whom} erreicht?`, `Did you reach ${whom}?`)}</span><button class="b q round sm" aria-label={t("Kein Anruf, nichts notieren", "No call, note nothing")} title={t("Kein Anruf, nichts notieren", "No call, note nothing")} onclick={calls.over}><Icon name="x" size={12} /></button></p>
+  <section class="ask" aria-label={t(`Anruf bei ${whom}`, `Call to ${whom}`)}>
+    <p><Icon name="phone" size={16} /><span>{reached ? t(`Was habt ihr besprochen, du und ${whom}?`, `What did you and ${whom} talk about?`) : t(`${whom} erreicht?`, `Did you reach ${whom}?`)}</span><button class="b q round sm" aria-label={t("Kein Anruf, nichts notieren", "No call, note nothing")} title={t("Kein Anruf, nichts notieren", "No call, note nothing")} onclick={drop}><Icon name="x" size={12} /></button></p>
     {#if reached}
-      <Tell label={t("Was wurde besprochen?", "What was said?")} quiet focus value={said} set={(x) => (said = x)} hint={t("Ein Satz reicht. Den Rest mache ich.", "One sentence is enough. I do the rest.")} />
-      <div class="acts"><button class="b p" disabled={doing.now} onclick={() => done(true)}>{said.trim() ? t("Merken", "Keep it") : t("Nur notieren", "Just note it")}</button><button class="b q" onclick={() => (reached = false)}>{t("Zurück", "Back")}</button></div>
+      <Tell label={t("Was wurde besprochen?", "What was said?")} quiet focus={typed()} value={said} set={(said) => calls.tell({ said })} {tapes} keep={(tapes) => calls.tell({ tapes })} hint={t("Ein Satz reicht. Den Rest mache ich.", "One sentence is enough. I do the rest.")} />
+      <div class="acts"><button class="b p" disabled={doing.now} onclick={() => done(true)}>{said.trim() || tapes.length ? t("Merken", "Keep it") : t("Nur notieren", "Just note it")}</button><button class="b q" onclick={() => calls.tell({ reached: false })}>{t("Zurück", "Back")}</button></div>
     {:else}
-      <div class="acts"><button class="b" disabled={doing.now} onclick={() => ((reached = true), void tick().then(() => box?.querySelector("textarea")?.focus()))}>{t("Ja, erreicht", "Yes, reached")}</button><button class="b" disabled={doing.now} onclick={() => done(false)}>{t("Niemand da", "Nobody there")}</button></div>
+      <div class="acts"><button class="b" disabled={doing.now} onclick={() => calls.tell({ reached: true })}>{t("Ja, erreicht", "Yes, reached")}</button><button class="b" disabled={doing.now} onclick={() => done(false)}>{t("Niemand da", "Nobody there")}</button></div>
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </section>

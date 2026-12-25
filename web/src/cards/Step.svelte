@@ -2,10 +2,12 @@
   // A step a person does away from here: a call with what to say, a letter
   // to post, something to do. What came of it is told in one field, and the
   // rest follows from that.
-  import { day, Doing, list, t, tell, time, when, type CardProps } from "@cell/app";
+  import { day, Doing, forCard, list, t, tell, time, when, type CardProps } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { untrack } from "svelte";
   import { api, type Moment } from "../api";
+  import { calls } from "../calls.svelte";
   import NoAsk from "../parts/NoAsk.svelte";
   import Mind from "../parts/Mind.svelte";
   import Phone from "../parts/Phone.svelte";
@@ -29,10 +31,18 @@
   const doing = new Doing();
   const nobody = () =>
     doing.do(async () => {
-      const r = await api.logCall({ companyId: company, who: input.who || undefined, reached: false });
+      const r = await forCard(p.id, () => api.logCall({ companyId: company, who: input.who || undefined, reached: false }));
       if (!r) return;
-      tell(r.mail ? t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I prepare a short mail instead.`) : r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. The call is back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true });
+      tell(r.mail ? t(`${r.missed} Mal niemand da. Ich bereite lieber eine kurze Mail vor.`, `Nobody there ${r.missed} times. I prepare a short mail instead.`) : r.again ? t(`Notiert. ${when(r.again).replace(/^./, (x) => x.toUpperCase())} liegt der Anruf wieder bereit.`, `Noted. The call is back ${when(r.again)}.`) : t("Notiert.", "Noted."), { undo: true, about: p.title });
     });
+  // Just called from here: what came of it is asked at the bottom (CallAsk.svelte).
+  const asking = $derived(!done && !!company && calls.now?.companyId === company);
+  $effect(() => {
+    if (!asking || !(input.said?.trim() || input.tapes?.length)) return;
+    // What was told here before goes along.
+    const { said, tapes } = input;
+    untrack(() => (calls.tell({ said, tapes }), change({ said: undefined, tapes: undefined })));
+  });
   const today = new Date().toISOString();
   function print() {
     document.documentElement.classList.add("letter");
@@ -41,15 +51,15 @@
   }
 </script>
 
-{#if company && !done}<Mind {company} />{/if}
+{#if company && !done}<Mind {company} brief />{/if}
 {#if asked}
   <Said name={asked.heads.from.name ?? ""} at={asked.at} text={asked.text ?? ""} />
   {#if asked.enquiryId && !done}<div class="acts noad"><NoAsk id={asked.enquiryId} /></div>{/if}
 {/if}
 {#if p.kind === "call" && input.phone}
   <div class="ring">
-    <Phone class="phone" phone={input.phone} companyId={company} company={input.who || ""} who={input.who}><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></Phone>
-    {#if !done}<button class="b l" disabled={doing.now} onclick={nobody}>{t("Niemand da", "Nobody there")}</button>{/if}
+    <Phone class="phone" phone={input.phone} companyId={company} company={input.who || ""} who={input.who} card={p.id}><Icon name="phone" size={18} /><span><b>{input.phone}</b>{#if input.who}<small>{input.who}</small>{/if}</span></Phone>
+    {#if !done && !asking}<button class="b l" disabled={doing.now} onclick={nobody}>{t("Niemand da", "Nobody there")}</button>{/if}
   </div>
   {#if missed.length && !done}<p class="mute small">{t(`Schon versucht: ${list(missed.map((x) => `${day(x)} um ${time(x)}`))}.`, `Tried already: ${list(missed.map((x) => `${day(x)} at ${time(x)}`))}.`)}</p>{/if}
   {#if doing.fault}<Fault fault={doing.fault} small />{/if}
@@ -79,8 +89,8 @@
 {:else if input.address && p.kind !== "call"}
   <button class="addr" onclick={() => copy(input.address)} title={t("Adresse kopieren", "Copy the address")}><span>{input.address}</span><Icon name="copy" size={14} /></button>
 {/if}
-{#if p.kind === "call" && !done}
-  <Tell label={t("Was kam dabei heraus?", "What came of it?")} value={input.said ?? ""} set={(said) => change({ said })} hint={t("Ein paar Worte reichen. Zusagen und den nächsten Schritt lese ich heraus.", "A few words are enough. I will find the promises and the next step in it.")} />
+{#if p.kind === "call" && !done && !asking}
+  <Tell label={t("Was kam dabei heraus?", "What came of it?")} value={input.said ?? ""} set={(said) => change({ said })} tapes={input.tapes} keep={(tapes) => change({ tapes })} hint={t("Ein paar Worte reichen. Zusagen und den nächsten Schritt lese ich heraus.", "A few words are enough. I will find the promises and the next step in it.")} />
 {:else if input.said}<p class="t2">{input.said}</p>{/if}
 
 <style>

@@ -1,7 +1,7 @@
 import "./tone.ts";
 import "./install.svelte.ts";
 export * from "./words.ts";
-export { later, type Input } from "./later.svelte.ts";
+export { forCard, later, type Input } from "./later.svelte.ts";
 export { keep, type Wanted } from "./copy.ts";
 export { draft } from "./draft.ts";
 export { signOut } from "./leave.svelte.ts";
