@@ -19,7 +19,7 @@
   const days = $derived(Map.groupBy(all, (e) => daysTo(e.at)));
   const own = (e: Entry) => e.via === "auto" || e.via === "chat" || e.via === "rule";
   const by = (e: Entry) =>
-    e.via === "auto" ? t("von mir aus", "by myself") : e.via === "rule" ? t("nach fester Regel", "by a fixed rule") : e.via === "chat" ? t(`für ${e.byName}`, `for ${e.byName}`) : e.via === "assistant" ? t(`${e.byName}, über eine andere App`, `${e.byName}, through another app`) : (e.byName ?? "");
+    e.via === "auto" ? t("von mir aus", "by myself") : e.via === "rule" ? t("nach fester Regel", "by a fixed rule") : e.via === "chat" ? t(`für ${e.byName}`, `for ${e.byName}`) : e.via === "assistant" ? t(`${e.byName}, über eine andere App`, `${e.byName}, through another app`) : e.via === "visitor" ? t(`${e.byName || "jemand"} von außen, ohne Konto`, `${e.byName || "someone"} from outside, without an account`) : (e.byName ?? "");
   const more = async () => (older = [...older, ...(await call<{ acts: Entry[] }>("listLog", { ref: ref || undefined, via: via || undefined, limit, before: all.at(-1)!.id })).acts]);
 </script>
 
@@ -32,7 +32,7 @@
       <ul>
         {#each es as e (e.id)}
           <li class:gone={e.undone}>
-            {#if own(e)}<Mascot mood="neutral" size={28} />{:else}<Avatar name={e.byName ?? "?"} size={28} />{/if}
+            {#if own(e)}<Mascot mood="neutral" size={28} />{:else}<Avatar name={e.byName || "?"} size={28} />{/if}
             <div class="mid">
               <p><b>{e.title}</b>{#if e.note}{" "}{#if e.ref && pathOf(e.ref)}<a class="lk" href={pathOf(e.ref)}>{e.note}</a>{:else}<span class="t2">{e.note}</span>{/if}{/if}</p>
               <small>{time(e.at)}, {by(e)}{#if e.undone}{t(", zurückgenommen", ", taken back")}{/if}</small>
