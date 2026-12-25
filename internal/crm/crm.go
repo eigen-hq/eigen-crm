@@ -7,6 +7,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -42,6 +43,8 @@ type CRM struct {
 	// web asks a search engine, fetch reads a page.
 	web   func(ctx context.Context, q string, n int) ([]cell.Hit, error)
 	fetch func(ctx context.Context, address string) (page, error)
+	// calendar brings a calendar from its address.
+	calendar func(ctx context.Context, address string) ([]byte, error)
 	// tools lists what the cell's other apps offer, use calls one of them; nil: there is no other app.
 	tools  func(ctx context.Context) ([]cell.Tool, error)
 	use    func(ctx context.Context, tool string, in, out any) error
@@ -132,7 +135,13 @@ func waiting(ctx context.Context, k *app.Kit) ([]app.Waiting, error) {
 			Title: words.T{De: "Neu verbinden: " + b.Address, En: "Connect again: " + b.Address}.In(who.From(ctx).Lang),
 			Why:   or(b.Fault, words.T{De: "Neue Mails kommen gerade nicht im CRM an. Was schon da ist, bleibt.", En: "New mail does not reach the CRM right now. What is already there stays."}.In(who.From(ctx).Lang))})
 	}
-	return out, err
+	fs, e := store.All[Feed](ctx, k.DB, feedCols+`WHERE sub=? AND `+feedShut, me(ctx))
+	for _, f := range fs {
+		out = append(out, app.Waiting{Ref: ref("calendar", f.ID), Urgent: true, At: f.Tried,
+			Title: words.T{De: "Neu verbinden: Kalender " + f.Name, En: "Connect again: calendar " + f.Name}.In(who.From(ctx).Lang),
+			Why:   words.T{De: "Ich komme seit gestern nicht mehr hinein. Über deinen Terminlink kann jetzt jemand eine Zeit buchen, die du schon vergeben hast.", En: "I have not been able to get in since yesterday. Somebody may now book a time through your link that you have already given away."}.In(who.From(ctx).Lang)})
+	}
+	return out, errors.Join(err, e)
 }
 
 func (c *CRM) setup() error {
@@ -159,6 +168,7 @@ func (c *CRM) setup() error {
 	c.sending()
 	c.toMany()
 	c.mailboxes()
+	c.feeds()
 	c.leavingOut()
 	c.mailProviders()
 	c.readers()

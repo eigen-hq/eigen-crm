@@ -42,6 +42,9 @@ The name is a working title. In the code it is only `crm`.
   (`internal/crm/manylaw.go`), and nobody is watched opening it.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
+- **Reads your calendar along.** Dates at Google, Outlook or Apple? Paste its secret address once. Nobody
+  books a time that is taken, and a meeting there with a customer is prepared like one from here. Of
+  everything else it keeps only when you have no time.
 - **Stands beside you in the field.** Before a meeting: who comes, what was said, what is owed, what to
   reach. After it, one field to say how it went. Tap a number to call; when nobody picks up, the call
   comes back by itself at another time of day.

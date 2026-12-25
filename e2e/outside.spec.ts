@@ -54,3 +54,22 @@ test("a customer picks a time, moves it and calls it off", async ({ page, browse
   await expect(visitor.getByRole("heading", { name: "Der Termin ist abgesagt." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Paul Ferber hat den Termin abgesagt" })).toBeVisible();
 });
+
+test("a calendar from elsewhere keeps its times free and brings the meetings with customers", async ({ page }) => {
+  await page.goto("/settings#times");
+  await page.getByRole("link", { name: "Kalender verbinden" }).click();
+  const card = page.locator("#feeds"), address = card.getByLabel("Geheime Adresse deines Kalenders");
+  await address.fill("https://calendar.google.com/calendar/u/0/r");
+  await card.getByRole("button", { name: "Verbinden" }).click();
+  await expect(card.getByRole("alert")).toBeVisible(); // the page one looks at is no calendar
+  await address.fill("https://calendar.google.com/calendar/ical/ida/private-0a1b/basic.ics");
+  await card.getByRole("button", { name: "Verbinden" }).click();
+  await expect(card.getByText(/calendar\.google\.com, gelesen .*, 1 Termin mit Kunden/)).toBeVisible();
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  await expect(address).toHaveCount(0);
+  await page.goto("/settings#times");
+  await expect(page.getByText(/steht, halte ich frei\./)).toBeVisible();
+  await page.goto("/settings#calendar");
+  await card.getByRole("button", { name: "Trennen" }).click();
+  await expect(address).toBeVisible();
+});

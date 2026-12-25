@@ -55,7 +55,9 @@ type MeetingLink struct {
 	Ahead   int       `json:"daysAhead" jsonschema:"how many days ahead one can book"`
 	Place   string    `json:"place" jsonschema:"where, in the person's words, or a link to a video call; empty: they call the customer"`
 	Next    []string  `json:"next" jsonschema:"the next free times, in UTC"`
-	Mail    bool      `json:"mail" jsonschema:"an invitation goes to the customer's calendar; false: this person has no mailbox connected"`
+	// Calendars are the ones of this person that are kept elsewhere. Their times are not offered.
+	Calendars []Feed `json:"calendars" jsonschema:"calendars at Google, Outlook, Apple and the like whose times are not offered; empty: only meetings here and in the cell's apps count"`
+	Mail      bool   `json:"mail" jsonschema:"an invitation goes to the customer's calendar; false: this person has no mailbox connected"`
 }
 
 const hoursCols = `SELECT sub, slug, shut, week, away, minutes, gap, notice, ahead, place FROM hours WHERE `
@@ -125,6 +127,9 @@ func (c *CRM) meetingLink(ctx context.Context, p who.Person) (MeetingLink, error
 	}
 	_, none := c.sender(who.With(ctx, p), "", nil)
 	l.Mail = none == nil || c.Cell.Post != nil
+	if err == nil && p.Sub == me(ctx) { // whose calendars they are is nobody else's business
+		l.Calendars, err = c.feedsOf(ctx, p.Sub)
+	}
 	return l, err
 }
 

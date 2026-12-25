@@ -155,9 +155,9 @@ func (c *CRM) unwanted(ctx context.Context, to []string, answers *Moment) error 
 	return nil
 }
 
-// staysOut keeps that a mail does not belong here, for when its mailbox is looked through once more.
+// staysOut keeps that a mail or a meeting does not belong here, for when its mailbox or calendar is looked through once more.
 func (c *CRM) staysOut(ctx context.Context, m Moment) error {
-	if !strings.HasPrefix(m.Source, "mail:") {
+	if !strings.HasPrefix(m.Source, "mail:") && !strings.HasPrefix(m.Source, "ics:") {
 		return nil
 	}
 	return c.keepNo(ctx, store.Now(), m.Source)
