@@ -2,7 +2,7 @@
   // Everything about one company, so whoever opens it knows in ten seconds
   // where things stand: first in words, then what comes next, then what it
   // rests on.
-  import { ago, at, data, day, Doing, go, prose, say, t, talk, tell, time, titled } from "@cell/app";
+  import { ago, at, data, day, Doing, go, here, prose, say, t, talk, team, tell, time, titled } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
@@ -17,9 +17,11 @@
   import Amount from "../parts/Amount.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
   import DealSheet from "../parts/DealSheet.svelte";
+  import HandOver from "../parts/HandOver.svelte";
   import Moments from "../parts/Moments.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import PersonSheet from "../parts/PersonSheet.svelte";
+  import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
   import Weeks from "../parts/Weeks.svelte";
 
@@ -32,6 +34,12 @@
   const main = $derived(v?.deals.find(isOpen) ?? v?.deals[0]);
   let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
   const doing = new Doing();
+  // Who looks after them; where one person runs it all, nothing of it shows.
+  let hand = $state(false);
+  $effect(() => void team().catch(() => {}));
+  const many = $derived((here.team?.length ?? 0) > 1), owner = $derived(here.team?.find((x) => x.sub === c?.owner)?.name ?? "");
+  const lead = $derived(c?.phone && !v?.people.some((p) => p.phone === c.phone) ? c.phone : "");
+  const span = (n: number) => (n >= 60 ? t(`${Math.round(n / 30)} Monate`, `${Math.round(n / 30)} months`) : n >= 11 ? t(`${Math.round(n / 7)} Wochen`, `${Math.round(n / 7)} weeks`) : t(`${n} Tage`, `${n} days`));
   const open = (m: number) => void (moment = m);
   $effect(() => {
     talk.ref = `company/${id}`;
@@ -82,10 +90,11 @@
         <Avatar name={c.name} company size={56} />
         <div>
           <h1 class="t-num">{c.name}</h1>
-          <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>
+          <p class="t2">{line}{#if c.website}{#if line}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many}<p class="small"><button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button></p>{/if}
         </div>
         <span class="sp"></span>
         <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell something")}</button>
+        {#if lead}<Phone class="b" phone={lead} companyId={id} company={c.name} label={t(`${c.name} anrufen`, `Call ${c.name}`)}><Icon name="phone" size={14} />{t("Anrufen", "Call")}</Phone>{/if}
         <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
       </div>
       {#if c.standing}
@@ -103,6 +112,7 @@
         <section class="card">
           <h2 class="ct"><Icon name="chat" />{t("Kontakt im letzten halben Jahr", "Contact in the last half year")}</h2>
           <Weeks weeks={v.weeks} />
+          {#if v.rhythm.every}<p class="beat small" class:mute={!v.rhythm.quiet}>{t(`Meist sprecht ihr alle ${span(v.rhythm.every)}`, `You usually talk every ${span(v.rhythm.every)}`)}{v.rhythm.quiet ? t(`, jetzt sind es ${span(v.rhythm.since)}.`, `, now it has been ${span(v.rhythm.since)}.`) : "."}</p>{/if}
         </section>
         <section class="card">
           <h2 class="ct"><Icon name="past" />{t("Was war", "What happened")}</h2>
@@ -133,7 +143,7 @@
         <section class="card">
           <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}<button class="b round sm end" aria-label={t("Menschen eintragen", "Add a person")} onclick={() => (addPerson = true)}><Icon name="plus" size={14} /></button></h2>
           <div class="rows">
-            {#each v.people as p (p.id)}<button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>
+            {#each v.people as p (p.id)}<div class="man"><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.phone}<Phone class="b round" phone={p.phone} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
             {:else}<p class="mute pad">{t("Noch niemand.", "Nobody yet.")}</p>{/each}
           </div>
         </section>
@@ -176,6 +186,7 @@
     {#snippet foot()}<button class="b p l" form="fact" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => setFact(fact!, "")}>{t("Stimmt nicht, weg damit", "Not true, drop it")}</button>{/snippet}
   </Sheet>
 {/if}
+{#if hand && c}<HandOver company={c} onclose={() => (hand = false)} />{/if}
 {#if merge}
   <Sheet title={t("Wer gehört noch dazu?", "Who else belongs to them?")} onclose={() => (merge = false)}>
     <div class="m">
@@ -259,6 +270,25 @@
     color: var(--mute);
     font-size: var(--t-cap);
     font-weight: 500;
+  }
+  .man {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 12px;
+  }
+  .man .row {
+    flex: 1;
+    min-width: 0;
+  }
+  .beat {
+    margin-top: 14px;
+  }
+  .id .lk {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
   }
   .pad {
     padding: 0 12px;
