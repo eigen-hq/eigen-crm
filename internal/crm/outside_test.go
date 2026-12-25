@@ -180,6 +180,11 @@ func TestAdvertisingStaysOut(t *testing.T) {
 	if one.State != "in" || one.CompanyID == 0 || one.Text == "" {
 		t.Fatalf("let in: %+v", one)
 	}
+	b.undo("sortEnquiry")
+	if one = do[Enquiries](b, "listEnquiries", map[string]any{"id": one.ID}).Enquiries[0]; one.State != "out" || one.Text == "" {
+		t.Fatalf("taken back: %+v", one)
+	}
+	one = do[Enquiry](b, "sortEnquiry", map[string]any{"id": one.ID, "ad": false})
 	b.arrive()
 	if one = do[Enquiry](b, "sortEnquiry", map[string]any{"id": one.ID, "ad": true}); one.State != "out" || one.Text == "" || count(b, `company WHERE id=?`, out[0].CompanyID) != 0 {
 		t.Errorf("thrown out again: %+v", one)
@@ -187,6 +192,13 @@ func TestAdvertisingStaysOut(t *testing.T) {
 	b.undo("sortEnquiry")
 	if do[Enquiries](b, "listEnquiries", map[string]any{"id": one.ID}).Enquiries[0].State != "in" {
 		t.Error("undo does not bring it back")
+	}
+	if p := do[EnquiryPage](b, "getEnquiryPage", nil); p.In != 3 || p.Out != 4 { // the same text came in twice before it was too much
+		t.Error("counted:", p.In, p.Out)
+	}
+	do[Done](b, "forgetCompany", map[string]any{"id": do[Enquiries](b, "listEnquiries", map[string]any{"id": one.ID}).Enquiries[0].CompanyID})
+	if n := count(b, `x_enquiry WHERE id=?`, one.ID); n != 0 {
+		t.Error("forgotten, and still here")
 	}
 	if _, _, err := b.DB.Exec(t.Context(), `UPDATE x_enquiry SET at=?`, ago(31)); err != nil {
 		t.Fatal(err)

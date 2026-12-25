@@ -1,7 +1,7 @@
 -- People from outside come in by themselves: through the company's page for enquiries, and by picking a time.
 
--- What was left on the page or sent by a form of the website, until it is sorted. What is let in becomes a
--- moment and is emptied here. All of it goes after 30 days. Nothing of the sender's device is kept.
+-- What was left on the page or sent by a form of the website. What is let in becomes a moment beside it.
+-- All of it goes from here after 30 days. Nothing of the sender's device is kept.
 CREATE TABLE x_enquiry (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   -- new. in: a moment of a customer now. other: no customer, such as an applicant. out: advertising.

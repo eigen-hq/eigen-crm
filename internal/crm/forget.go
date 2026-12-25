@@ -58,6 +58,11 @@ func (c *CRM) forgetting() {
 			if err != nil {
 				return Done{}, err
 			}
+			for _, m := range p.Mails {
+				if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_enquiry WHERE mail=?`, strings.ToLower(m)); err != nil {
+					return Done{}, err
+				}
+			}
 			rows["fact"], rows["address"], rows["person"] = append(rows["fact"], facts...), mails, []int64{p.ID}
 			return done, c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 				if err := c.unname(ctx, p, rows); err != nil {
@@ -217,6 +222,9 @@ func (c *CRM) gone(ctx context.Context, moments []int64) (map[string][]int64, er
 		}
 		m, err := c.moment(ctx, id)
 		if err != nil {
+			return nil, err
+		}
+		if _, _, err := c.DB.Exec(ctx, `DELETE FROM x_enquiry WHERE id=?`, m.EnquiryID); err != nil {
 			return nil, err
 		}
 		for _, f := range m.Files {

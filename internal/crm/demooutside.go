@@ -19,7 +19,7 @@ import (
 // customer picked a time with Ida this morning.
 
 var demoPages = map[string]page{
-	"yogahaus-winterhude.example": {URL: "https://yogahaus-winterhude.example/", Title: "Yogahaus Winterhude", Text: "Yogastudio mit drei Räumen und einem kleinen Café in Hamburg-Winterhude.\nImpressum: Yogahaus Winterhude, Janne Thomsen, Mühlenkamp 31, 22303 Hamburg"},
+	"yogahaus-winterhude.example": {URL: "https://yogahaus-winterhude.example/", Title: "Yogahaus Winterhude", Text: "Yogastudio mit drei Räumen und einem kleinen Café in Hamburg-Winterhude.\nImpressum: Yogahaus Winterhude, Wiebke Thomsen, Mühlenkamp 31, 22303 Hamburg"},
 	"tanzwerk-altona.example":     {URL: "https://tanzwerk-altona.example/", Title: "Tanzwerk Altona", Text: "Tanzschule mit vier Sälen und einer Bar im Hof in Hamburg-Altona.\nImpressum: Tanzwerk Altona GmbH, Mara Lindholm, Gaußstraße 60, 22765 Hamburg"},
 }
 
@@ -49,14 +49,14 @@ func (c *CRM) demoOutside(ctx context.Context, box int64) error {
 }
 
 func (c *CRM) demoAsks(ctx context.Context, h Hours, at time.Time) error {
-	const words = "Guten Tag,\n\nwir eröffnen im Februar unser drittes Studio in Winterhude und möchten dort im Foyer guten Filterkaffee ausschenken, etwa 12 Kilo im Monat. Liefern Sie nach Winterhude, und können wir vorher probieren?\n\nHerzliche Grüße\nJanne Thomsen"
+	const words = "Guten Tag,\n\nwir eröffnen im Februar unser drittes Studio in Winterhude und möchten dort im Foyer guten Filterkaffee ausschenken, etwa 12 Kilo im Monat. Liefern Sie nach Winterhude, und können wir vorher probieren?\n\nHerzliche Grüße\nWiebke Thomsen"
 	ctx = when(act(who.As(ctx, who.Visitor), "enquiry", "Anfrage über die Webseite", "Enquiry through the website"), at)
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		n, _, err := c.DB.Exec(ctx, `INSERT INTO x_enquiry (state,lang,words,same,at) VALUES ('in','de',?,?,?)`, hashOf(words), hashOf(words, "janne"), store.Time(at))
+		n, _, err := c.DB.Exec(ctx, `INSERT INTO x_enquiry (state,name,mail,text,lang,words,same,at) VALUES ('in','Wiebke Thomsen','wiebke@yogahaus-winterhude.example',?,'de',?,?,?)`, words, hashOf(words), hashOf(words, "wiebke"), store.Time(at))
 		if err != nil {
 			return err
 		}
-		company, person, err := c.comeIn(ctx, guest{name: "Janne Thomsen", mail: "janne@yogahaus-winterhude.example", company: "Yogahaus Winterhude", about: "Yogastudio mit drei Räumen und einem kleinen Café."})
+		company, person, err := c.comeIn(ctx, guest{name: "Wiebke Thomsen", mail: "wiebke@yogahaus-winterhude.example", company: "Yogahaus Winterhude", about: "Yogastudio mit drei Räumen und einem kleinen Café."})
 		if err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func (c *CRM) demoAsks(ctx context.Context, h Hours, at time.Time) error {
 			return err
 		}
 		store.Note(ctx, ref("company", company), "Yogahaus Winterhude")
-		moment, err := c.heard(ctx, company, person, Enquiry{At: store.Time(at), Name: "Janne Thomsen", Mail: "janne@yogahaus-winterhude.example", Text: words}, asked{Topic: "Filterkaffee für das Yogahaus", Want: "Filterkaffee fürs neue Studio in Winterhude, etwa 12 Kilo im Monat, vorher probieren."}, "ask:"+itoa(int(n)), "")
+		moment, err := c.heard(ctx, company, person, Enquiry{At: store.Time(at), Name: "Wiebke Thomsen", Mail: "wiebke@yogahaus-winterhude.example", Text: words}, asked{Topic: "Filterkaffee für das Yogahaus", Want: "Filterkaffee fürs neue Studio in Winterhude, etwa 12 Kilo im Monat, vorher probieren."}, "ask:"+itoa(int(n)), "")
 		if err != nil {
 			return err
 		}
@@ -77,9 +77,9 @@ func (c *CRM) demoAsks(ctx context.Context, h Hours, at time.Time) error {
 		if _, err := c.DB.Insert(ctx, "fact", store.Set{"company_id": company, "key": "Bedarf", "value": "12 kg im Monat", "quote": "etwa 12 Kilo im Monat", "at": store.Time(at), "moment_id": moment}); err != nil {
 			return err
 		}
-		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 5, For: "ida", Ref: ref("company", company), Title: "Antwort an Janne Thomsen", Why: "Gerade über eure Webseite gekommen. Ihre zwei Fragen lassen sich gleich beantworten.", Without: "Sie fragt den nächsten Röster.",
-			Input: input(mailIn{CompanyID: company, To: []string{"janne@yogahaus-winterhude.example"}, ReplyTo: moment, Subject: "Ihre Anfrage: Filterkaffee für das Yogahaus",
-				Text: "Guten Tag Janne Thomsen,\n\ndanke für Ihre Nachricht. Nach Winterhude liefern wir jede Woche, frei Haus. Bei 12 Kilo im Monat kostet das Kilo 24 Euro.\n\nProbieren können Sie vorher gern: Ein Paket mit unseren drei Röstungen bringe ich Ihnen kostenlos vorbei. Wann wir kurz dazu telefonieren, suchen Sie sich hier aus:\n" + c.address("/meet/"+h.Slug)})})
+		_, err = c.Desk.Propose(ctx, desk.Proposal{Op: "sendMail", Kind: "sendMail", Rank: 5, For: "ida", Ref: ref("company", company), Title: "Antwort an Wiebke Thomsen", Why: "Gerade über eure Webseite gekommen. Ihre zwei Fragen lassen sich gleich beantworten.", Without: "Sie fragt den nächsten Röster.",
+			Input: input(mailIn{CompanyID: company, To: []string{"wiebke@yogahaus-winterhude.example"}, ReplyTo: moment, Subject: "Ihre Anfrage: Filterkaffee für das Yogahaus",
+				Text: "Guten Tag Wiebke Thomsen,\n\ndanke für Ihre Nachricht. Nach Winterhude liefern wir jede Woche, frei Haus. Bei 12 Kilo im Monat kostet das Kilo 24 Euro.\n\nProbieren können Sie vorher gern: Ein Paket mit unseren drei Röstungen bringe ich Ihnen kostenlos vorbei. Wann wir kurz dazu telefonieren, suchen Sie sich hier aus:\n" + c.address("/meet/"+h.Slug)})})
 		return err
 	})
 }

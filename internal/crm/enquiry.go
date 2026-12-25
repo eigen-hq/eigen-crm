@@ -44,9 +44,8 @@ type Enquiry struct {
 	MomentID  int64  `json:"momentId,omitempty" db:"moment_id"`
 }
 
-// What was let in is a moment now: its words come from there, and so does whether it still is.
-const enquiryCols = `SELECT e.id, e.at, CASE WHEN m.id IS NOT NULL THEN 'in' ELSE e.state END AS state, e.why, coalesce(nullif(e.name,''),json_extract(m.heads,'$.from.name'),'') AS name, coalesce(nullif(e.mail,''),json_extract(m.heads,'$.from.address'),'') AS mail, e.phone,
-  coalesce(nullif(e.text,''),m.text,'') AS text, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, coalesce(m.id,0) AS moment_id
+// What was let in is a moment of a customer: whether it still is one says that, also after an undo.
+const enquiryCols = `SELECT e.id, e.at, CASE WHEN m.id IS NOT NULL THEN 'in' ELSE e.state END AS state, e.why, e.name, e.mail, e.phone, e.text, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, coalesce(m.id,0) AS moment_id
   FROM x_enquiry e LEFT JOIN moment m ON m.source='ask:'||e.id LEFT JOIN company c ON c.id=m.company_id `
 
 // Enquiries is a list of them.
@@ -80,7 +79,7 @@ func (c *CRM) enquiryPage(ctx context.Context) (EnquiryPage, error) {
 		In  int `json:"in" db:"n"`
 		Out int `json:"out" db:"o"`
 	}
-	n, err := store.One[sums](ctx, c.DB, `SELECT coalesce(sum(state IN ('new','in','other')),0) AS n, coalesce(sum(state='out'),0) AS o FROM x_enquiry WHERE at>?`, ago(30))
+	n, err := store.One[sums](ctx, c.DB, `SELECT coalesce(sum(state<>'out'),0) AS n, coalesce(sum(state='out'),0) AS o FROM (`+enquiryCols+`WHERE e.at>?)`, ago(30))
 	if err != nil {
 		return p, err
 	}
@@ -469,7 +468,8 @@ func (c *CRM) takeIn(ctx context.Context, e Enquiry, a asked) error {
 		if err != nil {
 			return err
 		}
-		if _, _, err := c.DB.Exec(ctx, `UPDATE x_enquiry SET state='in', why='', name='', mail='', phone='', text='' WHERE id=?`, e.ID); err != nil {
+		// Whether it is in says the moment. One that was thrown out is so again when somebody takes this back.
+		if _, _, err := c.DB.Exec(ctx, `UPDATE x_enquiry SET state='in', why='' WHERE id=? AND state<>'out'`, e.ID); err != nil {
 			return err
 		}
 		raw, _ := json.Marshal(inquired{x.ID, moment, e.ID, ""})
@@ -500,7 +500,7 @@ func (c *CRM) heard(ctx context.Context, company, person int64, e Enquiry, a ask
 // throwOut takes an enquiry out again, and with it the entry nothing else has come to since.
 func (c *CRM) throwOut(ctx context.Context, e Enquiry) error {
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		if _, _, err := c.DB.Exec(ctx, `UPDATE x_enquiry SET state='out', why='you', name=?, mail=?, phone=?, text=? WHERE id=?`, e.Name, e.Mail, e.Phone, e.Text, e.ID); err != nil {
+		if _, _, err := c.DB.Exec(ctx, `UPDATE x_enquiry SET state='out', why='you' WHERE id=?`, e.ID); err != nil {
 			return err
 		}
 		if err := c.Desk.Drop(ctx, "enquiry/"+itoa(int(e.ID)), stepEnquiry); err != nil || e.MomentID == 0 {
