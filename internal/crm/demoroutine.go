@@ -140,12 +140,15 @@ func demoRoutine(ask string, has map[string]bool, ran func(tool string) (string,
 		if !ok {
 			return call("getToday", struct{}{}), true
 		}
-		var t Today
+		var t struct { // the short form, as an assistant reads it
+			Cards []briefStep    `json:"cards"`
+			Ours  []briefPromise `json:"ours"`
+		}
 		_ = json.Unmarshal([]byte(r), &t)
 		var open []string
 		for _, x := range t.Cards {
-			if x.Company != nil && len(open) < 4 {
-				open = append(open, "- ["+x.Company.Name+"](#"+ref("company", x.Company.ID)+"): "+x.Proposal.Title)
+			if x.Company != "" && strings.HasPrefix(x.Ref, "company/") && len(open) < 4 {
+				open = append(open, "- ["+x.Company+"](#"+x.Ref+"): "+x.Title)
 			}
 		}
 		if len(open) == 0 {

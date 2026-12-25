@@ -410,7 +410,7 @@ func demoStep(text string) step {
 	case want != "":
 		body, out.Title, out.Why = want, "Mail an "+person, "Du hast darum gebeten."
 	case strings.Contains(text, "They wrote last"):
-		body = "danke für Ihre Nachricht. Ich kümmere mich darum und melde mich morgen mit den Einzelheiten."
+		body = "danke für Ihre Nachricht. Ich kümmere mich darum und melde mich in Kürze mit den Einzelheiten."
 		out.Title, out.Why, out.ReplyTo = "Antwort an "+person, "Sie haben zuletzt geschrieben und warten.", 1
 	case strings.Contains(text, "There was a "):
 		body = "danke für das gute Gespräch."

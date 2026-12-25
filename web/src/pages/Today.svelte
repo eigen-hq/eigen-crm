@@ -9,7 +9,7 @@
   import Menu from "@cell/app/Menu.svelte";
   import type { Me } from "@cell/app";
   import Proposal from "@cell/app/Proposal.svelte";
-  import { first } from "@cell/app/words";
+  import { daysTo, first } from "@cell/app/words";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -84,11 +84,12 @@
   const did = $derived.by(() => {
     const l = v?.lately;
     if (!l) return "";
+    const made = cards.filter((c) => daysTo(c.proposal.at) > -2).length;
     const parts = [
       l.mails && t(`${some(l.mails, "Mail", "Mails")} gelesen`, `read ${some(l.mails, "email", "emails")}`),
       l.promises && t(`${some(l.promises, "Zusage", "Zusagen")} notiert`, `noted ${some(l.promises, "promise", "promises")}`),
       l.kept && t(`${some(l.kept, "Zusage", "Zusagen")} abgehakt`, `ticked off ${some(l.kept, "promise", "promises")}`),
-      cards.length && t(`${some(cards.length, "Schritt", "Schritte")} vorbereitet`, `prepared ${some(cards.length, "step", "steps")}`),
+      made && t(`${some(made, "Schritt", "Schritte")} vorbereitet`, `prepared ${some(made, "step", "steps")}`),
     ].filter((x): x is string => !!x);
     return parts.length ? t(`Seit gestern habe ich ${list(parts)}.`, `Since yesterday I have ${list(parts)}.`) : "";
   });

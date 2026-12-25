@@ -219,8 +219,10 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole, a Around) (out []
 	for i := range w.Moments {
 		m := &w.Moments[i]
 		if (m.Kind == Meeting || m.Kind == Call) && m.Dir != "none" && since(m) <= 6 && (mine == nil || mine.At < m.At) && sells {
-			if m.Kind == Meeting && !c.told(ctx, *m) {
-				break // whether it took place and how it went, nobody has said yet: they are asked
+			if m.Kind == Meeting {
+				if all, err := c.moment(ctx, m.ID); err != nil || !c.told(ctx, all) {
+					break // whether it took place and how it went, nobody has said yet: they are asked
+				}
 			}
 			add(4, "met:"+no(m.ID), "There was a "+string(m.Kind)+" on "+day(m.At)+" and nobody has written since.")
 			break

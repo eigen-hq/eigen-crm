@@ -419,7 +419,9 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 	}
 	p.Input, _ = json.Marshal(input)
 	cross := p.Op == "sendMail" && c.alone(ctx, c.R.Get("sendMail")) && c.cross(ctx, x, p.For)
-	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+	// By itself only an answer leaves: they wrote, and wait for it.
+	itself := p.Op == "sendMail" && whole && !asked && !asks && !no && in.Refused == 0 && hangsOn(rs, "wrote") && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 && !cross
+	put := func(ctx context.Context, _ *store.Tx) error {
 		// One step per company. What a person asked for in a talk is theirs and stays.
 		if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later') AND ref=? AND by_sub='' AND kind<>?`, store.Now(), p.Ref, stepBrief); err != nil {
 			return err
@@ -428,8 +430,7 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 			return err
 		}
 		store.Note(ctx, p.Ref, x.Name)
-		// By itself only an answer leaves: they wrote, and wait for it.
-		if p.Op == "sendMail" && whole && !asked && !asks && !no && in.Refused == 0 && hangsOn(rs, "wrote") && c.alone(ctx, c.R.Get("sendMail")) && w.Contact.Basis == Answer && rank >= 3 && !cross {
+		if itself {
 			_, err := c.R.Run(op.Granted(ctx), "sendMail", p.Input)
 			return err
 		}
@@ -449,7 +450,14 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 		}
 		_, _, err = c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_asked (proposal_id) VALUES (?)`, p.ID)
 		return err
-	})
+	}
+	err := c.DB.Do(ctx, put)
+	if err != nil && itself { // it cannot leave now, such as without a mailbox: then it lies there for a person
+		c.Log.Warn("an answer stays on the desk", "company", x.ID, "error", err)
+		itself = false
+		err = c.DB.Do(ctx, put)
+	}
+	return err
 }
 
 // outdated takes prepared steps off the desk that a new mail of theirs overtook.
