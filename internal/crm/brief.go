@@ -128,6 +128,7 @@ type briefStep struct {
 	State   desk.State `json:"state,omitempty"`
 	Until   string     `json:"until,omitempty"`
 	Meeting string     `json:"meeting,omitempty"`
+	Dial    string     `json:"dial,omitempty"`
 }
 
 func stepOf(ctx context.Context) func(p desk.Proposal) briefStep {
@@ -169,6 +170,7 @@ var (
 			if c.Meeting != nil {
 				s.Meeting = c.Meeting.At
 			}
+			s.Dial = c.Dial
 			return s
 		}), each(t.Ahead, shortMoment), each(t.Ours, func(p Promise) briefPromise { return briefPromise{p, p.CompanyID, p.Company, ""} }), each(t.Theirs, func(p Promise) briefPromise { return briefPromise{p, p.CompanyID, p.Company, ""} }), struct {
 			Lately

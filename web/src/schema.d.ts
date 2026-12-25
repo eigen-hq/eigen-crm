@@ -8591,6 +8591,8 @@ export interface operations {
                             };
                             /** @description the colleague it waits for, by name */
                             whose?: string;
+                            /** @description for a call: whom, and on which number */
+                            dial?: string;
                         }[];
                         /** @description how many were put off */
                         later: number;
