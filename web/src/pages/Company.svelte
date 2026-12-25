@@ -2,7 +2,7 @@
   // Everything about one company, so whoever opens it knows in ten seconds
   // where things stand: first in words, then what comes next, then what it
   // rests on.
-  import { ago, at, data, day, Doing, go, here, prose, say, t, talk, team, tell, time, titled, view } from "@cell/app";
+  import { ago, at, data, day, daysTo, Doing, go, here, prose, say, shortDay, t, talk, team, tell, time, titled, view } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
@@ -13,8 +13,9 @@
   import { call } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { api, moods, open as isOpen, stages, stage, type Company, type Deal, type Fact } from "../api";
+  import { api, moods, open as isOpen, stages, stage, total, type Company, type Deal, type Fact } from "../api";
   import Amount from "../parts/Amount.svelte";
+  import Money from "../parts/Money.svelte";
   import Around from "../parts/Around.svelte";
   import CompanySheet from "../parts/CompanySheet.svelte";
   import DealSheet from "../parts/DealSheet.svelte";
@@ -93,7 +94,9 @@
   <button class="deal" onclick={() => (deal = d)}>
     <span class="dt"><b>{d.title}</b><Amount amount={d.amount} per={d.per} /></span>
     <span class="tr" class:lost={d.stage === "lost"} aria-hidden="true">{#each stages.slice(0, 5) as s, k (s.id)}<i class:on={d.stage !== "lost" && k <= i} style:--at="{k * 25}%"></i>{/each}</span>
-    <span class="dt"><small>{say(stage(d.stage)!.name)}{#if d.stageAt}{" "}{t("seit", "since")} {day(d.stageAt)}{/if}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{/if}</span>
+    <span class="dt"><small>{say(stage(d.stage)!.name)}{#if d.stageAt}{" "}{t("seit", "since")} {day(d.stageAt)}{/if}</small>{#if d.closeOn && isOpen(d)}<small>{t("Entscheidung", "Decision")} {day(d.closeOn)}</small>{:else if d.runsUntil}<small>{d.runs ? (d.renews ? t(`Verlängert sich nach dem ${shortDay(d.runsUntil)}`, `Renews after ${shortDay(d.runsUntil)}`) : t(`Läuft bis ${day(d.runsUntil)}`, `Runs until ${day(d.runsUntil)}`)) : t(`War Kunde bis ${day(d.runsUntil)}`, `Was a customer until ${day(d.runsUntil)}`)}</small>{/if}</span>
+    {#if d.runs && d.noticeBy && daysTo(d.noticeBy) >= 0}<span class="t2 small">{t(`Kündigen kann man bis ${day(d.noticeBy)}.`, `Notice can be given until ${day(d.noticeBy)}.`)}</span>{/if}
+    {#if d.leftWhy}<span class="t2 small">{d.leftWhy}</span>{/if}
     {#if d.why}<span class="t2 small">{d.why}</span>{/if}
   </button>
 {/snippet}
@@ -149,7 +152,7 @@
           </section>
         {/if}
         {#if v.deals.length}
-          <section class="card"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div></section>
+          <section class="card"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
         {/if}
         {#if promises.length || kept}
           <section class="card">
@@ -332,6 +335,9 @@
   .sm {
     width: 28px;
     height: 28px;
+  }
+  .all {
+    margin-top: 12px;
   }
   .deals {
     display: grid;

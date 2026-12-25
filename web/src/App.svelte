@@ -8,6 +8,7 @@
   import Asked from "./cards/Asked.svelte";
   import Booked from "./cards/Booked.svelte";
   import Door from "./cards/Door.svelte";
+  import Forecast from "./cards/Forecast.svelte";
   import After from "./cards/After.svelte";
   import Consent from "./cards/Consent.svelte";
   import CustomerList from "./cards/List.svelte";
@@ -19,6 +20,7 @@
   import Mail from "./cards/Mail.svelte";
   import Offer from "./cards/Offer.svelte";
   import ManyDone from "./cards/ManyDone.svelte";
+  import Silent from "./cards/Silent.svelte";
   import Step from "./cards/Step.svelte";
   import ToMany from "./cards/ToMany.svelte";
   import { ideas } from "./ideas";
@@ -30,6 +32,7 @@
   pages({
     "/": Today,
     "/deals": lazy(() => import("./pages/Deals.svelte")),
+    "/deals/past": lazy(() => import("./pages/DealsPast.svelte")),
     "/companies": lazy(() => import("./pages/Companies.svelte")),
     "/companies/:id": lazy(() => import("./pages/Company.svelte")),
     "/promises": lazy(() => import("./pages/Promises.svelte")),
@@ -64,6 +67,8 @@
     writeOffer: { card: Offer, yes: { de: "Angebot schreiben", en: "Write the offer" }, did: { de: "Der Entwurf ist geschrieben.", en: "The draft is written." }, icon: "files", lasting: true, ready: (x) => !!x.lines?.length && x.lines.every((l: { title: string; qty: number }) => l.title.trim() && l.qty > 0), then: (r?: { url?: string }) => void (r?.url && (window.open(r.url, "_blank", "noreferrer"))) },
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
     double: { card: Double, yes: { de: "Zusammenlegen", en: "Put together" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
+    closeDeals: { card: Silent, yes: { de: "Ablegen", en: "Put them aside" }, did: { de: "Abgelegt. Wer sich wieder meldet, ist sofort wieder da.", en: "Put aside. Whoever writes again is back at once." }, icon: "card", fixed: true, ready: (x) => !!x.ids?.length },
+    forecast: { card: Forecast, yes: { de: "Gelesen", en: "Got it" }, did: { de: "Gelesen.", en: "Read." }, icon: "card", fixed: true },
     updateCompany: { card: NewData, yes: { de: "Stimmt, übernehmen", en: "That is right, take it" }, did: { de: "Geändert.", en: "Changed." }, icon: "shop" },
     noteConsent: { card: Consent, yes: { de: "Stimmt, festhalten", en: "That is right, keep it" }, did: { de: "Festgehalten.", en: "Kept." }, icon: "check", ready: (x) => !!x.how?.trim() },
     takeInContacts: { card: CustomerList, yes: { de: "Übernehmen", en: "Take them in" }, did: { de: "Übernommen.", en: "Taken in." }, icon: "files" },
@@ -114,8 +119,8 @@
             { href: "/companies", label: t("Kunden", "Customers"), icon: "team" },
             { href: "/find", label: t("Neue Kunden", "New customers"), icon: "search", count: news },
           ]}
-          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === at.path)}
-          tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : []}
+          on={(a) => (a.href === "/companies" ? /^\/(companies|promises|questions|many|list)/.test(at.path) : a.href === "/deals" ? at.path.startsWith("/deals") : a.href === at.path)}
+          tabs={customers ? [{ href: "/companies", label: t("Firmen", "Companies") }, { href: "/promises", label: t("Zusagen", "Promises") }, { href: "/questions", label: t("Fragen an alle", "Questions to all") }, { href: "/many", label: t("Mail an alle", "Mail to all") }] : at.path.startsWith("/deals") ? [{ href: "/deals", label: t("Offen", "Open") }, { href: "/deals/past", label: t("Rückblick", "Looking back") }] : []}
         >
           <Pages {me} />
         </Frame>

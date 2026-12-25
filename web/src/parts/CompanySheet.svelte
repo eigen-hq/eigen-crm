@@ -5,7 +5,7 @@
   import Sheet from "@cell/app/Sheet.svelte";
   import { api, type Company, type Whole } from "../api";
   let { company, site, onclose }: { company?: Company; site?: Whole["site"]; onclose: () => void } = $props();
-  const text = ["name", "website", "about", "industry", "size", "street", "zip", "city", "country", "phone", "vat", "billingMail"] as const;
+  const text = ["name", "website", "about", "industry", "size", "street", "zip", "city", "country", "phone", "vat", "billingMail", "came"] as const;
   // svelte-ignore state_referenced_locally
   let f = $state(Object.fromEntries(text.map((k) => [k, company?.[k] ?? ""])) as Record<(typeof text)[number], string>);
   // svelte-ignore state_referenced_locally
@@ -49,6 +49,7 @@
       {@render field("country", t("Land (zwei Buchstaben)", "Country (two letters)"), { hint: "DE" })}
       {@render field("vat", t("USt-IdNr.", "VAT id"))}
       {@render field("billingMail", t("Rechnungen an", "Invoices to"), { type: "email" })}
+      {@render field("came", t("Wie kamen sie zu euch?", "How did they come to you?"), { hint: t("Empfehlung, Messe, Webseite", "Recommended, fair, website") })}
     {:else}<p class="wide mute small">{t("Eins von beiden genügt. Den Rest finde ich auf ihrer Webseite und in euren Mails.", "One of the two is enough. I find the rest on their website and in your mail.")}</p>{/if}
     <label class="wide sole"><button type="button" class="sw" role="switch" aria-checked={sole} aria-label={t("Ein einzelner Mensch", "One person")} onclick={() => (sole = !sole)}></button><span>{t("Ein einzelner Mensch, keine Firma", "One person, not a company")}<small>{t("Für sie gelten strengere Regeln, wenn man sie zum ersten Mal anspricht.", "Stricter rules apply when approaching them for the first time.")}</small></span></label>
     {#if pages.length}

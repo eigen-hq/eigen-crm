@@ -4,11 +4,12 @@
   import { ago, t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import type { Snippet } from "svelte";
   import type { Deal, Outlook } from "../api";
+  import type { Moving } from "../moving.svelte";
+  import Dots from "./Dots.svelte";
   import MomentSheet from "./MomentSheet.svelte";
-  let { deals, won, o, menu, reason }: { deals: Deal[]; won: boolean; o?: Outlook; menu: Snippet<[Deal]>; /** Asks what decided a deal. */ reason: (d: Deal) => void } = $props();
-  const why = $derived((o?.why ?? []).filter((w) => w.won === won));
+  let { deals, won, o, moving }: { deals: Deal[]; won: boolean; o: Outlook; moving: Moving } = $props();
+  const why = $derived(o.why.filter((w) => w.won === won));
   const most = $derived(Math.max(1, ...why.map((w) => w.count)));
   let picked = $state(""), all = $state(false), moment = $state(0);
   // The page's list goes back a few months, the reasons a year.
@@ -30,8 +31,8 @@
     {#each all || picked ? shown : shown.slice(0, 4) as d (d.id)}
       <div class="row">
         <a class="ln" href="/companies/{d.companyId}"><Avatar name={d.company} company size={32} web={d.web} /><span class="mid"><b class="cut">{d.company}</b><small class="cut">{picked || !d.reason ? d.title : d.reason}, {ago(d.stageAt)}</small></span></a>
-        {#if !won && !d.reason}<button class="b" onclick={() => reason(d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
-        {@render menu(d)}
+        {#if !won && !d.reason}<button class="b" onclick={() => (moving.ask = d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
+        <Dots {d} {moving} />
       </div>
       {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<button class="lk" onclick={() => (moment = d.momentId!)}>{t("Ganz lesen", "Read it all")}</button>{/if}</blockquote>{/if}
     {/each}

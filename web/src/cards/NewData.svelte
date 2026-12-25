@@ -7,7 +7,7 @@
   let { input, change, done }: CardProps = $props();
   const labels: Partial<Record<keyof Company, string>> = {
     billingMail: t("Rechnungen an", "Invoices to"), name: t("Name", "Name"), website: t("Webseite", "Website"), domain: t("Mailadressen enden auf", "Mail addresses end in"), about: t("Was sie machen", "What they do"),
-    industry: t("Branche", "Industry"), size: t("Leute", "People"), street: t("Straße", "Street"), zip: t("Postleitzahl", "Postal code"), city: t("Ort", "City"), country: t("Land", "Country"), phone: t("Telefon", "Phone"), vat: t("USt-IdNr.", "VAT id"), source: t("Woher ihr euch kennt", "How you know each other"),
+    industry: t("Branche", "Industry"), size: t("Leute", "People"), street: t("Straße", "Street"), zip: t("Postleitzahl", "Postal code"), city: t("Ort", "City"), country: t("Land", "Country"), phone: t("Telefon", "Phone"), vat: t("USt-IdNr.", "VAT id"), came: t("Wie sie zu euch kamen", "How they came to you"),
   };
   const was = data(async () => (done ? undefined : (await api.getCompany({ id: input.id })).company), ["company"]);
   const rows = $derived((Object.keys(labels) as (keyof Company)[]).filter((k) => typeof input[k] === "string"));

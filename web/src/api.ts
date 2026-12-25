@@ -42,8 +42,22 @@ export const stages: { id: Deal["stage"]; name: T; short: T }[] = [
 export const stage = (id: string) => stages.find((s) => s.id === id);
 export const open = (d: { stage: string }) => d.stage !== "won" && d.stage !== "lost";
 
-/** What a deal is worth in a year; a one-time amount counts once. */
+/** How big a deal is, to draw it or put it in order: a year of it, or what it brings one time. Never to add up. */
 export const yearly = (d: { amount?: number | null; per?: string }) => (d.amount ?? 0) * (d.per === "month" ? 12 : 1);
+
+type Priced = { amount?: number | null; per?: string };
+/** What comes every year and what comes once are two numbers, never one sum. */
+export const worth = (d: Priced) => (d.per === "once" ? { year: 0, once: d.amount ?? 0 } : { year: yearly(d), once: 0 });
+export const total = (ds: Priced[]) => ds.map(worth).reduce((a, b) => ({ year: a.year + b.year, once: a.once + b.once }), { year: 0, once: 0 });
+/** What somebody typed as an amount, in cents: 1.188,50 and 1188.50 mean the same. */
+export const cents = (s: string) => {
+  const n = Number(s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", "."));
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+};
+/** A month by its name: 2026-12. */
+export const monthName = (m: string, long = true) => new Intl.DateTimeFormat(t("de-DE", "en-GB"), { month: long ? "long" : "short", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`)).replace(".", "");
+/** From the careful number to the hopeful one. */
+export const span = (r: { low: number; high: number }) => (r.low === r.high ? round(r.high) : r.low ? t(`${round(r.low)} bis ${round(r.high)}`, `${round(r.low)} to ${round(r.high)}`) : t(`bis zu ${round(r.high)}`, `up to ${round(r.high)}`));
 
 export const kinds: Record<Moment["kind"], { icon: IconName; name: T }> = {
   mail: { icon: "mail", name: { de: "Mail", en: "Mail" } },
@@ -82,3 +96,12 @@ export type Mate = Team["people"][number];
 export type Many = Out<"listMany">["many"][number];
 export type ManyWhole = Out<"getMany">;
 export type Getter = ManyWhole["to"][number];
+
+export type Goal = NonNullable<Outlook["goal"]>;
+/** The last month of a quarter: 2027-Q1 ends with 2027-03. */
+export const lastMonth = (quarter: string) => `${quarter.slice(0, 4)}-${String(Number(quarter.slice(6)) * 3).padStart(2, "0")}`;
+/** The quarter that runs, or one after it. */
+export const quarterOf = (add = 0) => {
+  const now = new Date(), n = now.getFullYear() * 4 + Math.floor(now.getMonth() / 3) + add;
+  return `${Math.floor(n / 4)}-Q${(n % 4) + 1}`;
+};
