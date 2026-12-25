@@ -5,6 +5,7 @@
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
+  import Routines from "@cell/app/Routines.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Settings } from "../api";
   import Mailboxes from "../parts/Mailboxes.svelte";
@@ -49,6 +50,11 @@
         <label class="line"><span>{t("Wenn jemand nicht antwortet, bereite ich eine freundliche Nachfrage vor nach", "When someone does not answer, I prepare a friendly nudge after")}</span><select value={v.quietDays} onchange={(e) => save({ quietDays: Number(e.currentTarget.value) })}>{#each days.includes(v.quietDays) ? days : [...days, v.quietDays].sort((a, b) => a - b) as d (d)}<option value={d}>{d} {t("Tagen", "days")}</option>{/each}</select></label>
         <label class="line"><span>{t("Ich schreibe im CRM auf", "In the CRM I write in")}</span><select value={v.lang} onchange={(e) => save({ lang: e.currentTarget.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
         <p class="mute small">{t("Mails schreibe ich immer in der Sprache, in der man euch schreibt.", "I always write mail in the language people write to you.")}</p>
+      </section>
+      <section class="card" id="routines">
+        <h2 class="ct"><Icon name="clock" />{t("Feste Aufträge", "Standing orders")}</h2>
+        <p class="t2 intro">{t("Das mache ich für dich von selbst, immer wieder. Was ich finde, liegt dann auf Heute.", "I do this for you by myself, again and again. What I find is then on Today.")}</p>
+        <Routines ideas={[t("Sag mir jeden Montag um 8, wer sich seit zwei Wochen nicht gemeldet hat", "Tell me every Monday at 8 who has not been in touch for two weeks"), t("Jeden Freitag um 15 Uhr: Was ist diese Woche reingekommen und was ist offen?", "Every Friday at 3 pm: what came in this week, and what is open?"), t("Am 1. jedes Monats: Welche Angebote liegen schon länger als vier Wochen?", "On the 1st of every month: which offers have been out for more than four weeks?")]} />
       </section>
       <section class="card" id="me">
         <h2 class="ct"><Icon name="user" />{me.person.name}</h2>

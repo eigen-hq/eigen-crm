@@ -21,6 +21,8 @@ The name is a working title. In the code it is only `crm`.
   one fits. It approaches them only in a way the law of their country allows: a call or a letter where
   a first mail needs consent (`internal/crm/rule.go`).
 - **Answers.** Ask anything in the line at the bottom, or one question to all customers at once.
+- **Takes standing orders.** "Every Monday at 8, tell me who has gone quiet": say it once, and what it
+  finds lies on Today.
 - **Learns.** What you correct stays corrected. What you decline, it does not bring again.
 - **Forgets.** One person or company, for good, from the history too.
 

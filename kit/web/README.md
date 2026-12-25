@@ -39,6 +39,7 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" }, later: tr
 | `Start`, `Frame` | waits for who is here; sidebar, light, tabs, the one line |
 | `Line`, `Talk` | ask, tell, find, speak, drop a file; the talk above it (`talk.begin`, `talk.ref`) |
 | `Proposal` | a prepared step with its yes, change and not now |
+| `Routines` | what the agent does for the person again and again, for the settings page: `<section class="card" id="routines"><h2>…</h2><Routines ideas={["…"]} /></section>`. The report of a run is a card of kind `report`, `Proposal` knows it (read it, ask on) |
 | `Fault`, `Empty`, `Toasts` (`tell`, `wrong`) | what did not work, what is empty, news with undo |
 | `view(file, others?)` | a file over the page: PDF, picture, text; anything else is offered as a download |
 | `Avatar` | someone by their letters; with `web` (a website, domain or mail address) a company by its logo, if it has a good one |

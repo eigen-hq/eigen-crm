@@ -99,8 +99,8 @@
         <nav aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} onclick={() => (picked = c.proposal.id)}>
-              <Avatar name={c.company?.name ?? c.proposal.title} company size={36} />
-              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.title}</small></span>
+              {#if c.proposal.kind === "report"}<span class="found"><Icon name="clock" size={18} /></span>{:else}<Avatar name={c.company?.name ?? c.proposal.title} company size={36} />{/if}
+              <span class="mid"><b class="cut">{c.company?.name ?? c.proposal.title}</b><small class="cut">{c.proposal.kind === "report" ? t("Dein fester Auftrag", "Your standing order") : c.proposal.title}</small></span>
             </button>
           {/each}
           {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}
@@ -193,6 +193,15 @@
   small {
     color: var(--mute);
     font-size: var(--t-sm);
+  }
+  .found {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--field);
   }
   .later {
     padding: 10px 12px;

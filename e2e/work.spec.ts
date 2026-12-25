@@ -101,6 +101,24 @@ test("two entries of one company become one, a person is forgotten for good", as
   expect(await page.getByRole("main").getByText("Krüger").allTextContents()).toEqual([]);
 });
 
+test("a standing order is said, carried out and read", async ({ page }) => {
+  await page.goto("/settings");
+  const orders = page.locator("#routines");
+  await orders.getByRole("textbox", { name: "Was soll ich noch regelmäßig für dich machen?" }).fill("Sag mir am 1. jedes Monats um 9, was offen ist");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Mache ich, am 1. jedes Monats um 9:00.")).toBeVisible();
+  const row = orders.getByRole("listitem").filter({ hasText: "Am 1. jedes Monats um 9:00" });
+  await row.getByRole("button", { name: /^Mehr zu/ }).click();
+  await row.getByRole("menuitem", { name: "Jetzt gleich machen" }).click();
+  await expect(row.getByRole("button", { name: "Das habe ich gefunden" })).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Was offen ist/ }).click();
+  const card = page.getByRole("article", { name: "Was offen ist" });
+  await expect(card.getByText("Am 1. jedes Monats um 9:00")).toBeVisible();
+  await card.getByRole("button", { name: "Gelesen" }).click();
+  await expect(card.getByText("Am 1. jedes Monats um 9:00")).toBeHidden();
+});
+
 test("another app leads to a thing by its ref", async ({ page }) => {
   await page.goto("/to/company/1");
   await expect(page).toHaveURL(/\/companies\/1$/);

@@ -243,6 +243,7 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	k.Desk.Person = k.Auth.Active
 	k.operations()
 	k.waiting()
+	k.routines()
 	k.logos()
 	k.calendar()
 	if a.Setup != nil {
