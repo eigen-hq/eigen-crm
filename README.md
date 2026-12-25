@@ -15,11 +15,16 @@ The name is a working title. In the code it is only `crm`.
 - **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, an export of
   another CRM, the photo of a business card. It works out what each column holds, shows what will come of
   it and whom it knows already, and one undo takes all of it back. Out again as Excel or CSV.
+- **Fills itself.** A name or a web address is enough, or a first mail: it reads the company's own website
+  once, the way a guest would, and adds what stands there, each with the page it is from.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
   way of writing a phone number finds who called.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
   went quiet, a meeting is tomorrow. Nothing leaves without a yes, and a yes can be taken back for ten
   seconds.
+- **Knows what the other apps know.** An overdue invoice or an open complaint stands beside the call and
+  the mail, for whoever may see it, and is stored nowhere here. When they ask for an offer, one yes writes
+  the draft in Eigen ERP, and the deal moves along with it.
 - **Remembers promises.** Ours and theirs, ticked off when it sees they are kept. Yours stand in your
   own calendar with your meetings, if you want.
 - **Stands beside you in the field.** Before a meeting: who comes, what was said, what is owed, what to
