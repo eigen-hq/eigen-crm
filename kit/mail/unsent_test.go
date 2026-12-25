@@ -2,10 +2,19 @@ package mail
 
 import (
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/emersion/go-smtp"
 )
+
+func TestAMailToManySaysHowToStopIt(t *testing.T) {
+	m := Out{To: []Who{{Address: "ben@kunde.example"}}, Subject: "Neue Preise", Text: "Hallo", Unsubscribe: []string{"https://crm.example/stop/abc", "mailto:ida@morgenrot.example?subject=Abmelden"}}
+	raw, _, err := m.Build(&Box{Address: "ida@morgenrot.example"})
+	if s := strings.ReplaceAll(string(raw), "\r\n ", " "); err != nil || !strings.Contains(s, "List-Unsubscribe: <https://crm.example/stop/abc>, <mailto:ida@morgenrot.example?subject=Abmelden>") || !strings.Contains(s, "List-Unsubscribe-Post: List-Unsubscribe=One-Click") {
+		t.Fatal(err, string(raw))
+	}
+}
 
 func TestWhyAMailDidNotLeave(t *testing.T) {
 	b := &Box{Address: "ida@morgenrot.example"}

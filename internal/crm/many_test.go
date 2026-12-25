@@ -395,8 +395,19 @@ func TestChangingAMessageToMany(t *testing.T) {
 	if s := sent.to("ida@morgenrot.example"); len(sent.out) != 1 || len(s) != 1 || !strings.HasPrefix(s[0].Text, "Liebe Frau Deich,\n\nnur für Sie.\n\nViele Grüße") || !strings.Contains(s[0].Text, "/stop/probe") {
 		t.Errorf("%+v", sent.out)
 	}
+	list, err := b.Files.Put(t.Context(), "Preisliste.pdf", strings.NewReader("%PDF-1.4 new prices"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	do[any](b, "changeMany", map[string]any{"id": p.ID, "fileIds": []int64{list.ID}})
 	do[any](b, "sendToMany", map[string]any{"id": p.ID, "seen": b.many(p.ID).Version})
 	b.sends()
+	if m := sent.to("behn@alster.example")[0]; len(m.Files) != 1 || m.Files[0].Name != "Preisliste.pdf" || len(m.Unsubscribe) != 2 || !strings.Contains(m.Text, strings.TrimPrefix(m.Unsubscribe[0], "https://")) {
+		t.Errorf("the price list or the way to stop it is missing: %d files, %q", len(m.Files), m.Unsubscribe)
+	}
+	if n := b.one(`SELECT count(*) FROM moment WHERE thread LIKE 'many:%' AND files LIKE '%Preisliste.pdf%'`); n != int64(len(sent.out)-1) {
+		t.Errorf("%d of %d mails say what went along", n, len(sent.out)-1)
+	}
 	if len(sent.to("roth@alster.example")) != 0 || !strings.HasPrefix(sent.to("behn@alster.example")[0].Text, "Sehr geehrter Herr Behn,") || !strings.Contains(sent.to("lena@deich.example")[0].Text, "nur für Sie.") {
 		t.Errorf("%+v", sent.out)
 	}

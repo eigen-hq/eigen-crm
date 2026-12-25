@@ -198,12 +198,19 @@ func (c *CRM) goOn(ctx context.Context, in one) error {
 	if err := c.DB.Update(ctx, "many_to", g.ID, store.Set{"state": "sending", "mail": g.Mail, "mail_id": g.MailID, "stop": hashOf(token), "at": store.Now()}); err != nil {
 		return err
 	}
-	out := mail.Out{ID: g.MailID, To: []mail.Who{{Name: g.Name, Address: g.Mail}}, Subject: subject, Text: signed(text, c.signature(ctx, m.By, b.Name), c.hintFor(m, g, token))}
+	hint := c.hintFor(m, g, token)
+	out := mail.Out{ID: g.MailID, To: []mail.Who{{Name: g.Name, Address: g.Mail}}, Subject: subject, Text: signed(text, c.signature(ctx, m.By, b.Name), hint)}
+	if hint != "" {
+		out.Unsubscribe = []string{c.address("/stop/" + token), "mailto:" + b.Address + "?subject=Abmelden"}
+	}
+	if out.Files, err = c.carried(ctx, m.Files); err != nil {
+		return c.stuck(ctx, m, g, err)
+	}
 	file, err := c.deliver(ctx, b, out)
 	if err != nil {
 		return c.stuck(ctx, m, g, err)
 	}
-	if err := c.went(ctx, m, g, b, subject, strings.TrimSpace(text+"\n\n"+c.hintFor(m, g, token))); err != nil {
+	if err := c.went(ctx, m, g, b, subject, strings.TrimSpace(text+"\n\n"+hint)); err != nil {
 		return err
 	}
 	if err := file(); err != nil {
@@ -249,6 +256,18 @@ func (c *CRM) deliver(ctx context.Context, b box, out mail.Out) (func() error, e
 	}
 	raw, err := x.Send(ctx, out)
 	return func() error { return x.File(ctx, raw, out.ID) }, err
+}
+
+// carried reads the files that go along.
+func (c *CRM) carried(ctx context.Context, fs []Attached) (out []mail.Attachment, err error) {
+	for _, f := range fs {
+		x, data, err := c.Files.Read(ctx, f.ID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, mail.Attachment{Name: x.Name, Mime: x.Mime, Data: data})
+	}
+	return out, nil
 }
 
 // manyMail is what one of them gets: greeted as always, the text in their way of speaking, and what is only
@@ -310,7 +329,7 @@ func (c *CRM) stillMay(ctx context.Context, m Many, g *Getter) (string, error) {
 // went keeps a mail that is out where one looks for it: at its company, as one line of the one message.
 func (c *CRM) went(ctx context.Context, m Many, g Getter, b box, subject, text string) error {
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": g.CompanyID, "kind": string(Mail), "dir": "us", "at": store.Now(), "title": subject, "text": text, "gist": m.Title,
+		id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": g.CompanyID, "kind": string(Mail), "dir": "us", "at": store.Now(), "title": subject, "text": text, "gist": m.Title, "files": js(m.Files),
 			"source": "mail:" + g.MailID, "thread": ofMany(m.ID), "heads": js(Heads{From: mail.Who{Name: b.Name, Address: b.Address}, To: []mail.Who{{Name: g.Name, Address: g.Mail}}}), "mailbox_id": b.ID, "by_sub": m.By, "state": "sent"})
 		if err != nil {
 			return err
@@ -545,6 +564,9 @@ func (c *CRM) tryMany(ctx context.Context, in tryIn) (Tried, error) {
 	store.Note(ctx, ref("many", w.ID), w.Title)
 	subject, text := manyMail(w.Many, w.To[i])
 	out := mail.Out{ID: mail.NewID(b.Address), To: []mail.Who{{Name: b.Name, Address: b.Address}}, Subject: words.T{De: "Probe: ", En: "Sample: "}.In(or(who.From(ctx).Lang, c.Lang())) + subject, Text: signed(text, w.Signature, c.hintFor(w.Many, w.To[i], "probe"))}
+	if out.Files, err = c.carried(ctx, w.Files); err != nil {
+		return Tried{}, err
+	}
 	if _, err := c.deliver(ctx, b, out); err != nil {
 		return Tried{}, err
 	}

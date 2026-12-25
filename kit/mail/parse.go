@@ -7,6 +7,7 @@ import (
 	"io"
 	"mime"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -416,6 +417,9 @@ type Out struct {
 	InReplyTo  string
 	References []string
 	Files      []Attachment
+	// Unsubscribe says where one stops mails that go to many: links and addresses, https://… or mailto:….
+	// Behind a link a POST with List-Unsubscribe=One-Click has to be enough.
+	Unsubscribe []string
 	// Auto marks a mail no person looked at, so no machine answers it.
 	Auto bool
 	// Calendar is an iCalendar file: an invitation, a change or a cancellation, by its METHOD.
@@ -464,6 +468,12 @@ func (m *Out) Build(b *Box) (raw []byte, to []string, err error) {
 	}
 	if m.Auto {
 		h.Set("Auto-Submitted", "auto-generated")
+	}
+	if len(m.Unsubscribe) > 0 { // RFC 2369 and RFC 8058
+		h.Set("List-Unsubscribe", "<"+strings.Join(m.Unsubscribe, ">, <")+">")
+		if slices.ContainsFunc(m.Unsubscribe, func(u string) bool { return strings.HasPrefix(u, "https://") }) {
+			h.Set("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
+		}
 	}
 	var buf bytes.Buffer
 	text := map[string]string{"charset": "utf-8"}

@@ -2688,6 +2688,8 @@ export interface operations {
                     text?: string;
                     /** @description companies that should get it too */
                     addCompanyIds?: number[];
+                    /** @description all files that should go along, from now on: an empty list takes off what is there */
+                    fileIds?: number[];
                 };
             };
         };
@@ -5109,6 +5111,17 @@ export interface operations {
                                 text: string;
                             };
                         };
+                        /** @description what goes along with each of them */
+                        files: {
+                            /** @description to open it; 0: only its name is kept */
+                            id?: number;
+                            name: string;
+                            mime: string;
+                            /** @description what stands in it */
+                            words?: string;
+                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                            unread?: string;
+                        }[];
                         /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
                         state: string;
                         stuck?: {
@@ -7623,6 +7636,17 @@ export interface operations {
                                     text: string;
                                 };
                             };
+                            /** @description what goes along with each of them */
+                            files: {
+                                /** @description to open it; 0: only its name is kept */
+                                id?: number;
+                                name: string;
+                                mime: string;
+                                /** @description what stands in it */
+                                words?: string;
+                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                                unread?: string;
+                            }[];
                             /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
                             state: string;
                             stuck?: {
@@ -8766,6 +8790,8 @@ export interface operations {
                     all?: boolean;
                     /** @description exactly these companies, such as those an answer or a list named */
                     companyIds?: number[];
+                    /** @description files that go along with each of them, such as the new price list from listPapers */
+                    fileIds?: number[];
                 };
             };
         };
@@ -10010,6 +10036,17 @@ export interface operations {
                                 text: string;
                             };
                         };
+                        /** @description what goes along with each of them */
+                        files: {
+                            /** @description to open it; 0: only its name is kept */
+                            id?: number;
+                            name: string;
+                            mime: string;
+                            /** @description what stands in it */
+                            words?: string;
+                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+                            unread?: string;
+                        }[];
                         /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
                         state: string;
                         stuck?: {

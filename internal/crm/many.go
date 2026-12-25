@@ -52,6 +52,7 @@ type Many struct {
 	Why     string             `json:"why" jsonschema:"why it counts as that"`
 	Varies  string             `json:"varies,omitempty" jsonschema:"what differs from customer to customer, if they asked for it"`
 	Texts   map[string]Letters `json:"texts" db:"texts,json" jsonschema:"by way of speaking: du, sie, en"`
+	Files   []Attached         `json:"files" db:"files,json" jsonschema:"what goes along with each of them"`
 	State   string             `json:"state" jsonschema:"draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped"`
 	Stuck   *Halt              `json:"stuck,omitempty" db:"fault,json"`
 	Version int                `json:"version" jsonschema:"goes up with each change; sendToMany wants the one the person saw"`
@@ -145,7 +146,7 @@ type ManyWhole struct {
 	Proposal  int64             `json:"proposal,omitempty" jsonschema:"the card that waits for a yes"`
 }
 
-const manyCols = `SELECT m.id, m.title, m.said, m.whom, m.about, m.why, m.varies, m.texts, m.state, m.fault, m.version, m.by_sub, m.at, m.started_at, m.done_at, coalesce(m.mailbox_id,0) AS mailbox_id, m.waits FROM many m `
+const manyCols = `SELECT m.id, m.title, m.said, m.whom, m.about, m.why, m.varies, m.texts, m.files, m.state, m.fault, m.version, m.by_sub, m.at, m.started_at, m.done_at, coalesce(m.mailbox_id,0) AS mailbox_id, m.waits FROM many m `
 
 const getterCols = `SELECT t.id, t.company_id, c.name AS company, coalesce(t.person_id,0) AS person_id, coalesce(p.name,'') AS name, t.mail, t.way, t.hello, t.learned, t.fixed, t.no, t.more, t.quote, t.own_subject, t.own_text, t.state, t.at, t.mail_id, coalesce(t.moment_id,0) AS moment_id,
   coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at,
@@ -174,6 +175,27 @@ type manyIn struct {
 	Q          string  `json:"q,omitempty" jsonschema:"only those a search with findCompanies finds"`
 	All        bool    `json:"all,omitempty" jsonschema:"everyone here, not only customers. The law still leaves out who may not get it"`
 	CompanyIDs []int64 `json:"companyIds,omitempty" jsonschema:"exactly these companies, such as those an answer or a list named"`
+	FileIDs    []int64 `json:"fileIds,omitempty" jsonschema:"files that go along with each of them, such as the new price list from listPapers"`
+}
+
+// enclosedMost is what may go along: a mail to many with more is one that many mailboxes turn away.
+const enclosedMost = 8 << 20
+
+// enclosed are the files that go with a message to many.
+func (c *CRM) enclosed(ctx context.Context, ids []int64) ([]Attached, error) {
+	fs, err := c.attached(ctx, slices.Compact(slices.Sorted(slices.Values(ids))))
+	var size int64
+	for _, x := range fs {
+		f, err := c.Files.Get(ctx, x.ID)
+		if err != nil {
+			return nil, err
+		}
+		size += f.Size
+	}
+	if size > enclosedMost {
+		return nil, fault.New(413, "too-big-for-many", "Das ist zu groß, um es an viele zu schicken. | Mehr als 8 MB nehmen manche Postfächer nicht an. | Nimm eine kleinere Datei, oder schreib einen Link dazu.", "That is too big to send to many. | Some mailboxes do not take more than 8 MB. | Use a smaller file, or put a link in.")
+	}
+	return fs, err
 }
 
 // Prepared is what an assistant learns of a message it had prepared.
@@ -303,6 +325,12 @@ func onlyBody(text string) string {
 func (c *CRM) word(ctx context.Context, m *Many, change string, typed string) error {
 	var t strings.Builder
 	t.WriteString("What they said:\n" + m.Said + "\n")
+	if len(m.Files) > 0 {
+		t.WriteString("\nAttached to each of them:\n")
+		for _, f := range m.Files {
+			t.WriteString("- " + f.Name + "\n")
+		}
+	}
 	if len(m.Texts) > 0 {
 		t.WriteString("\nThe mail as it stands:\n")
 		for _, w := range []string{wayDu, waySie, wayEn} {
@@ -417,6 +445,9 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 		return Prepared{}, fault.New(404, "nobody", "Da ist gerade niemand. | "+whom+": Dazu habe ich keine Firma gefunden. | Nimm einen anderen Kreis, zum Beispiel alle Kunden.", "There is nobody right now. | "+whom+": I found no company for that. | Take another circle, such as all customers.")
 	}
 	m := Many{Said: in.Say, Whom: whom, State: "draft", By: me(ctx), At: store.Now()}
+	if m.Files, err = c.enclosed(ctx, in.FileIDs); err != nil {
+		return Prepared{}, err
+	}
 	if err := c.word(ctx, &m, "", ""); err != nil {
 		return Prepared{}, err
 	}
@@ -428,7 +459,7 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 		return Prepared{}, nobodyMay(rows)
 	}
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		if m.ID, err = c.DB.Insert(ctx, "many", store.Set{"title": m.Title, "said": m.Said, "whom": m.Whom, "about": string(m.About), "why": m.Why, "varies": m.Varies, "texts": js(m.Texts), "by_sub": m.By, "at": m.At}); err != nil {
+		if m.ID, err = c.DB.Insert(ctx, "many", store.Set{"title": m.Title, "said": m.Said, "whom": m.Whom, "about": string(m.About), "why": m.Why, "varies": m.Varies, "texts": js(m.Texts), "files": js(m.Files), "by_sub": m.By, "at": m.At}); err != nil {
 			return err
 		}
 		store.Note(ctx, ref("many", m.ID), m.Title)
@@ -791,6 +822,8 @@ type changeManyIn struct {
 	Subject string  `json:"subject,omitempty"`
 	Text    string  `json:"text,omitempty" jsonschema:"the whole text of this version, without greeting and closing line"`
 	Add     []int64 `json:"addCompanyIds,omitempty" jsonschema:"companies that should get it too"`
+	// Files is a pointer because none is a wish too.
+	Files *[]int64 `json:"fileIds,omitempty" jsonschema:"all files that should go along, from now on: an empty list takes off what is there"`
 }
 
 func (c *CRM) changeMany(ctx context.Context, in changeManyIn) (Prepared, error) {
@@ -800,6 +833,11 @@ func (c *CRM) changeMany(ctx context.Context, in changeManyIn) (Prepared, error)
 	}
 	in.Say, in.Text, in.Subject = strings.TrimSpace(in.Say), onlyBody(in.Text), strings.Join(strings.Fields(in.Subject), " ")
 	typed, varies := "", m.Varies
+	if in.Files != nil {
+		if m.Files, err = c.enclosed(ctx, *in.Files); err != nil {
+			return Prepared{}, err
+		}
+	}
 	if in.Text != "" || in.Subject != "" {
 		old, ok := m.Texts[in.Way]
 		if !ok {
@@ -830,7 +868,7 @@ func (c *CRM) changeMany(ctx context.Context, in changeManyIn) (Prepared, error)
 		return Prepared{}, err
 	}
 	return c.settleMany(ctx, m, func(ctx context.Context) error {
-		if err := c.DB.Update(ctx, "many", m.ID, store.Set{"title": m.Title, "said": m.Said, "about": string(m.About), "why": m.Why, "varies": m.Varies, "texts": js(m.Texts)}); err != nil {
+		if err := c.DB.Update(ctx, "many", m.ID, store.Set{"title": m.Title, "said": m.Said, "about": string(m.About), "why": m.Why, "varies": m.Varies, "texts": js(m.Texts), "files": js(m.Files)}); err != nil {
 			return err
 		}
 		for _, g := range rows {

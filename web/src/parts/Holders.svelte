@@ -1,6 +1,6 @@
 <script lang="ts">
   // Who got a paper of ours and has not seen its latest version. One press, and the mail that brings it is written.
-  import { data, day, Doing, t, tell } from "@cell/app";
+  import { data, day, Doing, go, t, tell } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
@@ -16,6 +16,14 @@
   const same = $derived(rows.length > 1 && rows.every((c) => c.file === rows[0]?.file) ? rows[0]?.file : ""); // said once, not in every row
   const doing = new Doing();
   let asked = $state.raw<number[]>([]);
+  // Who may be written to and has nothing on its way: with some of them one message for all is the way.
+  const open = $derived(rows.filter((c) => c.old && !c.waits && !asked.includes(c.companyId) && !(c.people?.length && c.people.every((p) => p.objected))));
+  const all = () =>
+    doing.do(async () => {
+      const m = await api.prepareToMany({ say: t(`Unsere neue Fassung ist da: ${paper.name}. Sie gilt ab jetzt und hängt an.`, `There is a new version of our ${paper.name}. It counts from now on and is attached.`), companyIds: open.map((c) => c.companyId), fileIds: [paper.fileId] });
+      onclose();
+      await go(`/many/${m.id}`);
+    }, true);
   const send = (c: { companyId: number; company: string }) =>
     doing.do(async () => {
       await api.prepareNext({ companyId: c.companyId, what: t(`Schick ihnen die neue Fassung: ${paper.name}. Sie haben noch eine ältere.`, `Send them the new version: ${paper.name}. They still have an older one.`) });
@@ -35,6 +43,9 @@
       </div>
     {:else if rows.length}<p class="t2">{which === "old" ? t(`${some(rows.length, "Firma hat", "Firmen haben")} noch eine ältere Fassung.`, `${some(rows.length, "company still has", "companies still have")} an older version.`) : t(`${some(rows.length, "Firma hat", "Firmen haben")} diese Fassung.`, `${some(rows.length, "company has", "companies have")} this version.`)}</p>{/if}
     {#if same}<p class="t2">{t(`Sie haben ${same}.`, `They have ${same}.`)}</p>{/if}
+    {#if which === "old" && open.length > 1}
+      <div class="acts"><button class="b p" disabled={doing.now} onclick={all}>{doing.now ? t("Ich schreibe sie …", "Writing it …") : t(`Allen ${open.length} die neue schicken`, `Send the new one to all ${open.length}`)}</button><span class="mute small">{t("Jeder bekommt eine eigene Mail. Du liest sie vorher.", "Each gets a mail of their own. You read it first.")}</span></div>
+    {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     <ul class="rows">
       {#each rows as c (c.companyId)}
@@ -55,6 +66,10 @@
   }
   .t2 {
     margin-bottom: 8px;
+  }
+  .acts {
+    gap: 8px 14px;
+    margin-bottom: 14px;
   }
   ul {
     padding: 0;

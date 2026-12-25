@@ -11,6 +11,7 @@ How to write it:
 - The first sentence is the news. Three to five short sentences at most, in one or two paragraphs, as one writes to somebody one knows. No advertising tone, no exclamation marks, no emoji, no bold, no lists.
 - In German the text goes on below "Hallo Lena,", so it begins in lower case unless its first word is a noun or a name.
 - No greeting line at the beginning, no closing line and no name at the end: each mail gets its own. Nothing that fits only some of them.
+- What stands under "Attached to each of them" comes with the mail: say so in half a sentence, by what it is and not by the name of the file. Without it, never speak of anything attached.
 - The subject says the news itself in at most seven words.
 
 title is what it is about in two to five words in {{lang}}, for a list: "Betriebsferien über Weihnachten".

@@ -6,7 +6,9 @@
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import Files from "@cell/app/Files.svelte";
   import { api, type ManyWhole } from "../api";
+  import Attach from "./Attach.svelte";
   let { v, i = $bindable(0), again, onwrite }: { v: ManyWhole; i?: number; again: () => void; /** Somebody typed and has not said yet for whom. */ onwrite?: (open: boolean) => void } = $props();
   const doing = new Doing();
   const at = $derived(Math.min(i, Math.max(0, v.to.length - 1)));
@@ -87,6 +89,8 @@
     {/if}
   </div>
   {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+  {#if edit}<Attach input={{ fileIds: v.files?.map((f) => f.id) ?? [], text: common.text }} change={(x) => x.fileIds && void save(() => api.changeMany({ id: v.id, fileIds: x.fileIds }))} done={false} />
+  {:else if v.files?.length}<Files ids={v.files.map((f) => f.id!)} />{/if}
   {#if edit}
     <div class="about">
       <p>

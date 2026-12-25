@@ -416,12 +416,8 @@ func (c *CRM) hand(ctx context.Context, m Moment, l leaving) ([]byte, *mail.Box,
 			out.Text += "\n\n" + quoted(q, c.Config.Zone)
 		}
 	}
-	for _, f := range m.Files {
-		x, data, err := c.Files.Read(ctx, f.ID)
-		if err != nil {
-			return nil, nil, err
-		}
-		out.Files = append(out.Files, mail.Attachment{Name: x.Name, Mime: x.Mime, Data: data})
+	if out.Files, err = c.carried(ctx, m.Files); err != nil {
+		return nil, nil, err
 	}
 	switch {
 	case l.Booked != nil:

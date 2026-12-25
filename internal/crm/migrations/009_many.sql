@@ -12,6 +12,8 @@ CREATE TABLE many (
   varies TEXT NOT NULL DEFAULT '',
   -- The text once for each way of speaking: {"du":{"subject":"","text":""},"sie":…,"en":…}
   texts TEXT NOT NULL DEFAULT '{}',
+  -- What goes along with each of them: [{"id":1,"name":"","mime":""}]
+  files TEXT NOT NULL DEFAULT '[]',
   -- What sends it, once somebody said yes.
   mailbox_id INTEGER,
   -- draft, going, held (the provider said stop), stopped (a person did) or done.
