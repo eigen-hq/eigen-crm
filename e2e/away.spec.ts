@@ -51,7 +51,7 @@ test("it opens without a network, and what one enters goes out once, with its ti
   await expect(edge(page)).toBeEmpty();
   expect(sent.map((h) => h["x-at"])).toEqual([input!.at]);
   await page.getByRole("button", { name: "Ansehen" }).click();
-  await expect(page.getByText("Ist festgehalten bei")).toBeVisible();
+  await expect(page.getByText("Ist festgehalten bei").first()).toBeVisible();
 
   // The same once more changes nothing: the server knows it.
   const again = await page.request.post("/api/sayLater", { headers: { "Idempotency-Key": sent[0]!["idempotency-key"]!, "X-At": input!.at }, data: { text: "Noch einmal" } });
