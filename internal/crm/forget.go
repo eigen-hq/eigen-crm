@@ -20,12 +20,13 @@ import (
 
 // Export is everything kept about one person, as the law lets them ask for (Art. 15 GDPR).
 type Export struct {
-	Known   Known    `json:"known"`
-	Moments []Moment `json:"moments" jsonschema:"every mail, call and meeting with them, in full"`
-	Sorted  []Sorted `json:"sorted" jsonschema:"what their address was taken for when mail came in"`
-	Waiting []Unseen `json:"waiting" jsonschema:"mails of theirs that nobody has sorted yet"`
-	Found   []Found1 `json:"found" jsonschema:"where they stand as the contact of a company that was looked at as a possible customer"`
-	Asked   []Left   `json:"asked" jsonschema:"what they left on our page, as long as it is kept there"`
+	Known   Known       `json:"known"`
+	Moments []Moment    `json:"moments" jsonschema:"every mail, call and meeting with them, in full"`
+	Sorted  []Sorted    `json:"sorted" jsonschema:"what their address was taken for when mail came in"`
+	Waiting []Unseen    `json:"waiting" jsonschema:"mails of theirs that nobody has sorted yet"`
+	Found   []Found1    `json:"found" jsonschema:"where they stand as the contact of a company that was looked at as a possible customer"`
+	Asked   []Left      `json:"asked" jsonschema:"what they left on our page, as long as it is kept there"`
+	Many    []theirMany `json:"many" jsonschema:"messages to many they were or were not part of"`
 }
 
 // Sorted is what an address was taken for.
@@ -95,6 +96,9 @@ func (c *CRM) forgetting() {
 			if out.Found, err = rowsOf[Found1](ctx, c, k.Person, `SELECT name AS company, person, phone, mail, url, at FROM prospect WHERE lower(mail)=?1`); err != nil {
 				return out, err
 			}
+			if out.Many, err = c.manyOf(ctx, in.ID); err != nil {
+				return out, err
+			}
 			out.Asked, err = rowsOf[Left](ctx, c, k.Person, `SELECT at, name, mail, phone, text FROM x_enquiry WHERE lower(mail)=?1 ORDER BY at`)
 			return out, err
 		})
@@ -130,6 +134,9 @@ func (c *CRM) forgetting() {
 				return Done{}, err
 			}
 			rows["fact"], rows["address"], rows["person"] = append(rows["fact"], facts...), mails, []int64{p.ID}
+			if rows["many_to"], err = store.All[int64](ctx, c.DB, `SELECT id FROM many_to WHERE person_id=?`, p.ID); err != nil {
+				return Done{}, err
+			}
 			if err := c.dropLists(ctx, store.Now()); err != nil { // they may stand in one
 				return Done{}, err
 			}
@@ -180,7 +187,7 @@ func (c *CRM) forgetAll(ctx context.Context, x Company) error {
 	if err != nil {
 		return err
 	}
-	for _, t := range []string{"person", "deal", "fact", "promise"} {
+	for _, t := range []string{"person", "deal", "fact", "promise", "many_to"} {
 		ids, err := store.All[int64](ctx, c.DB, `SELECT id FROM `+t+` WHERE company_id=?`, x.ID)
 		if err != nil {
 			return err
@@ -237,6 +244,9 @@ func (c *CRM) traces(ctx context.Context, p Person) error {
 				return err
 			}
 		}
+	}
+	if err := c.unnameMany(ctx, p); err != nil {
+		return err
 	}
 	// What the log says about rows that are long gone, such as an address they had before.
 	type row struct {

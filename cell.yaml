@@ -94,7 +94,7 @@ spec:
       path: /scim/v2
       secret: scim
   # People without an account reach /ask (enquiries, also in a frame on the company's website and from
-  # its own form), /meet (picking a time), /visit/logo, /assets and /calendar; the app limits them itself.
+  # its own form), /meet (picking a time), /stop (wanting no more advertising), /visit/logo, /assets and /calendar; the app limits them itself.
   access:
     subdomain: crm
     port: 8080

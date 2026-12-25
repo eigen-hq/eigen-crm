@@ -453,7 +453,7 @@ func others(ours map[string]bool, m mail.Mail) (dir string, out []mail.Who) {
 // sort says what a mail is to us by a rule: "in" (someone we do business
 // with), "ask" (nobody has judged them yet) or "" (not for here).
 func (c *CRM) sort(ctx context.Context, ours map[string]bool, m mail.Mail) string {
-	if m.From.Address == "" || m.Bulk != "" {
+	if m.From.Address == "" || m.Bulk != "" || absent.MatchString(m.Subject) {
 		return ""
 	}
 	_, list := others(ours, m)
@@ -522,6 +522,12 @@ func (c *CRM) returned(ctx context.Context, r mail.Returned) error {
 			return !slices.ContainsFunc(append(slices.Clone(m.Heads.To), m.Heads.Cc...), func(w mail.Who) bool { return strings.EqualFold(w.Address, a) })
 		})
 		if len(to) == 0 {
+			continue
+		}
+		if m.Many != 0 { // told with the message it was part of, and no step for each of them
+			if err := c.DB.Update(ctx, "moment", m.ID, store.Set{"back": js(Back{To: to, Why: r.Why})}); err != nil {
+				return err
+			}
 			continue
 		}
 		err = c.DB.Do(act(auto(ctx), "readMail", "Eine Mail kam nicht an", "A mail did not arrive"), func(ctx context.Context, _ *store.Tx) error {
@@ -747,6 +753,9 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 			}
 		}
 		if dir == "them" {
+			if err := c.signsOut(ctx, company, id); err != nil {
+				return err
+			}
 			// What was prepared to nudge them is no longer right.
 			return c.outdated(ctx, company)
 		}

@@ -70,13 +70,14 @@ type Moment struct {
 	By        string     `json:"by,omitempty" db:"by_sub" jsonschema:"the colleague it was with"`
 	EnquiryID int64      `json:"enquiryId,omitempty" db:"enquiry_id" jsonschema:"the enquiry of the website it came from"`
 	Booked    bool       `json:"booked,omitempty" jsonschema:"the customer picked this time through a link: only changeAppointment moves it"`
+	Many      int64      `json:"many,omitempty" jsonschema:"the message to many (getMany) this mail was part of"`
 	Source    string     `json:"-" db:"source"`
 	Thread    string     `json:"-" db:"thread"`
 	MailboxID *int64     `json:"-" db:"mailbox_id"`
 }
 
 const momentCols = `SELECT m.id, coalesce(m.company_id,0) AS company_id, coalesce(c.name,'') AS company, m.kind, m.dir, m.at, m.end_at, m.title, m.gist, m.text, m.foot, m.place, m.heads, m.files, m.state, m.back, m.by_sub, (m.text='' OR m.id IN (SELECT moment_id FROM x_read)) AS read,
-  CASE WHEN m.source LIKE 'ask:%' THEN CAST(substr(m.source,5) AS INTEGER) ELSE 0 END AS enquiry_id, m.id IN (SELECT moment_id FROM x_booked) AS booked, coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
+  CASE WHEN m.source LIKE 'ask:%' THEN CAST(substr(m.source,5) AS INTEGER) ELSE 0 END AS enquiry_id, m.id IN (SELECT moment_id FROM x_booked) AS booked, CASE WHEN m.thread LIKE 'many:%' THEN CAST(substr(m.thread,6) AS INTEGER) ELSE 0 END AS many, coalesce(m.source,'') AS source, m.thread, m.mailbox_id FROM moment m LEFT JOIN company c ON c.id=m.company_id `
 
 // Moments is a stretch of them.
 type Moments struct {

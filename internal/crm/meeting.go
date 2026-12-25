@@ -152,7 +152,7 @@ func (c *CRM) meetings(ctx context.Context) error {
 		p, err := store.One[desk.Proposal](ctx, c.DB, `SELECT id, state, at FROM proposal WHERE kind=? AND ref=? ORDER BY id DESC LIMIT 1`, stepBrief, ref("moment", m.ID))
 		if err == nil {
 			// Something came in since: what stands on the card may be yesterday's truth.
-			n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE company_id=? AND dir<>'none' AND text<>'' AND at>? AND at<=? AND id IN (SELECT moment_id FROM x_read)`, m.CompanyID, p.At, store.Now())
+			n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE company_id=? AND dir<>'none' AND text<>'' AND thread NOT LIKE 'many:%' AND at>? AND at<=? AND id IN (SELECT moment_id FROM x_read)`, m.CompanyID, p.At, store.Now())
 			if err != nil || n == 0 || p.State != "open" {
 				continue
 			}

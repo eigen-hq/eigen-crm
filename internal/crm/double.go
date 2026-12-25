@@ -329,6 +329,7 @@ func (c *CRM) mergePeople(ctx context.Context, keep, gone int64) (Person, error)
 	err = c.DB.Do(ctx, func(ctx context.Context, tx *store.Tx) error {
 		for _, q := range []string{
 			`UPDATE address SET person_id=?1 WHERE person_id=?2`,
+			`UPDATE many_to SET person_id=?1 WHERE person_id=?2`,
 			`UPDATE moment_person SET person_id=?1 WHERE person_id=?2 AND moment_id NOT IN (SELECT moment_id FROM moment_person WHERE person_id=?1)`,
 			`UPDATE fact SET person_id=?1 WHERE person_id=?2`,
 			`UPDATE promise SET person_id=?1 WHERE person_id=?2`,

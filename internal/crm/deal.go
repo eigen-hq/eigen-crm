@@ -77,7 +77,7 @@ const dealCols = `SELECT d.id, d.company_id, c.name AS company, d.title, d.stage
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir,
   coalesce((SELECT title FROM proposal WHERE ref='company/'||d.company_id AND state='open' ORDER BY rank DESC LIMIT 1),'') AS next
   FROM deal d JOIN company c ON c.id=d.company_id
-  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=d.company_id AND dir<>'none' AND state<>'off' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
+  LEFT JOIN moment l ON l.id = (SELECT id FROM moment WHERE company_id=d.company_id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') ORDER BY at DESC LIMIT 1) `
 
 // Pipeline is all deals under way, and what was won lately.
 type Pipeline struct {

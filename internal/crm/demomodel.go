@@ -167,6 +167,10 @@ func demoForm(f map[string]bool, _, text string) any {
 		return v
 	}
 	switch {
+	case f["sie"]:
+		return demoWording(text)
+	case f["sentence"]:
+		return demoOnly(text)
 	case f["topic"]:
 		return demoAsked(text)
 	case f["keptIds"]:
@@ -428,6 +432,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		}
 		_ = json.Unmarshal([]byte(ran[len(ran)-1].Content), &f)
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
+	}
+	if m, ok := demoToMany(ask, result); ok {
+		return m
 	}
 	if m, ok := demoRoutine(ask, has, result); ok {
 		return m

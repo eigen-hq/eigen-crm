@@ -97,8 +97,8 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 	spoken := false
 	for i := range w.Moments {
 		m := &w.Moments[i]
-		if strings.HasPrefix(m.Thread, "ics:") {
-			continue // goes with a time they picked, and waits for nothing
+		if strings.HasPrefix(m.Thread, "ics:") || m.Many != 0 {
+			continue // goes with a time they picked or to many at once, and waits for nothing
 		}
 		if m.Kind == Call || m.Kind == Meeting {
 			spoken = true
@@ -118,7 +118,7 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 	since := func(m *Moment) int { return int(time.Since(store.Parse(m.At)).Hours() / 24) }
 	for i := range w.Moments {
 		m := &w.Moments[i]
-		if m.Dir == "none" { // our own note, or a call nobody answered
+		if m.Dir == "none" || m.Many != 0 { // our own note, a call nobody answered, or one mail to many
 			continue
 		}
 		if m.Back != nil && since(m) < 14 {
@@ -159,7 +159,7 @@ func (c *CRM) reasons(ctx context.Context, x Company, w Whole) (out []string, ra
 			// Twice is enough: then one lets go in a friendly way.
 			n := 0
 			for _, m := range w.Moments {
-				if m.Kind != Mail && m.Kind != Message && m.Kind != Asked || strings.HasPrefix(m.Thread, "ics:") {
+				if m.Kind != Mail && m.Kind != Message && m.Kind != Asked || strings.HasPrefix(m.Thread, "ics:") || m.Many != 0 {
 					continue
 				}
 				if m.Dir != "us" {
@@ -408,7 +408,7 @@ func (c *CRM) taught(ctx context.Context, company int64) string {
 	if len(args) > 0 {
 		where, args = " AND company_id=?", []any{company}
 	}
-	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND thread NOT LIKE 'ics:%' AND length(text) BETWEEN 120 AND 1500`+where+` ORDER BY at DESC LIMIT 4`, args...); len(s) > 0 {
+	if s, _ := store.All[string](ctx, c.DB, `SELECT text FROM moment WHERE dir='us' AND kind='mail' AND state='sent' AND thread NOT LIKE 'ics:%' AND thread NOT LIKE 'many:%' AND length(text) BETWEEN 120 AND 1500`+where+` ORDER BY at DESC LIMIT 4`, args...); len(s) > 0 {
 		b.WriteString("\nMails they sent lately. Write the way they do:\n")
 		for _, x := range s {
 			b.WriteString("---\n" + cut(x, 900) + "\n")
@@ -488,6 +488,9 @@ func (c *CRM) brief(ctx context.Context, in one) error {
 func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 	if p.Kind == stepDouble {
 		return c.soonDouble(ctx) // the next one, if there is one
+	}
+	if p.Op == "sendToMany" {
+		return c.manyDecided(ctx, p)
 	}
 	if p.State != "done" || p.Op != "" {
 		return nil

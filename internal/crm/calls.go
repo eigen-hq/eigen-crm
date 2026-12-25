@@ -99,7 +99,7 @@ func (c *CRM) along(ctx context.Context, moment, company int64, name string) err
 
 // tries are the calls nobody answered since the last contact, oldest first.
 func (c *CRM) tries(ctx context.Context, company int64) ([]string, error) {
-	return store.All[string](ctx, c.DB, `SELECT at FROM moment WHERE company_id=?1 AND kind='call' AND dir='none' AND at>coalesce((SELECT max(at) FROM moment WHERE company_id=?1 AND dir<>'none' AND state<>'off' AND at<=?2),'') ORDER BY at`, company, store.Now())
+	return store.All[string](ctx, c.DB, `SELECT at FROM moment WHERE company_id=?1 AND kind='call' AND dir='none' AND at>coalesce((SELECT max(at) FROM moment WHERE company_id=?1 AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=?2),'') ORDER BY at`, company, store.Now())
 }
 
 func (c *CRM) missed(ctx context.Context, x Company, whom string, at time.Time) (Called, error) {

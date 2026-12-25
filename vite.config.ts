@@ -12,5 +12,5 @@ export default defineConfig({
   // ask and meet are the pages for people without an account; they carry nothing of the app.
   build: { outDir: "../dist", emptyOutDir: false, assetsInlineLimit: 0, rollupOptions: { input: ["index", "ask", "meet"].map((f) => fileURLToPath(new URL(`web/${f}.html`, import.meta.url))) } },
   resolve: { preserveSymlinks: false },
-  server: { port: 5230, strictPort: true, proxy: { "/api": app, "/auth": app, "/visit": app, "/ask": app, "/meet": app } },
+  server: { port: 5230, strictPort: true, proxy: { "/api": app, "/auth": app, "/visit": app, "/ask": app, "/meet": app, "/stop": app } },
 });

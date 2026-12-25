@@ -45,6 +45,9 @@ func (c *CRM) object(ctx context.Context, p Person, at, how string) error {
 				AND (EXISTS (SELECT 1 FROM json_each(input,'$.to') WHERE lower(value)=?2) OR EXISTS (SELECT 1 FROM json_each(input,'$.cc') WHERE lower(value)=?2))`, store.Now(), m); err != nil {
 				return err
 			}
+			if _, _, err := c.DB.Exec(ctx, `UPDATE many_to SET no='objected' WHERE mail=? AND state='' AND no=''`, m); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
