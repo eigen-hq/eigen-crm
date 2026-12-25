@@ -40,8 +40,20 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" } } });
 | `Line`, `Talk` | ask, tell, find, speak, drop a file; the talk above it (`talk.begin`, `talk.ref`) |
 | `Proposal` | a prepared step with its yes, change and not now |
 | `Fault`, `Empty`, `Toasts` (`tell`, `wrong`) | what did not work, what is empty, news with undo |
-| `Sheet`, `Menu`, `Avatar`, `Prose`, `Log`, `Look` | the rest |
+| `view(file, others?)` | a file over the page: PDF, picture, text; anything else is offered as a download |
+| `Avatar` | someone by their letters; with `web` (a website, domain or mail address) a company by its logo, if it has a good one |
+| `Sheet`, `Menu`, `Prose`, `Log`, `Look` | the rest |
 | `app.css` | `.page`, `.headline`, `.card`, `.row`, `.field`, `.seg`, `.sw`, `.tag`, `.wait` |
+
+`view({ id, name, mime, size }, others)` works from anywhere, `others` are the
+files it came with. Never link to a file with `target="_blank"`: a phone
+downloads a PDF then. The browser's way back closes the viewer. An app whose
+`main` does not answer `scan.Command` cannot show a PDF.
+
+All tabs of a browser share one live connection (`live.ts`): one leads and
+passes the news on, another takes over when it goes, and then every tab reads
+again. `data` and `onChange` do that by themselves; whoever uses `onTalk` gives
+it a second function for what may have been missed.
 
 Rules: every text in both languages (`t("…", "…")`), no status codes or field
 names on a page, no inline `style="…"` (the page's policy refuses it, use
