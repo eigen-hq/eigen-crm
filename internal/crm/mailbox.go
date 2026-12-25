@@ -783,9 +783,13 @@ func (c *CRM) whoIs(ctx context.Context, w mail.Who) (person, company int64, err
 	type at struct {
 		Person  int64 `json:"person"`
 		Company int64 `json:"company"`
+		Nobody  bool  `json:"nobody"`
 	}
-	if x, err := store.One[at](ctx, c.DB, `SELECT p.id AS person, p.company_id AS company FROM address a JOIN person p ON p.id=a.person_id WHERE a.mail=?`, strings.ToLower(w.Address)); err == nil {
-		return x.Person, x.Company, nil
+	if x, err := store.One[at](ctx, c.DB, `SELECT p.id AS person, p.company_id AS company, NOT c.sole AND p.name IN (c.name,a.mail) AND p.fixed NOT LIKE '%"name"%' AS nobody FROM address a JOIN person p ON p.id=a.person_id JOIN company c ON c.id=p.company_id WHERE a.mail=?`, strings.ToLower(w.Address)); err == nil {
+		if x.Nobody && isHuman(w.Name) && !role(w.Address) { // a list knew the address and no name, their mail says it
+			err = c.DB.Update(ctx, "person", x.Person, store.Set{"name": w.Name})
+		}
+		return x.Person, x.Company, err
 	}
 	company, err = store.One[int64](ctx, c.DB, `SELECT id FROM company WHERE domain=?1 AND domain<>'' UNION ALL SELECT company_id FROM alias WHERE domain=?1 LIMIT 1`, domain(w.Address))
 	if err != nil {

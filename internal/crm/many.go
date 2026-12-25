@@ -999,6 +999,9 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 		}
 		g.Way = in.Way
 		s["way"], s["hello"], s["learned"], s["fixed"], s["more"], s["quote"] = in.Way, greet(in.Way, g.Name), "", true, "", ""
+		if g.Name == g.Company && !isHuman(g.Name) {
+			s["hello"] = greet(in.Way, "")
+		}
 	}
 	put(s, "own_subject", text(in.Subject))
 	put(s, "own_text", text(in.Text))

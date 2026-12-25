@@ -21,7 +21,7 @@
   // Why it does not go on, and what that means, in one line.
   const why = $derived([
     late ? t(`Die Entscheidung war ${onDay(d.closeOn!)} fällig.`, `The decision was due ${onDay(d.closeOn!)}.`)
-    : d.stuck ? t(`Seit ${d.stuck} Tagen bei „${say(stage(d.stage)!.name)}“, sonst sind es ${usual?.days}.`, `For ${d.stuck} days at “${say(stage(d.stage)!.name)}”, usually it is ${usual?.days}.`)
+    : d.stuck ? t(`Seit ${d.stuck} Tagen bei „${say(stage(d.stage)!.name)}“, ${usual?.paced ? "sonst sind es" : "üblich sind etwa"} ${usual?.days}.`, `For ${d.stuck} days at “${say(stage(d.stage)!.name)}”, ${usual?.paced ? "usually it is" : "about"} ${usual?.days}${usual?.paced ? "" : " are common"}.`)
     : quiet ? t("Länger still als üblich.", "Silent for longer than usual.") : "",
     d.less?.length && usual && d.percent ? t(`Chance deshalb ${d.percent} statt ${usual.percent} %.`, `So the chance is ${d.percent} instead of ${usual.percent}%.`) : "",
   ].filter(Boolean).join(" "));

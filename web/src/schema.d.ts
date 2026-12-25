@@ -7088,6 +7088,8 @@ export interface operations {
                             of: number;
                             /** @description how long a deal usually stays at this stage */
                             days: number;
+                            /** @description days is counted from their own deals; absent: what is usual elsewhere */
+                            paced?: boolean;
                         }[];
                         /** @description this month and the next five */
                         coming: {
@@ -9616,6 +9618,8 @@ export interface operations {
                             undoOf?: number;
                             /** @description the act that took it back */
                             undone?: number;
+                            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
+                            left?: boolean;
                             /** @description why it cannot be undone */
                             lasting?: string;
                             /** @description the operation that takes it back instead of undo */
@@ -11638,6 +11642,8 @@ export interface operations {
                         owners: {
                             name: string;
                             companies: number;
+                            /** @description the list has only letters for them, such as JK, and to is who here has these. Ask whether that is right */
+                            guess?: boolean;
                             /** @description a colleague's name, all or nobody */
                             to: string;
                             /** @description all: among whom */

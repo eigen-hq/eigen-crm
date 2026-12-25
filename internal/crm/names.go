@@ -77,6 +77,9 @@ var (
 	addressed = regexp.MustCompile(`(?i)^(.+?)\s*,\s*((?:hr|fr|herrn?|frau|z\.\s?hd|zhd)\b.*)$`)                                                             // Gasthof zur Post, Hr. Obermeier
 )
 
+// bracketed is a name with something in brackets behind it that is no part of it: an address, or what they do.
+var bracketed = regexp.MustCompile(`(?i)^([^()<>]*\pL)\s*[(<]([^()<>]*@[^()<>]*|[^()<>]*(?:leit|assist|verwalt|einkauf|vertrieb|buchhalt|sekret|chef|geschäfts|inhaber|technik|manage|head|sales|office|purchas|account)[^()<>]*)[)>]$`)
+
 func fore(w string) bool { return firstNames[table.Fold(strings.Split(w, "-")[0])] }
 
 // trades says whether a name carries a word, a sign or a number that no person is called by.
@@ -195,6 +198,11 @@ func isHuman(name string) bool {
 // behind a comma and is no name is what they do.
 func called(said, salutation string) (name, role string) {
 	s := strings.Join(strings.Fields(strings.Trim(strings.TrimSpace(said), ",;")), " ")
+	if g := bracketed.FindStringSubmatch(s); g != nil { // Renate Dietzel (r.dietzel@…), Renate Rößler (Leitung Verwaltung)
+		if s = g[1]; !strings.Contains(g[2], "@") {
+			role = g[2]
+		}
+	}
 	for {
 		g := greeted.FindStringSubmatch(s)
 		if g == nil {

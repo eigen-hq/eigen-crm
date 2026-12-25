@@ -799,12 +799,12 @@ func (s *source) show(ctx context.Context, f *firm) Shown {
 			x.Deals = append(x.Deals, ShownBid{d.title, d.stage, d.amount, d.per, d.closeOn, d.ends, d.reason})
 		}
 	}
-	for _, d := range x.Deals {
-		if x.Stage == "" || d.Stage != Won && d.Stage != Lost {
-			x.Stage = d.Stage
+	for _, d := range f.deals { // what is open says most, then that they bought
+		if x.Stage == "" || d.stage != Lost && (x.Stage == Lost || x.Stage == Won && d.stage != Won) {
+			x.Stage = d.stage
 		}
 	}
-	if x.Stage == "" && f.won {
+	if (x.Stage == "" || x.Stage == Lost) && f.won {
 		x.Stage = Won
 	}
 	notes := slices.Clone(f.notes)
@@ -1255,10 +1255,18 @@ func (c *CRM) takeIn(ctx context.Context, s *source, in listIn) (TakenIn, error)
 				if err := c.DB.Update(ctx, "company", co, set); err != nil {
 					return err
 				}
+				if f.named && or(f.is.Owner, owner) == owner {
+					if _, err := tx.ExecContext(ctx, `UPDATE company SET `+ownerFixed+` WHERE id=?`, co); err != nil {
+						return err
+					}
+				}
 			} else {
 				set := store.Set{"name": f.name, "sole": f.sole, "owner": or(owner, alone), "at": now, "source": said(ctx, "Liste", "List") + ": " + s.name}
 				if s.card {
 					set["source"] = said(ctx, "Visitenkarte", "Business card")
+				}
+				if f.named { // their list says who: one call by somebody else does not change that
+					set["fixed"] = `["owner"]`
 				}
 				for k, v := range f.set {
 					set[k] = v
