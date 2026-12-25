@@ -1,7 +1,8 @@
 <script lang="ts">
   // Who is close right now: we stand in the middle, and the longer the last
   // contact lies back, the further out a company stands. Bigger means worth
-  // more. The outermost arc is where one loses people.
+  // more. Whoever has gone quiet has a ring and always a name: they are who
+  // the page is about. Those who said no are not among them.
   import { ago, num, t } from "@cell/app";
   import Mark from "@cell/ui/Mark.svelte";
   import { yearly, type Circle, type Company } from "../api";
@@ -11,9 +12,11 @@
   /** How large the browser's letters are: names need the room they take. */
   const em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
   const small = $derived(W < 620);
-  const H = $derived(small ? Math.round(W * 0.8) : Math.min(440, Math.round(W * 0.42)));
+  const H = $derived(small ? Math.round(W * 0.66) : Math.min(300, Math.round(W * 0.42)));
   const since = (c: Company) => (c.lastAt ? (Date.now() - new Date(c.lastAt).getTime()) / 864e5 : Infinity);
-  const heard = $derived(of.flatMap((r) => r.companies));
+  const heard = $derived(of.flatMap((r) => r.companies).filter((c) => c.stage !== "lost"));
+  /** Nobody spoke with them for a month: what the headline counts. */
+  const quiet = (c: Company) => since(c) > 31;
   const rings = $derived.by(() => {
     const all = [
       { days: 7, name: t("diese Woche", "this week") },
@@ -30,30 +33,45 @@
     const k = 0.42 + (i * 0.58) / (rings.length - 1);
     return { x: reach * k, y: (H - 40) * k };
   };
+  /** How far the arcs are apart, so that nobody hides behind somebody of the next one. */
+  const gap = $derived(((H - 40) * 0.58) / (rings.length - 1));
   const most = $derived(Math.max(1, ...heard.map(yearly)));
-  type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; named: boolean };
+  type Spot = { c: Company; size: number; left: number; top: number; i: number; k: number; /** Its name stands there: below it, or above. */ named: "" | "below" | "above" };
   const placed = $derived.by(() => {
     const out: Spot[] = [], taken: { l: number; r: number; t: number; b: number }[] = [];
     rings.forEach((ring, i) => {
       const from = i ? rings[i - 1]!.days : -Infinity;
-      const here = heard.filter((c) => since(c) >= from && since(c) < ring.days).slice(0, small ? 5 + i : 7 + i * 3);
+      const here = heard.filter((c) => since(c) >= from && since(c) < ring.days).slice(0, small ? 4 + i : 6 + i * 2);
       const { x, y } = rad(i), n = here.length, wide = Math.PI * (small ? 0.8 : 0.84);
       here.forEach((c, k) => {
         // Spread over the arc, each arc a little turned, so nobody hides behind another.
         const a = Math.PI + (Math.PI - wide) / 2 + (wide * (k + 0.5 + (n > 1 ? (i % 2 ? 0.16 : -0.16) : (i % 2 ? 0.2 : -0.22)))) / n;
-        const size = (small ? 26 : 34) + Math.sqrt(yearly(c) / most) * (small ? 14 : 26);
-        out.push({ c, size, left: W / 2 + Math.cos(a) * x, top: H - 22 + Math.sin(a) * y, i, k, named: false });
+        const least = small ? 24 : 30, size = least + Math.sqrt(yearly(c) / most) * Math.max(4, Math.min(small ? 40 : 56, gap * 0.86) - least);
+        out.push({ c, size, left: W / 2 + Math.cos(a) * x, top: H - 22 + Math.sin(a) * y, i, k, named: "" });
       });
     });
-    // A name shows where it has room; the others say it when pointed at.
+    // A name shows where it has room, first of those who have gone quiet, then of those worth most; the others say it when pointed at.
     for (const s of out) taken.push({ l: s.left - s.size / 2, r: s.left + s.size / 2, t: s.top - s.size / 2, b: s.top + s.size / 2 });
-    for (const s of out) {
-      const w = Math.min(150 * em, s.c.name.length * 6.4 * em) / 2, box = { l: s.left - w, r: s.left + w, t: s.top + s.size / 2 + 4, b: s.top + s.size / 2 + 4 + 18 * em };
-      s.named = !small && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
-      if (s.named) taken.push(box);
-    }
+    taken.push({ l: W / 2 - 18, r: W / 2 + 18, t: H - 54, b: H - 18 }); // that is us
+    const first = [...out].sort((a, b) => Number(quiet(b.c)) - Number(quiet(a.c)) || yearly(b.c) - yearly(a.c)), still = out.filter((s) => quiet(s.c)).length;
+    first.forEach((s, n) => {
+      if (small && n >= Math.min(still, 5) + 3) return;
+      const w = Math.min((small ? 96 : 150) * em, s.c.name.length * 6.4 * em) / 2, h = 18 * em;
+      const mid = Math.min(Math.max(s.left, w), W - w);
+      for (const named of ["below", "above"] as const) {
+        const top = named === "below" ? s.top + s.size / 2 + 5 : s.top - s.size / 2 - 5 - h, box = { l: mid - w, r: mid + w, t: top, b: top + h };
+        const free = top > 0 && box.b < H - 20 && taken.every((o) => box.r < o.l || box.l > o.r || box.b < o.t || box.t > o.b);
+        // Few have gone quiet: then each of them is called by name, whatever else stands there.
+        if (!free && !(quiet(s.c) && still <= 3 && named === "above" && !s.named)) continue;
+        s.named = free ? named : "below";
+        taken.push(box);
+        break;
+      }
+    });
     return out;
   });
+  /** With many, nearly everyone further out has gone quiet: then the arcs say it, and a ring each would only be noise. */
+  const marks = $derived(((n) => n > 0 && n < 9)(placed.filter((s) => quiet(s.c)).length));
   /** How many stand on an arc, where not all of them have room. */
   const more = $derived(rings.map((_, i) => ((of[i]?.n ?? 0) > placed.filter((s) => s.i === i).length ? num(of[i]!.n) : "")));
   // The arcs' names, those that have room: the closest and the furthest first, the ones between where they fit.
@@ -77,12 +95,13 @@
   {#each names as g, i (g.name)}<span class="lb" style:--i={i} style:left="{g.x}px" style:top="{H - 16}px">{g.name}{#if g.more && !small}<br />{g.more}{/if}</span>{/each}
   <span class="us" style:left="{W / 2}px" style:top="{H - 22}px"><Mark size={small ? 22 : 28} /></span>
   {#each placed as { c, size, left, top, i, k, named } (c.id)}
-    <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
-      <span data-i={[...c.name][0]}></span><small class:named>{c.name}</small>
+    <a href="/companies/{c.id}" class="r{i}" class:won={c.stage === "won"} class:quiet={marks && quiet(c)} style:left="{left}px" style:top="{top}px" style:width="{size}px" style:height="{size}px" style:--i={i * 3 + k} style:font-size="{size * 0.36}px" title="{c.name}, {ago(c.lastAt!)}" aria-label="{c.name}, {ago(c.lastAt!)}">
+      <span data-i={[...c.name][0]}></span><small class:named={!!named} class:above={named === "above"} style:--by="{Math.min(Math.max(left, Math.min(75 * em, c.name.length * 3.2 * em)), W - Math.min(75 * em, c.name.length * 3.2 * em)) - left}px">{c.name}</small>
     </a>
   {/each}
 </div>
 {#if small && more.some(Boolean)}<p class="key">{t("Von innen nach außen:", "From the inside out:")} {rings.map((g, i) => [g.name, more[i]].filter(Boolean).join(" ")).join(", ")}</p>{/if}
+<p class="key">{#if heard.some((c) => c.stage === "won")}<span><i class="won"></i>{t("kauft bei euch", "buys from you")}</span>{/if}{#if marks}<span><i class="quiet"></i>{t("seit über einem Monat still", "quiet for more than a month")}</span>{/if}</p>
 
 <style>
   .near {
@@ -110,11 +129,37 @@
     white-space: nowrap;
   }
   .key {
-    color: var(--mute);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 18px;
+    margin-top: 12px;
+    color: var(--t2);
     font-size: var(--t-cap);
     line-height: 1.5;
   }
+  .key span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .key i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+  .key .won {
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+  }
+  .key .quiet {
+    box-shadow: inset 0 0 0 2px var(--warn);
+  }
   /* Large letters on a phone: the names of the rings stand below each other, each ending at its ring. */
+  @media (max-width: 720px) {
+    small {
+      max-width: 6rem;
+    }
+  }
   @media (max-width: 20rem) {
     .near {
       margin-bottom: 3em;
@@ -152,6 +197,9 @@
   a.won:is(.r2, .r3) {
     background: color-mix(in oklch, var(--g1) 34%, var(--bg-page));
   }
+  a.quiet {
+    box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--warn);
+  }
   a:hover {
     scale: 1.1;
     z-index: 2;
@@ -159,7 +207,8 @@
   small {
     position: absolute;
     top: calc(100% + 6px);
-    left: 50%;
+    left: calc(50% + var(--by));
+    width: max-content;
     max-width: 9.4rem;
     translate: -50% 0;
     overflow: hidden;
@@ -171,6 +220,10 @@
     white-space: nowrap;
     opacity: 0;
     transition: opacity var(--d1) var(--ease);
+  }
+  small.above {
+    top: auto;
+    bottom: calc(100% + 6px);
   }
   small.named,
   a:is(:hover, :focus-visible) small {

@@ -104,13 +104,13 @@ func (c *CRM) asked(ctx context.Context, x *index, w Which) (Which, bool) {
 		return g, times
 	}
 	if g, n := amount(twoSums); g != nil {
-		w.AmountFrom, w.AmountTo = plain(g[1])*n, plain(g[2])*n
+		w.AmountFrom, w.AmountTo = typedNumber(g[1])*n, typedNumber(g[2])*n
 	}
 	if g, n := amount(more); g != nil {
-		w.AmountFrom = plain(g[1]) * n
+		w.AmountFrom = typedNumber(g[1]) * n
 	}
 	if g, n := amount(less); g != nil {
-		w.AmountTo = plain(g[1]) * n
+		w.AmountTo = typedNumber(g[1]) * n
 	}
 
 	if w.Owner == "" && took(ownerless) != nil { // before its "nobody" is taken for one nobody spoke to
@@ -142,7 +142,7 @@ func (c *CRM) asked(ctx context.Context, x *index, w Which) (Which, bool) {
 				from = last(t)
 			}
 		} else if g := took(sinceNew); g != nil {
-			from = day(int(plain(g[1])), 1, 1)
+			from = day(int(typedNumber(g[1])), 1, 1)
 		} else if took(halfYear) != nil {
 			from = now.AddDate(0, -6, 0)
 		} else if g := took(lasting); g != nil {
@@ -300,8 +300,8 @@ next:
 	return left
 }
 
-// plain is a number as people type it: 1.000, 1,000, 1000, 1.5 with a k behind it is not for here.
-func plain(s string) int64 {
+// typedNumber is a whole number as people type it: 1.000, 1,000 and 1000.
+func typedNumber(s string) int64 {
 	n, _ := strconv.ParseInt(strings.NewReplacer(".", "", ",", "", "'", "").Replace(strings.TrimRight(s, ".,'")), 10, 64)
 	return n
 }

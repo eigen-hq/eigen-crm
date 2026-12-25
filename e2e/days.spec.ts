@@ -45,22 +45,38 @@ test("a call nobody answers comes back by itself", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Druckerei Wellenkamp/ })).toBeVisible();
 });
 
-test("a colleague's customers go to another for a while, and back by undo", async ({ page }) => {
+test("a colleague's customers go to another while they are away, or for good to those who fit", async ({ page }) => {
   await as(page, "ida");
-  expect(await audit(page, { name: "stand-in", path: "/companies" }, { scope: "[role=dialog]", lang: "de", open: (p) => p.getByRole("button", { name: "Vertretung für Mara Wendt" }).click() })).toEqual([]);
-  const sheet = page.getByRole("dialog", { name: "Wer vertritt Mara?" });
+  const mara = (p: Page) => p.getByRole("group", { name: "Wer kümmert sich?" }).getByRole("button", { name: /^(MW )?Mara/ });
+  const hand = async (p: Page) => (await mara(p).click(), await p.getByRole("button", { name: "Vertretung für Mara Wendt" }).click());
+  expect(await audit(page, { name: "stand-in", path: "/companies" }, { scope: "[role=dialog]", lang: "de", open: hand })).toEqual([]);
+  const sheet = page.getByRole("dialog");
+  // Ill this morning: nobody knows for how long.
   await sheet.getByRole("radio", { name: /Ben Arslan/ }).click();
-  await sheet.getByLabel("Letzter Tag").fill(new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10));
   await sheet.getByRole("button", { name: "Übergeben" }).click();
-  await expect(page.getByText(/^Ben vertritt bis/)).toBeVisible();
+  await expect(page.getByText("Mara ist weg, Ben vertritt solange.")).toBeVisible();
   await as(page, "ben");
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Hotel Lotsenkoje/ }).first()).toBeVisible();
   await as(page, "ida");
   await page.goto("/companies");
+  await mara(page).click();
   await page.getByRole("button", { name: "Wieder da" }).click();
-  await expect(page.getByText(/^Ben vertritt bis/)).toBeHidden();
-  await expect(page.getByRole("button", { name: "Vertretung für Mara Wendt" })).toBeVisible();
+  await expect(page.getByText(/^Mara kümmert sich um \d+ Firmen/)).toBeVisible();
+  // A holiday has a last day.
+  await page.getByRole("button", { name: "Vertretung für Mara Wendt" }).click();
+  await sheet.getByRole("radio", { name: "Bis zu einem Tag" }).click();
+  await sheet.getByLabel("Letzter Tag").fill(new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10));
+  await sheet.getByRole("button", { name: "Übergeben" }).click();
+  await expect(page.getByText(/^Mara ist weg, \S+ vertritt bis/)).toBeVisible();
+  await page.getByRole("button", { name: "Wieder da" }).click();
+  // For good they are shared by who has room, and one tap changes among whom.
+  await page.getByRole("button", { name: "Vertretung für Mara Wendt" }).click();
+  await sheet.getByRole("radio", { name: "Für immer" }).click();
+  await expect(sheet.getByRole("checkbox", { name: /Jonas Keller\s*bekommt \d+ Firmen/ })).toBeChecked();
+  await sheet.getByRole("checkbox", { name: /Ben Arslan/ }).click();
+  await expect(sheet.getByRole("checkbox", { name: /Ben Arslan/ })).toBeChecked();
+  await sheet.getByRole("button", { name: "Abbrechen" }).click();
 });
 
 test("how do we stand: a range, the deals behind it, and why one was lost", async ({ page }) => {

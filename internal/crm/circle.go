@@ -43,7 +43,7 @@ type Circle struct {
 	Quiet     int      `json:"quiet" jsonschema:"no contact for more than a month"`
 	Never     int      `json:"never" jsonschema:"nobody here knows of any contact, such as after a list came in"`
 	Quietest  *Company `json:"quietest,omitempty" jsonschema:"when it is only one: who"`
-	Rings     []Ring   `json:"rings"`
+	Rings     []Ring   `json:"rings" jsonschema:"without lost ones"`
 }
 
 func (c *CRM) circles() {
@@ -75,6 +75,9 @@ func (c *CRM) circles() {
 					if out.Quiet++; out.Quietest == nil {
 						out.Quietest = x
 					}
+				}
+				if x.Stage == Lost { // they said no: nobody drifts away there
+					continue
 				}
 				for j := range out.Rings {
 					if r := &out.Rings[j]; r.Days == 0 || days < float64(r.Days) {

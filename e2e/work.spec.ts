@@ -183,3 +183,53 @@ test("the own calendar reads along until the address changes", async ({ page, re
   await card.getByRole("button", { name: "Abschalten" }).click();
   await expect(card.getByRole("button", { name: "Zum Kalender hinzufügen" })).toBeVisible();
 });
+
+test("a sentence finds a set of customers, and the way back leads to the same ones", async ({ page }) => {
+  await page.goto("/companies");
+  const field = page.getByRole("searchbox"), found = page.getByRole("heading", { level: 2, name: /^(Alle )?\d+ Firm/ });
+  await field.fill("Kunden in Hamburg ab 500 € im Monat");
+  const chips = page.getByRole("list", { name: "Was gerade gilt" });
+  await expect(chips.getByText("in Hamburg")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Kunden" })).toBeChecked();
+  const few = await found.textContent();
+  await field.press("Enter"); // the words are conditions now
+  await expect(field).toHaveValue("");
+  await expect(page).toHaveURL(/only=customers.*amountFrom=600000/);
+  await page.getByRole("link", { name: /Café Pontonblick/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Café Pontonblick" })).toBeVisible();
+  await page.goBack();
+  await expect(chips.getByText("ab 500 € im Monat")).toBeVisible();
+  await expect(found).toHaveText(few!);
+  await page.getByRole("button", { name: "Diesen schreiben" }).click();
+  await expect(page.getByRole("dialog", { name: `An ${few!.trim()} schreiben` })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await chips.getByRole("button", { name: "Weglassen: ab 500 € im Monat" }).click();
+  await expect(found).not.toHaveText(few!);
+  // Misheard on the phone.
+  await field.fill("Frau Somer");
+  await page.getByRole("button", { name: "Weglassen: in Hamburg" }).click();
+  await expect(page.getByRole("link", { name: /Hotel Astra\s*Miriam Sommer/ })).toBeVisible();
+});
+
+test("whoever left a company gets no more mail, and their company stays", async ({ page }) => {
+  await page.goto("/companies/2");
+  const man = page.locator(".man").first(), name = (await man.locator("b").textContent())!;
+  await man.getByRole("button").first().click();
+  const sheet = page.getByRole("dialog", { name });
+  await sheet.getByRole("button", { name: "Mehr", exact: true }).click();
+  await sheet.getByRole("menuitem", { name: "Arbeitet nicht mehr dort" }).click();
+  await expect(sheet.getByText("Arbeitet seit heute nicht mehr dort.")).toBeVisible();
+  await sheet.getByRole("button", { name: "Stimmt nicht" }).click();
+  await expect(sheet.getByText("Arbeitet seit heute nicht mehr dort.")).toBeHidden();
+});
+
+test("a sender who was left out is taken in", async ({ page }) => {
+  await page.goto("/companies");
+  await page.getByRole("button", { name: "Nachsehen" }).click();
+  const sheet = page.getByRole("dialog", { name: "Nicht aufgenommen" });
+  await sheet.getByRole("button", { name: "Kantine Elbufer gehört dazu" }).click();
+  await expect(sheet.getByText("kantine-elbufer.example")).toBeHidden();
+  await sheet.getByRole("button", { name: "Schließen" }).click();
+  await page.getByRole("searchbox").fill("Kantine Elbufer");
+  await expect(page.getByRole("link", { name: /Kantine Elbufer/ })).toBeVisible();
+});

@@ -37,10 +37,10 @@
   {#each list as q (q.id)}
     <section class="card">
       <div class="qh"><h2 class="t-title">{q.text}</h2><Menu label={t("Mehr", "More")} items={[...(q.answers.length > 1 ? [{ label: t(`An alle ${q.answers.length} schreiben`, `Write to all ${q.answers.length}`), press: () => void (write = { title: t(`An ${q.answers.length} Firmen schreiben`, `Write to ${q.answers.length} companies`), part: { companyIds: q.answers.map((a) => a.companyId) } }) }] : []), { label: t("Frage löschen", "Delete the question"), press: () => void doing.do(async () => (await api.dropQuestion({ id: q.id }), tell(t("Gelöscht.", "Deleted."), { undo: true }))) }]}><Icon name="dots" size={16} /></Menu></div>
-      <ul>
+      <ul class:apart={groups(q).every(([, who]) => who.length < 2)}>
         {#each groups(q) as [value, who], i (value)}
           <li style:--i={i}>
-            <span class="v"><b>{value}</b><span class="bar" style:--w="{(who.length / q.answers.length) * 100}%"><i></i></span></span>
+            <span class="v"><b>{value}</b>{#if groups(q)[0]![1].length > 1}<span class="bar" style:--w="{(who.length / q.answers.length) * 100}%"><i></i></span>{/if}</span>
             <span class="who">{#each who as a (a.companyId)}<span class="tag"><a href="/companies/{a.companyId}"><Avatar name={a.company} company size={16} />{a.company}</a>{#if a.momentId}<button aria-label={t(`Wo ${a.company} das sagt`, `Where ${a.company} says so`)} title={a.quote} onclick={() => (moment = a.momentId!)}><Icon name="chat" size={12} /></button>{/if}</span>{/each}{#if who.length > 1}<button class="lk" aria-label={t(`Diesen ${who.length} schreiben: ${value}`, `Write to these ${who.length}: ${value}`)} onclick={() => (write = { title: t(`An ${who.length} Firmen schreiben`, `Write to ${who.length} companies`), part: { companyIds: who.map((a) => a.companyId) } })}>{t(`Diesen ${who.length} schreiben`, `Write to these ${who.length}`)}</button>{/if}</span>
           </li>
         {:else}<li class="mute">{q.left ? t("Ich lese gerade nach.", "I am looking it up.") : t("Dazu hat bisher niemand etwas gesagt.", "Nobody has said anything about it so far.")}</li>{/each}
@@ -75,6 +75,16 @@
     grid-template-columns: minmax(140px, 260px) minmax(0, 1fr);
     gap: 8px 24px;
     align-items: start;
+  }
+  li.mute {
+    display: block;
+  }
+  /* Everyone says something else: nothing to count. */
+  .apart {
+    gap: 10px;
+  }
+  .apart li {
+    align-items: center;
   }
   .v {
     display: grid;

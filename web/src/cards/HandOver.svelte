@@ -1,12 +1,12 @@
 <script lang="ts">
-  // Someone's customers need someone else: the one with the most room is
-  // proposed, another is one tap away.
-  import { data, t, type CardProps } from "@cell/app";
+  // Someone's customers need someone else: how they are best shared is
+  // proposed, and a colleague more or less is one tap away.
+  import { data, type CardProps } from "@cell/app";
   import { api } from "../api";
-  import Colleagues from "../parts/Colleagues.svelte";
+  import Split from "../parts/Split.svelte";
   let { input, change, done }: CardProps = $props();
   const team = data(() => api.getTeam(), []);
-  const people = $derived((team.value?.people ?? []).filter((m) => m.sub !== input.from && !m.gone && (!done || m.sub === input.to)));
+  const people = $derived((team.value?.people ?? []).filter((m) => m.sub !== input.from && !m.gone));
 </script>
 
-{#if team.value}<Colleagues {people} to={input.to ?? ""} set={(to) => !done && change({ to })} label={t("Wer übernimmt?", "Who takes over?")} />{/if}
+{#if team.value}<Split from={input.from} {people} among={input.among?.length ? input.among : input.to ? [input.to] : []} set={(among) => change({ among, to: "" })} fixed={!!done} />{/if}

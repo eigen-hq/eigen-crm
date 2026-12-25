@@ -230,6 +230,7 @@ func isDomain(w string) bool {
 }
 
 // fits says how well a word fits a part: 3 it stands there, 2 one begins with it, 1 it is somewhere inside.
+// In sentences short ones are inside of everything: ast is in Gastraum.
 func (p *part) fits(w string) int {
 	best := 0
 	for _, h := range p.words {
@@ -240,7 +241,7 @@ func (p *part) fits(w string) int {
 			best = 2
 		}
 	}
-	if best == 0 && len(w) > 2 && !digit(w) && strings.Contains(p.whole, w) {
+	if best == 0 && (len(w) > 4 || len(w) > 2 && p.at < inAbout) && !digit(w) && strings.Contains(p.whole, w) {
 		best = 1
 	}
 	return best
@@ -384,7 +385,7 @@ func (x *index) near(ws []string, n int) []hit {
 	for i := range x.all {
 		k, h, near := &x.all[i], hit{id: x.all[i].id}, 0
 		for j, w := range ws {
-			most := 1 + min(len(w)/5, 2)
+			most := 1 + min(len(heard[j])/6, 2)
 			best, who := most+2, (*part)(nil)
 			for l := range k.parts {
 				p := &k.parts[l]
@@ -392,7 +393,7 @@ func (x *index) near(ws []string, n int) []hit {
 					continue
 				}
 				for _, there := range p.words {
-					d := apart(heard[j], sound(there), most)
+					d := misheard(heard[j], sound(there), most)
 					if there == w || len(w) > 3 && strings.HasPrefix(there, w) {
 						d = -1
 					}
@@ -430,8 +431,8 @@ func sound(w string) string {
 	return string(out)
 }
 
-// apart is how many letters two words are apart, two that changed places counting once. More than most is most+1.
-func apart(a, b string, most int) int {
+// misheard is how many letters two words are apart, two that changed places counting once. More than most is most+1.
+func misheard(a, b string, most int) int {
 	if len(a)-len(b) > most || len(b)-len(a) > most {
 		return most + 1
 	}

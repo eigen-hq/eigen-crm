@@ -1,7 +1,7 @@
 <script lang="ts">
   // One person: how to reach them, what is good to know, and their own
   // rights over it.
-  import { ago, Doing, t, talk, tell, shortDay } from "@cell/app";
+  import { ago, Doing, sinceDay, t, talk, tell, shortDay } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
@@ -45,8 +45,15 @@
       URL.revokeObjectURL(a.href);
     });
   }
+  const gone = (yes: boolean) =>
+    doing.do(async () => {
+      await (yes ? api.leaveOut({ personId: id }) : api.updatePerson({ id, left: "" }));
+      tell(yes ? t(`Gemerkt. ${x!.name} bekommt keine Mails mehr. Was ihr miteinander hattet, bleibt.`, `Noted. ${x!.name} gets no more mails. What you had with each other stays.`) : t(`Gut, ${x!.name} arbeitet dort.`, `Good, ${x!.name} works there.`), { undo: true });
+    });
   const items = $derived<Item[]>([
     { label: t("Ändern", "Change"), press: () => x && begin(x) },
+    // A single customer works nowhere: there it is them.
+    ...(x && x.name !== x.company ? [x.left ? { label: t("Arbeitet doch dort", "Works there after all"), press: () => gone(false) } : { label: t("Arbeitet nicht mehr dort", "No longer works there"), press: () => gone(true) }] : []),
     { label: t("Einwilligung oder Widerspruch notieren", "Note a consent or objection"), press: () => (consent = true) },
     { label: t("Alles über sie herunterladen", "Download everything about them"), press: all },
     "-",
@@ -70,8 +77,9 @@
   {:else if x}
     <div class="p">
       {#if x.role}<p class="lead">{x.role}</p>{/if}
+      {#if x.left}<p class="t2">{t(`Arbeitet ${sinceDay(x.left)} nicht mehr dort.`, `Has not worked there ${sinceDay(x.left)}.`)}{#if x.mails.length}{" "}{t("Mails gehen nicht mehr an diese Adresse.", "No more mails go to this address.")}{/if} <button class="lk" disabled={doing.now} onclick={() => gone(false)}>{t("Stimmt nicht", "Not true")}</button></p>{/if}
       <div class="rows">
-        {#each x.mails as m (m)}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/each}
+        {#each x.mails as m (m)}{#if x.left}<span class="row"><Icon name="mail" size={16} /><span class="mid">{m}</span></span>{:else}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/if}{/each}
         {#each [x.phone, x.mobile].filter((n) => !!n) as n (n)}<Phone class="row" phone={n!} companyId={company} company={x.name} who={x.name} after={onclose}><Icon name="phone" size={16} /><span class="mid">{n}</span><small>{t("Anrufen", "Call")}</small></Phone>{/each}
       </div>
       {#if x.about}<p>{x.about}</p>{/if}
