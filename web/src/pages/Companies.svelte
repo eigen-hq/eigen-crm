@@ -74,6 +74,7 @@
     padding: 0 14px;
     border-radius: var(--r-pill);
     background: var(--field);
+    box-shadow: inset 0 0 0 1px var(--edge);
     color: var(--mute);
   }
   .find:focus-within {

@@ -150,6 +150,7 @@
     border: 0;
     border-radius: var(--r-md);
     background: var(--field);
+    box-shadow: inset 0 0 0 1px var(--edge);
   }
   .go {
     display: flex;

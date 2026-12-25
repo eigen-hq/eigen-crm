@@ -11,8 +11,15 @@ export const hush = (id: number) => (news.lines = news.lines.filter((l) => l.id 
 function put(l: Omit<Line, "id">, ms: number) {
   const id = ++n;
   news.lines = [...news.lines.slice(-2), { ...l, id }];
-  if (ms) setTimeout(() => hush(id), ms);
+  if (ms) hold(id, ms);
   return id;
+}
+const ends = new Map<number, ReturnType<typeof setTimeout>>();
+/** A line stays while someone reads or uses it, then goes after ms. */
+export function hold(id: number, ms = 0) {
+  clearTimeout(ends.get(id));
+  ends.delete(id);
+  if (ms) ends.set(id, setTimeout(() => (ends.delete(id), hush(id)), ms));
 }
 /** Says it, with undo when the change just made can be taken back. */
 export const tell = (text: string, o: { undo?: boolean; act?: number; button?: Line["button"] } = {}) => put({ text, act: o.act ?? (o.undo ? lastAct() || undefined : undefined), button: o.button }, 8000);

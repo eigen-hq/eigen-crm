@@ -68,7 +68,7 @@
     <div class="p">
       {#if x.role}<p class="lead">{x.role}</p>{/if}
       <div class="rows">
-        {#each x.mails as m (m)}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid cut">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/each}
+        {#each x.mails as m (m)}<button class="row" onclick={() => (onclose(), talk.begin({ ref: `person/${id}`, label: x.name, ask: t("Was soll in der Mail stehen?", "What should the mail say?") }, t(`Schreib ${x.name}: `, `Write to ${x.name}: `)))}><Icon name="mail" size={16} /><span class="mid">{m}</span><small>{t("Schreiben lassen", "Have me write")}</small></button>{/each}
         {#if x.phone}<a class="row" href="tel:{x.phone.replace(/[^+\d]/g, '')}"><Icon name="phone" size={16} /><span class="mid">{x.phone}</span><small>{t("Anrufen", "Call")}</small></a>{/if}
       </div>
       {#if x.about}<p>{x.about}</p>{/if}
@@ -106,7 +106,11 @@
   form,
   .p {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+  .mid {
+    overflow-wrap: anywhere;
   }
   small {
     color: var(--mute);

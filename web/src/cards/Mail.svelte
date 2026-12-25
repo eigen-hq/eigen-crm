@@ -167,6 +167,10 @@
     resize: none;
     field-sizing: content;
   }
+  textarea:not(:read-only) {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--edge);
+  }
   .sig {
     color: var(--mute);
     white-space: pre-line;

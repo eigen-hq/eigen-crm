@@ -405,7 +405,7 @@
     scrollbar-color: rgb(255 255 255 / 0.3) transparent;
   }
   .stage:focus-visible {
-    outline: 1px solid rgb(255 255 255 / 0.28);
+    outline: 1px solid rgb(255 255 255 / 0.5);
     outline-offset: -3px;
   }
   .all {

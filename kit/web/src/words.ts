@@ -17,8 +17,16 @@ export const lang: Lang = pick();
 
 /** Another language is another page: everything is drawn anew. */
 export function speak(l: Lang) {
+  if (l === lang) return;
   localStorage.setItem(KEY, l);
+  sessionStorage.setItem(KEY, l); // one goes on where one chose it
   location.reload();
+}
+/** Whether the page was just drawn anew for another language. Says so once. */
+export function spoke(): boolean {
+  const just = sessionStorage.getItem(KEY) === lang;
+  if (just) sessionStorage.removeItem(KEY);
+  return just;
 }
 
 /** The text in the person's language. */

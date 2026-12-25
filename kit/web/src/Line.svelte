@@ -17,6 +17,7 @@
   import { talk } from "./talk.svelte.ts";
   import Talk from "./Talk.svelte";
   import { canSpeak, listen, type Listening } from "./voice.ts";
+  import { announce } from "./dialog.ts";
   import { t } from "./words.ts";
 
   let { ideas, find, speech = false, model = true }: { ideas: string[]; find?: (q: string) => Promise<Hit[]>; speech?: boolean; model?: boolean } = $props();
@@ -45,7 +46,7 @@
     at = -1;
     if (!find || q.length < 2 || q.length > 40 || q.includes("\n") || talk.about) return void (hits = []);
     let on = true;
-    const w = setTimeout(() => void find(q).then((h) => on && (hits = h.slice(0, 6))).catch(() => {}), 120);
+    const w = setTimeout(() => void find(q).then((h) => on && found(h.slice(0, 6))).catch(() => {}), 120);
     return () => ((on = false), clearTimeout(w));
   });
   $effect(() => {
@@ -58,6 +59,10 @@
     return () => cancelAnimationFrame(raf);
   });
 
+  function found(h: Hit[]) {
+    if (h.length && h.length !== hits.length) announce(h.length === 1 ? t(`Gefunden: ${h[0]!.title}`, `Found: ${h[0]!.title}`) : t(`${h.length} gefunden, mit den Pfeiltasten auswählen`, `${h.length} found, pick with the arrow keys`));
+    hits = h;
+  }
   const waiting = $derived(talk.files.some((f) => "wait" in f));
   const can = $derived((!!text.trim() || talk.files.length > 0) && !waiting && !writing);
   function send() {
@@ -129,9 +134,9 @@
 <div class="dock" class:talking={talk.open} bind:this={dock}>
   {#if talk.open}<Talk />{/if}
   {#if hits.length}
-    <div class="hits" role="listbox" aria-label={t("Gefunden", "Found")}>
+    <div class="hits" id="line-hits" role="listbox" aria-label={t("Gefunden", "Found")}>
       {#each hits as h, i (h.href)}
-        <a class="row" class:on={i === at} role="option" aria-selected={i === at} href={h.href} onclick={(e) => (e.preventDefault(), open(h))}>
+        <a class="row" id="line-hit-{i}" tabindex="-1" class:on={i === at} role="option" aria-selected={i === at} href={h.href} onclick={(e) => (e.preventDefault(), open(h))}>
           {#if h.icon}<Icon name={h.icon} size={18} />{:else}<Avatar name={h.title} company={h.company} web={h.web} size={28} />{/if}
           <span class="mid"><span class="cut">{h.title}</span>{#if h.sub}<small class="cut">{h.sub}</small>{/if}</span>
         </a>
@@ -161,7 +166,7 @@
         {#if !text}
           {#key idea}<span class="ph" class:still={focused || ear || writing || talk.about} aria-hidden="true">{ear ? t("Ich höre zu …", "I am listening …") : writing ? t("Ich schreibe mit …", "Writing it down …") : talk.about ? (talk.about.ask ?? t("Was soll anders sein?", "What should be different?")) : talk.open && talk.turns.length ? t("Antworten …", "Answer …") : ideas[idea]}</span>{/key}
         {/if}
-        <textarea bind:this={field} bind:value={text} rows="1" autocomplete="off" enterkeyhint="send" aria-label={t("Frag, erzähl oder such etwas", "Ask, tell or find something")} onkeydown={keys} onfocus={() => (focused = true)} onblur={() => (focused = false)} onpaste={(e) => e.clipboardData?.files.length && (e.preventDefault(), void talk.take(e.clipboardData.files))}></textarea>
+        <textarea bind:this={field} bind:value={text} rows="1" autocomplete="off" enterkeyhint="send" aria-autocomplete={find ? "list" : undefined} aria-controls={hits.length ? "line-hits" : undefined} aria-activedescendant={at >= 0 ? `line-hit-${at}` : undefined} aria-label={t("Frag, erzähl oder such etwas", "Ask, tell or find something")} onkeydown={keys} onfocus={() => (focused = true)} onblur={() => (focused = false)} onpaste={(e) => e.clipboardData?.files.length && (e.preventDefault(), void talk.take(e.clipboardData.files))}></textarea>
       </div>
       <button type="button" class="ic" aria-label={t("Datei dazugeben", "Add a file")} title={t("Datei dazugeben", "Add a file")} onclick={() => pick?.click()}><Icon name="clip" size={18} /></button>
       <input bind:this={pick} type="file" multiple hidden onchange={() => (pick!.files && void talk.take([...pick!.files]), (pick!.value = ""))} />
@@ -198,11 +203,11 @@
     padding: 6px;
     border-radius: 30px;
     background: color-mix(in oklch, var(--ink) 7%, var(--bg-page));
-    box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--line);
+    box-shadow: var(--shadow-lg), inset 0 0 0 1px var(--edge);
     transition: box-shadow var(--d2) var(--ease);
   }
   .line.focused {
-    box-shadow: var(--shadow-lg), inset 0 0 0 1.5px var(--hl3);
+    box-shadow: var(--shadow-lg), inset 0 0 0 2px var(--focus);
   }
   .in1 {
     display: flex;

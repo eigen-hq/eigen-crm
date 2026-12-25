@@ -34,13 +34,13 @@
   {:else if !x}<div class="wait" style:height="240px"></div>
   {:else}
     <div class="m">
-      <header>
+      <div class="top">
         {#if mail && from}<Avatar name={from} size={36} />{:else}<span class="ic"><Icon name={kinds[x.kind].icon} size={18} /></span>{/if}
         <div>
           <b>{mail ? from : say(kinds[x.kind].name)}</b>
           <small>{when(x.at)}{#if mail && x.heads.to?.length}{t(", an ", ", to ")}{people(x.heads.to)}{/if}{#if x.heads.cc?.length}{t(", Kopie an ", ", copy to ")}{people(x.heads.cc)}{/if}{#if x.place}, {x.place}{/if}</small>
         </div>
-      </header>
+      </div>
       {#if x.back}
         <div class="back">
           <b>{t("Diese Mail kam nicht an", "This mail did not arrive")}</b>
@@ -72,12 +72,12 @@
     display: grid;
     gap: 20px;
   }
-  header {
+  .top {
     display: flex;
     align-items: center;
     gap: 12px;
   }
-  header div {
+  .top div {
     display: grid;
   }
   small {

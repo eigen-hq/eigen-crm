@@ -11,6 +11,7 @@
   import Mark from "@cell/ui/Mark.svelte";
   import type { Snippet } from "svelte";
   import { alive } from "./alive.ts";
+  import { turned } from "./dialog.ts";
   import Aurora from "./Aurora.svelte";
   import Fault from "./Fault.svelte";
   import Line, { type Hit } from "./Line.svelte";
@@ -50,6 +51,15 @@
   $effect(() => {
     void at.path;
     menu = false;
+  });
+  // The browser's tab says where one is, and so does a screen reader once the page turned.
+  const place = $derived(tabs.find((x) => x.href === at.path)?.label ?? (at.path.startsWith("/settings") ? t("Einstellungen", "Settings") : areas.find(on)?.label));
+  let before = "";
+  $effect(() => {
+    document.title = place ? `${place} | ${title}` : title;
+    const path = at.path;
+    if (before && before !== path) turned(place);
+    before = path;
   });
 </script>
 
@@ -137,7 +147,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    height: 40px;
+    flex-wrap: wrap;
+    min-height: 40px;
     padding: 0 12px;
     margin-bottom: var(--s5);
     color: var(--white);

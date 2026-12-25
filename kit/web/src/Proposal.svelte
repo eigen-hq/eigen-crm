@@ -90,7 +90,7 @@
   <header>
     <div class="h">
       {@render lead?.()}
-      <h3>{p.title}</h3>
+      <h2>{p.title}</h2>
     </div>
     {#if over}<span class="tag"><Icon name={p.state === "done" ? "check" : p.state === "later" || p.state === "timed" ? "clock" : "x"} size={12} />{settled}</span>
     {:else if theirs}<span class="tag">{t(`Liegt bei ${first(theirs)}`, `With ${first(theirs)}`)}</span>{/if}
@@ -179,7 +179,7 @@
     gap: 12px;
     min-width: 0;
   }
-  h3 {
+  h2 {
     font-size: var(--t-title);
     font-weight: 600;
     letter-spacing: var(--tr-t);

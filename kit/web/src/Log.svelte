@@ -28,7 +28,7 @@
 {:else}
   <div class="log">
     {#each days as [n, es] (n)}
-      <h3>{day(es[0]!.at)}</h3>
+      <h2>{day(es[0]!.at)}</h2>
       <ul>
         {#each es as e (e.id)}
           <li class:gone={e.undone}>
@@ -52,13 +52,13 @@
     justify-items: start;
     gap: 4px;
   }
-  h3 {
+  h2 {
     margin-top: 14px;
     color: var(--mute);
     font-size: var(--t-sm);
     font-weight: 500;
   }
-  h3:first-child {
+  h2:first-child {
     margin-top: 0;
   }
   ul {
