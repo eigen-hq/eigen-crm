@@ -70,7 +70,7 @@ test("two entries for one bakery become one, and one again two", async ({ page }
   await expect(page.getByRole("radio", { name: /^S? ?Stadtbäckerei Harms GmbH/ })).toBeVisible();
   await page.getByRole("button", { name: "Zusammenlegen", exact: true }).click();
   await expect(page.getByRole("button", { name: /Zusammenlegen\?/ })).toHaveCount(0);
-  await page.locator("div", { hasText: /^Jetzt ist es ein Eintrag\./ }).last().getByRole("button", { name: "Rückgängig" }).click();
+  await page.locator("div", { hasText: "Jetzt ist es ein Eintrag." }).last().getByRole("button", { name: "Rückgängig" }).click();
   await expect(page.getByRole("button", { name: /Zusammenlegen\?/ })).toBeVisible();
   await page.goto("/companies");
   await page.getByRole("searchbox").fill("Harms");

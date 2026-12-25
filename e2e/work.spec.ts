@@ -14,7 +14,22 @@ test("a prepared mail goes out with one yes and comes back with undo", async ({ 
   await expect(card).toBeHidden();
   await undo(page).click();
   await expect(card).toBeVisible();
+  // The list is one stop for the keyboard: arrows move in it, Enter goes on into the card.
+  const list = page.getByRole("navigation", { name: "Was bereitliegt" });
+  await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
+  await list.locator('[tabindex="0"]').focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(list.getByRole("button", { name: /^Werft 9/ })).toBeFocused();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => !!document.activeElement?.closest(".card.ready"))).toBe(true);
+  // The next one opens at its top, wherever this one was left.
+  await page.evaluate(() => scrollTo(0, 400));
   await card.getByRole("button", { name: "Senden" }).click();
+  await expect(card).toBeHidden();
+  await expect.poll(() => page.locator(".card.ready").evaluate((x) => x.getBoundingClientRect().top)).toBeGreaterThan(56);
   await page.goto("/companies/1");
   await expect(page.getByText("beides geht").first()).toBeVisible();
 });

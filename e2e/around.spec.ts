@@ -5,6 +5,8 @@ test("a complaint and an unpaid invoice stand beside the mail that is ready, and
   await page.goto("/");
   const card = page.getByRole("article", { name: "Antwort an Miriam Sommer" });
   await expect(card.getByRole("note")).toContainText("ist eine Reklamation offen");
+  // The first matters most, the rest is one press away: the mail has to be seen with it.
+  await card.getByRole("button", { name: "Alles, was du dazu wissen solltest" }).click();
   await expect(card.getByRole("note")).toContainText("Eine Rechnung über 414,09 Euro ist seit 8 Tagen überfällig.");
   await page.goto("/companies/1");
   await expect(page.getByRole("heading", { name: "Rechnungen, Angebote und Anfragen" })).toBeVisible();
