@@ -5,18 +5,19 @@
   import { first } from "@cell/app/words";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { api, some, type Company, type Mate } from "../api";
+  import { api, mine, some, type Company, type Mate } from "../api";
   import Colleagues from "./Colleagues.svelte";
 
   let { company, from, onclose }: { company?: Company; from?: Mate; onclose: () => void } = $props();
   const team = data(() => api.getTeam(), []);
   const whose = $derived(company?.owner ?? from?.sub ?? "");
   const people = $derived((team.value?.people ?? []).filter((m) => m.sub !== whose && !m.gone).sort((a, b) => Number(a.away?.state === "on") - Number(b.away?.state === "on") || a.customers - b.customers));
-  const mine = $derived(from?.sub === here.me?.person.sub);
+  const me = $derived(from?.sub === here.me?.person.sub);
   let picked = $state(""), start = $state(""), until = $state("");
   // svelte-ignore state_referenced_locally
   let good = $state(!!company || !!from?.gone);
   const to = $derived(picked || people[0]?.sub || "");
+  const keeper = $derived(here.team?.find((x) => x.sub === whose)?.name ?? "");
   const today = new Date().toLocaleDateString("sv");
   const doing = new Doing();
   const go = () =>
@@ -33,10 +34,11 @@
     }, true);
 </script>
 
-<Sheet title={company ? t(`Wer kümmert sich um ${company.name}?`, `Who looks after ${company.name}?`) : mine ? t("Wer vertritt dich?", "Who stands in for you?") : from?.gone ? t(`Wer übernimmt von ${first(from.name)}?`, `Who takes over from ${first(from.name)}?`) : t(`Wer vertritt ${first(from?.name ?? "")}?`, `Who stands in for ${first(from?.name ?? "")}?`)} {onclose}>
+<Sheet title={company ? t(`Wer kümmert sich um ${company.name}?`, `Who looks after ${company.name}?`) : me ? t("Wer vertritt dich?", "Who stands in for you?") : from?.gone ? t(`Wer übernimmt von ${first(from.name)}?`, `Who takes over from ${first(from.name)}?`) : t(`Wer vertritt ${first(from?.name ?? "")}?`, `Who stands in for ${first(from?.name ?? "")}?`)} {onclose}>
   <form id="hand" onsubmit={(e) => (e.preventDefault(), go())}>
     {#if team.fault}<Fault fault={team.fault} again={team.again} />
     {:else if !team.value}<div class="wait" style:height="180px"></div>
+    {:else if !mine(whose)}<p class="t2">{t(`Das macht ${keeper}. Weitergeben kann nur ${first(keeper)} oder jemand aus der Verwaltung.`, `${keeper} does. Only ${first(keeper)} or an admin can hand them over.`)}</p>
     {:else}
       <Colleagues room {people} {to} set={(s) => (picked = s)} label={t("Wer übernimmt?", "Who takes over?")} />
       {#if !from?.gone}
@@ -55,7 +57,7 @@
     {/if}
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </form>
-  {#snippet foot()}<button class="b p l" form="hand" disabled={doing.now || !to}>{t("Übergeben", "Hand over")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}
+  {#snippet foot()}{#if mine(whose)}<button class="b p l" form="hand" disabled={doing.now || !to}>{t("Übergeben", "Hand over")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{:else}<button class="b l" type="button" onclick={onclose}>{t("Schließen", "Close")}</button>{/if}{/snippet}
 </Sheet>
 
 <style>

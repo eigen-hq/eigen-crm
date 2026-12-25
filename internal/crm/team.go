@@ -69,7 +69,7 @@ func (c *CRM) teaming() {
 		func(ctx context.Context, _ none) (Team, error) { return c.mates(ctx) })
 	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"},
 		About: "Gives one company, or all customers of a colleague, to another colleague: for a holiday (start and until, they come back by themselves) or for good. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went and when they come back."},
-		c.handOver)
+		c.handOver, op.May(c.mayHandOver))
 	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"},
 		About: "Ends a handover now, because the colleague is back early or it is not needed: everything that went along goes back. Its number is in getTeam."},
 		func(ctx context.Context, in one) (Handover, error) {
@@ -84,7 +84,7 @@ func (c *CRM) teaming() {
 				h.Until = c.day(0)
 			}
 			return c.named(ctx, h), c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error { return c.giveBack(ctx, h) })
-		})
+		}, op.May(c.mayEndHandover))
 }
 
 // somebody is this colleague's name, also of one who is gone.

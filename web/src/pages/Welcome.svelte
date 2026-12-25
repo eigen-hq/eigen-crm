@@ -44,7 +44,7 @@
         <input class="in" id="site" bind:value={website} placeholder="example.com" autocapitalize="none" spellcheck="false" />
         <button class="b p l" disabled={doing.now || !website.trim()}>{doing.now ? t("Ich lese …", "Reading …") : t("Nachlesen", "Look it up")}</button>
       </form>
-      <button class="lk" onclick={() => (self = true)}>{t("Wir haben keine, ich erzähle es dir", "We don’t have one, let me tell you")}</button>
+      <button class="lk" onclick={() => (self = true)}>{t("Wir haben keine, ich erzähle es dir", "We have no website, let me tell you")}</button>
     {/if}
   {:else if step === 2}
     <h1 class="headline">{came?.state === "new" || came?.state === "in" ? t("Sie ist schon da.", "It is here already.") : t("Schick dir selbst eine Anfrage.", "Send yourself an enquiry.")}</h1>
