@@ -1,7 +1,10 @@
 // Speaking into the line: the browser records, the cell's own speech model
 // writes it down. The recording is not kept. Without a network it goes along
-// as a file, and is written down when it arrives (kit/app/later.go).
+// as a file, and is written down when it arrives (kit/app/later.go); so does
+// one the model had no room for.
 import { asFault, Fault, hear } from "./api.ts";
+import { here } from "./me.svelte.ts";
+import { tell } from "./say.svelte.ts";
 import { talk } from "./talk.svelte.ts";
 import { t } from "./words.ts";
 
@@ -18,8 +21,24 @@ const why = (name: string) =>
 
 export type Listening = { level(): number; stop(): Promise<string>; cancel(): void };
 
-/** Listens until stop, which answers what was said. */
-export async function listen(): Promise<Listening> {
+/** The example has nothing that listens: the app gives it a sentence for each kind of thing one may be at, and nothing is recorded. */
+function example(said: string): Listening {
+  const from = performance.now();
+  return {
+    level: () => Math.abs(Math.sin((performance.now() - from) / 90) * Math.sin((performance.now() - from) / 410)) * 0.8,
+    async stop() {
+      await new Promise((r) => setTimeout(r, 600));
+      tell(t("Das ist ein vorbereiteter Satz: Im Beispiel höre ich nicht wirklich zu.", "This is a prepared sentence: in the example I am not really listening."));
+      return said;
+    },
+    cancel() {},
+  };
+}
+
+/** Listens until stop, which answers what was said. about: the kind of thing it belongs to, when that is not what the page shows. */
+export async function listen(about = talk.ref.split("/")[0]!): Promise<Listening> {
+  const said: Record<string, string> | undefined = here.me?.more.said;
+  if (said) return example(said[about] ?? said[""] ?? "");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).catch((e: unknown) => {
     const [error = "", detail = "", next = ""] = why(e instanceof DOMException ? e.name : "").split(" | ");
     throw new Fault({ error, detail, next, code: "input" });
@@ -48,9 +67,11 @@ export async function listen(): Promise<Listening> {
       await over;
       const sound = new Blob(parts, { type: rec.mimeType || "audio/webm" });
       return hear(sound).catch(async (e: unknown) => {
-        if (asFault(e).code !== "away") throw e;
+        const { message, code, detail, raw } = asFault(e);
+        if (code !== "away" && code !== "speech-away") throw e;
         await talk.take([new File([sound], `${t("Aufnahme", "Recording")}.${sound.type.includes("mp4") ? "m4a" : "webm"}`, { type: sound.type })]);
-        return "";
+        if (code === "away") return "";
+        throw new Fault({ error: message, code, detail, raw, next: t("Tipp es kurz ein. Oder schick die Aufnahme aus der Zeile ab, dann höre ich sie an, sobald es wieder geht.", "Type it in a few words. Or send the recording from the line, and I will listen to it as soon as I can again.") });
       });
     },
     cancel() {

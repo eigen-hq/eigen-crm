@@ -22,7 +22,7 @@
   });
   async function speak() {
     try {
-      if (!ear) return void (ear = await listen());
+      if (!ear) return void (ear = await listen("company"));
       const now = ear;
       ear = undefined;
       writing = true;

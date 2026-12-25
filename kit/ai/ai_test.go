@@ -68,6 +68,19 @@ func TestStill(t *testing.T) {
 	}
 }
 
+// Where the machine has no room for the speech model, one is told so and what works, and what waits is
+// heard later. That the other model does not think is not said.
+func TestHearAway(t *testing.T) {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "no endpoints", 503) }))
+	defer s.Close()
+	c := &Client{URL: s.URL, Speech: "speech-to-text"}
+	_, err := c.Hear(context.Background(), "said.webm", strings.NewReader("…"))
+	var f *fault.Fault
+	if !errors.As(err, &f) || f.Code != "speech-away" || f.Wait == 0 || c.Still() != nil {
+		t.Fatal(err)
+	}
+}
+
 // Claude's models from Sonnet 5.5 and Opus 5.5 on refuse a request that forces a tool, and models
 // without reasoning one that names an effort. The answer still comes in its form.
 func TestAskIsTakenByEveryModel(t *testing.T) {

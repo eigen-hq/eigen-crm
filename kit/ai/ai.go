@@ -296,6 +296,14 @@ func away(err error) *fault.Fault {
 		"I cannot think right now. | The AI model does not answer. Nothing is lost. | I try again by myself; a minute usually helps.").With(err).After(3 * time.Minute)
 }
 
+// deaf is what a person reads when the speech model does not answer. It is a big one: where the
+// machine has no room for it, it does not run, and everything typed works all the same.
+func deaf(err error) *fault.Fault {
+	return fault.New(503, "speech-away",
+		"Ich kann gerade nicht zuhören. | Das Modell, das Gesprochenes aufschreibt, läuft im Moment nicht, meist fehlt auf der Maschine der Platz dafür. Was du tippst, verstehe ich wie immer. | Tipp es kurz ein.",
+		"I cannot listen right now. | The model that writes down speech is not running at the moment, mostly because the machine has no room for it. What you type I understand as always. | Type it in a few words.").With(err).After(3 * time.Minute)
+}
+
 var thinking = regexp.MustCompile(`(?i)signature|thinking. block`)
 
 var unpaid = regexp.MustCompile(`(?i)insufficient_quota|credit balance`)
@@ -590,18 +598,18 @@ func (c *Client) Hear(ctx context.Context, name string, audio io.Reader) (string
 	req.Header.Set("Authorization", "Bearer "+c.Key)
 	res, err := c.client().Do(req)
 	if err != nil {
-		return "", away(err)
+		return "", deaf(err)
 	}
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	if res.StatusCode != 200 {
-		return "", away(fmt.Errorf("speech answered %d: %.500s", res.StatusCode, raw))
+		return "", deaf(fmt.Errorf("speech answered %d: %.500s", res.StatusCode, raw))
 	}
 	var out struct {
 		Text string `json:"text"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return "", away(err)
+		return "", deaf(err)
 	}
 	return strings.TrimSpace(out.Text), nil
 }

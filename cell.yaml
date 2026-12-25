@@ -43,6 +43,8 @@ spec:
         - { name: MODEL_FAST, value: '{{ .models.names.fast }}' }
         - name: MODEL_KEY
           valueFrom: { secretKeyRef: { name: '{{ .models.secretName }}', key: apiKey } }
+        # What someone says into the line is written down at the same address, with the same key.
+        - { name: SPEECH_MODEL, value: '{{ .speech.transcriptionModel }}' }
         # The mailboxes of the people who sign in: it reads and sends as them, with their login.
         # Empty on a cell without a mail server; then people connect a mailbox elsewhere.
         - { name: MAILBOX_DOMAIN, value: '{{ .mailboxes.domain }}' }
@@ -77,6 +79,7 @@ spec:
     models:
       - { name: default, model: default }
       - { name: fast, model: fast }
+    speech: true
     outbound:
       - { port: 993, purpose: IMAP of a mailbox at another provider }
       - { port: 465, purpose: SMTP of a mailbox at another provider }
