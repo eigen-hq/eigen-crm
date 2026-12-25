@@ -25,7 +25,7 @@
   let ear = $state.raw<Listening>(), writing = $state(false), level = $state(0);
   let idea = $state(0);
 
-  onTalk((e) => talk.heard(e));
+  onTalk((e) => talk.heard(e), () => void (talk.id && talk.load(talk.id)));
   $effect(() => talk.resume());
   $effect(() => {
     if (talk.focus) void tick().then(() => field?.focus());
