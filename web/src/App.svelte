@@ -16,6 +16,7 @@
   import HandOver from "./cards/HandOver.svelte";
   import Double from "./cards/Double.svelte";
   import Mail from "./cards/Mail.svelte";
+  import Offer from "./cards/Offer.svelte";
   import Step from "./cards/Step.svelte";
   import { ideas } from "./ideas";
   import CallAsk from "./parts/CallAsk.svelte";
@@ -23,6 +24,7 @@
   import Companies from "./pages/Companies.svelte";
   import Company from "./pages/Company.svelte";
   import Deals from "./pages/Deals.svelte";
+  import Elsewhere from "./pages/Elsewhere.svelte";
   import Find from "./pages/Find.svelte";
   import Lead from "./pages/Lead.svelte";
   import Promises from "./pages/Promises.svelte";
@@ -44,6 +46,7 @@
     brief: { card: Brief, yes: { de: "Alles klar", en: "Got it" }, did: { de: "Viel Erfolg.", en: "Good luck." }, icon: "calendar", fixed: true },
     after: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => !!x.said?.trim() || !!x.off },
     evening: { card: After, yes: { de: "Merken", en: "Keep it" }, did: heard, icon: "calendar", fixed: true, ready: (x) => (x.meets ?? []).some((m: { said?: string; off?: boolean }) => m.said?.trim() || m.off) },
+    writeOffer: { card: Offer, yes: { de: "Angebot schreiben", en: "Write the offer" }, did: { de: "Der Entwurf ist geschrieben.", en: "The draft is written." }, icon: "files", lasting: true, ready: (x) => !!x.lines?.length && x.lines.every((l: { title: string; qty: number }) => l.title.trim() && l.qty > 0), then: (r?: { url?: string }) => void (r?.url && (window.open(r.url, "_blank", "noreferrer"))) },
     handOver: { card: HandOver, yes: { de: "Übergeben", en: "Hand over" }, did: { de: "Übergeben.", en: "Handed over." }, icon: "team", fixed: true },
     double: { card: Double, yes: { de: "Zusammenlegen", en: "Put together" }, did: { de: "Jetzt ist es ein Eintrag.", en: "It is one entry now." }, icon: "files" },
     updateCompany: { card: NewData, yes: { de: "Stimmt, übernehmen", en: "That is right, take it" }, did: { de: "Geändert.", en: "Changed." }, icon: "shop" },
@@ -64,7 +67,7 @@
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
     // A number nobody has, but it is one of theirs: the office is all one can say.
     const near = t("eine andere Durchwahl dort", "another extension there");
-    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
+    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true, web: x.domain || x.website })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") }))];
   };
   // What a file given to the line is good for here, before anyone has to say so.
   const offer = (f: Uploaded): Hit | undefined =>
@@ -105,6 +108,7 @@
           {:else if at.path === "/list"}<Take {me} />
           {:else if at.path === "/find"}<Find />
           {:else if at.path.startsWith("/settings")}<Settings {me} />
+          {:else if me.demo && at.path.startsWith("/example/")}<Elsewhere />
           {:else if /^\/(moments|people)\/\d+$/.test(at.path)}<Lead />
           {:else}<div class="page"><Empty mood="think" title={t("Diese Seite gibt es nicht.", "There is no such page.")}><a class="b p" href="/">{t("Zu Heute", "To Today")}</a></Empty></div>{/if}
         </Frame>

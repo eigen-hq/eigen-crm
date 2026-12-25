@@ -167,6 +167,10 @@ func demoForm(f map[string]bool, _, text string) any {
 		return v
 	}
 	switch {
+	case f["aboutQuote"]:
+		return demoSeen(strings.TrimSuffix(after(text, "The pages of "), ":"), text)
+	case f["number"] && len(f) == 1:
+		return demoPick(text)
 	case f["topic"]:
 		return demoAsked(text)
 	case f["keptIds"]:
@@ -345,6 +349,9 @@ func demoStep(text string) step {
 		hello = "Guten Tag " + person + ","
 	}
 	if s, ok := demoSteps(text, person, to, hello); ok {
+		return s
+	}
+	if s, ok := demoOffer(text, person); ok {
 		return s
 	}
 	want := after(text, "What they want: ")
@@ -590,6 +597,9 @@ func demoWeb(_ context.Context, _ string, _ int) ([]cell.Hit, error) {
 
 func demoFetch(ctx context.Context, address string) (page, error) {
 	d := host(address)
+	if d == demoFerry {
+		return demoHome[num(address == demoHome[1].URL)], nil
+	}
 	if d == "morgenrot.example" {
 		return page{URL: "https://" + d + "/", Title: "Morgenrot", Text: demoAbout}, nil
 	}

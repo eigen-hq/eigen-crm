@@ -67,13 +67,14 @@ type Deal struct {
 	Reason    string `json:"reason,omitempty" jsonschema:"won or lost: what decided it, in a word or two other deals share"`
 	Quote     string `json:"quote,omitempty" db:"reason_quote" jsonschema:"the sentence that says so"`
 	MomentID  *int64 `json:"momentId,omitempty" db:"reason_moment" jsonschema:"where it stands"`
+	Doc       string `json:"doc,omitempty" jsonschema:"the offer written for it in another app, such as erp/document/12; getAround says how it stands"`
 	Warmth    string `json:"warmth,omitempty" db:"-"`
 	LastAt    string `json:"lastAt,omitempty" db:"last_at"`
 	LastDir   string `json:"lastDir,omitempty" db:"last_dir"`
 	Next      string `json:"next,omitempty" jsonschema:"the step that is prepared or planned"`
 }
 
-const dealCols = `SELECT d.id, d.company_id, c.name AS company, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner, d.reason, d.reason_quote, d.reason_moment,
+const dealCols = `SELECT d.id, d.company_id, c.name AS company, d.title, d.stage, d.amount, d.per, d.close_on, d.why, d.rest_until, d.stage_at, c.owner, d.reason, d.reason_quote, d.reason_moment, d.doc,
   coalesce(l.at,'') AS last_at, coalesce(l.dir,'') AS last_dir,
   coalesce((SELECT title FROM proposal WHERE ref='company/'||d.company_id AND state='open' ORDER BY rank DESC LIMIT 1),'') AS next
   FROM deal d JOIN company c ON c.id=d.company_id

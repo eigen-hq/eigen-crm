@@ -329,7 +329,7 @@ func (c *CRM) unname(ctx context.Context, p Person, rows map[string][]int64) err
 			rows["proposal"] = append(rows["proposal"], s.ID)
 		}
 	}
-	for table, words := range map[string][]string{"company": {"standing", "mood_why"}, "deal": {"title", "why", "reason", "reason_quote"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
+	for table, words := range map[string][]string{"company": {"standing", "mood_why", "about"}, "deal": {"title", "why", "reason", "reason_quote"}, "fact": {"value", "quote"}, "promise": {"text", "quote"}, "moment": {"title", "gist", "text"}} {
 		at := "company_id"
 		if table == "company" {
 			at = "id"

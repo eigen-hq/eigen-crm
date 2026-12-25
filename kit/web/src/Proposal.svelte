@@ -32,11 +32,12 @@
 
   const yes = (at?: string) =>
     doing.do(async () => {
-      await call("acceptProposal", { id: p.id, at, changes: Object.keys(patch).length ? patch : undefined });
+      const r = await call<{ result?: unknown }>("acceptProposal", { id: p.id, at, changes: Object.keys(patch).length ? patch : undefined });
       const act = lastAct();
       more = "";
-      tell(at ? t(`Abgemacht: ${when(at)}.`, `Agreed: ${when(at)}.`) : look.did ? say(look.did) : t("Erledigt.", "Done."), { act: act || undefined });
+      tell(at ? t(`Abgemacht: ${when(at)}.`, `Agreed: ${when(at)}.`) : look.did ? say(look.did) : t("Erledigt.", "Done."), { act: (!look.lasting && act) || undefined });
       again?.();
+      if (!at) look.then?.(r?.result);
     }, true);
   const times = () => {
     const monday = [1, 2, 3, 4, 5, 6, 7].find((n) => new Date(ahead(n, 12)).getUTCDay() === 1)!;

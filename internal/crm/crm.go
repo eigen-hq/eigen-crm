@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/agent"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
@@ -41,6 +42,9 @@ type CRM struct {
 	tools  func(ctx context.Context) ([]cell.Tool, error)
 	use    func(ctx context.Context, tool string, in, out any) error
 	others calendars
+	// apps lists the cell's other apps for the person in the context, seen is what they said a moment ago.
+	apps func(ctx context.Context) []agent.OtherApp
+	seen glances
 }
 
 // App describes the product to the kit.
@@ -132,6 +136,9 @@ func (c *CRM) setup() error {
 	c.exports()
 	c.circles()
 	c.doubles()
+	c.arounds()
+	c.offering()
+	c.filling()
 	c.R.Alone = c.alone
 	c.Desk.Decided = c.decided
 	c.Desk.Share(nil) // everyone here sees every customer, so also what is prepared for them

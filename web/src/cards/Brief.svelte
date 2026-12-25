@@ -6,6 +6,7 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, kinds } from "../api";
+  import Mind from "../parts/Mind.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
@@ -37,6 +38,7 @@
     {#if way && !done}<a class="b" href={way} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "The way there")}</a>{/if}
     {#if v.phone && !done && mins < 180}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
   </div>
+  {#if m.companyId && !done}<Mind company={m.companyId} />{/if}
   {#if points.length}
     <section>
       <h3>{t("Was du heute mitnehmen solltest", "What to come away with")}</h3>
