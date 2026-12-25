@@ -21,6 +21,7 @@ type task struct {
 	Of     Whose   `json:"of,omitempty"`
 	Boat   int64   `json:"boatId,omitempty"`
 	Boats  []int64 `json:"boatIds,omitempty"`
+	Text   string  `json:"text,omitempty" also:"q"`
 	ID     int64   `json:"id,omitempty" named:"boatId"`
 	Parts  []struct {
 		Day Day `json:"day"`
@@ -43,6 +44,7 @@ func TestSaid(t *testing.T) {
 	ctx := who.With(t.Context(), who.Person{Sub: "1", Via: who.Page, Lang: "en"})
 	for in, want := range map[string]string{
 		`{"day":"2026-12-29"}`:                `{"day":"2026-12-29"}`,
+		`{"q":"Alba"}`:                        `{"text":"Alba"}`,
 		`{"day":" 29.12.2026 "}`:              `{"day":"2026-12-29"}`,
 		`{"day":"December 29, 2026"}`:         `{"day":"2026-12-29"}`,
 		`{"day":"2026-12-28T23:30:00Z"}`:      `{"day":"2026-12-29"}`, // the company's day
@@ -124,8 +126,8 @@ func TestACardKeepsWhatWasMeant(t *testing.T) {
 	}
 	Add(r, Op{Name: "send", About: "Sends.", Title: words.T{En: "Sent"}, Kind: Reach}, func(_ context.Context, in task) (task, error) { return in, nil })
 	var kept string
-	r.Ask = func(_ context.Context, _ *Op, in json.RawMessage, _, _, why string) (any, error) {
-		kept = string(in) + why
+	r.Ask = func(_ context.Context, _ *Op, in json.RawMessage, w Wait) (any, error) {
+		kept = string(in) + w.Why
 		return struct{}{}, nil
 	}
 	if _, err := r.Run(who.With(t.Context(), who.Person{Sub: "1", Via: who.Chat}), "send", json.RawMessage(`{"for":"me","day":"29.12.2026","why":"now"}`)); err != nil || kept != `{"day":"2026-12-29","for":"1"}now` {

@@ -254,7 +254,7 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	if k.Auth, err = auth.New(db, ac, c.Secret); err != nil {
 		return nil, err
 	}
-	k.R.Zone = c.Zone
+	k.R.Zone, k.R.URL = c.Zone, strings.TrimRight(c.URL, "/")
 	k.R.People = func(ctx context.Context) (here, left []who.Person, err error) {
 		if here, err = k.Auth.People(ctx); err == nil {
 			left, err = k.Auth.Left(ctx)

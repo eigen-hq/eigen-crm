@@ -36,6 +36,19 @@ type (
 	Whose string
 )
 
+// Begins is when it is, or when the day begins where the company is, as the database keeps it; "" for none.
+func (w When) Begins(zone *time.Location) string { return w.in(zone, 0) }
+
+// Ends is the first moment after it: the next day's, or the time itself.
+func (w When) Ends(zone *time.Location) string { return w.in(zone, 1) }
+
+func (w When) in(zone *time.Location, days int) string {
+	if t, err := time.ParseInLocation(time.DateOnly, string(w), zone); err == nil {
+		return store.Time(t.AddDate(0, 0, days))
+	}
+	return string(w)
+}
+
 // Nobody are the things no colleague looks after.
 const Nobody Whose = "nobody"
 
@@ -126,12 +139,17 @@ func each(f reading) reading {
 	}
 }
 
+// fields reads a struct. A field with the tag also:"q" is taken under that name too, for whoever learned it
+// from another app; the schema names only one.
 func (r *Registry) fields(t reflect.Type, s *jsonschema.Schema) reading {
-	parts := map[string]reading{}
+	parts, also := map[string]reading{}, map[string]string{}
 	for _, f := range reflect.VisibleFields(t) {
 		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
 		if name = cmp.Or(name, f.Name); s.Properties[name] == nil || f.Anonymous {
 			continue
+		}
+		if other := f.Tag.Get("also"); other != "" {
+			also[other] = name
 		}
 		p := r.reads(f.Type, s.Properties[name])
 		if n, ok := r.named[cmp.Or(f.Tag.Get("named"), name)]; ok {
@@ -143,11 +161,17 @@ func (r *Registry) fields(t reflect.Type, s *jsonschema.Schema) reading {
 			parts[name] = p
 		}
 	}
-	if len(parts) == 0 {
+	if len(parts)+len(also) == 0 {
 		return nil
 	}
 	return func(ctx context.Context, v any) (any, error) {
 		m, _ := v.(map[string]any)
+		for other, name := range also {
+			if x, ok := m[other]; ok && m[name] == nil {
+				delete(m, other)
+				m[name] = x
+			}
+		}
 		for name, p := range parts {
 			if m[name] == nil {
 				continue

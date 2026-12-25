@@ -203,6 +203,9 @@ type Act struct {
 // ID is the act's number in the log, 0 while it changed nothing.
 func (a *Act) ID() int64 { return a.id }
 
+// Undoable says whether something is written down that undo takes back.
+func (a *Act) Undoable() bool { return a != nil && a.id != 0 && a.Lasting == "" && a.Counter == "" }
+
 type actKey struct{}
 
 // Begin starts an act: every write under the returned context belongs to it.

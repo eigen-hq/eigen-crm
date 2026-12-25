@@ -551,21 +551,21 @@ func (a *Agent) loop(ctx context.Context, w work) error {
 			b := body{Msg: ai.Msg{Role: "tool", CallID: c.ID}}
 			// Each call is an act of its own in the log.
 			var out any
+			var text []byte
 			var err error
 			step := Step{Op: c.Name, Title: c.Name}
 			switch {
 			case c.Name == useOther && o.tool != nil:
 				out, step.Title, err = a.use(ctx, o, c.Args)
 			case c.Name == useMore:
-				out, step.Op, err = a.useMore(ctx, c.Args)
+				out, text, step.Op, err = a.useMore(ctx, c.Args)
 			default:
-				out, err = a.R.Run(ctx, c.Name, c.Args)
+				out, text, err = a.R.Tell(ctx, c.Name, c.Args)
 			}
 			if x := a.R.Get(step.Op); x != nil {
 				step.Title = x.Title.In(lang)
 			}
 			step.OK = err == nil
-			var text []byte
 			if err != nil && out == nil {
 				f := fault.Of(err)
 				if f.Status >= 500 {
@@ -582,11 +582,12 @@ func (a *Agent) loop(ctx context.Context, w work) error {
 						b.Cards = []int64{x.ID}
 					}
 				}
-				if text, err = json.Marshal(out); err != nil {
-					return err
+				if text == nil {
+					if text, err = a.R.Read(ctx, "", out); err != nil {
+						return err
+					}
 				}
 			}
-			text = words.ReadJSON(text, lang)
 			if len(text) > most {
 				text = append(text[:most:most], []byte("… [cut here: ask for less or for the next part]")...)
 			}
