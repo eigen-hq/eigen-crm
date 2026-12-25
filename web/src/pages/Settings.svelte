@@ -1,6 +1,6 @@
 <script lang="ts">
   // What the AI goes by, whose mail it reads, and what it may do alone.
-  import { at, data, Doing, t, tell, titled, type Me } from "@cell/app";
+  import { at, data, Doing, signOut, t, tell, titled, type Me } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
   import Look from "@cell/app/Look.svelte";
@@ -54,7 +54,7 @@
         <h2 class="ct"><Icon name="user" />{me.person.name}</h2>
         <form onsubmit={(e) => (e.preventDefault(), save({ signature }))}>
           <label class="field"><span>{t("Unter deinen Mails steht", "Below your mail stands")}</span><textarea bind:value={signature}></textarea></label>
-          <div class="acts"><button class="b" disabled={doing.now || signature === v.signature}>{t("Speichern", "Save")}</button>{#if !me.demo}<a class="b" href="/auth/logout">{t("Abmelden", "Sign out")}</a>{/if}</div>
+          <div class="acts"><button class="b" disabled={doing.now || signature === v.signature}>{t("Speichern", "Save")}</button>{#if !me.demo}<button type="button" class="b" onclick={signOut}>{t("Abmelden", "Sign out")}</button>{/if}</div>
         </form>
       </section>
       <section class="card"><h2 class="ct"><Icon name="palette" />{t("Aussehen", "Look")}</h2><Look /></section>
