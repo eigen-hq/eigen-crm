@@ -3,6 +3,8 @@ package crm
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +112,75 @@ func TestAroundAMeeting(t *testing.T) {
 	if n := len(b.waiting(stepEvening, "")) + len(b.waiting(stepAfter, "")); n != 0 {
 		t.Errorf("asked a third time: %d", n)
 	}
+}
+
+// Told in a car park: it comes later than it was said, settles what asked for it, and what was only spoken is written down here.
+func TestToldLater(t *testing.T) {
+	b := start(t, false)
+	b.AI.Speech, b.AI.HTTP = "speech", &http.Client{Transport: heard{b.AI.HTTP.Transport}}
+	x := do[Company](b, "createCompany", map[string]any{"name": "Hotel Astra"})
+	y := do[Company](b, "createCompany", map[string]any{"name": "Werft 9"})
+	meet := func(co int64, begins time.Duration) int64 {
+		return b.row("moment", store.Set{"company_id": co, "kind": "meeting", "dir": "both", "title": "Verkostung", "by_sub": "mara", "at": from(begins), "end_at": from(begins + 30*time.Minute)})
+	}
+	b.settle() // the clock has looked, and does not look at the same time as this test
+	one, two, ahead := meet(x.ID, -40*time.Minute), meet(y.ID, -2*time.Hour), meet(y.ID, time.Hour)
+	b.must(b.meetings)
+	if len(b.waiting(stepAfter, "")) != 2 {
+		t.Fatal("nobody asked")
+	}
+	tell := func(m ...map[string]any) {
+		t.Helper()
+		ctx := who.With(op.Pressed(t.Context(), time.Now().Add(-time.Minute)), who.Person{Sub: "mara", Name: "Mara", Via: who.Page, Lang: "de"})
+		if _, err := op.Call[Moments](ctx, b.R, "logMeetings", map[string]any{"meetings": m}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tell(map[string]any{"momentId": one, "said": "Sie wollen 25 Kilo im Monat."})
+	if ps := b.waiting(stepAfter, ""); len(ps) != 1 || mustRef(ps[0]) != ref("company", y.ID) {
+		t.Fatalf("still asked: %+v", ps)
+	}
+	b.undo("logMeetings")
+	if len(b.waiting(stepAfter, "")) != 2 {
+		t.Fatal("undone, the question is not back")
+	}
+	// In the evening one question is left for both, and it stays until both are told.
+	b.must(b.evening)
+	tape, err := b.Files.Put(who.With(t.Context(), who.Person{Sub: "mara", Name: "Mara", Via: who.Page}), "Aufnahme.webm", strings.NewReader("spoken"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tell(map[string]any{"momentId": one, "said": "Es war gut.", "recordings": []int64{tape.ID}})
+	if ps := b.waiting(stepEvening, ""); len(ps) != 1 || strings.Contains(string(ps[0].Input), "Astra") || !strings.Contains(string(ps[0].Input), "Werft 9") {
+		t.Fatalf("in the evening: %+v", ps)
+	}
+	b.settle()
+	if n := count(b, `moment WHERE id=? AND text=?`, one, "Es war gut.\n\nSie nehmen 40 Kilo im Monat."); n != 1 {
+		t.Error("the recording is not written down")
+	}
+	if n := count(b, `fact WHERE company_id=? AND value LIKE '40 kg%'`, x.ID); n != 1 {
+		t.Error("nobody read what was spoken")
+	}
+	if n := count(b, `kit_file WHERE id=?`, tape.ID); n != 0 {
+		t.Error("the recording stays")
+	}
+	tell(map[string]any{"momentId": two, "off": true})
+	if len(b.waiting(stepEvening, "")) != 0 {
+		t.Error("asked again for what was told")
+	}
+	if code := refused(b, "logMeetings", map[string]any{"meetings": []any{map[string]any{"momentId": ahead, "said": "gut"}}}); code != "input" {
+		t.Errorf("told before it was: %s", code)
+	}
+}
+
+// heard is a speech model beside the others.
+type heard struct{ http.RoundTripper }
+
+func (h heard) RoundTrip(r *http.Request) (*http.Response, error) {
+	if strings.HasSuffix(r.URL.Path, "/audio/transcriptions") {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"text":"Sie nehmen 40 Kilo im Monat."}`)), Request: r}, nil
+	}
+	return h.RoundTripper.RoundTrip(r)
 }
 
 func mustRef(p desk.Proposal) string {

@@ -33,6 +33,8 @@ func (c *CRM) calling() {
 		Who       string `json:"who,omitempty" jsonschema:"whom they called, by name"`
 		Reached   bool   `json:"reached"`
 		Said      string `json:"said,omitempty" jsonschema:"what was said, whole, as they told it: facts, promises and the next step are read from it"`
+		// What was spoken where nobody could write it down.
+		Recordings []int64 `json:"recordings,omitempty" jsonschema:"recordings of it, by file number: they are written down after this"`
 	}
 	op.Add(c.R, op.Op{Name: "logCall", Kind: op.Write, Later: true, Title: words.T{De: "Anruf festgehalten", En: "Noted a call"},
 		About: "Keeps a call the person made and settles the prepared one. Reached: with what was said. Not reached: the call comes back by itself at another time of day, and after the third time a short mail is prepared instead. For \"nobody picked up at Harms\"."},
@@ -47,6 +49,9 @@ func (c *CRM) calling() {
 				if in.Reached {
 					id, err := c.spoke(ctx, x, in.Who, in.Said, op.At(ctx))
 					if err != nil {
+						return err
+					}
+					if err := c.writeDown(ctx, id, in.Recordings); err != nil {
 						return err
 					}
 					if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='done', until='', decided_by=?, decided_at=? WHERE ref=? AND kind=? AND state IN ('open','later')`, me(ctx), store.Now(), ref("company", x.ID), stepCall); err != nil {

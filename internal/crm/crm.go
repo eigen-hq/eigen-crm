@@ -73,7 +73,7 @@ func App(ui fs.FS, version string) app.App {
 			n, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM company`)
 			b, _ := store.One[int](ctx, k.DB, `SELECT count(*) FROM mailbox`)
 			return map[string]any{"companies": n, "mailboxes": b, "aboutUs": k.DB.Setting(ctx, "about", "") != "",
-				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang)}}
+				"later": map[string]string{"logCall": words.T{De: "Anrufe", En: "Calls"}.In(who.From(ctx).Lang), "logMeetings": words.T{De: "Berichte vom Termin", En: "Notes on meetings"}.In(who.From(ctx).Lang)}}
 		},
 		Short: short, Waiting: waiting, Calendar: agenda,
 		Demo: demo, DemoPeople: demoPeople, DemoModel: demoModel,

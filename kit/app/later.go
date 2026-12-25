@@ -200,7 +200,7 @@ func (k *Kit) sayingLater() {
 func (k *Kit) writeDown(ctx context.Context, in said) (said, error) {
 	var files []int64
 	for _, id := range in.Files {
-		f, data, err := k.Files.Read(ctx, id)
+		f, err := k.Files.Get(ctx, id)
 		if err != nil {
 			return in, err
 		}
@@ -208,7 +208,7 @@ func (k *Kit) writeDown(ctx context.Context, in said) (said, error) {
 			files = append(files, id)
 			continue
 		}
-		text, err := k.AI.Hear(ctx, f.Name, bytes.NewReader(data))
+		text, err := k.Hear(ctx, id)
 		if err != nil {
 			return in, err
 		}
@@ -216,4 +216,14 @@ func (k *Kit) writeDown(ctx context.Context, in said) (said, error) {
 	}
 	in.Files = files
 	return in, nil
+}
+
+// Hear writes down what was spoken into a file, for an app that takes a recording with something else
+// that came later (Tape in voice.ts).
+func (k *Kit) Hear(ctx context.Context, file int64) (string, error) {
+	f, data, err := k.Files.Read(ctx, file)
+	if err != nil {
+		return "", err
+	}
+	return k.AI.Hear(ctx, f.Name, bytes.NewReader(data))
 }
