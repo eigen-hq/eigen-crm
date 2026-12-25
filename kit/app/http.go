@@ -321,16 +321,22 @@ func (k *Kit) mcp() http.Handler {
 	type mine struct {
 		p     who.Person
 		token string
-		only  bool // nothing but what waits
+		only  bool   // nothing but what waits
+		calls string // the one tool this request calls, "" for every other request
 	}
 	type key struct{}
 	server := func(r *http.Request) *mcp.Server {
 		m, _ := r.Context().Value(key{}).(mine)
 		ctx := who.With(r.Context(), m.p)
-		says, tools := "", k.R.Tools(ctx)
+		says, tools := "", []*op.Op(nil)
+		if m.calls == "" {
+			tools = k.R.Tools(ctx)
+		} else if o := k.R.Tool(ctx, m.calls); o != nil { // a call needs no other tool looked at and written out
+			tools = []*op.Op{o}
+		}
 		if m.only {
 			tools = slices.DeleteFunc(tools, func(o *op.Op) bool { return o.Name != listWaiting || o.Kind != op.Read })
-		} else {
+		} else if m.calls == "" {
 			says = k.instructions(ctx, m.p)
 		}
 		s := mcp.NewServer(&mcp.Implementation{Name: k.App.Name, Title: k.App.Title, Version: k.App.Version}, &mcp.ServerOptions{Instructions: says,
@@ -387,9 +393,26 @@ func (k *Kit) mcp() http.Handler {
 			k.Fail(w, r, err)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxCall)
-		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), key{}, mine{p, token, only})))
+		raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxCall))
+		if err != nil {
+			k.Fail(w, r, fault.Bad("Das ist zu viel auf einmal. | | Schick es in kleineren Teilen.", "This is too much at once. | | Send it in smaller parts.").With(err))
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), key{}, mine{p, token, only, calls(raw)})))
 	})
+}
+
+// calls is the tool a request calls, "" when it asks for something else or for several things at once.
+func calls(raw []byte) string {
+	var m struct {
+		Method string
+		Params struct{ Name string }
+	}
+	if json.Unmarshal(raw, &m) != nil || m.Method != "tools/call" {
+		return ""
+	}
+	return m.Params.Name
 }
 
 // onlyTools lets a token for what waits through to the methods it takes to call a tool, and to no other.
