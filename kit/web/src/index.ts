@@ -15,7 +15,7 @@ export { cards, type CardProps, type First, type Proposal } from "./cards.svelte
 export { Doing, news, tell, undo, wrong } from "./say.svelte.ts";
 export { talk } from "./talk.svelte.ts";
 export { view, type Seen } from "./view.svelte.ts";
-export { pathOf, prose, things } from "./prose.ts";
+export { pathOf, plain, prose, things } from "./prose.ts";
 export { alive, moves } from "./alive.ts";
 export { announce, arrived, dialog, lends, menu, turned } from "./dialog.ts";
 export { more } from "./more.ts";

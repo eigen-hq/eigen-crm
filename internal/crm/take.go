@@ -59,7 +59,7 @@ type fileIn struct {
 type listIn struct {
 	fileIn
 	Files     []fileIn  `json:"files,omitempty" jsonschema:"instead of fileId: several files at once, in any order, such as all files of an export from another CRM. They are read as one"`
-	Text      string    `json:"text,omitempty" jsonschema:"or its words: rows copied from a table with their first line, a CSV, a vCard, a signature"`
+	Text      string    `json:"text,omitempty" jsonschema:"or its words: rows copied from a table with their first line, a CSV, a vCard, a signature. More than a few rows: bring them once with addFile and give its number in fileId"`
 	Entries   []Given   `json:"entries,omitempty" jsonschema:"or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there"`
 	Customers *bool     `json:"customers,omitempty" jsonschema:"true: they have bought from us already. false: they have not. Left out: as the list says"`
 	Alone     *bool     `json:"alone,omitempty" jsonschema:"whether people without a company come in too, each as a customer of their own. Left out: of an address book only those whose entry speaks of work, the others there are mostly private"`

@@ -289,6 +289,7 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	k.Agent.Register(k.Desk)
 	k.Desk.Person = k.Auth.Active
 	k.operations()
+	k.bringing()
 	k.waiting()
 	k.routines()
 	k.logos()

@@ -168,7 +168,7 @@ func (k *Kit) run(w http.ResponseWriter, r *http.Request) error {
 	if t, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); t != "application/json" {
 		return fault.Bad("Das ist keine Anfrage an diese App. | | ", "This is no request to this app. | | ")
 	}
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4<<20))
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxCall))
 	if err != nil {
 		return fault.Bad("Das ist zu viel auf einmal. | | Schick es in kleineren Teilen.", "This is too much at once. | | Send it in smaller parts.").With(err)
 	}
@@ -374,6 +374,7 @@ func (k *Kit) mcp() http.Handler {
 			k.Fail(w, r, err)
 			return
 		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxCall)
 		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), key{}, mine{p, token})))
 	})
 }

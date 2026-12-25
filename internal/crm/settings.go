@@ -239,7 +239,7 @@ func (c *CRM) today() {
 				}
 			}
 			get(func() error {
-				t.Later, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE state='later' AND (for_sub='' OR for_sub=?)`, sub)
+				t.Later, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM proposal WHERE state IN ('later','timed') AND (for_sub='' OR for_sub=?)`, sub)
 				return err
 			})
 			get(func() error {

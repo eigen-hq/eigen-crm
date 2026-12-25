@@ -167,6 +167,7 @@ func (c *CRM) setup() error {
 	c.questions()
 	c.finding()
 	c.today()
+	c.puttingOff()
 	c.settings()
 	c.forgetting()
 	c.sharing()

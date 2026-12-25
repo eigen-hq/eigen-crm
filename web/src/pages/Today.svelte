@@ -1,11 +1,12 @@
 <script lang="ts">
   // The one page of the day: what matters most, ready to go. One step is
   // open, the others wait beside it; after a yes the next one comes.
-  import { data, day, later, list, money, say, t, talk, time } from "@cell/app";
+  import { data, day, Doing, later, list, money, say, t, talk, tell, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Log from "@cell/app/Log.svelte";
+  import Menu from "@cell/app/Menu.svelte";
   import type { Me } from "@cell/app";
   import Proposal from "@cell/app/Proposal.svelte";
   import { first } from "@cell/app/words";
@@ -19,6 +20,7 @@
   import ManyGoing from "../parts/ManyGoing.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import Promise from "../parts/Promise.svelte";
+  import PutOff from "../parts/PutOff.svelte";
   import Welcome from "./Welcome.svelte";
 
   let { me }: { me: Me } = $props();
@@ -104,6 +106,22 @@
     return { name: c.company?.name ?? p.title, web: c.company?.domain, sub: c.meeting && p.kind === "brief" ? `${time(c.meeting.at)}, ${day(c.meeting.at)}` : c.company ? p.title : p.why || p.title };
   };
   const won = $derived(v?.lately.moved.filter((d) => d.stage === "won") ?? []);
+  // Ill, or simply too much: the whole day moves in one go, and comes back in one go.
+  const doing = new Doing();
+  let putoff = $state(false);
+  const mine = $derived(cards.filter((c) => (!v?.team || c.proposal.for === me.person.sub) && !["brief", "tomorrow"].includes(c.proposal.kind)));
+  const days = $derived.by(() => {
+    const on = (n: number) => new Date(Date.now() + n * 86_400_000), monday = [1, 2, 3, 4, 5, 6, 7].find((n) => on(n).getDay() === 1)!;
+    return [...new Set([1, monday, 7])].map((n) => ({
+      label: n === 1 ? t("Alles auf morgen", "Everything to tomorrow") : n === 7 && monday !== 7 ? t("Alles um eine Woche", "Everything by a week") : t(`Alles auf ${day(on(n).toISOString())}`, `Everything to ${day(on(n).toISOString())}`),
+      press: () =>
+        void doing.do(async () => {
+          const d = on(n), r = await api.postponeDay({ to: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` });
+          tell(r.note, { undo: true });
+          today.again();
+        }),
+    }));
+  });
   // The list is one stop for the keyboard: j and k move in it from anywhere, the arrows while one is in it.
   let rows = $state<HTMLElement>(), card = $state<HTMLElement>();
   const keys = (e: KeyboardEvent) => {
@@ -188,6 +206,7 @@
 
     {#if now}
       <div class="desk">
+        <div class="side">
         <nav bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
           {#each cards as c (c.proposal.id)}
             {@const x = row(c)}
@@ -197,8 +216,13 @@
             </button>
           {/each}
           {#if cards.length > 1}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
-          {#if v.later}<p class="later">{t(`${v.later} für später zurückgelegt`, `${v.later} put off for later`)}</p>{/if}
         </nav>
+          <div class="more">
+            {#if v.later}<button class="b q" onclick={() => (putoff = true)}><Icon name="clock" size={14} />{t(`${v.later} für später`, `${v.later} for later`)}</button>{/if}
+            {#if mine.length > 1 && !every}<Menu label={t("Den ganzen Tag verschieben", "Put off the whole day")} class="b q" items={days}>{t("Heute nicht", "Not today")}<Icon name="caret" size={12} /></Menu>{/if}
+          </div>
+          {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+        </div>
         {#key now.proposal.id}
           <section class="card ready" bind:this={card} tabindex="-1" aria-label={now.proposal.title}>
             {#if now.company}
@@ -254,6 +278,7 @@
   </div>
 {/if}
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
+{#if putoff}<PutOff onclose={() => (putoff = false)} />{/if}
 
 <style>
   .hi {
@@ -281,9 +306,11 @@
     gap: var(--s4);
     align-items: start;
   }
-  .desk nav {
+  .side {
     position: sticky;
     top: 20px;
+  }
+  .desk nav {
     display: grid;
     gap: 2px;
   }
@@ -327,10 +354,11 @@
       display: flex;
     }
   }
-  .later {
-    padding: 10px 12px;
-    color: var(--mute);
-    font-size: var(--t-sm);
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-top: 4px;
   }
   .ready {
     outline: 0;
@@ -378,8 +406,10 @@
       grid-template-columns: minmax(0, 1fr);
       gap: var(--s3);
     }
+    .side {
+      display: contents;
+    }
     .desk nav {
-      position: static;
       display: flex;
       gap: 6px;
       margin: 0 calc(var(--pad) * -1);
@@ -405,9 +435,9 @@
     .keys {
       display: none;
     }
-    .later {
-      flex: none;
-      align-self: center;
+    .more {
+      order: 1;
+      padding: 0;
     }
   }
   @media (max-width: 720px) {

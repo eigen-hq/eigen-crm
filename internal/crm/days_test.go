@@ -764,3 +764,54 @@ func TestWhyItWasLost(t *testing.T) {
 		t.Errorf("%+v", d)
 	}
 }
+
+// A day moves in one go, with what is overdue, and comes back in one go. What others count on stays.
+func TestADayIsPutOff(t *testing.T) {
+	b := start(t, false)
+	x := b.row("company", store.Set{"name": "Hafenkante", "owner": "ida", "at": store.Now()})
+	card := func(title string, s store.Set) int64 {
+		v := store.Set{"op": "", "kind": stepCall, "title": title, "input": "{}", "ref": ref("company", x), "for_sub": "ida", "state": "open", "at": store.Now(), "by_sub": ""}
+		for k, x := range s {
+			v[k] = x
+		}
+		return b.row("proposal", v)
+	}
+	open, keep := card("Anrufen", nil), card("Bleibt hier", nil)
+	brief, bens, anyones := card("Dein Termin", store.Set{"kind": stepBrief}), card("Bens", store.Set{"for_sub": "ben"}), card("Wer zuerst kommt", store.Set{"for_sub": ""})
+	due := func(day string, owner string) int64 {
+		return b.row("promise", store.Set{"company_id": x, "ours": 1, "text": "Muster schicken", "due": day, "owner": owner, "at": store.Now()})
+	}
+	late, next, his := due(b.day(-3), "ida"), due(b.day(2), "ida"), due(b.day(0), "ben")
+	b.row("moment", store.Set{"company_id": x, "kind": "meeting", "dir": "none", "title": "Verkostung", "at": from(30 * time.Minute), "by_sub": "ida", "state": "here"})
+	to := b.day(7)
+	out := do[PutOff](b, "postponeDay", map[string]any{"to": to, "except": []int64{keep}})
+	if len(out.Steps) != 1 || out.Steps[0] != "Anrufen" || len(out.Promises) != 1 || len(out.Meetings) > 1 || !strings.Contains(out.Note, "Ein Schritt und eine Zusage kommen am ") {
+		t.Errorf("%+v", out)
+	}
+	at := func(id int64) string {
+		s, _ := store.One[string](t.Context(), b.DB, `SELECT state||' '||until FROM proposal WHERE id=?`, id)
+		return s
+	}
+	for id, want := range map[int64]string{open: "later ", keep: "open ", brief: "open ", bens: "open ", anyones: "open "} {
+		if s := at(id); !strings.HasPrefix(s, want) {
+			t.Errorf("card %d is %q, not %q", id, s, want)
+		}
+	}
+	if count(b, `promise WHERE due=? AND id=?`, to, late) != 1 || count(b, `promise WHERE due=? AND id IN (?,?)`, to, next, his) != 0 {
+		t.Error("the wrong promises moved")
+	}
+	b.undo("postponeDay")
+	if at(open) != "open " || count(b, `promise WHERE due=? AND id=?`, b.day(-3), late) != 1 {
+		t.Error("not taken back whole")
+	}
+	// Then the day it came back to moves on.
+	do[PutOff](b, "postponeDay", map[string]any{"to": to})
+	if out = do[PutOff](b, "postponeDay", map[string]any{"day": to, "to": b.day(9)}); len(out.Steps) != 2 || len(out.Promises) != 1 || len(out.Meetings) != 0 {
+		t.Errorf("%+v", out)
+	}
+	for _, in := range []map[string]any{{"to": b.day(0)}, {"day": b.day(-1), "to": b.day(1)}, {"day": to, "to": b.day(3)}} {
+		if c := refused(b, "postponeDay", in); c != "input" {
+			t.Error(in, c)
+		}
+	}
+}

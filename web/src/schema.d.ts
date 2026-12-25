@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/addFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a file
+         * @description Brings a file in from outside, such as a price list, a list of contacts or a paper to attach: with its content, or from a link. It answers the file's number, which the calls that take a file want. By itself nothing is done with it.
+         */
+        post: operations["addFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/addMoment": {
         parameters: {
             query?: never;
@@ -778,6 +798,26 @@ export interface paths {
          * @description Our own page where people who do not know us yet ask something: its address for a link or a QR code, the HTML to put into our website, and where a form the website already has can send to. What is sent there is with a customer seconds later, with an answer prepared. For: how do enquiries from our website get in here, contact form, lead form, QR code for the fair.
          */
         post: operations["getEnquiryPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/getFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a file
+         * @description What stands in a file here, as text: a PDF, Word, Excel, a presentation, a list. A long one comes in parts. For what a paper of ours or of somebody else really says, such as a price.
+         */
+        post: operations["getFile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1724,6 +1764,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/postponeDay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put off a day
+         * @description Moves everything of one day to another in one go: the person's prepared steps and what they promised by then. For "I am ill", "push everything from Friday to next week". Meetings stay and are named in the answer, for others come to them. One undo brings all of it back.
+         */
+        post: operations["postponeDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/postponeProposal": {
         parameters: {
             query?: never;
@@ -2497,6 +2557,58 @@ export interface operations {
                         result?: {
                             [key: string]: unknown;
                         };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    addFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description with its ending, such as Price list 2027.pdf. With link it may be left out */
+                    name?: string;
+                    /** @description what is in it, for plain text: csv, vcf, txt, md */
+                    text?: string;
+                    /** @description what is in it as base64, for any other kind, up to 5 MB */
+                    data?: string;
+                    /** @description instead: where it lies on the internet, open to everybody, up to 20 MB */
+                    link?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        file: {
+                            id: number;
+                            sha256: string;
+                            name: string;
+                            mime: string;
+                            size: number;
+                            at: string;
+                        };
+                        says: string;
                     };
                 };
             };
@@ -5803,6 +5915,59 @@ export interface operations {
                         in: number;
                         /** @description how many were thrown out as advertising in the last 30 days */
                         out: number;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    getFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description the file's number */
+                    id: number;
+                    /** @description to read on: more from the answer before */
+                    after?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        file: {
+                            id: number;
+                            sha256: string;
+                            name: string;
+                            mime: string;
+                            size: number;
+                            at: string;
+                        };
+                        /** @description where the person opens it */
+                        url: string;
+                        text: string;
+                        /** @description it goes on: call again with after set to this */
+                        more?: number;
+                        says?: string;
                     };
                 };
             };
@@ -10885,6 +11050,60 @@ export interface operations {
             };
         };
     };
+    postponeDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description which day's work, 2026-12-29; left out: what lies on Today now, with everything overdue */
+                    day?: string;
+                    /** @description the day it comes back, 2027-01-04 */
+                    to: string;
+                    /** @description prepared steps that stay, by their numbers */
+                    except?: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        to: string;
+                        /** @description prepared steps that come back on that day */
+                        steps: string[];
+                        /** @description promises of ours that are now due then */
+                        promises: string[];
+                        /** @description they stay, because somebody expects us: changeAppointment moves one and tells them */
+                        meetings: {
+                            id: number;
+                            at: string;
+                            title: string;
+                            company: string;
+                        }[];
+                        note: string;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     postponeProposal: {
         parameters: {
             query?: never;
@@ -11162,7 +11381,7 @@ export interface operations {
                         /** @description of an address book: people without a company who come in all the same, by their line */
                         take?: number[];
                     }[];
-                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature */
+                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature. More than a few rows: bring them once with addFile and give its number in fileId */
                     text?: string;
                     /** @description or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there */
                     entries?: {
@@ -12708,7 +12927,7 @@ export interface operations {
                         /** @description of an address book: people without a company who come in all the same, by their line */
                         take?: number[];
                     }[];
-                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature */
+                    /** @description or its words: rows copied from a table with their first line, a CSV, a vCard, a signature. More than a few rows: bring them once with addFile and give its number in fileId */
                     text?: string;
                     /** @description or the people and companies themselves, when you have read them already, such as from the picture of a business card. Only what is really there */
                     entries?: {
