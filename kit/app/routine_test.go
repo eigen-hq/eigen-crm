@@ -80,6 +80,14 @@ func TestRoutine(t *testing.T) {
 			t.Errorf("Ben reads %+v", e)
 		}
 	}
+	// What Ben may not see leaves no hole in the page he asks for.
+	for who, more := range map[string]bool{"ben": false, "ida": true} {
+		var p Acts
+		must(run(who, "listLog", `{"limit":1}`, &p))
+		if len(p.Acts) != 1 || p.More != more || who == "ben" && p.Acts[0].Op != "addNote" {
+			t.Errorf("one act for %s: %+v", who, p)
+		}
+	}
 	act, _ := json.Marshal(map[string]int64{"act": made})
 	for _, name := range []string{"getAct", "undo"} {
 		if err := run("ben", name, string(act), nil); err == nil || fault.Of(err).Status != 404 {

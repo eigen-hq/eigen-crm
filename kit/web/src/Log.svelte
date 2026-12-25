@@ -7,15 +7,17 @@
   import { data } from "./data.svelte.ts";
   import Fault from "./Fault.svelte";
   import { pathOf } from "./prose.ts";
-  import { undo } from "./say.svelte.ts";
+  import { Doing, undo } from "./say.svelte.ts";
   import { day, daysTo, t, time } from "./words.ts";
 
   type Entry = { id: number; at: string; op: string; title: string; note?: string; ref?: string; byName?: string; via: string; undoOf?: number; undone?: number; lasting?: string; counter?: string };
   let { ref = "", via = "", limit = 50, tables = [], brief = false }: { ref?: string; via?: string; limit?: number; /** Whose changes make it look again. */ tables?: string[]; /** Only the last ones, without the way to earlier. */ brief?: boolean } = $props();
-  let older = $state.raw<Entry[]>([]);
+  type Page = { acts: Entry[]; more?: boolean };
+  let older = $state.raw<Page>({ acts: [] });
   // svelte-ignore state_referenced_locally
-  const log = data(() => call<{ acts: Entry[] }>("listLog", { ref: ref || undefined, via: via || undefined, limit }), ["proposal", ...tables]);
-  const all = $derived([...(log.value?.acts ?? []), ...older]);
+  const log = data(() => call<Page>("listLog", { ref: ref || undefined, via: via || undefined, limit }), ["proposal", ...tables]);
+  const all = $derived([...(log.value?.acts ?? []), ...older.acts]);
+  const rest = $derived(older.acts.length ? older.more : log.value?.more);
   const days = $derived(Map.groupBy(all, (e) => daysTo(e.at)));
   /** The same thing done again and again by the same one, with nobody else in between, is one line. */
   function runs(es: Entry[]): Entry[][] {
@@ -38,7 +40,12 @@
   const own = (e: Entry) => e.via === "auto" || e.via === "chat" || e.via === "rule";
   const by = (e: Entry) =>
     e.via === "auto" ? t("von mir aus", "by myself") : e.via === "rule" ? t("nach fester Regel", "by a fixed rule") : e.via === "chat" ? t(`für ${e.byName}`, `for ${e.byName}`) : e.via === "assistant" ? t(`${e.byName}, über eine andere App`, `${e.byName}, through another app`) : e.via === "visitor" ? t(`${e.byName || "jemand"} von außen, ohne Konto`, `${e.byName || "someone"} from outside, without an account`) : (e.byName ?? "");
-  const more = async () => (older = [...older, ...(await call<{ acts: Entry[] }>("listLog", { ref: ref || undefined, via: via || undefined, limit, before: all.at(-1)!.id })).acts]);
+  const doing = new Doing();
+  const more = () =>
+    doing.do(async () => {
+      const p = await call<Page>("listLog", { ref: ref || undefined, via: via || undefined, limit, before: all.at(-1)!.id });
+      older = { acts: [...older.acts, ...p.acts], more: p.more };
+    });
 </script>
 
 {#snippet face(e: Entry)}{#if own(e)}<Mascot mood="neutral" size={28} />{:else}<Avatar name={e.byName ?? "?"} size={28} />{/if}{/snippet}
@@ -77,7 +84,7 @@
         {/each}
       </ul>
     {:else}<p class="mute">{t("Noch ist hier nichts passiert.", "Nothing has happened here yet.")}</p>{/each}
-    {#if !brief && ((log.value.acts.length === limit && !older.length) || (older.length && older.length % limit === 0))}<button class="b" onclick={more}>{t("Frühere zeigen", "Show earlier")}</button>{/if}
+    {#if !brief && rest}<button class="b" disabled={doing.now} onclick={more}>{t("Frühere zeigen", "Show earlier")}</button>{/if}
   </div>
 {/if}
 

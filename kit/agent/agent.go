@@ -509,6 +509,7 @@ func (a *Agent) loop(ctx context.Context, what string, msgs []ai.Msg, tools []ai
 			} else {
 				if w, ok := out.(desk.Waiting); ok {
 					b.Cards = []int64{w.Proposal}
+					step.Title = words.T{De: "Vorbereitet, wartet auf dein Ja", En: "Prepared, waits for your yes"}.In(lang)
 				}
 				if text, err = json.Marshal(out); err != nil {
 					return err

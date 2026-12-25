@@ -7511,6 +7511,8 @@ export interface operations {
                             /** @description the operation that takes it back instead of undo */
                             counter?: string;
                         }[];
+                        /** @description there are older ones: ask again with before */
+                        more?: boolean;
                     };
                 };
             };
