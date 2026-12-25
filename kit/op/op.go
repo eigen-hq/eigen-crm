@@ -14,6 +14,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
 
@@ -49,6 +50,10 @@ type Op struct {
 	// Lasting says why it cannot be undone. Counter names the operation that takes it back instead.
 	Lasting string
 	Counter string
+	// Later: a person may do it without a network. The page keeps it with the moment they pressed and
+	// sends it once there is one; At says when that was. It runs in one transaction, so it waits for
+	// nothing outside, such as a model: only for Write.
+	Later bool
 
 	In, Out *jsonschema.Schema
 
@@ -110,6 +115,9 @@ func Add[I, O any](r *Registry, o Op, f func(ctx context.Context, in I) (O, erro
 	}
 	if r.ops[o.Name] != nil {
 		panic("two operations are named " + o.Name)
+	}
+	if o.Later && o.Kind != Write {
+		panic(o.Name + " cannot wait for a network: only what changes something inside the app can")
 	}
 	schema := func(t reflect.Type) *jsonschema.Schema {
 		s, err := jsonschema.ForType(t, &jsonschema.ForOptions{TypeSchemas: r.types})
@@ -198,6 +206,22 @@ type yesKey struct{}
 
 // Granted marks a call a person said yes to.
 func Granted(ctx context.Context) context.Context { return context.WithValue(ctx, yesKey{}, true) }
+
+type atKey struct{}
+
+// Pressed gives a call the moment its person did it, where it comes later than that.
+func Pressed(ctx context.Context, at time.Time) context.Context {
+	return context.WithValue(ctx, atKey{}, at)
+}
+
+// At is when the person did it. For an operation that may come Later this is the moment they pressed,
+// also when there was no network for hours; for everything else it is now.
+func At(ctx context.Context) time.Time {
+	if at, ok := ctx.Value(atKey{}).(time.Time); ok {
+		return at
+	}
+	return time.Now()
+}
 
 // Run carries out an operation for whoever the context says.
 func (r *Registry) Run(ctx context.Context, name string, raw json.RawMessage) (any, error) {
@@ -385,11 +409,19 @@ func (r *Registry) OpenAPI(title, version string) map[string]any {
 			"200":     map[string]any{"description": "Done.", "content": map[string]any{"application/json": map[string]any{"schema": o.Out}}},
 			"default": refused,
 		}
-		paths["/api/"+o.Name] = map[string]any{"post": map[string]any{
+		post := map[string]any{
 			"operationId": o.Name, "summary": o.Title.En, "description": about, "x-kind": o.Kind,
 			"requestBody": map[string]any{"required": true, "content": map[string]any{"application/json": map[string]any{"schema": o.In}}},
 			"responses":   answers,
-		}}
+		}
+		if o.Later {
+			answers["204"] = map[string]any{"description": "This key was here before, so nothing was done again."}
+			post["parameters"] = []any{
+				map[string]any{"in": "header", "name": "Idempotency-Key", "schema": map[string]any{"type": "string", "minLength": 16, "maxLength": 64}, "description": "Your own name for this call: sent again within 14 days, it counts once."},
+				map[string]any{"in": "header", "name": "X-At", "schema": map[string]any{"type": "string", "format": "date-time"}, "description": "When the person did it, if that was earlier; at most 14 days ago."},
+			}
+		}
+		paths["/api/"+o.Name] = map[string]any{"post": post}
 	}
 	str := map[string]any{"type": "string"}
 	return map[string]any{

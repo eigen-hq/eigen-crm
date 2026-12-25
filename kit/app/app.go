@@ -240,11 +240,13 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	k.operations()
 	k.waiting()
 	k.logos()
+	k.sayingLater()
 	if a.Setup != nil {
 		if err := a.Setup(k); err != nil {
 			return nil, err
 		}
 	}
+	k.tellLater()
 	db.OnChange(func(c store.Changed) { k.Hub.Send(live.Event{Name: "changed", Data: c}) })
 	k.Jobs.Every("wake", time.Minute, k.Desk.Wake)
 	return k, nil

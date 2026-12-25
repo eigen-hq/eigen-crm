@@ -46,7 +46,7 @@ func (k *Kit) Handler() http.Handler {
 		_, _ = io.WriteString(w, "ok\n")
 	})
 	k.Auth.Handle(mux, k.failPage)
-	mux.HandleFunc("POST /api/{op}", k.signed(k.run))
+	mux.HandleFunc("POST /api/{op}", k.signed(k.later(k.run)))
 	mux.HandleFunc("GET /api/openapi.json", k.signed(func(w http.ResponseWriter, r *http.Request) error {
 		return answer(w, k.R.OpenAPI(k.App.Title, k.App.Version))
 	}))
