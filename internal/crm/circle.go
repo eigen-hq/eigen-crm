@@ -24,21 +24,9 @@ const (
 	onlyNever     Only = "never"
 )
 
-const quietAfter = 31 // days
+var onlys = []Only{onlyCustomers, onlyOpen, onlyQuiet, onlyNever}
 
-func (o Only) where() string {
-	switch o {
-	case onlyCustomers:
-		return `AND d.stage='won' `
-	case onlyOpen:
-		return `AND d.stage NOT IN ('won','lost') `
-	case onlyQuiet:
-		return `AND coalesce(d.stage,'')<>'lost' AND l.at<'` + store.Time(time.Now().AddDate(0, 0, -quietAfter)) + `' `
-	case onlyNever:
-		return `AND l.at IS NULL `
-	}
-	return ""
-}
+const quietAfter = 31 // days
 
 // Ring is everyone whose last contact lies about as far back.
 type Ring struct {
@@ -59,7 +47,6 @@ type Circle struct {
 }
 
 func (c *CRM) circles() {
-	op.Enum(c.R, onlyCustomers, onlyOpen, onlyQuiet, onlyNever)
 	op.Add(c.R, op.Op{Name: "getCircle", Kind: op.Read, Title: words.T{De: "Wie nah alle sind", En: "How close everyone is"},
 		About: "How many companies there are, how many buy, how many have gone quiet, and who is close: the companies by how long ago the last contact was. For the names behind a number use findCompanies with only."},
 		func(ctx context.Context, _ none) (Circle, error) {

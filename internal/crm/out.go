@@ -17,10 +17,8 @@ import (
 // a list comes in, so what goes out can also come back.
 
 type outIn struct {
-	Q     string `json:"q,omitempty" jsonschema:"only those a search with findCompanies finds"`
-	Only  Only   `json:"only,omitempty" jsonschema:"only these; empty: all"`
-	Owner string `json:"owner,omitempty" jsonschema:"only those this colleague looks after (sub from listPeople, or me); nobody: those without anyone"`
-	By    By     `json:"by,omitempty" jsonschema:"company: one row for each company. person: one row for each person, with the address of their company, for cards, name badges and invitations. company when left out"`
+	Which
+	By By `json:"by,omitempty" jsonschema:"company: one row for each company. person: one row for each person, with the address of their company, for cards, name badges and invitations. company when left out"`
 }
 
 // By is what a row of the table stands for.
@@ -88,11 +86,15 @@ func perWord(ctx context.Context, a *int64, p Per) any {
 }
 
 func (c *CRM) exportCustomers(ctx context.Context, in outIn) (table.Sheet, error) {
-	xs, err := c.find(ctx, findIn{Q: in.Q, Only: in.Only, Owner: in.Owner, Limit: most})
+	w, err := c.choose(ctx, in.Which)
 	if err != nil {
 		return table.Sheet{}, err
 	}
-	slices.SortStableFunc(xs.Companies, func(a, b Company) int { return strings.Compare(table.Fold(a.Name), table.Fold(b.Name)) })
+	xs, err := c.those(ctx, w.ids)
+	if err != nil {
+		return table.Sheet{}, err
+	}
+	slices.SortStableFunc(xs, func(a, b Company) int { return strings.Compare(table.Fold(a.Name), table.Fold(b.Name)) })
 	team, err := c.colleagues(ctx)
 	if err != nil {
 		return table.Sheet{}, err
@@ -132,14 +134,14 @@ func (c *CRM) exportCustomers(ctx context.Context, in outIn) (table.Sheet, error
 		}
 		return said(ctx, "ja, für ", "yes, for ") + strings.Join(who, ", ")
 	}
-	w := func(de, en string) string { return said(ctx, de, en) }
+	t := func(de, en string) string { return said(ctx, de, en) }
 	where := func(x Company) []any {
 		return []any{val(x.Street), val(x.Zip), val(x.City), val(x.Country)}
 	}
 	if in.By == byPerson {
-		s := table.Sheet{Name: w("Menschen", "People"), Head: []string{w("Firma", "Company"), w("Name", "Name"), w("Vorname", "First name"), w("Nachname", "Last name"), w("Keine Werbung", "No advertising"), w("Position", "Job title"), w("E-Mail", "Email"), w("Telefon", "Phone"), w("Mobil", "Mobile"),
-			w("Straße", "Street"), w("PLZ", "Zip"), w("Ort", "City"), w("Land", "Country"), "Status", w("Betreuer", "Owner"), w("Letzter Kontakt", "Last contact"), w("Einwilligung am", "Consent date"), w("Einwilligung über", "Consent how")}, Rows: [][]any{}}
-		for _, x := range xs.Companies {
+		s := table.Sheet{Name: t("Menschen", "People"), Head: []string{t("Firma", "Company"), t("Name", "Name"), t("Vorname", "First name"), t("Nachname", "Last name"), t("Keine Werbung", "No advertising"), t("Position", "Job title"), t("E-Mail", "Email"), t("Telefon", "Phone"), t("Mobil", "Mobile"),
+			t("Straße", "Street"), t("PLZ", "Zip"), t("Ort", "City"), t("Land", "Country"), "Status", t("Betreuer", "Owner"), t("Letzter Kontakt", "Last contact"), t("Einwilligung am", "Consent date"), t("Einwilligung über", "Consent how")}, Rows: [][]any{}}
+		for _, x := range xs {
 			ps := people[x.ID]
 			if len(ps) == 0 { // a card can also go to the company
 				ps = []Person{{Phone: x.Phone}}
@@ -159,9 +161,9 @@ func (c *CRM) exportCustomers(ctx context.Context, in outIn) (table.Sheet, error
 		}
 		return s, nil
 	}
-	s := table.Sheet{Name: w("Kunden", "Customers"), Head: []string{w("Firma", "Company"), w("Keine Werbung", "No advertising"), w("Kundennummer", "Customer number"), w("Straße", "Street"), w("PLZ", "Zip"), w("Ort", "City"), w("Land", "Country"), w("Telefon", "Phone"), w("Webseite", "Website"),
-		w("Ansprechpartner", "Contact"), w("E-Mail", "Email"), w("Mobil", "Mobile"), w("Branche", "Industry"), w("Mitarbeiter", "Employees"), "Status", w("Wert", "Amount"), w("Abrechnung", "Billing period"), w("Betreuer", "Owner"), w("Letzter Kontakt", "Last contact"), w("Rechnungs-E-Mail", "Invoice email"), w("USt-IdNr.", "VAT ID")}, Rows: [][]any{}}
-	for _, x := range xs.Companies {
+	s := table.Sheet{Name: t("Kunden", "Customers"), Head: []string{t("Firma", "Company"), t("Keine Werbung", "No advertising"), t("Kundennummer", "Customer number"), t("Straße", "Street"), t("PLZ", "Zip"), t("Ort", "City"), t("Land", "Country"), t("Telefon", "Phone"), t("Webseite", "Website"),
+		t("Ansprechpartner", "Contact"), t("E-Mail", "Email"), t("Mobil", "Mobile"), t("Branche", "Industry"), t("Mitarbeiter", "Employees"), "Status", t("Wert", "Amount"), t("Abrechnung", "Billing period"), t("Betreuer", "Owner"), t("Letzter Kontakt", "Last contact"), t("Rechnungs-E-Mail", "Invoice email"), t("USt-IdNr.", "VAT ID")}, Rows: [][]any{}}
+	for _, x := range xs {
 		ps := people[x.ID]
 		var one Person
 		if len(ps) > 0 {

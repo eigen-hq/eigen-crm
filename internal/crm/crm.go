@@ -50,6 +50,8 @@ type CRM struct {
 	seen glances
 	// post takes the mails of a message to many instead of a mail server; nil: they go out.
 	post func(ctx context.Context, m mail.Out) error
+	// seeks holds what companies and people are found by.
+	seeks seeker
 }
 
 // App describes the product to the kit.
@@ -114,12 +116,17 @@ func waiting(ctx context.Context, k *app.Kit) ([]app.Waiting, error) {
 }
 
 func (c *CRM) setup() error {
+	// What a word may be is said before the first operation that takes it.
 	op.Enum(c.R, Found, Contacted, Talking, Offer, Won, Lost)
 	op.Enum(c.R, Once, Monthly, Yearly)
 	op.Enum(c.R, Mail, Call, Meeting, Note, Message, Letter, Asked)
 	op.Enum(c.R, Open, Kept, Dropped)
 	op.Enum(c.R, Answer, Customer, Consent, NoAd)
+	op.Enum(c.R, onlys...)
+	c.seeks.listens(c.DB)
+	c.R.Named("companyId", "name, domain or a mail address there", c.companyCalled)
 	c.companies()
+	c.searching()
 	c.people()
 	c.deals()
 	c.moments()
@@ -230,11 +237,11 @@ func put[T any](set store.Set, col string, v *T) {
 	}
 }
 
-func text(s *string) *string {
+func text[T ~string](s *T) *T {
 	if s == nil {
 		return nil
 	}
-	t := strings.TrimSpace(*s)
+	t := T(strings.TrimSpace(string(*s)))
 	return &t
 }
 
