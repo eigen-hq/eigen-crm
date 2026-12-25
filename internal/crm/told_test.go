@@ -204,7 +204,7 @@ func TestAnyMeetingMoves(t *testing.T) {
 		t.Error("undo leaves it off")
 	}
 	// One we invited to: the same entry in their calendar changes, with a higher number each time.
-	do[Sent](b, "sendMail", map[string]any{"companyId": x.ID, "to": lena.Mails[:1], "subject": "Treffen", "text": "hier die Einladung.", "basis": "no-ad", "meeting": Meet{Title: "Treffen", Start: store.Time(begin.Add(200 * time.Hour)), Minutes: 45}})
+	do[Sent](b, "sendMail", map[string]any{"companyId": x.ID, "to": lena.Mails[:1], "subject": "Treffen", "text": "hier die Einladung.", "basis": "no-ad", "meeting": Meet{Title: "Treffen", Start: op.Time(store.Time(begin.Add(200 * time.Hour))), Minutes: 45}})
 	inv, err := store.One[Moment](t.Context(), b.DB, momentCols+`WHERE m.kind='meeting' AND m.title='Treffen'`)
 	if err != nil {
 		t.Fatal(err)
@@ -219,7 +219,7 @@ func TestAnyMeetingMoves(t *testing.T) {
 	}
 	_ = json.Unmarshal(cards[0].Input, &in)
 	n, meet, err := b.changedInvitation(t.Context(), x, in)
-	if err != nil || n == nil || n.Seq != 1 || "ics:"+n.UID != inv.Source || meet.Minutes != 45 || meet.Start != store.Time(begin.Add(220*time.Hour)) || !strings.Contains(in.Text, "wie besprochen") {
+	if err != nil || n == nil || n.Seq != 1 || "ics:"+n.UID != inv.Source || meet.Minutes != 45 || string(meet.Start) != store.Time(begin.Add(220*time.Hour)) || !strings.Contains(in.Text, "wie besprochen") {
 		t.Errorf("%+v %+v %v %s", n, meet, err, in.Text)
 	}
 	if c := refused(b, "changeAppointment", map[string]any{"id": m.ID}); c == "" {

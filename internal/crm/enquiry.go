@@ -119,19 +119,14 @@ func (c *CRM) enquiries() {
 			return c.enquiryPage(ctx)
 		})
 	type in struct {
-		On      *bool   `json:"on,omitempty" jsonschema:"false: nothing more can be sent there"`
-		For     *string `json:"for,omitempty" jsonschema:"who gets enquiries of people nobody looks after yet (sub from listPeople); empty: whoever comes first"`
-		Privacy *string `json:"privacy,omitempty" jsonschema:"address of our privacy notice; empty: the one found on our website"`
-		Imprint *string `json:"imprint,omitempty"`
+		On      *bool    `json:"on,omitempty" jsonschema:"false: nothing more can be sent there"`
+		For     *op.Mate `json:"for,omitempty" jsonschema:"who gets enquiries of people nobody looks after yet: a colleague's name; nobody: whoever comes first"`
+		Privacy *string  `json:"privacy,omitempty" jsonschema:"address of our privacy notice; empty: the one found on our website"`
+		Imprint *string  `json:"imprint,omitempty"`
 	}
 	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the page for enquiries"}, Lasting: "settings are set anew",
 		About: "Changes who gets new enquiries from the website, which privacy notice the pages for visitors link, or closes the page."},
 		func(ctx context.Context, in in) (EnquiryPage, error) {
-			if in.For != nil && *in.For != "" {
-				if _, err := c.Auth.Active(ctx, *in.For); err != nil {
-					return EnquiryPage{}, err
-				}
-			}
 			for _, v := range []*string{in.Privacy, in.Imprint} {
 				if v == nil || strings.TrimSpace(*v) == "" {
 					continue
@@ -148,7 +143,7 @@ func (c *CRM) enquiries() {
 				s := map[bool]string{true: "on", false: "off"}[*in.On]
 				on = &s
 			}
-			for k, v := range map[string]*string{"enquiries": on, "enquiries.for": in.For, "privacy": in.Privacy, "imprint": in.Imprint} {
+			for k, v := range map[string]*string{"enquiries": on, "enquiries.for": (*string)(in.For), "privacy": in.Privacy, "imprint": in.Imprint} {
 				if v != nil {
 					if err := c.DB.SetSetting(ctx, k, strings.TrimSpace(*v)); err != nil {
 						return EnquiryPage{}, err

@@ -169,11 +169,8 @@ func (c *CRM) theMany(ctx context.Context, id int64) (Many, error) {
 }
 
 type manyIn struct {
-	Say        string  `json:"say" jsonschema:"what it should say, in the person's own words, with every day and number they named. For something that differs from customer to customer, say what"`
-	Only       Only    `json:"only,omitempty" jsonschema:"which companies; customers when nothing else is given"`
-	Stage      Stage   `json:"stage,omitempty" jsonschema:"only those whose deal is at this stage"`
-	Owner      string  `json:"owner,omitempty" jsonschema:"only those this colleague looks after (sub from listPeople, or me)"`
-	Q          string  `json:"q,omitempty" jsonschema:"only those a search with findCompanies finds"`
+	Say string `json:"say" jsonschema:"what it should say, in the person's own words, with every day and number they named. For something that differs from customer to customer, say what"`
+	Which
 	All        bool    `json:"all,omitempty" jsonschema:"everyone here, not only customers. The law still leaves out who may not get it"`
 	CompanyIDs []int64 `json:"companyIds,omitempty" jsonschema:"exactly these companies, such as those an answer or a list named"`
 	FileIDs    []int64 `json:"fileIds,omitempty" jsonschema:"files that go along with each of them, such as the new price list from listPapers"`
@@ -228,7 +225,7 @@ type manyID struct {
 func (c *CRM) toMany() {
 	op.Enum(c.R, TopicNews, TopicOffer, TopicOther)
 	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared a message to many"},
-		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead."}, c.prepareToMany)
+		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead."}, c.prepareToMany)
 	op.Add(c.R, op.Op{Name: "getMany", Kind: op.Read, Title: words.T{De: "Rundmail ansehen", En: "See a message to many"},
 		About: "One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together."},
 		func(ctx context.Context, in manyID) (ManyWhole, error) { return c.wholeMany(ctx, in.ID) })
@@ -395,31 +392,15 @@ func (c *CRM) whomOf(ctx context.Context, in manyIn) ([]Company, string, error) 
 		}
 		return xs, said(ctx, "Von dir ausgesucht", "Picked by you"), nil
 	}
-	if in.Only == "" && in.Stage == "" && in.Owner == "" && strings.TrimSpace(in.Q) == "" && !in.All {
+	if in.onlyWords() && strings.TrimSpace(in.Q) == "" && !in.All {
 		in.Only = onlyCustomers
 	}
-	xs, err := c.find(ctx, findIn{Q: in.Q, Only: in.Only, Stage: in.Stage, Owner: in.Owner, Limit: most})
+	w, err := c.choose(ctx, in.Which)
 	if err != nil {
 		return nil, "", err
 	}
-	whom := map[Only]string{"": said(ctx, "Alle", "Everyone"), onlyCustomers: said(ctx, "Alle Kunden", "All customers"), onlyOpen: said(ctx, "Alle mit offenem Geschäft", "Everyone with an open deal"),
-		onlyQuiet: said(ctx, "Alle, bei denen es still geworden ist", "Everyone who has gone quiet"), onlyNever: said(ctx, "Alle ohne Kontakt bisher", "Everyone without any contact so far")}[in.Only]
-	if in.Stage != "" {
-		whom += ", " + stageWord(ctx, in.Stage)
-	}
-	switch in.Owner {
-	case "":
-	case "nobody":
-		whom += said(ctx, ", um die sich niemand kümmert", " nobody looks after")
-	case "me", me(ctx):
-		whom += said(ctx, ", um die du dich kümmerst", " you look after")
-	default:
-		whom += said(ctx, ", betreut von ", " looked after by ") + c.somebody(ctx, in.Owner)
-	}
-	if q := strings.TrimSpace(in.Q); q != "" {
-		whom += said(ctx, ", die zu „"+q+"“ passen", " that match \""+q+"\"")
-	}
-	return xs.Companies, whom, nil
+	xs, err := c.those(ctx, w.ids)
+	return xs, c.spelled(ctx, w.Which), err
 }
 
 func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
@@ -611,7 +592,7 @@ func (c *CRM) oneAt(ctx context.Context, about Topic, x Company, people []Person
 		}
 		a := c.live(ctx, p)
 		no := mayGet(about, x, p, b, time.Now())
-		if a == "" && no != "objected" {
+		if a == "" && no != "objected" && no != "left" {
 			no = "dead"
 		}
 		if g.PersonID == 0 || no == "" {
@@ -734,7 +715,7 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 		}
 		if m.State == "draft" {
 			for _, p := range at[g.CompanyID] {
-				if p.ID == g.PersonID || len(p.Mails) == 0 {
+				if p.ID == g.PersonID || len(p.Mails) == 0 || p.Left != "" {
 					continue
 				}
 				o := Choice{PersonID: p.ID, Name: p.Name, Role: p.Role, LastAt: p.LastAt}

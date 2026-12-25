@@ -59,11 +59,16 @@
     talk.ref = `company/${id}`;
     return () => void (talk.ref = "");
   });
+  // I told it by the name and was wrong.
+  const is = (sole: boolean) => doing.do(async () => (await api.updateCompany({ id, sole }), tell(sole ? t(`${c?.name} ist jetzt ein Mensch. Wer Menschen zum ersten Mal anspricht, braucht ihre Einwilligung, darauf achte ich.`, `${c?.name} is a person now. Approaching people for the first time needs their consent, I watch that.`) : t(`${c?.name} ist jetzt eine Firma.`, `${c?.name} is a company now.`), { undo: true })));
   const items = $derived<Item[]>([
     { label: t("Daten ändern", "Change the data"), press: () => (change = true) },
     { label: t("Auf ihrer Webseite nachsehen", "Look at their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
     { label: t("Weiteres Geschäft", "Another deal"), press: () => (newDeal = true) },
     { label: t("Mit einer anderen Firma zusammenlegen", "Merge with another company"), press: () => (merge = true) },
+    c?.sole
+      ? { label: t("Das ist eine Firma, kein einzelner Mensch", "This is a company, not a single person"), press: () => is(false) }
+      : { label: t("Das ist ein Mensch, keine Firma", "This is a person, not a company"), press: () => is(true) },
     "-",
     { label: t("Gehört nicht ins CRM", "Does not belong in the CRM"), press: () => doing.do(async () => (await api.leaveOut({ companyId: id }), tell(t(`${c?.name} ist draußen. Neue Mails von dort lasse ich weg.`, `${c?.name} is out. I leave out new mail from there.`), { undo: true }), go("/companies"))) },
     { label: t("Für immer löschen", "Delete for good"), bad: true, press: () => (forget = true) },
@@ -104,7 +109,7 @@
   {:else}
     <header class="head">
       <div class="id">
-        <Avatar name={c.name} company size={56} web={c.domain || c.website} />
+        <Avatar name={c.name} company={!c.sole} size={56} web={c.domain || c.website} />
         <div>
           <h1 class="headline long">{c.name}</h1>
           <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
@@ -165,20 +170,20 @@
         <section class="card n1">
           <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}<button class="b round sm end" aria-label={t("Menschen eintragen", "Add a person")} onclick={() => (addPerson = true)}><Icon name="plus" size={14} /></button></h2>
           <div class="rows">
-            {#each v.people as p (p.id)}<div class="man"><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{p.role || p.mails[0] || ""}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.call}<Phone class="b round" phone={p.call} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
+            {#each v.people as p (p.id)}<div class="man" class:left={p.left}><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{#if p.left}{t("arbeitet nicht mehr dort", "no longer works there")}{:else}{p.role || p.mails[0] || ""}{/if}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.call && !p.left}<Phone class="b round" phone={p.call} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
             {:else}<p class="mute pad">{t("Noch niemand.", "Nobody yet.")}</p>{/each}
           </div>
         </section>
         {#if v.facts.length}
           <section class="card n6">
             <h2 class="ct"><Icon name="know" />{t("Was wir wissen", "What we know")}</h2>
-            <ul class="facts">
-              {#each v.facts as f (f.id)}
+            {#each [v.facts.filter((f) => f.own), v.facts.filter((f) => !f.own)] as some, i (i)}{#if some.length}<ul class="facts" class:own={!i}>
+              {#each some as f (f.id)}
                 <li>
                   <button onclick={() => ((fact = f), (factText = f.value))}><small>{f.key}{#if f.person}, {f.person}{/if}</small><span>{f.value}</span></button>
                 </li>
               {/each}
-            </ul>
+            </ul>{/if}{/each}
           </section>
         {/if}
         <section class="card n9">
@@ -311,6 +316,9 @@
     flex: 1;
     min-width: 0;
   }
+  .left .row {
+    opacity: 0.6;
+  }
   .beat {
     margin-top: 14px;
   }
@@ -372,6 +380,17 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
     gap: 4px;
     margin: 0 -10px;
+  }
+  .facts.own {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr));
+  }
+  .facts.own span {
+    font-weight: 500;
+  }
+  .own + .facts {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hl);
   }
   .facts button {
     display: grid;

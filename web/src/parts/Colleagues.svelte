@@ -1,16 +1,26 @@
 <script lang="ts">
-  // Who takes over: one of the colleagues, the one with the most room picked already.
+  // Colleagues to choose from: one of them, or several who share.
   import { first } from "@cell/app/words";
   import { t } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
+  import Icon from "@cell/ui/Icon.svelte";
   import type { Mate } from "../api";
-  let { people, to, set, label, room = false }: { people: Mate[]; /** They stand in the order of who has room: the first says so. */ room?: boolean; to: string; set: (sub: string) => void; label: string } = $props();
-  const how = (m: Mate) => (m.away?.state === "on" ? t(`ist weg, ${first(m.away.toName)} vertritt`, `is away, ${first(m.away.toName)} stands in`) : m.customers === 1 ? t("kümmert sich um eine Firma", "looks after one company") : t(`kümmert sich um ${m.customers} Firmen`, `looks after ${m.customers} companies`));
+  let { people, picked, pick, label, many = false, fixed = false, says = how }: { people: Mate[]; picked: string[]; pick: (sub: string) => void; label: string; /** Several of them. */ many?: boolean; /** Only to look at. */ fixed?: boolean; says?: (m: Mate) => string } = $props();
 </script>
 
-<div class="who" role="radiogroup" aria-label={label}>
-  {#each people as m, i (m.sub)}
-    <button type="button" role="radio" aria-checked={to === m.sub} class:on={to === m.sub} onclick={() => set(m.sub)}><Avatar name={m.name} size={32} /><span><b>{m.name}</b><small>{how(m)}{#if room && !i && people.length > 1 && m.away?.state !== "on"}{t(", hat am meisten Platz", ", has the most room")}{/if}</small></span></button>
+<script lang="ts" module>
+  /** What there is to say of a colleague, for whoever chooses one. */
+  export const how = (m: Mate): string =>
+    m.away?.state === "on" ? t(`ist weg, ${first(m.away.toName)} vertritt`, `is away, ${first(m.away.toName)} stands in`)
+    : !m.customers ? t("kümmert sich noch um keine Firma", "looks after no company yet")
+    : m.customers === 1 ? t("kümmert sich um eine Firma", "looks after one company")
+    : t(`kümmert sich um ${m.customers} Firmen`, `looks after ${m.customers} companies`);
+</script>
+
+<div class="who" role={many ? "group" : "radiogroup"} aria-label={label}>
+  {#each people as m (m.sub)}
+    {@const on = picked.includes(m.sub)}
+    <button type="button" role={many ? "checkbox" : "radio"} aria-checked={on} disabled={fixed} class:on class:many onclick={() => pick(m.sub)}><Avatar name={m.name} size={32} /><span class="mid"><b>{m.name}</b><small>{says(m)}</small></span>{#if many}<span class="tick" aria-hidden="true">{#if on}<Icon name="check" size={12} />{/if}</span>{/if}</button>
   {/each}
 </div>
 
@@ -28,17 +38,23 @@
     border: 0;
     border-radius: var(--r-md);
     background: var(--field);
+    color: inherit;
     text-align: left;
-    transition: box-shadow var(--d1) var(--ease);
+    transition: box-shadow var(--d1) var(--ease), opacity var(--d1) var(--ease);
   }
-  button:hover {
+  button:not(:disabled):hover {
     background: var(--tint2);
   }
   button.on {
     box-shadow: inset 0 0 0 2px var(--ink);
   }
-  span {
+  button.many:not(.on) > :not(.tick) {
+    opacity: 0.6;
+  }
+  .mid {
     display: grid;
+    flex: 1;
+    min-width: 0;
     line-height: 1.35;
   }
   b {
@@ -47,5 +63,19 @@
   small {
     color: var(--mute);
     font-size: var(--t-sm);
+  }
+  .tick {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+  }
+  .on .tick {
+    background: var(--ink);
+    box-shadow: none;
+    color: var(--bg-page);
   }
 </style>

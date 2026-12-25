@@ -28,6 +28,7 @@
   import { calls, small, tel } from "./calls.svelte";
   import { ideas } from "./ideas";
   import { mine } from "./mine.svelte";
+  import { fromQuery } from "./which";
   import CallAsk from "./parts/CallAsk.svelte";
   import Connect from "./parts/Connect.svelte";
   import Heard from "./parts/Heard.svelte";
@@ -101,11 +102,12 @@
   });
   // Where the things live that an answer names.
   things((ref) => {
-    const [what, id] = ref.split("/");
-    if (!id) return;
+    if (/^companies(\?|$)/.test(ref)) return `/${ref}`;
+    const [what, id] = [ref.slice(0, ref.indexOf("/")), ref.slice(ref.indexOf("/") + 1)];
+    if (!what || !id) return;
     if (what === "table") {
-      const [op, q] = id.split("?");
-      return tableURL(op!, Object.fromEntries(new URLSearchParams(q)));
+      const [op, q] = id.split("?"), given = new URLSearchParams(q);
+      return tableURL(op!, { ...Object.fromEntries([...given].filter(([k]) => k !== "details")), ...fromQuery(given), ...(given.has("history") ? { history: true } : {}) });
     }
     return { list: `/list?file=${id}`, company: `/companies/${id}`, moment: `/moments/${id}`, person: `/people/${id}`, many: `/many/${id}`, search: "/find", mailbox: "/settings#mail", paper: `/settings?paper=${id}#papers` }[what!];
   });
@@ -113,7 +115,8 @@
     const [c, p] = await Promise.all([api.findCompanies({ q, limit: 4 }), api.findPeople({ q })]);
     // A number nobody has, but it is one of theirs: the office is all one can say.
     const near = t("eine andere Durchwahl dort", "another extension there");
-    return [...c.companies.map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.city || x.industry, company: true, web: x.domain || x.website })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") })),
+    // Nobody is called that: who comes closest is asked for, not taken for it.
+    return [...[...c.companies, ...(c.like ?? [])].map((x) => ({ href: `/companies/${x.id}`, title: x.name, sub: c.near ? near : x.hit || x.city || x.industry, company: !x.sole, web: x.domain || x.website })), ...(p.near ? [] : p.people).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?p=${x.id}`, title: x.name, sub: [x.role, x.company].filter(Boolean).join(", ") })),
       // Found by what was said, or by a word in a file.
       ...(c.said ?? []).slice(0, 3).map((x) => ({ href: `/companies/${x.companyId}?m=${x.momentId}`, title: x.company, sub: x.text, company: true }))];
   };

@@ -73,6 +73,8 @@ func mayGet(about Topic, x Company, p Person, b bond, now time.Time) string {
 	switch asleep := !b.last.IsZero() && now.Sub(b.last) > lapsed; {
 	case p.ObjectedAt != "":
 		return "objected"
+	case p.Left != "":
+		return "left"
 	case p.ConsentAt != "":
 		return ""
 	case about == TopicNews && (b.won && !asleep || b.talks):
@@ -93,6 +95,7 @@ func mayGet(about Topic, x Company, p Person, b bond, now time.Time) string {
 var whyNot = map[string]words.T{
 	"out":      {De: "Von dir herausgenommen", En: "Taken out by you"},
 	"objected": {De: "Möchten keine Mails von euch", En: "Do not want mail from you"},
+	"left":     {De: "Arbeiten dort nicht mehr", En: "No longer work there"},
 	"consent":  {De: "Das wäre Werbung, und zugestimmt haben sie nicht", En: "This would be advertising, and they have not agreed to it"},
 	"austria":  {De: "In Österreich braucht Werbung ihre Zustimmung oder einen Blick in die Sperrliste, und den kann ich nicht tun", En: "In Austria advertising takes their consent or a look at the list of those who object, which I cannot take"},
 	"asleep":   {De: "Seit über zwei Jahren kein Kontakt mehr", En: "No contact for more than two years"},

@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/desk"
-	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
@@ -63,13 +62,9 @@ func (c *CRM) tomorrows() {
 	op.Add(c.R, op.Op{Name: "getDay", Kind: op.Read, Title: words.T{De: "Einen Tag ansehen", En: "See a day"},
 		About: "This person's meetings of one day in order, which of them overlap, and for a long gap a customer nearby who should hear from them. For \"what does tomorrow look like\", \"whom could I visit in between\"."},
 		func(ctx context.Context, in struct {
-			Day string `json:"day,omitempty" jsonschema:"such as 2026-01-31; left out: tomorrow"`
+			Day op.Day `json:"day,omitempty" jsonschema:"such as 2026-01-31; left out: tomorrow"`
 		}) (Day, error) {
-			in.Day = or(in.Day, c.day(1))
-			if _, err := time.Parse(time.DateOnly, in.Day); err != nil {
-				return Day{}, fault.Bad("Welcher Tag? | Den Tag habe ich nicht verstanden. | Nenn ihn zum Beispiel so: 2026-01-31.", "Which day? | I did not understand the day. | Name it like this: 2026-01-31.")
-			}
-			return c.visitsOn(ctx, me(ctx), in.Day)
+			return c.visitsOn(ctx, me(ctx), or(string(in.Day), c.day(1)))
 		})
 }
 

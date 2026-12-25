@@ -380,6 +380,61 @@ func TestHandingOver(t *testing.T) {
 	if owner("Hotel Lotsenkoje") != "mara" || owner("Neu") != "mara" || owner("Backstube Flutlicht") != "jonas" || owner("Druckerei Wellenkamp") != "ben" {
 		t.Fatalf("back: %s %s %s %s", owner("Hotel Lotsenkoje"), owner("Neu"), owner("Backstube Flutlicht"), owner("Druckerei Wellenkamp"))
 	}
+
+	// Nobody knows for how long: it ends when somebody says so, also when the stand-in was away in between.
+	h = do[Handover](b, "handOver", map[string]any{"from": "mara", "to": "jonas", "away": true})
+	set("start", b.day(-400))
+	b.must(b.teamwork)
+	do[any](b, "handOver", map[string]any{"from": "jonas", "to": "ben", "away": true})
+	if owner("Hotel Lotsenkoje") != "ben" {
+		t.Fatalf("both are away, and %s has them", owner("Hotel Lotsenkoje"))
+	}
+	if c := refused(b, "handOver", map[string]any{"from": "ben", "to": "jonas", "away": true}); c != "away-too" {
+		t.Error(c)
+	}
+	do[any](b, "endHandover", map[string]any{"id": h.ID})
+	if o := owner("Hotel Lotsenkoje"); o != "mara" {
+		t.Errorf("Mara is back, and %s has them", o)
+	}
+}
+
+// For good, somebody's customers are shared: each to whoever knows them, the rest to whoever has the fewest.
+func TestSharingForGood(t *testing.T) {
+	b := start(t, false)
+	var ids []int64
+	for i, by := range []string{"mara", "mara", "", "", "", ""} {
+		id := b.row("company", store.Set{"name": "Firma " + itoa(i), "owner": []string{"jonas", ""}[i/5], "at": store.Now()})
+		if ids = append(ids, id); by != "" {
+			b.row("moment", store.Set{"company_id": id, "kind": "mail", "dir": "us", "at": store.Now(), "by_sub": by, "text": "Hallo"})
+		}
+		b.row("promise", store.Set{"company_id": id, "text": "Anrufen", "ours": 1, "owner": []string{"jonas", ""}[i/5], "state": "open", "at": store.Now()})
+	}
+	b.row("company", store.Set{"name": "Von Ben", "owner": "ben", "at": store.Now()})
+	b.row("company", store.Set{"name": "Von Mara", "owner": "mara", "at": store.Now()})
+	s := do[Split](b, "getSplit", map[string]any{"from": "Jonas"})
+	if len(s.Shares) != 2 || s.Customers != 5 || s.Shares[0].To != "ben" || s.Shares[0].Customers != 3 || s.Shares[1].Known != 2 || s.Shares[1].Customers != 2 {
+		t.Fatalf("Ida looks after nobody, so she is not asked: %+v", s)
+	}
+	// On the day he leaves, not before.
+	h := do[Handover](b, "handOver", map[string]any{"from": "jonas", "start": b.day(3)})
+	if h.State != "planned" || h.ToName == "" || len(h.Among) != 2 || count(b, `company WHERE owner='jonas'`) != 5 {
+		t.Fatalf("%+v", h)
+	}
+	h = do[Handover](b, "handOver", map[string]any{"from": "jonas", "among": []string{"mara", "ben"}})
+	if h.Customers != 5 || len(h.Shares) != 2 || count(b, `company WHERE owner='ben'`) != 4 || count(b, `promise WHERE owner='mara'`) != 2 || count(b, `promise WHERE owner='jonas'`) != 0 || count(b, `handover WHERE state='planned'`) != 0 {
+		t.Fatalf("%+v", h)
+	}
+	b.undo("handOver")
+	if count(b, `company WHERE owner='jonas'`) != 5 || count(b, `promise WHERE owner='jonas'`) != 5 {
+		t.Fatal("undone")
+	}
+	// What nobody looks after goes to somebody the same way.
+	if h = do[Handover](b, "handOver", map[string]any{"from": "nobody", "to": "Ida"}); h.Customers != 1 || count(b, `company WHERE owner='ida'`) != 1 || count(b, `promise WHERE owner='ida'`) != 1 {
+		t.Fatalf("%+v", h)
+	}
+	if c := refused(b, "handOver", map[string]any{"from": "nobody", "to": "Ida", "away": true}); c != "input" {
+		t.Error(c)
+	}
 }
 
 // When a colleague is gone, an admin gets one card, with whoever knows these customers best.
@@ -399,6 +454,12 @@ func TestAColleagueIsGone(t *testing.T) {
 	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID})
 	if n := count(b, `company WHERE owner='ben'`); n != 2 {
 		t.Errorf("Ben has %d", n)
+	}
+	// A tap on the card puts somebody else beside the one who was proposed.
+	b.undo("handOver")
+	do[any](b, "acceptProposal", map[string]any{"id": ps[0].ID, "changes": map[string]any{"to": "", "among": []string{"jonas"}}})
+	if n := count(b, `company WHERE owner='jonas'`); n != 2 {
+		t.Errorf("Jonas has %d", n)
 	}
 }
 

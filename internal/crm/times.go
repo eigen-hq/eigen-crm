@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 )
@@ -25,8 +26,8 @@ type Stretch struct {
 
 // Off is some days off, the last one too.
 type Off struct {
-	From string `json:"from" jsonschema:"2026-08-03"`
-	To   string `json:"to" jsonschema:"2026-08-14; the same day for a single one"`
+	From op.Day `json:"from" jsonschema:"2026-08-03"`
+	To   op.Day `json:"to" jsonschema:"2026-08-14; the same day for a single one"`
 }
 
 type span struct{ from, to time.Time }
@@ -49,7 +50,7 @@ func (h Hours) free(now time.Time, zone *time.Location, busy []span) (out []time
 	today := now.In(zone)
 	for i := 0; i <= h.Ahead; i++ {
 		d := time.Date(today.Year(), today.Month(), today.Day()+i, 0, 0, 0, 0, zone)
-		day := d.Format(time.DateOnly)
+		day := op.Day(d.Format(time.DateOnly))
 		if holiday(d) || slices.ContainsFunc(h.Away, func(o Off) bool { return o.From <= day && day <= o.To }) {
 			continue
 		}

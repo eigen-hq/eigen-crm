@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/ai"
+	"github.com/eigen-hq/eigen-kit/op"
 )
 
 // What the example's model of rules says to the days of the people who talk to customers.
@@ -179,7 +180,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		if !ok {
 			var ask whom
 			if subs, _ := people(); len(subs) == 1 {
-				ask.Owner = subs[0]
+				ask.Owner = op.Whose(subs[0])
 			}
 			return call("getOutlook", ask), true
 		}

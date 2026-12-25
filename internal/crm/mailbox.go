@@ -344,11 +344,17 @@ func (c *CRM) look(ctx context.Context, id int64) error {
 			return c.trouble(ctx, id, err)
 		}
 		var want []uint32
+		var bulk []mail.Mail
 		for _, r := range heads {
 			m, err := mail.Parse(r.Body)
 			if err == nil && (m.Returned != nil || c.sort(ctx, ours, m) != "") {
 				want = append(want, r.UID)
+			} else if err == nil && m.Bulk != "" && m.From.Address != "" && !ours[key(m.From.Address)] {
+				bulk = append(bulk, m)
 			}
+		}
+		if err := c.leaveBulk(ctx, b.Address, bulk); err != nil {
+			return err
 		}
 		if err := c.count(ctx, id, len(heads)); err != nil {
 			return err
@@ -474,7 +480,7 @@ func (c *CRM) known(ctx context.Context, k string) string {
 		UNION ALL SELECT 'relation' FROM company WHERE domain=?1 AND domain<>''
 		UNION ALL SELECT 'relation' FROM alias WHERE domain=?1
 		UNION ALL SELECT 'relation' FROM address WHERE mail=?1
-		UNION ALL SELECT is_a FROM x_who WHERE key=?1 LIMIT 1`, k)
+		UNION ALL SELECT is_a FROM x_who WHERE key=?1 AND is_a<>'bulk' LIMIT 1`, k)
 	if err != nil {
 		return ""
 	}
@@ -612,7 +618,8 @@ func (c *CRM) judge(ctx context.Context, _ struct{}) error {
 			if !ok || v.Is != "relation" && v.Is != "private" {
 				v.Is = "other"
 			}
-			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_who (key,is_a,why,at) VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET is_a=excluded.is_a, why=excluded.why, at=excluded.at`, r.Key, v.Is, v.Why, store.Now()); err != nil {
+			if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_who (key,name,is_a,why,at,mailbox) VALUES (?1,?2,?3,?4,?5,coalesce((SELECT b.address FROM x_wait w JOIN mailbox b ON b.id=w.mailbox_id WHERE w.key=?1 ORDER BY b.kind='shared' LIMIT 1),''))
+				ON CONFLICT(key) DO UPDATE SET name=excluded.name, is_a=excluded.is_a, why=excluded.why, at=excluded.at, mailbox=excluded.mailbox`, r.Key, v.Name, v.Is, v.Why, store.Now()); err != nil {
 				return err
 			}
 			if v.Is == "relation" {
@@ -647,23 +654,9 @@ func (c *CRM) welcome(ctx context.Context, k string, v verdict) error {
 	}
 	ctx = act(auto(ctx), "readMail", "Aus deinen Mails aufgenommen", "Taken in from your mail")
 	return c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
-		s := store.Set{"name": or(v.Name, k), "sole": v.Sole, "source": "mail"}
-		if !strings.Contains(k, "@") {
-			s["domain"] = k
-		}
 		if c.known(ctx, k) != "relation" || !c.has(ctx, k) {
-			id, err := c.newCompany(ctx, s)
-			if err != nil {
+			if _, err := c.fromSender(ctx, k, or(v.Name, k), v.Sole); err != nil {
 				return err
-			}
-			if strings.Contains(k, "@") {
-				p, err := c.DB.Insert(ctx, "person", store.Set{"company_id": id, "name": or(v.Name, k), "at": store.Now()})
-				if err != nil {
-					return err
-				}
-				if err := c.setMails(ctx, p, []string{k}); err != nil {
-					return err
-				}
 			}
 		}
 		for _, r := range rows {

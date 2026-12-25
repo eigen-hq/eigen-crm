@@ -6,7 +6,6 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -142,17 +141,16 @@ type Pipeline struct {
 
 // whom picks the deals of one colleague.
 type whom struct {
-	Owner string `json:"owner,omitempty" jsonschema:"only the deals of companies this colleague looks after (sub from listPeople, or me); nobody: those without anyone; empty: all"`
+	Owner op.Whose `json:"owner,omitempty" jsonschema:"only the deals of companies this colleague looks after: a name or me; nobody: those without anyone; empty: all"`
 }
 
 func (w whom) of(ctx context.Context, ds []Deal) []Deal {
 	if w.Owner == "" {
 		return ds
 	}
-	if w.Owner == "me" {
-		w.Owner = me(ctx)
-	}
-	return slices.DeleteFunc(slices.Clone(ds), func(d Deal) bool { return d.Owner != w.Owner && (w.Owner != "nobody" || d.Owner != "") })
+	return slices.DeleteFunc(slices.Clone(ds), func(d Deal) bool {
+		return d.Owner != string(w.Owner) && (w.Owner != op.Nobody || d.Owner != "")
+	})
 }
 
 type dealIn struct {
@@ -160,15 +158,15 @@ type dealIn struct {
 	Stage     *Stage  `json:"stage,omitempty" jsonschema:"found, contacted (they heard from us), talking (they answered), offer (they have one), won or lost"`
 	Amount    *int64  `json:"amount,omitempty" jsonschema:"in cents; 0: not known"`
 	Per       *Per    `json:"per,omitempty" jsonschema:"what the amount is per"`
-	CloseOn   *string `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, such as 2026-03-31; empty clears it"`
+	CloseOn   *op.Day `json:"closeOn,omitempty" jsonschema:"the day a decision is expected, 2026-03-31; empty clears it"`
 	Why       *string `json:"why,omitempty" jsonschema:"why it stands where it stands, for lost: what decided it"`
-	RestUntil *string `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
+	RestUntil *op.Day `json:"restUntil,omitempty" jsonschema:"let it rest until this day; empty: go on now"`
 	Reason    *string `json:"reason,omitempty" jsonschema:"for won and lost: what decided it, in one to three words. Take one of those used before (getOutlook) when it fits"`
 
-	RunsUntil *string `json:"runsUntil,omitempty" jsonschema:"for won: the last day of the contract, such as 2027-03-31; a later day is a renewal; empty: it has no end"`
+	RunsUntil *op.Day `json:"runsUntil,omitempty" jsonschema:"for won: the last day of the contract, such as 2027-03-31; a later day is a renewal; empty: it has no end"`
 	Notice    *string `json:"notice,omitempty" jsonschema:"for won: how long before that day notice has to be given, such as 3 months, 6 weeks or 14 days; empty: none"`
 	Renews    *int    `json:"renews,omitempty" jsonschema:"for won: by how many months it goes on by itself when nobody gives notice; 0: it ends"`
-	Left      *string `json:"left,omitempty" jsonschema:"a customer stops: the last day they have it. The deal stays won, and no longer counts after that day"`
+	Left      *op.Day `json:"left,omitempty" jsonschema:"a customer stops: the last day they have it. The deal stays won, and no longer counts after that day"`
 	LeftWhy   *string `json:"leftWhy,omitempty" jsonschema:"with left: what decided it, in one to three words"`
 }
 
@@ -201,22 +199,14 @@ func (in dealIn) set() store.Set {
 		s["left_why"] = ""
 	}
 	if in.Left != nil && *in.Left != "" {
-		s["runs_until"], s["renews"] = strings.TrimSpace(*in.Left), 0
+		s["runs_until"], s["renews"] = *text(in.Left), 0
 	}
 	put(s, "left_why", text(in.LeftWhy))
 	return s
 }
 
-// wrong says what cannot be: days and periods somebody would rely on.
+// wrong says what cannot be: a period somebody would rely on.
 func (in dealIn) wrong() error {
-	for _, d := range []*string{in.CloseOn, in.RestUntil, in.RunsUntil, in.Left} {
-		if d == nil || strings.TrimSpace(*d) == "" {
-			continue
-		}
-		if _, err := time.Parse(time.DateOnly, strings.TrimSpace(*d)); err != nil {
-			return fault.Bad("Diesen Tag gibt es nicht. | | Schreib ihn als 2027-03-31.", "There is no such day. | | Write it as 2027-03-31.")
-		}
-	}
 	if in.Notice != nil && strings.TrimSpace(*in.Notice) != "" {
 		if _, _, ok := period(*in.Notice); !ok {
 			return fault.Bad("Diese Kündigungsfrist verstehe ich nicht. | | Schreib sie als 3 months, 6 weeks oder 14 days.", "I do not understand this notice period. | | Write it as 3 months, 6 weeks or 14 days.")

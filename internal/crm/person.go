@@ -3,6 +3,7 @@ package crm
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/mail"
 	"slices"
 	"strings"
@@ -29,22 +30,29 @@ type Person struct {
 	ConsentAt  string   `json:"consentAt,omitempty" db:"consent_at" jsonschema:"since when they agree to being sent offers"`
 	ConsentHow string   `json:"consentHow,omitempty" db:"consent_how" jsonschema:"how they gave it"`
 	ObjectedAt string   `json:"objectedAt,omitempty" db:"objected_at" jsonschema:"since when they do not want to be approached"`
+	Left       string   `json:"left,omitempty" db:"left_on" jsonschema:"since when they no longer work there: nobody writes to them any more, what was said stays"`
 	LastAt     string   `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact"`
 }
 
-const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, coalesce(nullif(p.mobile,''),p.phone) AS call, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at,
+const personCols = `SELECT p.id, coalesce(p.company_id,0) AS company_id, coalesce(c.name,'') AS company, p.name, p.role, p.phone, p.mobile, coalesce(nullif(p.mobile,''),p.phone) AS call, p.about, p.lang, p.consent_at, p.consent_how, p.objected_at, p.left_on,
   (SELECT json_group_array(mail) FROM (SELECT mail FROM address WHERE person_id=p.id ORDER BY id)) AS mails,
   coalesce((SELECT max(m.at) FROM moment_person x JOIN moment m ON m.id=x.moment_id WHERE x.person_id=p.id AND m.dir<>'none' AND m.at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND m.state<>'off' AND m.thread NOT LIKE 'many:%'),'') AS last_at
   FROM person p LEFT JOIN company c ON c.id=p.company_id `
 
+// peopleOf are the people of a company, whoever one last had to do with first. Those who left come last.
 func (c *CRM) peopleOf(ctx context.Context, company int64) ([]Person, error) {
-	return store.All[Person](ctx, c.DB, personCols+`WHERE p.company_id=? ORDER BY last_at DESC, p.id`, company)
+	return store.All[Person](ctx, c.DB, personCols+`WHERE p.company_id=? ORDER BY p.left_on<>'', last_at DESC, p.id`, company)
+}
+
+// still are those who work there today.
+func still(people []Person) []Person {
+	return slices.DeleteFunc(slices.Clone(people), func(p Person) bool { return p.Left != "" })
 }
 
 func (c *CRM) person(ctx context.Context, id int64) (Person, error) {
 	p, err := store.One[Person](ctx, c.DB, personCols+`WHERE p.id=?`, id)
 	if errors.Is(err, store.ErrNone) {
-		return p, fault.Missing("Diesen Menschen", "This person")
+		return p, c.notHere(ctx, "person", id, "Einen Menschen mit der Nummer", "person", "findPeople")
 	}
 	return p, err
 }
@@ -53,6 +61,7 @@ func (c *CRM) person(ctx context.Context, id int64) (Person, error) {
 type People struct {
 	People []Person `json:"people"`
 	Near   bool     `json:"near,omitempty" jsonschema:"you looked for a phone number and nobody has it, but it is an extension of the office where these work"`
+	Like   []Person `json:"like,omitempty" jsonschema:"nobody is called that; these names come closest. Ask whether one of them is meant"`
 }
 
 // Known is a person with what one wants to know when they call or write.
@@ -74,6 +83,7 @@ type personIn struct {
 	Mobile    *string   `json:"mobile,omitempty"`
 	About     *string   `json:"about,omitempty" jsonschema:"what is good to know about them, for work"`
 	Lang      *string   `json:"lang,omitempty"`
+	Left      *op.Day   `json:"left,omitempty" jsonschema:"the day from which on they no longer work there; empty: they do after all. To say it today, leaveOut"`
 }
 
 func (in personIn) set() store.Set {
@@ -85,6 +95,7 @@ func (in personIn) set() store.Set {
 	put(s, "mobile", text(in.Mobile))
 	put(s, "about", text(in.About))
 	put(s, "lang", text(in.Lang))
+	put(s, "left_on", text(in.Left))
 	return s
 }
 
@@ -129,7 +140,7 @@ func (c *CRM) setMails(ctx context.Context, person int64, mails []string) error 
 
 func (c *CRM) people() {
 	type findPeople struct {
-		Q string `json:"q,omitempty" jsonschema:"part of a name, an address or a company's name, or a phone number in any writing; empty: the latest contacts"`
+		Q string `json:"q,omitempty" jsonschema:"words in any order: a name, and what else is known, such as the company, the town, a mail address; or a phone number. Empty: the latest contacts"`
 	}
 	op.Add(c.R, op.Op{Name: "findPeople", Kind: op.Read, Title: words.T{De: "Menschen suchen", En: "Find people"},
 		About: "Finds people at the companies we know, by name, mail address, company, or by the phone number of someone who called. The number of a front desk leads to a company: findCompanies. Our own colleagues are in listPeople."},
@@ -140,11 +151,30 @@ func (c *CRM) people() {
 					return People{People: []Person{}}, err
 				}
 				ps, err := store.All[Person](ctx, c.DB, personCols+`WHERE p.id IN (`+ids+`) ORDER BY last_at DESC LIMIT 50`)
-				return People{ps, near}, err
+				return People{People: ps, Near: near}, err
 			}
-			like := "%" + strings.NewReplacer("%", "", "_", "").Replace(strings.TrimSpace(in.Q)) + "%"
-			ps, err := store.All[Person](ctx, c.DB, personCols+`WHERE p.name LIKE ?1 OR c.name LIKE ?1 OR EXISTS (SELECT 1 FROM address WHERE person_id=p.id AND mail LIKE ?1) ORDER BY last_at DESC, p.id DESC LIMIT 50`, like)
-			return People{People: ps}, err
+			ws := wants(in.Q)
+			if len(ws) == 0 {
+				ps, err := store.All[Person](ctx, c.DB, personCols+`ORDER BY last_at DESC, p.id DESC LIMIT 50`)
+				return People{People: ps}, err
+			}
+			x, err := c.everyone(ctx)
+			if err != nil {
+				return People{}, err
+			}
+			found := x.people(ws)
+			ps, err := store.All[Person](ctx, c.DB, personCols+`WHERE p.id IN (`+those(slices.Collect(maps.Keys(found)))+`) ORDER BY last_at DESC, p.id DESC`)
+			slices.SortStableFunc(ps, func(a, b Person) int { return found[b.ID] - found[a.ID] })
+			out := People{People: ps[:min(len(ps), 50)]}
+			if len(ps) > 0 || err != nil {
+				return out, err
+			}
+			for _, h := range x.near(ws, 3) {
+				if p, err := c.person(ctx, h.person); err == nil {
+					out.Like = append(out.Like, p)
+				}
+			}
+			return out, nil
 		})
 	type personID struct {
 		ID   int64  `json:"id,omitempty" jsonschema:"the person's number: 7 for person/7"`

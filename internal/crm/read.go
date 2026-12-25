@@ -281,11 +281,11 @@ func (c *CRM) situation(ctx context.Context, x Company, skip int) (string, error
 				mails[i] += " (leads nowhere, a mail to it came back)"
 			}
 		}
-		who := strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+p.Call, ", ")
 		if c.hasLeft(ctx, p.ID) {
-			who = p.Name + ", no longer works there"
+			line("Person", strings.TrimSuffix(p.Name+", "+p.Role, ", ")+", no longer works there")
+			continue
 		}
-		line("Person", who)
+		line("Person", strings.Trim(p.Name+", "+p.Role+", "+strings.Join(mails, " ")+", "+p.Call, ", "))
 	}
 	for _, d := range w.Deals {
 		a := ""

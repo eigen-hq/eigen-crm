@@ -177,8 +177,6 @@ const learnFrom, paceFrom = 8, 5
 var usualChances = map[Stage][2]int{Found: {5, 30}, Contacted: {10, 21}, Talking: {30, 30}, Offer: {60, 21}}
 
 func (c *CRM) standing() {
-	op.Enum(c.R, lessQuiet, lessLate)
-	op.Enum(c.R, moveWon, moveLost, moveOn, moveSlipped, moveAmount, moveNew)
 	op.Add(c.R, op.Op{Name: "getOutlook", Kind: op.Read, Title: words.T{De: "Ansehen, wie es steht", En: "See how business stands"},
 		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum."},
 		func(ctx context.Context, in whom) (Outlook, error) { return c.outlook(ctx, in) })

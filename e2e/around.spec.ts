@@ -40,8 +40,8 @@ test("one yes writes the offer, and it lies there to be checked and sent", async
 test("a web address is enough for a new company", async ({ page }) => {
   await page.goto("/companies");
   await page.getByRole("button", { name: "Dazu", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Firma eintragen" }).click();
-  await page.getByLabel("Name oder Webadresse").fill("kranich-games.example");
+  await page.getByRole("menuitem", { name: "Neuer Kunde" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("kranich-games.example");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kranich Games GmbH");
   await expect(page.getByText(/Spaldingstraße 64, 20097 Hamburg/)).toBeVisible();

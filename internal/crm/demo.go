@@ -98,8 +98,10 @@ func demo(ctx context.Context, k *app.Kit) error {
 		if _, err = c.DB.Insert(ctx, "mailbox", store.Set{"kind": "shared", "address": "hallo@morgenrot.example", "name": "Morgenrot", "sub": "ida", "since": store.Time(now.AddDate(0, -3, 0)), "at": store.Now()}); err != nil {
 			return err
 		}
-		_, _, err = c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at) VALUES (1,'on',1284,?1),(2,'on',412,?1)`, store.Now())
-		return err
+		if _, _, err = c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id,state,seen,looked_at) VALUES (1,'on',1284,?1),(2,'on',412,?1)`, store.Now()); err != nil {
+			return err
+		}
+		return c.demoLeftOut(ctx, at)
 	})
 	if err != nil {
 		return err
@@ -320,6 +322,9 @@ func (c *CRM) demoRest(ctx context.Context, at func(int, string) time.Time) erro
 			}
 		}
 		if err := c.demoDouble(ctx, at); err != nil {
+			return err
+		}
+		if err := c.demoDetails(ctx); err != nil {
 			return err
 		}
 		return c.demoRoutines(ctx)

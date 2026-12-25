@@ -357,6 +357,9 @@ func (c *CRM) mergePeople(ctx context.Context, keep, gone int64) (Person, error)
 		case a.ObjectedAt == "" && a.ConsentAt == "" && b.ConsentAt != "":
 			fill["consent_at"], fill["consent_how"] = b.ConsentAt, b.ConsentHow
 		}
+		if a.Left == "" && b.Left != "" {
+			fill["left_on"] = b.Left
+		}
 		if len(fill) == 0 {
 			return nil
 		}

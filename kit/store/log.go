@@ -167,6 +167,12 @@ type Change struct {
 	After  json.RawMessage `json:"after,omitempty" db:"after,json"`
 }
 
+// Removed is the act that took a row out, if it is one the log knows.
+func (d *DB) Removed(ctx context.Context, table string, row int64) (Entry, bool) {
+	e, err := One[Entry](ctx, d, entries+`WHERE a.id=(SELECT act FROM kit_change WHERE tbl=? AND rid=? AND kind='d' ORDER BY id DESC LIMIT 1)`, table, row)
+	return e, err == nil && e.Op != "-"
+}
+
 // Changes is what an act changed, in order.
 func (d *DB) Changes(ctx context.Context, act int64) ([]Change, error) {
 	return All[Change](ctx, d, `SELECT tbl, rid, kind, before, after FROM kit_change WHERE act=? ORDER BY id`, act)

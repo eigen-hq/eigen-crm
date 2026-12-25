@@ -68,8 +68,8 @@ func daysOf(q string, zone *time.Location) (from, to time.Time, ok bool) {
 
 func (c *CRM) goals() {
 	type single struct {
-		Owner  string `json:"owner,omitempty" jsonschema:"whose goal (sub from listPeople, or me); empty: of all of them together"`
-		Amount int64  `json:"amount" jsonschema:"in cents; 0 takes the goal away"`
+		Owner  op.Mate `json:"owner,omitempty" jsonschema:"whose goal: a colleague's name or me; empty: of all of them together"`
+		Amount int64   `json:"amount" jsonschema:"in cents; 0 takes the goal away"`
 	}
 	type set struct {
 		Quarter string   `json:"quarter,omitempty" jsonschema:"2027-Q1; the running one when left out"`
@@ -102,11 +102,8 @@ func (c *CRM) goals() {
 					if g.Amount < 0 {
 						return fault.Bad("Ein Ziel ist ein Betrag über null. | | ", "A goal is an amount above zero. | | ")
 					}
-					if g.Owner == "me" {
-						g.Owner = me(ctx)
-					}
 					if g.Owner != "" {
-						if _, err := c.Auth.Active(ctx, g.Owner); err != nil {
+						if _, err := c.Auth.Active(ctx, string(g.Owner)); err != nil {
 							return fault.Missing("Diese Kollegin oder diesen Kollegen", "This colleague")
 						}
 					}
@@ -141,10 +138,7 @@ func (w Worth) of(per Per) int64 {
 
 // goal is the goal of the running quarter, or the next one when only that has one, with how it stands.
 func (c *CRM) goal(ctx context.Context, in whom, deals []Deal, o *Outlook, now time.Time) (*Goal, error) {
-	owner := in.Owner
-	if owner == "me" {
-		owner = me(ctx)
-	}
+	owner := string(in.Owner)
 	var gs []Aim
 	for _, q := range []string{quarter(now), quarter(time.Date(now.Year(), now.Month()+3, 1, 0, 0, 0, 0, now.Location()))} {
 		all, err := c.aims(ctx, q)
@@ -190,7 +184,7 @@ func (c *CRM) goal(ctx context.Context, in whom, deals []Deal, o *Outlook, now t
 	}
 	for _, a := range gs {
 		if owner == "" && a.Owner != "" {
-			won, bs, _ := stand(whom{a.Owner}.of(ctx, deals), a.Per)
+			won, bs, _ := stand(whom{op.Whose(a.Owner)}.of(ctx, deals), a.Per)
 			g.People = append(g.People, Part{a.Owner, a.Amount, won, ranged(bs).Likely})
 		}
 	}

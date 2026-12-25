@@ -191,8 +191,9 @@ func (c *CRM) getInTouch(ctx context.Context, in one) error {
 	if err != nil || !r.Quiet {
 		return err // they were in touch since
 	}
-	agreed, against := false, len(w.People) > 0
-	for _, p := range w.People {
+	there := still(w.People)
+	agreed, against := false, len(there) > 0
+	for _, p := range there {
 		agreed = agreed || p.ConsentAt != ""
 		against = against && p.ObjectedAt != ""
 	}

@@ -19,11 +19,11 @@ import (
 // who picked the time through a link at once, everyone else by a mail that waits for a yes.
 
 type movedIn struct {
-	ID      int64  `json:"id" jsonschema:"the meeting's number (moment)"`
-	Start   string `json:"start,omitempty" jsonschema:"the new time in UTC (RFC 3339)"`
-	Minutes int    `json:"minutes,omitempty" jsonschema:"how long; left out: as long as it was"`
-	Off     bool   `json:"off,omitempty" jsonschema:"true: it does not take place"`
-	Known   bool   `json:"known,omitempty" jsonschema:"true: they know already, it was agreed with them. Then only an invitation they have is put right"`
+	ID      int64   `json:"id" jsonschema:"the meeting's number (moment)"`
+	Start   op.Time `json:"start,omitempty" jsonschema:"the new time, 2027-01-05 10:00, local"`
+	Minutes int     `json:"minutes,omitempty" jsonschema:"how long; left out: as long as it was"`
+	Off     bool    `json:"off,omitempty" jsonschema:"true: it does not take place"`
+	Known   bool    `json:"known,omitempty" jsonschema:"true: they know already, it was agreed with them. Then only an invitation they have is put right"`
 }
 
 func (c *CRM) appointments() {
@@ -37,7 +37,7 @@ func (c *CRM) appointments() {
 			if m.Kind != Meeting {
 				return m, fault.New(409, "no-meeting", "Das ist kein Termin. | | Was gesagt wurde, änderst du im Eintrag selbst.", "This is no meeting. | | What was said is changed in the entry itself.").Then("updateMoment")
 			}
-			start := store.Parse(in.Start)
+			start := store.Parse(string(in.Start))
 			if !in.Off && !start.After(time.Now()) {
 				return m, fault.Bad("Wann soll es stattdessen sein? | Der Zeitpunkt fehlt oder ist schon vorbei. | Nenn einen Tag und eine Uhrzeit.", "When should it be instead? | The time is missing or already past. | Name a day and a time.")
 			}
@@ -125,7 +125,7 @@ func (c *CRM) rearrange(ctx context.Context, m Moment, in movedIn) (string, erro
 	inv, ours := c.invitation(ctx, m)
 	s := store.Set{"state": "off"}
 	if !in.Off {
-		start := store.Parse(in.Start)
+		start := store.Parse(string(in.Start))
 		s = m.movedTo(start)
 		s["state"] = "here"
 		if in.Minutes > 0 {
@@ -149,7 +149,7 @@ func (c *CRM) rearrange(ctx context.Context, m Moment, in movedIn) (string, erro
 	if err := c.Desk.Drop(ctx, ref("moment", m.ID), ""); err != nil {
 		return "", err
 	}
-	if at := store.Parse(or(in.Start, m.At)); !in.Off && at.After(time.Now()) && at.Before(time.Now().Add(soonest)) {
+	if at := store.Parse(or(string(in.Start), m.At)); !in.Off && at.After(time.Now()) && at.Before(time.Now().Add(soonest)) {
 		if err := c.Jobs.Add(ctx, "brief", ref("moment", m.ID), one{m.ID}, time.Time{}); err != nil {
 			return "", err
 		}
@@ -307,5 +307,5 @@ func (c *CRM) changedInvitation(ctx context.Context, x Company, in mailIn) (*cha
 	if err != nil {
 		return nil, nil, err
 	}
-	return &change{UID: strings.TrimPrefix(m.Source, "ics:"), Seq: n, Off: m.State == "off"}, &Meet{Title: m.Title, Start: m.At, Minutes: int(over(m).Sub(store.Parse(m.At)).Minutes()), Place: m.Place}, nil
+	return &change{UID: strings.TrimPrefix(m.Source, "ics:"), Seq: n, Off: m.State == "off"}, &Meet{Title: m.Title, Start: op.Time(m.At), Minutes: int(over(m).Sub(store.Parse(m.At)).Minutes()), Place: m.Place}, nil
 }

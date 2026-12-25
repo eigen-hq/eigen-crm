@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,8 +17,9 @@ import (
 )
 
 // Every company has somebody who looks after it: what is prepared for it goes
-// to them. A rule finds them, a person can say otherwise, and customers go to
-// a colleague for a holiday and come back by themselves.
+// to them. A rule finds them, a person can say otherwise. Customers go to a
+// colleague for as long as somebody is away and come back, or for good: then
+// they are shared by who knows them and who has room.
 
 // Handover is customers one colleague looks after for another.
 type Handover struct {
@@ -25,17 +27,21 @@ type Handover struct {
 	From      string `json:"from,omitempty" db:"from_sub"`
 	FromName  string `json:"fromName,omitempty" db:"-"`
 	To        string `json:"to" db:"to_sub"`
-	ToName    string `json:"toName" db:"-"`
+	ToName    string `json:"toName" db:"-" jsonschema:"who took over; several share them: all their names"`
 	CompanyID int64  `json:"companyId,omitempty" db:"company_id" jsonschema:"one company; absent: all customers of the colleague"`
 	Company   string `json:"company,omitempty"`
 	Start     string `json:"start" jsonschema:"the first day"`
-	Until     string `json:"until,omitempty" jsonschema:"the last day; absent: for good"`
+	Until     string `json:"until,omitempty" jsonschema:"the last day, when it is known"`
+	Away      bool   `json:"away,omitempty" jsonschema:"they come back: after the last day, and where none is known when somebody says so. Absent: for good"`
 	State     string `json:"state" jsonschema:"planned, on or over"`
 	Customers int    `json:"customers" jsonschema:"how many went along"`
 	Steps     int    `json:"steps" db:"-" jsonschema:"how many prepared steps went along"`
+
+	Among  []string  `json:"among,omitempty" db:"among,json" jsonschema:"for good to several colleagues: who they are"`
+	Shares []Portion `json:"shares,omitempty" db:"-" jsonschema:"who of them got how many"`
 }
 
-const handoverCols = `SELECT h.id, h.from_sub, h.to_sub, coalesce(h.company_id,0) AS company_id, coalesce(c.name,'') AS company, h.start, h.until, h.state,
+const handoverCols = `SELECT h.id, h.from_sub, h.to_sub, coalesce(h.company_id,0) AS company_id, coalesce(c.name,'') AS company, h.start, h.until, h.away, h.among, h.state,
   (SELECT count(*) FROM handed WHERE handover_id=h.id AND ref LIKE 'company/%') AS customers FROM handover h LEFT JOIN company c ON c.id=h.company_id `
 
 // Mate is a colleague with what they look after.
@@ -54,12 +60,36 @@ type Team struct {
 	Nobodys int    `json:"nobodys" jsonschema:"companies nobody looks after"`
 }
 
+// Portion is what one of several colleagues gets of somebody's customers.
+type Portion struct {
+	To        string   `json:"to"`
+	ToName    string   `json:"toName"`
+	Customers int      `json:"customers" jsonschema:"how many they get"`
+	Known     int      `json:"known" jsonschema:"how many of these they were in touch with in the last year"`
+	Has       int      `json:"has" jsonschema:"how many they look after already"`
+	Names     []string `json:"names" jsonschema:"some of those they get, the ones they know first"`
+	ids       []int64
+}
+
+// Split is how somebody's customers are best shared.
+type Split struct {
+	Customers int       `json:"customers" jsonschema:"how many there are"`
+	Shares    []Portion `json:"shares" jsonschema:"who gets how many, most first"`
+}
+
+type splitIn struct {
+	From  op.Whose  `json:"from" jsonschema:"whose customers; nobody: those nobody looks after"`
+	Among []op.Mate `json:"among,omitempty" jsonschema:"only these colleagues; left out: everyone who looks after customers and is here"`
+}
+
 type handIn struct {
-	CompanyID int64  `json:"companyId,omitempty" jsonschema:"one company; left out: all customers of the colleague in from"`
-	From      string `json:"from,omitempty" jsonschema:"whose customers (sub from listPeople, or me); not needed with companyId"`
-	To        string `json:"to" jsonschema:"who takes over (sub from listPeople, or me)"`
-	Start     string `json:"start,omitempty" jsonschema:"the first day, 2026-01-31; left out: from now on"`
-	Until     string `json:"until,omitempty" jsonschema:"the last day; on the day after everything goes back by itself. Left out: for good"`
+	CompanyID int64     `json:"companyId,omitempty" jsonschema:"one company; left out: all customers of the colleague in from"`
+	From      op.Whose  `json:"from,omitempty" jsonschema:"whose customers; nobody: all that nobody looks after; not needed with companyId"`
+	To        op.Mate   `json:"to,omitempty" jsonschema:"who takes over. For good it may be left out: then they are shared the way getSplit says"`
+	Among     []op.Mate `json:"among,omitempty" jsonschema:"or for good to several colleagues, who share them the way getSplit says"`
+	Start     op.Day    `json:"start,omitempty" jsonschema:"the first day; left out: from now on"`
+	Until     op.Day    `json:"until,omitempty" jsonschema:"they are away until this day; on the day after everything goes back by itself"`
+	Away      bool      `json:"away,omitempty" jsonschema:"they are away and nobody knows for how long: everything goes back with endHandover. Without this and until it is for good"`
 }
 
 func (c *CRM) teaming() {
@@ -68,10 +98,15 @@ func (c *CRM) teaming() {
 		About: "Who looks after how many customers, what waits for whom, who is away and who stands in. For \"who looks after\", \"how much does Ben have\"."},
 		func(ctx context.Context, _ none) (Team, error) { return c.mates(ctx) })
 	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"},
-		About: "Gives one company, or all customers of a colleague, to another colleague: for a holiday (start and until, they come back by themselves) or for good. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went and when they come back."},
+		About: "Gives one company, or all customers of a colleague or of nobody, to somebody else: while a colleague is away (until, or away when nobody knows how long) or for good, then also to several who share them. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went to whom and when they come back."},
 		c.handOver)
+	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
+		About: "Who best takes over the customers of a colleague who leaves for good, or those nobody looks after: each goes to whoever was in touch with them most in the last year, the rest to whoever has the fewest. Only a look: handOver does it."},
+		func(ctx context.Context, in splitIn) (Split, error) {
+			return c.split(ctx, ofWhom(in.From), subs(in.Among))
+		})
 	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"},
-		About: "Ends a handover now, because the colleague is back early or it is not needed: everything that went along goes back. Its number is in getTeam."},
+		About: "A colleague is back, or a handover is not needed: ends it now, and everything that went along goes back. Its number is in getTeam."},
 		func(ctx context.Context, in one) (Handover, error) {
 			h, err := store.One[Handover](ctx, c.DB, handoverCols+`WHERE h.id=? AND h.state<>'over'`, in.ID)
 			if errors.Is(err, store.ErrNone) {
@@ -79,9 +114,6 @@ func (c *CRM) teaming() {
 			}
 			if err != nil {
 				return h, err
-			}
-			if h.Until == "" {
-				h.Until = c.day(0)
 			}
 			return c.named(ctx, h), c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error { return c.giveBack(ctx, h) })
 		})
@@ -100,8 +132,55 @@ func (c *CRM) somebody(ctx context.Context, sub string) string {
 }
 
 func (c *CRM) named(ctx context.Context, h Handover) Handover {
-	h.FromName, h.ToName = c.somebody(ctx, h.From), c.somebody(ctx, h.To)
+	h.FromName, h.ToName = c.somebody(ctx, h.From), c.takers(ctx, h)
 	return h
+}
+
+// takers are the names of all who take over.
+func (c *CRM) takers(ctx context.Context, h Handover) string {
+	if len(h.Among) == 0 {
+		return c.somebody(ctx, h.To)
+	}
+	var names []string
+	for _, s := range h.Among {
+		names = append(names, or(c.somebody(ctx, s), "?"))
+	}
+	return listed(names, said(ctx, " und ", " and "))
+}
+
+// passes says for the log from whom to whom.
+func (c *CRM) passes(ctx context.Context, h Handover) string {
+	from := said(ctx, "Ohne jemanden", "Without anyone")
+	if h.From != "" {
+		from = or(c.somebody(ctx, h.From), "?")
+	}
+	return from + " → " + or(c.takers(ctx, h), "?")
+}
+
+// listed is one, two and three.
+func listed(names []string, and string) string {
+	if n := len(names) - 1; n > 0 {
+		return strings.Join(names[:n], ", ") + and + names[n]
+	}
+	return strings.Join(names, "")
+}
+
+// ofWhom is the owner somebody means: nobody's have none.
+func ofWhom(w op.Whose) string {
+	if w == op.Nobody {
+		return ""
+	}
+	return string(w)
+}
+
+func subs(ms []op.Mate) []string {
+	var out []string
+	for _, m := range ms {
+		if !slices.Contains(out, string(m)) {
+			out = append(out, string(m))
+		}
+	}
+	return out
 }
 
 // manyOfUs says whether there is a team at all: where one person runs it, nothing of one shows.
@@ -229,35 +308,56 @@ func (c *CRM) mates(ctx context.Context) (Team, error) {
 }
 
 func (c *CRM) handOver(ctx context.Context, in handIn) (Handover, error) {
-	h := Handover{From: in.From, To: in.To, CompanyID: in.CompanyID, Start: in.Start, Until: in.Until}
-	for _, s := range []*string{&h.From, &h.To} {
-		if *s == "me" {
-			*s = me(ctx)
-		}
-	}
+	h := Handover{From: ofWhom(in.From), To: string(in.To), Among: subs(in.Among), CompanyID: in.CompanyID, Start: string(in.Start), Until: string(in.Until), Away: in.Away || in.Until != ""}
 	if h.CompanyID != 0 {
 		x, err := c.company(ctx, h.CompanyID)
 		if err != nil {
 			return h, err
 		}
 		h.From, h.Company = x.Owner, x.Name
-	} else if h.From == "" {
+	} else if in.From == "" {
 		return h, fault.Bad("Wessen Kunden sollen weitergehen? | | Nenn den Menschen, oder eine einzelne Firma.", "Whose customers should go? | | Name the person, or a single company.")
 	}
-	to, err := c.Auth.Active(ctx, h.To)
-	if err != nil {
-		return h, err
+	switch several := h.To == "" && len(h.Among) != 1; {
+	case several && (h.Away || h.CompanyID != 0):
+		return h, fault.Bad("Wer übernimmt? | Aufteilen kann ich nur alle Kunden von jemandem, und nur für immer. | Nenn einen Menschen.", "Who takes over? | I can only share all customers of somebody, and only for good. | Name one person.")
+	case several && len(h.Among) == 0:
+		s, err := c.split(ctx, h.From, nil)
+		if err != nil {
+			return h, err
+		}
+		for _, x := range s.Shares {
+			h.Among = append(h.Among, x.To)
+		}
 	}
-	if h.From == h.To {
-		return h, fault.Bad(to.Name+" kümmert sich schon darum. | | Nimm jemand anderen.", to.Name+" looks after them already. | | Choose someone else.")
+	if len(h.Among) == 1 {
+		h.To = h.Among[0]
+	}
+	if h.To != "" {
+		h.Among = nil
+	}
+	if h.From == "" && h.Away {
+		return h, fault.Bad("Um diese Firmen kümmert sich niemand, also können sie auch zu niemandem zurück. | | Gib sie für immer weiter.", "Nobody looks after these companies, so they cannot go back to anyone. | | Hand them over for good.")
 	}
 	today := c.day(0)
 	h.Start = max(h.Start, today)
-	if first := store.Parse(h.Start); first.IsZero() || h.Until != "" && (store.Parse(h.Until).IsZero() || h.Until < h.Start) {
-		return h, fault.Bad("Diese Tage passen nicht zusammen. | Der letzte Tag liegt vor dem ersten, oder ich habe ihn nicht verstanden. | Nenn beide, zum Beispiel vom 5. bis zum 16. Januar.", "These days do not fit. | The last one lies before the first, or I did not understand it. | Name both, such as from January 5 to 16.")
+	if h.Until != "" && h.Until < h.Start {
+		return h, fault.Bad("Diese Tage passen nicht zusammen. | Der letzte Tag liegt vor dem ersten. | Nenn beide, zum Beispiel vom 5. bis zum 16. Januar.", "These days do not fit. | The last one lies before the first. | Name both, such as from January 5 to 16.")
 	}
-	if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM handover WHERE from_sub=? AND company_id IS NULL AND state<>'over' AND until<>'' AND start<=? AND until>=?`, h.To, or(h.Until, h.Start), h.Start); err != nil || n > 0 {
-		return h, errors.Join(err, fault.New(409, "away-too", to.Name+" ist in dieser Zeit selbst nicht da. | Jemand vertritt "+to.Name+" dann schon. | Nimm jemand anderen.", to.Name+" is away then too. | Someone stands in for them already. | Choose someone else."))
+	for _, sub := range append(slices.Clone(h.Among), h.To) {
+		if sub == "" {
+			continue
+		}
+		to, err := c.Auth.Active(ctx, sub)
+		if err != nil {
+			return h, err
+		}
+		if h.From == sub {
+			return h, fault.Bad(to.Name+" kümmert sich schon darum. | | Nimm jemand anderen.", to.Name+" looks after them already. | | Choose someone else.")
+		}
+		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM handover WHERE from_sub=? AND company_id IS NULL AND state<>'over' AND away AND start<=? AND (until='' OR until>=?)`, sub, or(h.Until, h.Start), h.Start); err != nil || n > 0 {
+			return h, errors.Join(err, fault.New(409, "away-too", to.Name+" ist in dieser Zeit selbst nicht da. | Jemand vertritt "+to.Name+" dann schon. | Nimm jemand anderen.", to.Name+" is away then too. | Someone stands in for them already. | Choose someone else."))
+		}
 	}
 	h.State = "on"
 	if h.Start > today {
@@ -278,11 +378,11 @@ func (c *CRM) handOver(ctx context.Context, in handIn) (Handover, error) {
 			}
 		}
 		if h.CompanyID != 0 {
-			store.Note(ctx, ref("company", h.CompanyID), h.Company+": "+to.Name)
+			store.Note(ctx, ref("company", h.CompanyID), h.Company+": "+c.takers(ctx, h))
 		} else {
-			store.Note(ctx, "", or(c.somebody(ctx, h.From), "?")+" → "+to.Name)
+			store.Note(ctx, "", c.passes(ctx, h))
 		}
-		row := store.Set{"from_sub": h.From, "to_sub": h.To, "start": h.Start, "until": h.Until, "state": h.State, "by_sub": me(ctx), "at": store.Now()}
+		row := store.Set{"from_sub": h.From, "to_sub": h.To, "among": js(append([]string{}, h.Among...)), "start": h.Start, "until": h.Until, "away": h.Away, "state": h.State, "by_sub": me(ctx), "at": store.Now()}
 		if h.CompanyID != 0 {
 			row["company_id"] = h.CompanyID
 		}
@@ -301,11 +401,111 @@ func (c *CRM) handOver(ctx context.Context, in handIn) (Handover, error) {
 	})
 }
 
+// split shares somebody's customers, or nobody's. Knowing a customer counts for more than having room.
+func (c *CRM) split(ctx context.Context, from string, among []string) (Split, error) {
+	out := Split{Shares: []Portion{}}
+	people, err := c.Auth.People(ctx)
+	if err != nil {
+		return out, err
+	}
+	var can []*Portion
+	busy := false
+	for _, p := range people {
+		if p.Sub == from || len(among) > 0 && !slices.Contains(among, p.Sub) {
+			continue
+		}
+		if _, away := c.standIn(ctx, p.Sub); away && len(among) == 0 {
+			continue
+		}
+		s := &Portion{To: p.Sub, ToName: p.Name, Names: []string{}}
+		if s.Has, err = store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE owner=?`, p.Sub); err != nil {
+			return out, err
+		}
+		busy = busy || s.Has > 0
+		can = append(can, s)
+	}
+	type firm struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+	}
+	xs, err := store.All[firm](ctx, c.DB, `SELECT id, name FROM company WHERE owner=? ORDER BY id`, from)
+	if err != nil || len(can) == 0 {
+		return out, err
+	}
+	type hand struct {
+		ID  int64  `json:"id"`
+		Sub string `json:"sub"`
+	}
+	hands, err := store.All[hand](ctx, c.DB, `SELECT m.company_id AS id, m.by_sub AS sub FROM moment m JOIN company c ON c.id=m.company_id WHERE c.owner=? AND m.by_sub<>'' AND m.dir<>'none' AND m.state<>'off' AND m.thread NOT LIKE 'many:%' AND m.at>=? GROUP BY m.company_id, m.by_sub ORDER BY count(*) DESC, max(m.at) DESC`, from, ago(365))
+	if err != nil {
+		return out, err
+	}
+	knows := map[int64]*Portion{}
+	for _, h := range hands {
+		if i := slices.IndexFunc(can, func(s *Portion) bool { return s.To == h.Sub }); i >= 0 && knows[h.ID] == nil {
+			knows[h.ID] = can[i]
+		}
+	}
+	give := func(s *Portion, x firm) {
+		if s.Customers, s.ids = s.Customers+1, append(s.ids, x.ID); len(s.Names) < 5 {
+			s.Names = append(s.Names, x.Name)
+		}
+	}
+	for _, x := range xs {
+		if s := knows[x.ID]; s != nil {
+			s.Known++
+			give(s, x)
+		}
+	}
+	for _, x := range xs {
+		if knows[x.ID] != nil {
+			continue
+		}
+		var least *Portion
+		for _, s := range can { // who looks after none so far does something else here, unless they were named
+			if (len(among) > 0 || !busy || s.Has > 0) && (least == nil || s.Has+s.Customers < least.Has+least.Customers) {
+				least = s
+			}
+		}
+		give(least, x)
+	}
+	slices.SortStableFunc(can, func(a, b *Portion) int { return b.Customers - a.Customers })
+	for _, s := range can {
+		if s.Customers > 0 {
+			out.Customers, out.Shares = out.Customers+s.Customers, append(out.Shares, *s)
+		}
+	}
+	return out, nil
+}
+
 // handedSteps picks the prepared steps about companies that are part of a handover (?1).
 const handedSteps = `(ref IN (SELECT ref FROM handed WHERE handover_id=?1 AND ref LIKE 'company/%') OR ref IN (SELECT 'moment/'||m.id FROM moment m WHERE 'company/'||m.company_id IN (SELECT ref FROM handed WHERE handover_id=?1)))`
 
 // giveTo moves the customers and what is open with them. How was it is asked of the one who was there.
 func (c *CRM) giveTo(ctx context.Context, h *Handover) error {
+	if len(h.Among) == 0 {
+		if err := c.giveSome(ctx, h, h.To, `? IN (0,id)`, h.CompanyID); err != nil {
+			return err
+		}
+	} else {
+		s, err := c.split(ctx, h.From, h.Among)
+		if err != nil {
+			return err
+		}
+		for _, x := range s.Shares {
+			if err := c.giveSome(ctx, h, x.To, `id IN (`+those(x.ids)+`)`); err != nil {
+				return err
+			}
+		}
+		h.Shares = s.Shares
+	}
+	if !h.Away { // for good is over at once: nothing comes back
+		h.State = "over"
+	}
+	return c.DB.Update(ctx, "handover", h.ID, store.Set{"state": h.State})
+}
+
+func (c *CRM) giveSome(ctx context.Context, h *Handover, to, which string, args ...any) error {
 	end := "9"
 	if h.Until != "" {
 		end = store.Time(store.Parse(h.Until).AddDate(0, 0, 1))
@@ -314,34 +514,33 @@ func (c *CRM) giveTo(ctx context.Context, h *Handover) error {
 		_, n, err = c.DB.Exec(ctx, q, args...)
 		return n, err
 	}
-	n, err := run(`INSERT INTO handed (handover_id,ref) SELECT ?,'company/'||id FROM company WHERE owner=? AND ? IN (0,id)`, h.ID, h.From, h.CompanyID)
+	n, err := run(`INSERT INTO handed (handover_id,ref) SELECT ?,'company/'||id FROM company WHERE owner=? AND `+which, append([]any{h.ID, h.From}, args...)...)
 	if err != nil {
 		return err
 	}
-	h.Customers = int(n)
-	const among = `'company/'||company_id IN (SELECT ref FROM handed WHERE handover_id=?1)`
+	h.Customers += int(n)
+	const mine = `owner=?2 AND 'company/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`
+	const among = `company_id IN (SELECT id FROM company WHERE ` + mine + `)`
 	// Whoever a person names stays: mail read later does not change it.
 	const fix = `fixed=(SELECT json_group_array(value) FROM (SELECT value FROM json_each(fixed) UNION SELECT 'owner'))`
+	// The companies go last: by them the rest is found, also when several share them.
 	for _, q := range []string{
 		`INSERT INTO handed (handover_id,ref) SELECT ?1,'promise/'||id FROM promise WHERE state='open' AND ours AND owner=?2 AND ` + among,
 		`INSERT INTO handed (handover_id,ref) SELECT ?1,'moment/'||id FROM moment WHERE kind='meeting' AND state='here' AND by_sub=?2 AND at>?4 AND at<?5 AND ` + among,
-		`UPDATE company SET owner=?3, ` + fix + ` WHERE 'company/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
-		`UPDATE promise SET owner=?3 WHERE 'promise/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
-		`UPDATE moment SET by_sub=?3 WHERE 'moment/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
+		`UPDATE promise SET owner=?3 WHERE owner=?2 AND 'promise/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
+		`UPDATE moment SET by_sub=?3 WHERE by_sub=?2 AND 'moment/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
 	} {
-		if _, err := run(q, h.ID, h.From, h.To, store.Now(), end); err != nil {
+		if _, err := run(q, h.ID, h.From, to, store.Now(), end); err != nil {
 			return err
 		}
 	}
-	steps, err := run(`UPDATE proposal SET for_sub=?3 WHERE state IN ('open','later','timed','failed') AND for_sub IN ('',?2) AND kind NOT IN (?4,?5) AND `+handedSteps, h.ID, h.From, h.To, stepAfter, stepEvening)
-	h.Steps = int(steps)
-	if err == nil && h.Until == "" { // for good is over at once: nothing comes back
-		h.State = "over"
-	}
+	steps, err := run(`UPDATE proposal SET for_sub=?3 WHERE state IN ('open','later','timed','failed') AND for_sub IN ('',?2) AND kind NOT IN (?4,?5) AND (ref IN (SELECT 'company/'||id FROM company WHERE `+mine+`) OR ref IN (SELECT 'moment/'||id FROM moment WHERE `+among+`))`, h.ID, h.From, to, stepAfter, stepEvening)
 	if err != nil {
 		return err
 	}
-	return c.DB.Update(ctx, "handover", h.ID, store.Set{"state": h.State})
+	h.Steps += int(steps)
+	_, err = run(`UPDATE company SET owner=?3, `+fix+` WHERE `+mine, h.ID, h.From, to)
+	return err
 }
 
 // giveBack ends a handover: what went along and is still with the stand-in goes back, and so does what
@@ -350,15 +549,19 @@ func (c *CRM) giveBack(ctx context.Context, h Handover) error {
 	if h.State == "planned" {
 		return c.DB.Delete(ctx, "handover", h.ID)
 	}
-	store.Note(ctx, "", or(c.somebody(ctx, h.To), "?")+" → "+or(c.somebody(ctx, h.From), "?"))
-	if _, err := c.Auth.Active(ctx, h.From); err == nil && h.Until != "" {
+	store.Note(ctx, "", c.passes(ctx, Handover{From: h.To, To: h.From}))
+	if _, err := c.Auth.Active(ctx, h.From); err == nil && h.Away {
+		with := h.To // where they are now: whoever stands in may be away in turn
+		if o, ok := c.standIn(ctx, h.To); ok {
+			with = o.To
+		}
 		for _, q := range []string{
-			`UPDATE proposal SET for_sub=?2 WHERE state IN ('open','later','failed') AND for_sub=?3 AND kind NOT IN ('after','evening') AND ?4<>'' AND ` + handedSteps,
-			`UPDATE promise SET owner=?2 WHERE state='open' AND owner=?3 AND ?4<>'' AND 'promise/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
-			`UPDATE moment SET by_sub=?2 WHERE by_sub=?3 AND at>?4 AND 'moment/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
-			`UPDATE company SET owner=?2 WHERE owner=?3 AND ?4<>'' AND 'company/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
+			`UPDATE proposal SET for_sub=?2 WHERE state IN ('open','later','failed') AND for_sub IN (?3,?5) AND kind NOT IN ('after','evening') AND ?4<>'' AND ` + handedSteps,
+			`UPDATE promise SET owner=?2 WHERE state='open' AND owner IN (?3,?5) AND ?4<>'' AND 'promise/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
+			`UPDATE moment SET by_sub=?2 WHERE by_sub IN (?3,?5) AND at>?4 AND 'moment/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
+			`UPDATE company SET owner=?2 WHERE owner IN (?3,?5) AND ?4<>'' AND 'company/'||id IN (SELECT ref FROM handed WHERE handover_id=?1)`,
 		} {
-			if _, _, err := c.DB.Exec(ctx, q, h.ID, h.From, h.To, store.Now()); err != nil {
+			if _, _, err := c.DB.Exec(ctx, q, h.ID, h.From, h.To, store.Now(), with); err != nil {
 				return err
 			}
 		}
@@ -377,7 +580,7 @@ func (c *CRM) teamwork(ctx context.Context) error {
 			if h.State == "on" {
 				return c.giveBack(ctx, h)
 			}
-			store.Note(ctx, "", or(c.somebody(ctx, h.From), "?")+" → "+or(c.somebody(ctx, h.To), "?"))
+			store.Note(ctx, "", c.passes(ctx, h))
 			h.State = "on"
 			return c.giveTo(ctx, &h)
 		})
@@ -419,47 +622,42 @@ func (c *CRM) orphans(ctx context.Context) error {
 	return nil
 }
 
-// successor recommends who takes over: whoever knows most of them already, else whoever has the fewest.
+// successor recommends who takes over from somebody who is gone, in one card with one yes.
 func (c *CRM) successor(ctx context.Context, gone string, people []who.Person) (desk.Proposal, bool, error) {
-	n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE owner=?`, gone)
-	if err != nil {
+	s, err := c.split(ctx, gone, nil)
+	if err != nil || len(s.Shares) == 0 {
 		return desk.Proposal{}, false, err
 	}
-	var best, admin who.Person
-	knows, load := -1, 0
+	in := handIn{From: op.Whose(gone)}
+	var de, en []string
+	for _, x := range s.Shares {
+		in.Among = append(in.Among, op.Mate(x.To))
+		known := words.T{}
+		if x.Known > 0 {
+			known = words.T{De: ", " + itoa(x.Known) + " davon schon in Kontakt", En: ", in touch with " + itoa(x.Known) + " of them already"}
+		}
+		name, _, _ := strings.Cut(x.ToName, " ")
+		de, en = append(de, name+" ("+itoa(x.Customers)+known.De+")"), append(en, name+" ("+itoa(x.Customers)+known.En+")")
+	}
+	why := words.T{De: "Am besten teilen sie sich auf: ", En: "They are best shared: "}
+	if len(s.Shares) == 1 {
+		in.To, in.Among = in.Among[0], nil
+		why = words.T{De: "Am besten passt es zu ", En: "It suits best: "}
+	}
+	why = words.T{De: why.De + listed(de, " und ") + ".", En: why.En + listed(en, " and ") + "."}
+	admin := ""
 	for _, p := range people {
-		if _, away := c.standIn(ctx, p.Sub); away || p.Sub == gone {
-			continue
-		}
-		if p.Admin && admin.Sub == "" {
-			admin = p
-		}
-		k, err := store.One[int](ctx, c.DB, `SELECT count(DISTINCT m.company_id) FROM moment m JOIN company c ON c.id=m.company_id WHERE c.owner=? AND m.by_sub=? AND m.dir<>'none' AND m.at>=?`, gone, p.Sub, ago(365))
-		if err != nil {
-			return desk.Proposal{}, false, err
-		}
-		l, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE owner=?`, p.Sub)
-		if err != nil {
-			return desk.Proposal{}, false, err
-		}
-		if k > knows || k == knows && l < load {
-			best, knows, load = p, k, l
+		if _, away := c.standIn(ctx, p.Sub); p.Admin && !away {
+			admin = p.Sub
+			break
 		}
 	}
-	if best.Sub == "" {
-		return desk.Proposal{}, false, nil
-	}
-	name, take := or(c.somebody(ctx, gone), "?"), first(best.Name)
-	take, _, _ = strings.Cut(take, " ")
-	why := words.T{De: take + " hat gerade am wenigsten Kunden.", En: take + " has the fewest customers right now."}
-	if knows > 0 {
-		why = words.T{De: take + " hatte mit " + few(knows, "einer davon", "davon") + " schon zu tun und kennt sie am besten.", En: take + " has been in touch with " + itoa(knows) + " of them and knows them best."}
-	}
-	in, _ := json.Marshal(handIn{From: gone, To: best.Sub})
-	return desk.Proposal{Op: "handOver", Kind: "handOver", Input: in, For: admin.Sub, Rank: 5,
+	name := or(c.somebody(ctx, gone), "?")
+	raw, _ := json.Marshal(in)
+	return desk.Proposal{Op: "handOver", Kind: "handOver", Input: raw, For: admin, Rank: 5,
 		Title: words.T{De: "Wer übernimmt die Kunden von " + name + "?", En: "Who takes over the customers of " + name + "?"}.Both(),
-		Why: words.T{De: "Das Konto ist gesperrt oder gelöscht, und " + few(n, "eine Firma hat", "Firmen haben") + " jetzt niemanden, der sich kümmert. ",
-			En: "The account is locked or gone, and nobody looks after " + itoa(n) + " of your companies now. "}.Both() + why.Both(),
+		Why: words.T{De: "Das Konto ist gesperrt oder gelöscht, und " + few(s.Customers, "eine Firma hat", "Firmen haben") + " jetzt niemanden, der sich kümmert. ",
+			En: "The account is locked or gone, and nobody looks after " + itoa(s.Customers) + " of your companies now. "}.Both() + why.Both(),
 		Without: words.T{De: "Was dort ansteht, sieht jeder und fühlt sich niemand zuständig.", En: "Everyone sees what comes up there, and nobody feels it is theirs."}.Both()}, true, nil
 }
 

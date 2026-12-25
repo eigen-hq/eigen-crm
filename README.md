@@ -11,7 +11,8 @@ The name is a working title. In the code it is only `crm`.
 ## What it does
 
 - **Reads along.** Mail, meeting invitations, notes, calls you tell it about. Newsletters, private
-  mail and suppliers stay out. Every fact shows the sentence it comes from.
+  mail and suppliers stay out; whom it left out and why you can look up, and take in after all. Every
+  fact shows the sentence it comes from.
 - **Reads what they send.** The PDF, Word, Excel or photo that comes with a mail is read with it: a
   requirement, an order, a signed offer. What stands in it is found like what stands in a mail.
 - **Has your papers at hand.** The price list, the certificate, the terms: what goes to customers again
@@ -20,9 +21,13 @@ The name is a working title. In the code it is only `crm`.
 - **Takes what you have.** Your customer list as it is: Excel, CSV, a phone's contacts, the photo of a
   business card, or all files of your old CRM at once, with its deals and what was said. It works out what
   each file and column holds and shows what will come of it. Then it gives you the sums to compare and
-  names whom somebody should call. One undo takes all of it back. Out again as Excel or CSV.
+  names whom somebody should call. One undo takes all of it back. Out again as Excel or
+  CSV, with your own details, and every note if you want.
 - **Fills itself.** A name or a web address is enough, or a first mail: it reads the company's own website
   once, the way a guest would, and adds what stands there, each with the page it is from.
+- **Finds them the way you say it.** "Frau Sommer from the hotel", half a name, a street, a word
+  somebody wrote. Or a sentence: "customers in Hamburg above €1,000 a month nobody spoke
+  to since October" becomes a list, one message to all of them, or a spreadsheet, always of the same ones.
 - **Keeps it tidy.** One entry per customer: what is most likely the same it lays down as one card. Any
   way of writing a phone number finds who called.
 - **Prepares.** One step per customer when there is a reason: they wrote, a promise is due, an offer
@@ -41,7 +46,9 @@ The name is a working title. In the code it is only `crm`.
   reach. After it, one field to say how it went. Tap a number to call; when nobody picks up, the call
   comes back by itself at another time of day.
 - **Keeps the team together.** Every customer has somebody responsible. Going on leave? "Anna is away
-  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves.
+  from Monday, Ben takes over": her customers and what is open go to him, and come back by themselves,
+  or when she says she is back. When somebody leaves for good, it says who knows whom and who has
+  room, and one yes shares them out.
 - **Says how business stands.** What is likely to come in, as an honest range, what is stuck, and why
   deals were lost. The program counts, not the model.
 - **Finds customers.** Say in your words who fits. It searches, reads their pages and shows why each

@@ -65,6 +65,7 @@ type Op struct {
 	card  func(ctx context.Context, in json.RawMessage) (title, ref string)
 	asks  func(ctx context.Context, in json.RawMessage) bool
 	what  string
+	reads reading
 	may   func(ctx context.Context, in json.RawMessage) error
 }
 
@@ -76,12 +77,46 @@ type Registry struct {
 	Ask func(ctx context.Context, o *Op, in json.RawMessage, title, ref, why string) (any, error)
 	// Alone says whether the app's agent may do this by itself, without a yes.
 	Alone func(ctx context.Context, o *Op) bool
+	// People are the colleagues who are here and those who left, for whoever calls them by name.
+	People func(ctx context.Context) (here, left []who.Person, err error)
+	// Zone is the company's: a time without one is meant there.
+	Zone *time.Location
 
 	types map[reflect.Type]*jsonschema.Schema
+	// used are the types that stand in an operation: from then on they are what they are.
+	used  map[reflect.Type]string
+	named map[string]named
 }
 
 func New(db *store.DB) *Registry {
-	return &Registry{DB: db, ops: map[string]*Op{}, types: map[reflect.Type]*jsonschema.Schema{reflect.TypeFor[json.RawMessage](): {Type: "object", AdditionalProperties: &jsonschema.Schema{}}}}
+	r := &Registry{DB: db, ops: map[string]*Op{}, types: said(), used: map[reflect.Type]string{}, named: map[string]named{}}
+	r.types[reflect.TypeFor[json.RawMessage]()] = &jsonschema.Schema{Type: "object", AdditionalProperties: &jsonschema.Schema{}}
+	return r
+}
+
+// shape keeps how a type looks. Too late it would be known in some operations and not in others, and
+// those would take any word: that is a mistake of ours, which the first start shows.
+func (r *Registry) shape(t reflect.Type, s *jsonschema.Schema) {
+	if o := r.used[t]; o != "" {
+		panic(fmt.Sprintf("%s stands in %s already: say what it looks like before", t, o))
+	}
+	r.types[t] = s
+}
+
+// use marks every type an operation takes or answers.
+func (r *Registry) use(o string, t reflect.Type) {
+	if r.used[t] != "" {
+		return
+	}
+	r.used[t] = o
+	switch t.Kind() {
+	case reflect.Pointer, reflect.Slice, reflect.Array, reflect.Map:
+		r.use(o, t.Elem())
+	case reflect.Struct:
+		for i := range t.NumField() {
+			r.use(o, t.Field(i).Type)
+		}
+	}
 }
 
 // Enum names the values a string type may take. Before the operations that use it.
@@ -90,12 +125,12 @@ func Enum[T ~string](r *Registry, values ...T) {
 	for _, v := range values {
 		vs = append(vs, string(v))
 	}
-	r.types[reflect.TypeFor[T]()] = &jsonschema.Schema{Type: "string", Enum: vs}
+	r.shape(reflect.TypeFor[T](), &jsonschema.Schema{Type: "string", Enum: vs})
 }
 
 // Shape says how a type that writes itself looks to the outside, such as a day
 // as text. Before the operations that use it.
-func Shape[T any](r *Registry, s *jsonschema.Schema) { r.types[reflect.TypeFor[T]()] = s }
+func Shape[T any](r *Registry, s *jsonschema.Schema) { r.shape(reflect.TypeFor[T](), s) }
 
 // Option adds to an operation what depends on its input's type.
 type Option[I any] func(*Op)
@@ -163,6 +198,9 @@ func Add[I, O any](r *Registry, o Op, f func(ctx context.Context, in I) (O, erro
 		panic(o.Name + " takes and answers a struct: a list goes into a field, so there is room for more later")
 	}
 	o.out = reflect.TypeFor[O]()
+	r.use(o.Name, reflect.TypeFor[I]())
+	r.use(o.Name, o.out)
+	o.reads = r.reads(reflect.TypeFor[I](), o.In)
 	var err error
 	if o.check, err = o.In.Resolve(nil); err != nil {
 		panic(fmt.Sprintf("%s: %v", o.Name, err))
@@ -323,6 +361,9 @@ func (r *Registry) do(ctx context.Context, name string, raw json.RawMessage) (an
 				return nil, badInput(name, err)
 			}
 		}
+	}
+	if v, raw, err = o.read(ctx, v, raw); err != nil {
+		return nil, err
 	}
 	if err := o.check.Validate(v); err != nil {
 		return nil, badInput(name, err)

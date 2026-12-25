@@ -162,7 +162,7 @@ func after(s, mark string) string {
 	return strings.TrimSpace(line)
 }
 
-func demoForm(f map[string]bool, _, text string) any {
+func demoForm(f map[string]bool, system, text string) any {
 	if v := demoList(f, text); v != nil {
 		return v
 	}
@@ -175,6 +175,8 @@ func demoForm(f map[string]bool, _, text string) any {
 		return demoWording(text)
 	case f["sentence"]:
 		return demoOnly(text)
+	case f["noneSince"]:
+		return demoWish(system, text)
 	case f["topic"]:
 		return demoAsked(text)
 	case f["keptIds"]:

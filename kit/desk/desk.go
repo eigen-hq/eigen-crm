@@ -145,13 +145,13 @@ func New(r *op.Registry) *Desk {
 			return d.change(ctx, in.ID, store.Set{"state": "no", "answer": in.Reason})
 		})
 	type later struct {
-		ID    int64  `json:"id" jsonschema:"the proposal's number"`
-		Until string `json:"until" jsonschema:"when it comes back: a day (2026-01-31) or a time in UTC (RFC 3339)"`
+		ID    int64   `json:"id" jsonschema:"the proposal's number"`
+		Until op.When `json:"until" jsonschema:"when it comes back: a day, 2026-01-31, or a time, 2026-01-31 10:00, local"`
 	}
 	op.Add(r, op.Op{Name: "postponeProposal", Kind: op.Write, Title: words.T{De: "Auf später gelegt", En: "Put off"},
 		About: "Puts a prepared step off until a day or time; it comes back by itself. With a time that has passed it is back at once, also one agreed for later."},
 		func(ctx context.Context, in later) (Proposal, error) {
-			t := store.Parse(in.Until)
+			t := store.Parse(string(in.Until))
 			if t.IsZero() {
 				return Proposal{}, fault.Bad("Wann soll das wiederkommen? | Ich habe keinen Tag verstanden. | Nenn einen Tag, zum Beispiel nächsten Montag.", "When should this come back? | I did not understand a day. | Name a day, such as next Monday.")
 			}
@@ -169,8 +169,8 @@ func New(r *op.Registry) *Desk {
 func (d *Desk) Share(may func(ctx context.Context) bool) {
 	d.shared = func(ctx context.Context) bool { return may == nil || may(ctx) }
 	type hand struct {
-		ID int64  `json:"id" jsonschema:"the proposal's number"`
-		To string `json:"to,omitempty" jsonschema:"the colleague's sub from listPeople, or me; left out: whoever comes first"`
+		ID int64   `json:"id" jsonschema:"the proposal's number"`
+		To op.Mate `json:"to,omitempty" jsonschema:"a colleague: name or me; left out: whoever comes first"`
 	}
 	op.Add(d.r, op.Op{Name: "handProposal", Kind: op.Write, Title: words.T{De: "Weitergegeben", En: "Handed on"},
 		About: "Hands a prepared step to a colleague, takes one over (to: me), or leaves it to whoever comes first."},
@@ -180,11 +180,8 @@ func (d *Desk) Share(may func(ctx context.Context) bool) {
 				return p, err
 			}
 			defer free()
-			if in.To == "me" {
-				in.To = who.From(ctx).Sub
-			}
 			if in.To != "" {
-				c, err := d.person(ctx, in.To)
+				c, err := d.person(ctx, string(in.To))
 				if err != nil {
 					return p, err
 				}
@@ -195,7 +192,7 @@ func (d *Desk) Share(may func(ctx context.Context) bool) {
 				}
 			}
 			store.Note(ctx, p.Ref, p.Title)
-			p.For = in.To
+			p.For = string(in.To)
 			return p, d.r.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 				if err := d.r.DB.Update(ctx, "proposal", p.ID, store.Set{"for_sub": in.To}); err != nil || d.Handed == nil {
 					return err
@@ -218,7 +215,7 @@ func (d *Desk) person(ctx context.Context, sub string) (who.Person, error) {
 type acceptIn struct {
 	ID      int64          `json:"id" jsonschema:"the proposal's number"`
 	Title   string         `json:"title,omitempty" jsonschema:"its title word for word; an assistant gives it, so that the person sees what they agree to"`
-	At      string         `json:"at,omitempty" jsonschema:"when to do it, if not now: a time in UTC (RFC 3339)"`
+	At      op.Time        `json:"at,omitempty" jsonschema:"when to do it, if not now: a time, 2026-01-31 10:00, local"`
 	Changes map[string]any `json:"changes,omitempty" jsonschema:"fields of its input the person changed on the page, by name"`
 }
 
@@ -239,7 +236,7 @@ func (d *Desk) Get(ctx context.Context, id int64) (Proposal, error) {
 		err = store.ErrNone // someone else's
 	}
 	if err != nil {
-		return p, fault.Missing("Dieser Vorschlag", "This suggestion").With(err)
+		return p, fault.Missing("Diesen Vorschlag", "This suggestion").With(err)
 	}
 	return p, nil
 }
@@ -357,7 +354,7 @@ func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 			run = ctx // an AI's change is its own call, with what it may do by itself
 		}
 	}
-	if at := store.Parse(in.At); in.At != "" {
+	if at := store.Parse(string(in.At)); in.At != "" {
 		if o == nil || at.Before(time.Now().Add(-time.Minute)) || at.After(time.Now().AddDate(1, 0, 0)) {
 			return Accepted{}, fault.Bad("Wann soll das passieren? | Diese Zeit geht nicht. | Nenn eine, die noch kommt, zum Beispiel morgen um 8.", "When should this happen? | That time does not work. | Name one that is still to come, such as tomorrow at 8.")
 		}

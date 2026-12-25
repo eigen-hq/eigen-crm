@@ -115,8 +115,8 @@ func ago(days int) string { return store.Time(time.Now().AddDate(0, 0, -days)) }
 type momentIn struct {
 	CompanyID int64   `json:"companyId"`
 	Kind      Kind    `json:"kind"`
-	At        string  `json:"at,omitempty" jsonschema:"when: a day (2026-01-31) or a time in UTC (RFC 3339); now when left out. In the future for a meeting to come"`
-	EndAt     string  `json:"endAt,omitempty" jsonschema:"when it ends, after at; left out: nobody said"`
+	At        op.When `json:"at,omitempty" jsonschema:"when: a day, 2026-01-31, or a time, 2026-01-31 10:00, local; now when left out. In the future for a meeting to come"`
+	EndAt     op.When `json:"endAt,omitempty" jsonschema:"when it ends, after at; left out: nobody said"`
 	Title     string  `json:"title,omitempty" jsonschema:"what it was about, in a few words"`
 	Text      string  `json:"text,omitempty" jsonschema:"what was said, as told, in full: facts, promises and the next step are read from it"`
 	Place     string  `json:"place,omitempty"`
@@ -186,9 +186,7 @@ func (c *CRM) moments() {
 			}
 			at := time.Now()
 			if in.At != "" {
-				if at = store.Parse(in.At); at.IsZero() {
-					return Moment{}, fault.Bad("Wann war das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag, zum Beispiel gestern.", "When was that? | I did not understand the day. | Name a day, such as yesterday.")
-				}
+				at = store.Parse(string(in.At))
 			}
 			if in.Kind == Mail || in.Kind == Asked {
 				return Moment{}, fault.Bad("Mails und Anfragen der Webseite kommen von selbst herein. | | Für etwas, das jemand erzählt hat, nimm eine Notiz.", "Mail and enquiries of the website come in by themselves. | | For something someone told you, use a note.")
@@ -197,7 +195,7 @@ func (c *CRM) moments() {
 			if in.Dir == "us" || in.Dir == "them" {
 				dir = in.Dir
 			}
-			end := store.Parse(in.EndAt)
+			end := store.Parse(string(in.EndAt))
 			if !end.IsZero() && end.Before(at) {
 				return Moment{}, endsFirst
 			}
@@ -251,12 +249,12 @@ func (c *CRM) moments() {
 			return ms[0], err
 		})
 	type update struct {
-		ID    int64   `json:"id"`
-		At    *string `json:"at,omitempty"`
-		EndAt *string `json:"endAt,omitempty" jsonschema:"left out: it stays as long as it was"`
-		Title *string `json:"title,omitempty"`
-		Text  *string `json:"text,omitempty"`
-		Place *string `json:"place,omitempty"`
+		ID    int64    `json:"id"`
+		At    *op.When `json:"at,omitempty"`
+		EndAt *op.When `json:"endAt,omitempty" jsonschema:"left out: it stays as long as it was"`
+		Title *string  `json:"title,omitempty"`
+		Text  *string  `json:"text,omitempty"`
+		Place *string  `json:"place,omitempty"`
 	}
 	op.Add(c.R, op.Op{Name: "updateMoment", Kind: op.Write, Title: words.T{De: "Eintrag geändert", En: "Changed an entry"},
 		About: "Changes a call, a meeting or a note: completes what was said, puts right when and where it was. A meeting that is still to come moves with changeAppointment. Mails stay as they were written."},
@@ -274,11 +272,11 @@ func (c *CRM) moments() {
 			}
 			s := store.Set{}
 			at, end := store.Parse(m.At), store.Parse(m.EndAt)
-			for i, v := range []*string{in.At, in.EndAt} {
+			for i, v := range []*op.When{in.At, in.EndAt} {
 				if v == nil {
 					continue
 				}
-				t := store.Parse(*v)
+				t := store.Parse(string(*v))
 				if t.IsZero() {
 					return m, fault.Bad("Wann ist das? | Ich habe den Tag nicht verstanden. | Nenn einen Tag und eine Uhrzeit.", "When is that? | I did not understand the day. | Name a day and a time.")
 				}
@@ -309,10 +307,10 @@ func (c *CRM) moments() {
 			return c.moment(ctx, m.ID)
 		})
 	type list struct {
-		CompanyID int64  `json:"companyId,omitempty"`
-		Before    string `json:"before,omitempty" jsonschema:"only what was before this time, to see older ones"`
-		Q         string `json:"q,omitempty" jsonschema:"words to look for in everything that was said, with all companies or one"`
-		Limit     int    `json:"limit,omitempty" jsonschema:"30 when left out"`
+		CompanyID int64   `json:"companyId,omitempty"`
+		Before    op.When `json:"before,omitempty" jsonschema:"only what was before this day or time, to see older ones"`
+		Q         string  `json:"q,omitempty" jsonschema:"words to look for in everything that was said, with all companies or one"`
+		Limit     int     `json:"limit,omitempty" jsonschema:"30 when left out"`
 	}
 	op.Add(c.R, op.Op{Name: "listMoments", Kind: op.Read, Title: words.T{De: "Gesagtes durchsuchen", En: "Look through what was said"},
 		About: "Mails, calls, meetings and notes, newest first: of one company, or those in which words appear, also in the files that came with them. For questions like who asked about delivery times. With q the text around the words comes along, and the file it stands in."},
@@ -321,7 +319,7 @@ func (c *CRM) moments() {
 				in.Limit = 30
 			}
 			if in.Before == "" {
-				in.Before = store.Now()
+				in.Before = op.When(store.Now())
 			}
 			where, args := `WHERE m.state<>'off' AND m.at<? AND (?=0 OR m.company_id=?)`, []any{in.Before, in.CompanyID, in.CompanyID}
 			for _, w := range strings.Fields(in.Q) {

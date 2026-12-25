@@ -234,6 +234,13 @@ func New(ctx context.Context, a App, log *slog.Logger, demo bool, dir string) (*
 	if k.Auth, err = auth.New(db, ac, c.Secret); err != nil {
 		return nil, err
 	}
+	k.R.Zone = c.Zone
+	k.R.People = func(ctx context.Context) (here, left []who.Person, err error) {
+		if here, err = k.Auth.People(ctx); err == nil {
+			left, err = k.Auth.Left(ctx)
+		}
+		return here, left, err
+	}
 	k.Cell = &cell.Cell{
 		TokenURL: env("OIDC_TOKEN_URL", strings.TrimSuffix(ac.Issuer, "/")+"/protocol/openid-connect/token"), ClientID: ac.ClientID, ClientSecret: ac.ClientSecret,
 		API: env("PLATFORM_API_URL", ""), Audience: env("PLATFORM_API_AUDIENCE", ""), Scope: env("PLATFORM_API_SCOPE", ""),

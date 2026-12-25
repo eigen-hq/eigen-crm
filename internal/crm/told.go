@@ -76,7 +76,7 @@ func (c *CRM) agreed(ctx context.Context, x Company, m Moment, q met, person int
 			if old := store.Parse(a.At).In(c.Config.Zone); whole && !a.onlyDay() { // another day, the same time
 				at = time.Date(at.Year(), at.Month(), at.Day(), old.Hour(), old.Minute(), 0, 0, c.Config.Zone)
 			}
-			in.Start = store.Time(at)
+			in.Start = op.Time(store.Time(at))
 		}
 		if a.Booked { // a mail leaves with it at once: that needs a yes
 			raw, _ := json.Marshal(in)
@@ -130,7 +130,8 @@ func (c *CRM) agreed(ctx context.Context, x Company, m Moment, q met, person int
 	return id, c.with(ctx, id, with)
 }
 
-// worksThere is the key of the fact that somebody is gone: nobody writes to them any more, and what was said stays.
+// worksThere is the key of the fact that somebody is gone, which was read and nobody has confirmed yet: nobody writes
+// to them any more, and what was said stays.
 var worksThere = words.T{De: "Arbeitet dort", En: "Works there"}
 
 // noLonger keeps that somebody has left, and offers to take them out where that can be done.
@@ -151,8 +152,9 @@ func (c *CRM) noLonger(ctx context.Context, x Company, p Person, m Moment, file 
 	return id, err
 }
 
+// hasLeft says whether somebody no longer works there: a person said so, or it was read.
 func (c *CRM) hasLeft(ctx context.Context, person int64) bool {
-	n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM fact WHERE person_id=? AND key IN (?,?) AND old=0`, person, worksThere.De, worksThere.En)
+	n, err := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM person WHERE id=? AND left_on<>'') + (SELECT count(*) FROM fact WHERE person_id=? AND key IN (?,?) AND old=0)`, person, person, worksThere.De, worksThere.En)
 	return err == nil && n > 0
 }
 

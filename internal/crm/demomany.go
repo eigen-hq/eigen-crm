@@ -248,7 +248,7 @@ func (c *CRM) demoMany(ctx context.Context, at func(int, string) time.Time) erro
 		return err
 	}
 	insa := Person{Name: "Insa Behrens", Mails: []string{"behrens@planwerk-nordheide.example"}}
-	xs, err := c.find(ctx, findIn{Only: onlyCustomers, Limit: most})
+	xs, err := c.find(ctx, findIn{Which: Which{Only: onlyCustomers}, Limit: most})
 	if err != nil {
 		return err
 	}

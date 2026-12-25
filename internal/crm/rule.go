@@ -66,6 +66,7 @@ func (c *CRM) contact(ctx context.Context, x Company, people []Person) (Contact,
 	if err != nil {
 		return Contact{}, err
 	}
+	people = still(people)
 	agreed, against := false, len(people) > 0
 	for _, p := range people {
 		agreed = agreed || p.ConsentAt != ""
