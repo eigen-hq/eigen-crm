@@ -8,6 +8,7 @@ export { titled } from "./title.svelte.ts";
 export { asFault, call, download, Fault, fileOf, fileURL, hear, lastAct, ops, tableURL, upload, type Ops, type Uploaded } from "./api.ts";
 export { data, onChange, onTalk, type Data } from "./data.svelte.ts";
 export { at, go, links } from "./router.svelte.ts";
+export { lazy, pages } from "./pages.svelte.ts";
 export { cards, type CardProps, type Proposal } from "./cards.svelte.ts";
 export { Doing, news, tell, undo, wrong } from "./say.svelte.ts";
 export { talk } from "./talk.svelte.ts";

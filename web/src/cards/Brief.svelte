@@ -90,7 +90,7 @@
     gap: 14px;
   }
   .at b {
-    font-size: var(--t-num, 32px);
+    font-size: var(--t-num, 2rem);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     letter-spacing: var(--tr-t);

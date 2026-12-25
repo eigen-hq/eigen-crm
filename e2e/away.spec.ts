@@ -97,3 +97,24 @@ test("someone else on the device neither sees nor sends it, and signing out clea
   await page.waitForURL((u) => u.pathname === "/");
   expect(await kept(page)).toHaveLength(0);
 });
+
+test("a page is loaded when one goes there, and a file the server no longer has opens the page anew", async ({ browser }) => {
+  // Without the worker, which would keep every page on the device.
+  const c = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce" });
+  const page = await c.newPage(), got: string[] = [];
+  page.on("request", (r) => /\/assets\/(Find|Deals)-.*\.js$/.test(r.url()) && got.push(r.url()));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(got).toEqual([]);
+  let gone = 1;
+  await page.route(/\/assets\/Find-.*\.js$/, (r) => (gone-- > 0 ? r.fulfill({ status: 404 }) : r.continue()));
+  await page.getByRole("link", { name: "Neue Kunden" }).click();
+  await expect(page).toHaveURL(/\/find$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // It stays away: one word about it and a way on, not a page that turns in circles.
+  await page.route(/\/assets\/Deals-.*\.js$/, (r) => r.fulfill({ status: 404 }));
+  await page.getByRole("link", { name: "Pipeline" }).click();
+  await expect(page.getByRole("heading", { name: "Diese Seite lässt sich gerade nicht öffnen." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Noch einmal versuchen" })).toBeVisible();
+  await c.close();
+});

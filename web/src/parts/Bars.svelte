@@ -40,18 +40,19 @@
 
 <style>
   .bars {
+    --y: 4rem; /* the room for the amounts and the months grows with the letters */
     position: relative;
     height: 240px;
-    padding: 14px 0 28px 64px;
+    padding: 14px 0 1.75rem var(--y);
   }
   .grid {
     position: absolute;
-    inset: 14px 0 28px;
+    inset: 14px 0 1.75rem;
   }
   .grid span {
     position: absolute;
     right: 0;
-    left: 64px;
+    left: var(--y);
     height: 1px;
     background: var(--hl);
   }
@@ -185,11 +186,8 @@
   }
   @media (max-width: 720px) {
     .bars {
+      --y: 3.5rem;
       height: 200px;
-      padding-left: 56px;
-    }
-    .grid span {
-      left: 56px;
     }
   }
 </style>

@@ -102,5 +102,11 @@
   }
   .add {
     justify-self: start;
+    max-width: 100%;
+    height: auto;
+    min-height: 38px;
+    padding-block: 6px;
+    text-align: left;
+    white-space: normal;
   }
 </style>
