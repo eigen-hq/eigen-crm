@@ -56,7 +56,7 @@ type Written struct {
 func (c *CRM) offering() {
 	op.Enum(c.R, units...)
 	c.Jobs.Daily("offers", 5, -1, c.offersOut)
-	op.Add(c.R, op.Op{Name: "writeOffer", Kind: op.Write, Title: words.T{De: "Angebot geschrieben", En: "Wrote an offer"}, Lasting: "the draft stays in the other app",
+	op.Add(c.R, op.Op{Name: "writeOffer", Kind: op.Write, Title: words.T{De: "Angebot geschrieben", En: "Wrote an offer"}, Does: words.T{De: "Angebot schreiben", En: "Write an offer"}, Lasting: words.T{De: "Der Entwurf bleibt in der anderen App.", En: "The draft stays in the other app."}.Both(),
 		About: "Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer: the person checks and sends it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent."},
 		c.writeOffer)
 }

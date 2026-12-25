@@ -211,7 +211,7 @@ func (c *CRM) people() {
 			k.Facts, err = store.All[Fact](ctx, c.DB, factCols+`WHERE f.person_id=? AND f.old=0 ORDER BY f.id DESC`, in.ID)
 			return k, err
 		})
-	op.Add(c.R, op.Op{Name: "createPerson", Kind: op.Write, Title: words.T{De: "Mensch angelegt", En: "Added a person"},
+	op.Add(c.R, op.Op{Name: "createPerson", Kind: op.Write, Title: words.T{De: "Mensch angelegt", En: "Added a person"}, Does: words.T{De: "Mensch anlegen", En: "Add a person"},
 		About: "Adds someone at a company we know. Look with findPeople first. A customer without a company gets a company of their own with sole set."},
 		func(ctx context.Context, in personIn) (Person, error) {
 			s := in.set()
@@ -247,7 +247,7 @@ func (c *CRM) people() {
 		ID int64 `json:"id"`
 		personIn
 	}
-	op.Add(c.R, op.Op{Name: "updatePerson", Kind: op.Write, Title: words.T{De: "Mensch geändert", En: "Changed a person"},
+	op.Add(c.R, op.Op{Name: "updatePerson", Kind: op.Write, Title: words.T{De: "Mensch geändert", En: "Changed a person"}, Does: words.T{De: "Mensch ändern", En: "Change a person"},
 		About: "Changes someone's details or moves them to another company. Only the fields given change. What is set here stays: the AI does not write over it later."},
 		func(ctx context.Context, in update) (Person, error) {
 			p, err := c.person(ctx, in.ID)
@@ -274,7 +274,7 @@ func (c *CRM) people() {
 		Yes bool   `json:"yes" jsonschema:"true: they agreed to be sent offers. false: they do not want to be approached"`
 		How string `json:"how" jsonschema:"when and how they said so, such as: asked for our news at the fair on 3 March. This is the proof."`
 	}
-	op.Add(c.R, op.Op{Name: "noteConsent", Kind: op.Write, Title: words.T{De: "Einwilligung festgehalten", En: "Noted a consent"},
+	op.Add(c.R, op.Op{Name: "noteConsent", Kind: op.Write, Title: words.T{De: "Einwilligung festgehalten", En: "Noted a consent"}, Does: words.T{De: "Einwilligung festhalten", En: "Note a consent"},
 		About: "Keeps that someone agreed to being sent offers, or that they do not want to be approached. Only what they really said, with when and how: it is the proof the law asks for. When they do not want it any more, keep that right away, without asking."},
 		func(ctx context.Context, in consent) (Person, error) {
 			p, err := c.person(ctx, in.ID)

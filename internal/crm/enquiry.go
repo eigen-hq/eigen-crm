@@ -124,7 +124,7 @@ func (c *CRM) enquiries() {
 		Privacy *string  `json:"privacy,omitempty" jsonschema:"address of our privacy notice; empty: the one found on our website"`
 		Imprint *string  `json:"imprint,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the enquiry page"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "saveEnquiryPage", Kind: op.Write, Title: words.T{De: "Anfrageseite geändert", En: "Changed the enquiry page"}, Does: words.T{De: "Anfrageseite ändern", En: "Change the enquiry page"}, Lasting: store.WhyAnew,
 		About: "Changes who gets new enquiries from the website, which privacy notice the pages for visitors link, or closes the page."},
 		func(ctx context.Context, in in) (EnquiryPage, error) {
 			for _, v := range []*string{in.Privacy, in.Imprint} {
@@ -167,7 +167,7 @@ func (c *CRM) enquiries() {
 		ID int64 `json:"id"`
 		Ad bool  `json:"ad" jsonschema:"true: it is advertising, out with it. false: it is none, take it in"`
 	}
-	op.Add(c.R, op.Op{Name: "sortEnquiry", Kind: op.Write, Title: words.T{De: "Anfrage sortiert", En: "Sorted an enquiry"},
+	op.Add(c.R, op.Op{Name: "sortEnquiry", Kind: op.Write, Title: words.T{De: "Anfrage sortiert", En: "Sorted an enquiry"}, Does: words.T{De: "Anfrage sortieren", En: "Sort an enquiry"},
 		About: "Corrects how an enquiry of the website was sorted: takes one in that was thrown out as advertising, or throws one out that is advertising after all, with the entry it had made."},
 		func(ctx context.Context, in sorted) (Enquiry, error) {
 			one := func() (Enquiry, error) { return store.One[Enquiry](ctx, c.DB, enquiryCols+`WHERE e.id=?`, in.ID) }

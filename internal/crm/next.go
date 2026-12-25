@@ -74,7 +74,7 @@ func (c *CRM) stepping() {
 		CompanyID int64  `json:"companyId"`
 		What      string `json:"what,omitempty" jsonschema:"what it should do, in the person's words; empty: whatever matters most now"`
 	}
-	op.Add(c.R, op.Op{Name: "prepareNext", Kind: op.Write, Title: words.T{De: "Nächsten Schritt angestoßen", En: "Asked for the next step"},
+	op.Add(c.R, op.Op{Name: "prepareNext", Kind: op.Write, Title: words.T{De: "Nächsten Schritt angestoßen", En: "Asked for the next step"}, Does: words.T{De: "Nächsten Schritt vorbereiten", En: "Prepare the next step"},
 		About: "Has the next step with a company worked out in the background and laid on the desk. For many companies at once or when the person does not wait for it; in a conversation write the mail yourself with sendMail instead."},
 		func(ctx context.Context, in prepare) (Done, error) {
 			x, err := c.company(ctx, in.CompanyID)

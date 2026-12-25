@@ -61,7 +61,7 @@ func (k *Kit) sendTable(w http.ResponseWriter, r *http.Request) error {
 // TookAlong notes in the log who took a whole table out of the app, and how much of it: that has no undo,
 // and whoever answers for the data wants to know. An operation that hands a table to an assistant calls it too.
 func (k *Kit) TookAlong(ctx context.Context, name string, s table.Sheet) error {
-	ctx = store.Begin(ctx, &store.Act{Op: name, Title: words.T{De: "Als Tabelle mitgenommen", En: "Took along as a table"}, Lasting: "it is out"})
+	ctx = store.Begin(ctx, &store.Act{Op: name, Title: words.T{De: "Als Tabelle mitgenommen", En: "Took along as a table"}, Lasting: store.WhyOut})
 	return k.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		store.Note(ctx, "", fmt.Sprintf("%s: %d", s.Name, len(s.Rows)))
 		return nil

@@ -1128,7 +1128,7 @@ func (c *CRM) lists() {
 			}
 			return c.preview(ctx, s), nil
 		})
-	op.Add(c.R, op.Op{Name: "takeInContacts", Kind: op.Write, Title: words.T{De: "Kontakte übernommen", En: "Took in contacts"},
+	op.Add(c.R, op.Op{Name: "takeInContacts", Kind: op.Write, Title: words.T{De: "Kontakte übernommen", En: "Took in contacts"}, Does: words.T{De: "Kontakte übernehmen", En: "Take in contacts"},
 		About: "Takes in the companies and people of a list, a business card, a signature or what somebody dictates, all at once. It finds those we know by number, domain, address or name and fills only what is missing there. With one or a few people, do it right away: for the picture of a card give entries with what you read. With a longer list look with readContacts first, tell the person in two or three sentences what would come of it (how many are new, whom we know, what stays out, whether they come in as customers, what per and owners assume) with a link to [the list](#list/NUMBERS OF THE FILES, such as 12,13), and call this after their yes. Afterwards say what compared and needs answer. One undo takes all of it back."},
 		func(ctx context.Context, in listIn) (TakenIn, error) {
 			s, err := c.given(ctx, in)

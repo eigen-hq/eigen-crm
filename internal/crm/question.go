@@ -54,7 +54,7 @@ func (c *CRM) questions() {
 	type ask struct {
 		Text string `json:"text" jsonschema:"the question, such as: what do they use for it today?"`
 	}
-	op.Add(c.R, op.Op{Name: "askOfAll", Kind: op.Write, Title: words.T{De: "Frage an alle Firmen gestellt", En: "Asked a question of every company"},
+	op.Add(c.R, op.Op{Name: "askOfAll", Kind: op.Write, Title: words.T{De: "Frage an alle Firmen gestellt", En: "Asked a question of every company"}, Does: words.T{De: "Frage an alle Firmen stellen", En: "Ask a question of every company"},
 		About: "Keeps something the person wants to know of every company, and has it answered for each from everything that was said, now and whenever something new comes in. For a one-time question across companies use listMoments and findCompanies instead."},
 		func(ctx context.Context, in ask) (Question, error) {
 			if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
@@ -108,7 +108,7 @@ func (c *CRM) questions() {
 			}
 			return Questions{qs}, nil
 		})
-	op.Add(c.R, op.Op{Name: "dropQuestion", Kind: op.Write, Title: words.T{De: "Frage an alle entfernt", En: "Deleted a question about everyone"},
+	op.Add(c.R, op.Op{Name: "dropQuestion", Kind: op.Write, Title: words.T{De: "Frage an alle entfernt", En: "Deleted a question about everyone"}, Does: words.T{De: "Frage an alle entfernen", En: "Delete a question about everyone"},
 		About: "Stops asking something of every company. The answers go with it."},
 		func(ctx context.Context, in one) (Done, error) {
 			if err := c.DB.Delete(ctx, "question", in.ID); err != nil {

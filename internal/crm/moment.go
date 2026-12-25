@@ -177,7 +177,7 @@ func (c *CRM) mentioned(ctx context.Context, company int64, text string) (out []
 }
 
 func (c *CRM) moments() {
-	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Title: words.T{De: "Festgehalten", En: "Noted"},
+	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Title: words.T{De: "Festgehalten", En: "Noted"}, Does: words.T{De: "Festhalten, was war", En: "Note what happened"},
 		About: "Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. Facts, promises and the next step are then read from it by themselves: do not add those again."},
 		func(ctx context.Context, in momentIn) (Moment, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -256,7 +256,7 @@ func (c *CRM) moments() {
 		Text  *string  `json:"text,omitempty"`
 		Place *string  `json:"place,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "updateMoment", Kind: op.Write, Title: words.T{De: "Eintrag geändert", En: "Changed an entry"},
+	op.Add(c.R, op.Op{Name: "updateMoment", Kind: op.Write, Title: words.T{De: "Eintrag geändert", En: "Changed an entry"}, Does: words.T{De: "Eintrag ändern", En: "Change an entry"},
 		About: "Changes a call, a meeting or a note: completes what was said, puts right when and where it was. A meeting that is still to come moves with changeAppointment. Mails stay as they were written."},
 		func(ctx context.Context, in update) (Moment, error) {
 			m, err := c.moment(ctx, in.ID)

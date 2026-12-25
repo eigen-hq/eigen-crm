@@ -61,7 +61,7 @@ func (c *CRM) leavingOut() {
 	type sender struct {
 		Address string `json:"address" jsonschema:"from listLeftOut"`
 	}
-	op.Add(c.R, op.Op{Name: "takeInSender", Kind: op.Write, Title: words.T{De: "Doch aufgenommen", En: "Taken in after all"},
+	op.Add(c.R, op.Op{Name: "takeInSender", Kind: op.Write, Title: words.T{De: "Doch aufgenommen", En: "Taken in after all"}, Does: words.T{De: "Doch aufnehmen", En: "Take in after all"},
 		About: "A sender who was left out belongs here after all: makes the company and brings in their mail of the last months."},
 		func(ctx context.Context, in sender) (Company, error) {
 			k := strings.ToLower(strings.TrimSpace(in.Address))

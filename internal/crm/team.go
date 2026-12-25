@@ -97,7 +97,7 @@ func (c *CRM) teaming() {
 	op.Add(c.R, op.Op{Name: "getTeam", Kind: op.Read, Title: words.T{De: "Team ansehen", En: "See the team"},
 		About: "Who looks after how many customers, what waits for whom, who is away and who stands in. For \"who looks after\", \"how much does Ben have\"."},
 		func(ctx context.Context, _ none) (Team, error) { return c.mates(ctx) })
-	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"},
+	op.Add(c.R, op.Op{Name: "handOver", Kind: op.Write, Title: words.T{De: "Kunden übergeben", En: "Handed over customers"}, Does: words.T{De: "Kunden übergeben", En: "Hand over customers"},
 		About: "Gives one company, or all customers of a colleague or of nobody, to somebody else: while a colleague is away (until, or away when nobody knows how long) or for good, then also to several who share them. What waits on the desk for these customers, open promises and meetings go along. Say afterwards how many went to whom and when they come back."},
 		c.handOver, op.May(c.mayHandOver))
 	op.Add(c.R, op.Op{Name: "getSplit", Kind: op.Read, Title: words.T{De: "Aufteilung ansehen", En: "See how to share"},
@@ -105,7 +105,7 @@ func (c *CRM) teaming() {
 		func(ctx context.Context, in splitIn) (Split, error) {
 			return c.split(ctx, ofWhom(in.From), subs(in.Among))
 		})
-	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"},
+	op.Add(c.R, op.Op{Name: "endHandover", Kind: op.Write, Title: words.T{De: "Kunden zurückgegeben", En: "Gave customers back"}, Does: words.T{De: "Kunden zurückgeben", En: "Give customers back"},
 		About: "A colleague is back, or a handover is not needed: ends it now, and everything that went along goes back. Its number is in getTeam."},
 		func(ctx context.Context, in one) (Handover, error) {
 			h, err := store.One[Handover](ctx, c.DB, handoverCols+`WHERE h.id=? AND h.state<>'over'`, in.ID)

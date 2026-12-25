@@ -54,15 +54,17 @@
 
   const yes = (at?: string) =>
     doing.do(async () => {
-      if (look.by && !at) {
-        const r = await forCard(p.id, () => look.by!(input, p));
+      // The card may be gone from the page before the answer is here: what follows goes by how it looked.
+      const { by, did, lasting, then } = look;
+      if (by && !at) {
+        const r = await forCard(p.id, () => by(input, p));
         if (r === undefined) return void ((more = ""), draft.set(kept, undefined)); // it waits for a network, and that was said
-        settle(look.did ? say(look.did) : t("Erledigt.", "Done."), { undo: !look.lasting });
-        return look.then?.(r);
+        settle(did ? say(did) : t("Erledigt.", "Done."), { undo: !lasting });
+        return then?.(r);
       }
       const r = await call<{ result?: unknown }>("acceptProposal", { id: p.id, at, changes: Object.keys(patch).length ? patch : undefined });
-      settle(at ? t(`Abgemacht: ${when(at)}.`, `Agreed: ${when(at)}.`) : look.did ? say(look.did) : t("Erledigt.", "Done."), { undo: !look.lasting });
-      if (!at) look.then?.(r?.result);
+      settle(at ? t(`Abgemacht: ${when(at)}.`, `Agreed: ${when(at)}.`) : did ? say(did) : t("Erledigt.", "Done."), { undo: !lasting });
+      if (!at) then?.(r?.result);
     }, true);
   const times = () => {
     const monday = [1, 2, 3, 4, 5, 6, 7].find((n) => new Date(ahead(n, 12)).getUTCDay() === 1)!;

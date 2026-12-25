@@ -65,7 +65,7 @@ func (c *CRM) settings() {
 		Alone     *string `json:"alone,omitempty" jsonschema:"ask or answers"`
 		QuietDays *int    `json:"quietDays,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "saveSettings", Kind: op.Write, Title: words.T{De: "Einstellungen geändert", En: "Changed the settings"}, Does: words.T{De: "Einstellungen ändern", En: "Change the settings"}, Lasting: store.WhyAnew,
 		About: "Changes the settings given. To let the AI answer by itself use answerAlone."},
 		func(ctx context.Context, in in) (Settings, error) {
 			if in.Alone != nil && *in.Alone != "ask" && *in.Alone != "answers" || in.Lang != nil && *in.Lang != "de" && *in.Lang != "en" || in.QuietDays != nil && (*in.QuietDays < 1 || *in.QuietDays > 90) {
@@ -91,7 +91,7 @@ func (c *CRM) settings() {
 			c.DB.Tell("kit_setting")
 			return c.current(ctx), nil
 		})
-	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "answerAlone", Kind: op.Reach, Title: words.T{De: "Die KI allein antworten lassen", En: "Let the AI answer by itself"}, Lasting: store.WhyAnew,
 		About: "Lets the AI answer people who wrote first by itself, half an hour later, so one can still stop it. Only when the person asks for exactly that. Back to asking each time: saveSettings with alone: ask."},
 		func(ctx context.Context, _ none) (Settings, error) {
 			if err := c.DB.SetSetting(ctx, "alone", "answers"); err != nil {
@@ -105,7 +105,7 @@ func (c *CRM) settings() {
 	type website struct {
 		Website string `json:"website"`
 	}
-	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Lasting: "settings are set anew",
+	op.Add(c.R, op.Op{Name: "learnAboutUs", Kind: op.Write, Title: words.T{De: "Unsere Webseite gelesen", En: "Read our website"}, Does: words.T{De: "Unsere Webseite lesen", En: "Read our website"}, Lasting: store.WhyAnew,
 		About: "Reads our own website and writes down what we do, for whom and what it costs. The person can change it with saveSettings."},
 		func(ctx context.Context, in website) (Settings, error) {
 			d := host(in.Website)

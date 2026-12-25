@@ -224,7 +224,7 @@ type manyID struct {
 
 func (c *CRM) toMany() {
 	op.Enum(c.R, TopicNews, TopicOffer, TopicOther)
-	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared an email to many"},
+	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared an email to many"}, Does: words.T{De: "Rundmail vorbereiten", En: "Prepare an email to many"},
 		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead."}, c.prepareToMany)
 	op.Add(c.R, op.Op{Name: "getMany", Kind: op.Read, Title: words.T{De: "Rundmail ansehen", En: "See an email to many"},
 		About: "One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together."},
@@ -243,13 +243,13 @@ func (c *CRM) toMany() {
 			}
 			return list{ms}, err
 		})
-	op.Add(c.R, op.Op{Name: "changeMany", Kind: op.Write, Title: words.T{De: "Rundmail geändert", En: "Changed an email to many"},
+	op.Add(c.R, op.Op{Name: "changeMany", Kind: op.Write, Title: words.T{De: "Rundmail geändert", En: "Changed an email to many"}, Does: words.T{De: "Rundmail ändern", En: "Change an email to many"},
 		About: "Changes a message to many before it goes out: the text once for all, in words (say) or typed for one way of speaking, which is carried over to the others; or more companies. What it is about and who may get it is worked out anew. In a talk call sendToMany after it, with the new version."}, c.changeMany)
-	op.Add(c.R, op.Op{Name: "changeOneOfMany", Kind: op.Write, Title: words.T{De: "Eine Mail der Rundmail geändert", En: "Changed one of the emails to many"},
+	op.Add(c.R, op.Op{Name: "changeOneOfMany", Kind: op.Write, Title: words.T{De: "Eine Mail der Rundmail geändert", En: "Changed one of the emails to many"}, Does: words.T{De: "Eine Mail der Rundmail ändern", En: "Change one of the emails to many"},
 		About: "Changes the mail of one company in a message to many before it goes out: takes them out or back in, picks another person there, or gives them a text of their own."}, c.changeOne)
-	op.Add(c.R, op.Op{Name: "tryMany", Kind: op.Write, Lasting: "it is in your own mailbox", Title: words.T{De: "Probe an sich selbst geschickt", En: "Sent a sample to their own mailbox"},
+	op.Add(c.R, op.Op{Name: "tryMany", Kind: op.Write, Lasting: words.T{De: "Sie liegt schon in deinem eigenen Postfach.", En: "It is in your own mailbox already."}.Both(), Title: words.T{De: "Probe an sich selbst geschickt", En: "Sent a sample to their own mailbox"}, Does: words.T{De: "Probe an sich selbst schicken", En: "Send a sample to their own mailbox"},
 		About: "Sends the person themself one mail of a message to many, exactly as this company would get it. Nobody else gets anything."}, c.tryMany)
-	op.Add(c.R, op.Op{Name: "sendToMany", Kind: op.Reach, Title: words.T{De: "Rundmail losgeschickt", En: "Sent an email to many"},
+	op.Add(c.R, op.Op{Name: "sendToMany", Kind: op.Reach, Title: words.T{De: "Rundmail losgeschickt", En: "Sent an email to many"}, Does: words.T{De: "Rundmail losschicken", En: "Send an email to many"},
 		About: "Sends a prepared message to many, one mail after another, from the mailbox of whoever says yes. Also goes on with one that was stopped or stands still. Called by an AI it only shows the person the card with the mails, and nothing goes out before they say yes there."},
 		c.sendToMany, op.Card(func(ctx context.Context, in goIn) (string, string) {
 			m, err := c.theMany(ctx, in.ID)
@@ -259,7 +259,7 @@ func (c *CRM) toMany() {
 			m.Count, _ = c.tally(ctx, m.ID)
 			return m.named(who.From(ctx).Lang), ref("many", m.ID)
 		}))
-	op.Add(c.R, op.Op{Name: "stopMany", Kind: op.Write, Counter: "sendToMany", Lasting: "sendToMany goes on with the rest", Title: words.T{De: "Rundmail angehalten", En: "Stopped an email to many"},
+	op.Add(c.R, op.Op{Name: "stopMany", Kind: op.Write, Counter: "sendToMany", Lasting: words.T{De: "Mit dem Rest geht es weiter, wenn du sie wieder losschickst.", En: "The rest goes on when you send it again (sendToMany)."}.Both(), Title: words.T{De: "Rundmail angehalten", En: "Stopped an email to many"}, Does: words.T{De: "Rundmail anhalten", En: "Stop an email to many"},
 		About: "Stops a message to many that is going out. Whoever has not got it yet does not get it."}, c.stopMany)
 	jobs.Handle(c.Jobs, "many", 1, 20, c.goOn)
 	jobs.Handle(c.Jobs, "manyeach", 2, 3, c.each)

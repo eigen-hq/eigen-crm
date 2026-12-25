@@ -27,7 +27,7 @@ type movedIn struct {
 }
 
 func (c *CRM) appointments() {
-	op.Add(c.R, op.Op{Name: "changeAppointment", Kind: op.Write, Title: words.T{De: "Termin geändert", En: "Changed a meeting"},
+	op.Add(c.R, op.Op{Name: "changeAppointment", Kind: op.Write, Title: words.T{De: "Termin geändert", En: "Changed a meeting"}, Does: words.T{De: "Termin ändern", En: "Change a meeting"},
 		About: "Moves or calls off a meeting, any of them. Who expects us at the old time gets a mail for it, with the changed invitation where they have one: it waits on Today for the person's yes. Only a time the customer picked through someone's link is answered by mail at once. note in the answer says what comes of it."},
 		func(ctx context.Context, in movedIn) (Moment, error) {
 			m, err := c.moment(ctx, in.ID)

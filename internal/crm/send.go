@@ -53,7 +53,7 @@ type Sent struct {
 }
 
 func (c *CRM) sending() {
-	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent an email"},
+	op.Add(c.R, op.Op{Name: "sendMail", Kind: op.Reach, Title: words.T{De: "Mail gesendet", En: "Sent an email"}, Does: words.T{De: "Mail senden", En: "Send an email"},
 		About: "Sends a mail to people at a company, from the mailbox of the colleague who says yes. As an answer with replyTo, with files (our own papers, such as the price list: fileId from listPapers), or with an invitation to a meeting. Write it the way this company's people write: short, concrete, in the recipient's language, one question or one next step. Never promise what nobody said."},
 		c.sendMail, op.Card(func(ctx context.Context, in mailIn) (string, string) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -368,7 +368,7 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 	if err != nil || m.State != "leaving" {
 		return nil // taken back
 	}
-	ctx = store.Begin(ctx, &store.Act{Op: "send", Title: words.T{De: "Mail hinausgegangen", En: "An email went out"}, Lasting: "it is out"})
+	ctx = store.Begin(ctx, &store.Act{Op: "send", Title: words.T{De: "Mail hinausgegangen", En: "An email went out"}, Lasting: store.WhyOut})
 	if l.Booked == nil { // the time they picked themselves
 		var answers *Moment
 		if q, err := c.moment(ctx, l.In.ReplyTo); err == nil {

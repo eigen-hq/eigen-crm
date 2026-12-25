@@ -27,7 +27,7 @@ func (c *CRM) afterwards() {
 		Off        bool    `json:"off,omitempty" jsonschema:"it did not take place: a new date is prepared"`
 		Recordings []int64 `json:"recordings,omitempty" jsonschema:"recordings of it, by file number: they are written down after this"`
 	}
-	op.Add(c.R, op.Op{Name: "logMeetings", Kind: op.Write, Later: true, Title: words.T{De: "Vom Termin erzählt", En: "Told about a meeting"},
+	op.Add(c.R, op.Op{Name: "logMeetings", Kind: op.Write, Later: true, Title: words.T{De: "Vom Termin erzählt", En: "Told about a meeting"}, Does: words.T{De: "Vom Termin erzählen", En: "Tell about a meeting"},
 		About: "Keeps how meetings that are over went, one entry for each, and settles the question about them. For \"it went well at Harms, they take 20 kg\"."},
 		func(ctx context.Context, in struct {
 			Meetings []meets `json:"meetings"`

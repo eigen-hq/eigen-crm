@@ -446,7 +446,7 @@ func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. By number, name, domain or a mail address there."}, c.wholePage)
 	c.newcomers()
-	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Title: words.T{De: "Firma geändert", En: "Changed a company"},
+	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Title: words.T{De: "Firma geändert", En: "Changed a company"}, Does: words.T{De: "Firma ändern", En: "Change a company"},
 		About: "Changes a company's details. Only the fields given change; an empty text clears one. What is set here stays: the AI does not write over it later."},
 		func(ctx context.Context, in companyUpdate) (Company, error) {
 			x, err := c.company(ctx, in.ID)
@@ -490,7 +490,7 @@ func (c *CRM) companies() {
 		ID    int64 `json:"id" named:"companyId" jsonschema:"the company that stays"`
 		Other int64 `json:"other" named:"companyId" jsonschema:"the company that goes into it"`
 	}
-	op.Add(c.R, op.Op{Name: "mergeCompanies", Kind: op.Write, Title: words.T{De: "Firmen zusammengeführt", En: "Merged companies"},
+	op.Add(c.R, op.Op{Name: "mergeCompanies", Kind: op.Write, Title: words.T{De: "Firmen zusammengeführt", En: "Merged companies"}, Does: words.T{De: "Firmen zusammenführen", En: "Merge companies"},
 		About: "Two entries for one company become one: people, deals and everything said move over, gaps are filled."},
 		func(ctx context.Context, in merge) (Company, error) { return c.merge(ctx, in.ID, in.Other) })
 	type out struct {
@@ -498,7 +498,7 @@ func (c *CRM) companies() {
 		PersonID  int64 `json:"personId,omitempty" jsonschema:"or somebody who no longer works there: nobody writes to them any more, what was said with them stays"`
 		MomentID  int64 `json:"momentId,omitempty" jsonschema:"or only this one mail or note"`
 	}
-	op.Add(c.R, op.Op{Name: "leaveOut", Kind: op.Write, Title: words.T{De: "Aus dem CRM genommen", En: "Left out of the CRM"},
+	op.Add(c.R, op.Op{Name: "leaveOut", Kind: op.Write, Title: words.T{De: "Aus dem CRM genommen", En: "Left out of the CRM"}, Does: words.T{De: "Aus dem CRM nehmen", En: "Leave out of the CRM"},
 		About: "Takes something out that does not belong here: a company (a supplier, a private contact), whose mail then stays out for good, or one mail or note, or somebody who no longer works at a company. Undo brings it back."},
 		func(ctx context.Context, in out) (Done, error) {
 			if in.PersonID != 0 {

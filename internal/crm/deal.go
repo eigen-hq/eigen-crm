@@ -315,7 +315,7 @@ func (c *CRM) deals() {
 		CompanyID int64 `json:"companyId"`
 		dealIn
 	}
-	op.Add(c.R, op.Op{Name: "createDeal", Kind: op.Write, Title: words.T{De: "Geschäft angelegt", En: "Added a deal"},
+	op.Add(c.R, op.Op{Name: "createDeal", Kind: op.Write, Title: words.T{De: "Geschäft angelegt", En: "Added a deal"}, Does: words.T{De: "Geschäft anlegen", En: "Add a deal"},
 		About: "Starts a deal with a company: a chance to sell them something. One per thing they might buy; look at getCompany first, it may be there already."},
 		func(ctx context.Context, in create) (Deal, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -344,7 +344,7 @@ func (c *CRM) deals() {
 		ID int64 `json:"id" jsonschema:"the deal's number"`
 		dealIn
 	}
-	op.Add(c.R, op.Op{Name: "updateDeal", Kind: op.Write, Title: words.T{De: "Geschäft geändert", En: "Changed a deal"},
+	op.Add(c.R, op.Op{Name: "updateDeal", Kind: op.Write, Title: words.T{De: "Geschäft geändert", En: "Changed a deal"}, Does: words.T{De: "Geschäft ändern", En: "Change a deal"},
 		About: "Changes a deal: its stage (also won and lost), amount, expected day, or lets it rest until a day. For a won one: until when it runs, the notice period, whether it goes on by itself, and that they stop (left, leftWhy). Never set a won deal to lost because a customer leaves: it was won. Only the fields given change."},
 		func(ctx context.Context, in update) (Deal, error) {
 			d, err := c.deal(ctx, in.ID)

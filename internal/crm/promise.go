@@ -102,7 +102,7 @@ func (c *CRM) promises() {
 		Due       op.Day  `json:"due,omitempty" jsonschema:"the day it is due, 2026-01-31"`
 		Owner     op.Mate `json:"owner,omitempty" jsonschema:"the colleague who takes care of it: a name or me"`
 	}
-	op.Add(c.R, op.Op{Name: "addPromise", Kind: op.Write, Title: words.T{De: "Zusage festgehalten", En: "Noted a promise"},
+	op.Add(c.R, op.Op{Name: "addPromise", Kind: op.Write, Title: words.T{De: "Zusage festgehalten", En: "Noted a promise"}, Does: words.T{De: "Zusage festhalten", En: "Note a promise"},
 		About: "Keeps something to do for a company, or something they said they would do. On its day it comes up by itself, for ours with the work prepared. Promises in mails and notes are kept by themselves."},
 		func(ctx context.Context, in add) (Promise, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -126,7 +126,7 @@ func (c *CRM) promises() {
 		Due   *op.Day  `json:"due,omitempty" jsonschema:"the day it is due; empty: no day"`
 		Owner *op.Mate `json:"owner,omitempty"`
 	}
-	op.Add(c.R, op.Op{Name: "updatePromise", Kind: op.Write, Title: words.T{De: "Zusage geändert", En: "Changed a promise"},
+	op.Add(c.R, op.Op{Name: "updatePromise", Kind: op.Write, Title: words.T{De: "Zusage geändert", En: "Changed a promise"}, Does: words.T{De: "Zusage ändern", En: "Change a promise"},
 		About: "Marks a promise as kept or no longer needed, or changes its day."},
 		func(ctx context.Context, in update) (Promise, error) {
 			p, err := c.promise(ctx, in.ID)
@@ -165,7 +165,7 @@ func (c *CRM) promises() {
 		Key       string `json:"key,omitempty" jsonschema:"what it is about, in one or two words: decision, budget, today"`
 		Value     string `json:"value,omitempty" jsonschema:"empty: the fact is wrong and goes"`
 	}
-	op.Add(c.R, op.Op{Name: "setFact", Kind: op.Write, Title: words.T{De: "Wissen festgehalten", En: "Noted a fact"},
+	op.Add(c.R, op.Op{Name: "setFact", Kind: op.Write, Title: words.T{De: "Wissen festgehalten", En: "Noted a fact"}, Does: words.T{De: "Wissen festhalten", En: "Note a fact"},
 		About: "Keeps, corrects or removes something we know about a company or a person there. What a person said is kept over what the AI read."},
 		func(ctx context.Context, in fact) (Done, error) {
 			s := store.Set{"value": strings.TrimSpace(in.Value), "by_sub": me(ctx), "at": store.Now()}

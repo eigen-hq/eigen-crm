@@ -22,7 +22,7 @@ type companyNew struct {
 }
 
 func (c *CRM) newcomers() {
-	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Kunde angelegt", En: "Added a customer"},
+	op.Add(c.R, op.Op{Name: "createCompany", Kind: op.Write, Title: words.T{De: "Kunde angelegt", En: "Added a customer"}, Does: words.T{De: "Kunde anlegen", En: "Add a customer"},
 		About: "Adds a company or a single customer, with who one talks to there: a name is enough, or the web address in its place. Look with findCompanies first. What their website says about them is filled in by itself a moment later, and mail with them comes in once their website, domain or address is known. A person whose address belongs to a company that is here is entered there: the answer is that company."}, c.newcomer)
 }
 

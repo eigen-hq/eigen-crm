@@ -262,7 +262,7 @@ func (c *CRM) resting() {
 		IDs    []int64 `json:"ids" jsonschema:"the deals"`
 		Reason string  `json:"reason,omitempty" jsonschema:"what decided it, in one to three words; no answer when left out"`
 	}
-	op.Add(c.R, op.Op{Name: "closeDeals", Kind: op.Write, Title: words.T{De: "Stille Geschäfte abgelegt", En: "Put silent deals aside"},
+	op.Add(c.R, op.Op{Name: "closeDeals", Kind: op.Write, Title: words.T{De: "Stille Geschäfte abgelegt", En: "Put silent deals aside"}, Does: words.T{De: "Stille Geschäfte ablegen", En: "Put silent deals aside"},
 		About: "Ends several open deals at once as not won, those that have been silent for long: they no longer count in what is likely to come in. The companies stay, and when somebody writes again a new deal begins. One undo brings all back."},
 		func(ctx context.Context, in end) (Ended, error) {
 			var out Ended

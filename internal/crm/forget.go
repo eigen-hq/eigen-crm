@@ -32,7 +32,7 @@ func rowsOf[T any](ctx context.Context, c *CRM, p Person, q string) ([]T, error)
 }
 
 func (c *CRM) forgetting() {
-	op.Add(c.R, op.Op{Name: "forgetCompany", Kind: op.Final, Lasting: "gone for good", Title: words.T{De: "Firma endgültig gelöscht", En: "Deleted a company for good"},
+	op.Add(c.R, op.Op{Name: "forgetCompany", Kind: op.Final, Lasting: store.WhyGone, Title: words.T{De: "Firma endgültig gelöscht", En: "Deleted a company for good"}, Does: words.T{De: "Firma endgültig löschen", En: "Delete a company for good"},
 		About: "Deletes a company for good, with its people and everything that was said, also from the log. Nothing brings it back. To take something out that does not belong here, use leaveOut: that can be undone."},
 		func(ctx context.Context, in one) (Done, error) {
 			x, err := c.company(ctx, in.ID)

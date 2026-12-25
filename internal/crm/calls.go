@@ -36,7 +36,7 @@ func (c *CRM) calling() {
 		// What was spoken where nobody could write it down.
 		Recordings []int64 `json:"recordings,omitempty" jsonschema:"recordings of it, by file number: they are written down after this"`
 	}
-	op.Add(c.R, op.Op{Name: "logCall", Kind: op.Write, Later: true, Title: words.T{De: "Anruf festgehalten", En: "Noted a call"},
+	op.Add(c.R, op.Op{Name: "logCall", Kind: op.Write, Later: true, Title: words.T{De: "Anruf festgehalten", En: "Noted a call"}, Does: words.T{De: "Anruf festhalten", En: "Note a call"},
 		About: "Keeps a call the person made and settles the prepared one. Reached: with what was said. Not reached: the call comes back by itself at another time of day, and after the third time a short mail is prepared instead. For \"nobody picked up at Harms\"."},
 		func(ctx context.Context, in in) (Called, error) {
 			x, err := c.company(ctx, in.CompanyID)
