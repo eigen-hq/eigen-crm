@@ -80,7 +80,7 @@
     </button>
   {/each}
   {#each placed as { d, more, x, y, r, i }, n (d?.id ?? `more${i}`)}
-    {@const css = `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;--n:${n};--in:${Math.min(50, 600 / placed.length)}ms;--at:${Math.round((x / W) * 100)}%;font-size:${Math.min(15, Math.max(11, r * 0.3))}px`}
+    {@const css = `left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;--n:${n};--in:${Math.min(50, 600 / placed.length)}ms;--at:${Math.round((x / W) * 100)}%;font-size:${Math.min(15, Math.max(11, r * 0.3), r > 38 && d ? Math.max(10, (1.72 * r) / (0.58 * Math.max(...d.company.split(/[\s-]/).map((w) => w.length)))) : 15)}px`}
     {#if d}
       <a
         class="ball {d.restUntil && daysTo(d.restUntil) > 0 ? 'rest' : d.warmth}"

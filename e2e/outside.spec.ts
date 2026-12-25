@@ -1,5 +1,5 @@
 // People without an account: what they ask and the time they pick is on Today of whoever looks after it.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 test("an enquiry of the website lies on Today with its answer", async ({ page, browser }) => {
   const visitor = await (await browser.newContext({ locale: "de-DE", timezoneId: "Europe/Berlin", reducedMotion: "reduce" })).newPage();

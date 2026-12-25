@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "./hands";
 
 // The page without a network: it opens, keeps what one enters, and sends it once.
 const line = (page: Page) => page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });

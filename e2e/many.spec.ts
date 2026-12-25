@@ -1,7 +1,7 @@
 // One message to many customers: from a sentence to eleven mails, each in its own words, and what came of
 // the last one.
 import { audit } from "@cell/ui/a11y";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./hands";
 
 test.describe.configure({ mode: "serial" });
 const card = (page: Page) => page.getByRole("article", { name: /^Mail an \d+ Firmen/ });

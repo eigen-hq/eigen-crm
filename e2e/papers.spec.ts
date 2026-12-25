@@ -1,5 +1,5 @@
 import { audit } from "@cell/ui/a11y";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 const pdf = (words: string) => Buffer.from(`%PDF-1.4
 1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj

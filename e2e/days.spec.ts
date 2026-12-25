@@ -1,7 +1,7 @@
 // The days of those who talk to customers: one in the field with a phone, one
 // who calls from the office, and the boss who asks how things stand.
 import { audit } from "@cell/ui/a11y";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./hands";
 
 test.describe.configure({ mode: "serial" });
 const as = (page: Page, who: string) => page.request.post(`/auth/as/${who}`);

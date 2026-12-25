@@ -1,5 +1,5 @@
 // What the company's other apps know, an offer from one yes, and a company that fills itself.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 test("a complaint comes before any sale, an unpaid invoice stands beside the mail, and both lead to their app", async ({ page }) => {
   await page.request.post("/auth/as/jonas");

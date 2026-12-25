@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./hands";
 
 // One example company, worked through in order, as a person would.
 test.describe.configure({ mode: "serial" });

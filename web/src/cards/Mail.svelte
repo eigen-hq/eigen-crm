@@ -2,6 +2,7 @@
   // A mail that is ready, on paper one can write on. What leaves is seen
   // before the button that sends it, so what it answers stands below it.
   import { data, when, t, type CardProps } from "@cell/app";
+  import { arrived } from "@cell/ui/keyboard";
   import Avatar from "@cell/app/Avatar.svelte";
   import Files from "@cell/app/Files.svelte";
   import Menu from "@cell/app/Menu.svelte";
@@ -34,7 +35,7 @@
 <div class="paper">
   {#if heads && !done}
     <div class="heads">
-      <label class="field"><span>{t("An", "To")}</span><input value={(input.to ?? []).join(", ")} onchange={(e) => change({ to: list(e.currentTarget.value) })} /></label>
+      <label class="field"><span>{t("An", "To")}</span><input use:arrived value={(input.to ?? []).join(", ")} onchange={(e) => change({ to: list(e.currentTarget.value) })} /></label>
       <label class="field"><span>{t("Kopie an", "Copy to")}</span><input value={(input.cc ?? []).join(", ")} onchange={(e) => change({ cc: list(e.currentTarget.value) })} /></label>
       <label class="field wide"><span>{t("Betreff", "Subject")}</span><input value={input.subject ?? ""} oninput={(e) => change({ subject: e.currentTarget.value })} /></label>
     </div>

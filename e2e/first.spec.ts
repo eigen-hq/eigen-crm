@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 test("the first day: the website, an enquiry of one's own, then the mailbox and who is in it", async ({ page }) => {
   const title = page.getByRole("heading", { level: 1 });

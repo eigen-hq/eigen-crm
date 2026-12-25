@@ -116,7 +116,7 @@
           {:else if open.id === "install"}<Install />
           {:else}
             <section class="card" id={open.id}>
-              <h2 class="ct" class:said={alone}><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
+              <h2 class="ct"><Icon name={open.icon} />{open.id === "us" ? t("Was ich über euch weiß", "What I know about you") : open.name}</h2>
               {#if open.id === "us"}
                 <p class="t2 intro">{t("Danach schreibe ich Mails, erkenne passende Kunden und nenne Preise. Je genauer, desto besser.", "I go by this when I write emails, spot good customers and quote prices. The more precise, the better.")}</p>
                 <textarea class="in" bind:value={about} onchange={() => keep("aboutUs", about)} aria-label={t("Über euch", "About you")} placeholder={t("Was macht ihr, für wen, und was kostet es?", "What do you do, for whom, and what does it cost?")}></textarea>
@@ -243,7 +243,7 @@
     }
   }
   /* The headline says it already; whoever listens to the page still needs it. */
-  .said {
+  .one .open > :global(.card > h2.ct) {
     position: absolute;
     clip-path: inset(50%);
   }

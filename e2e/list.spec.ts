@@ -1,5 +1,5 @@
 import { audit } from "@cell/ui/a11y";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hands";
 
 const list = `Kundennummer;Firma;Ansprechpartner;Straße;PLZ;Ort;Telefon;E-Mail;Notiz;Keine Werbung
 10;Segelschule Alsterwind GmbH;Frau Dr. Silke Boysen;Schöne Aussicht 4;22085;Hamburg;040 5550 455-0;boysen@alsterwind.example;12.05.2025: will im Frühjahr neu bestellen;

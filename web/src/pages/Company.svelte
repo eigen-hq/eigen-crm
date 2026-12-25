@@ -200,7 +200,7 @@
 </div>
 
 {#if moment}<MomentSheet id={moment} onclose={() => (at.query.has("m") ? void go(`/companies/${id}`, true) : (moment = 0))} />{/if}
-{#if person || addPerson}<PersonSheet id={person} company={id} onclose={() => ((addPerson = false), at.query.has("p") ? void go(`/companies/${id}`, true) : (person = 0))} />{/if}
+{#if person || addPerson}<PersonSheet id={person} name={v?.people.find((p) => p.id === person)?.name} company={id} onclose={() => ((addPerson = false), at.query.has("p") ? void go(`/companies/${id}`, true) : (person = 0))} />{/if}
 {#if change && c}<CompanySheet company={c} site={v?.site} onclose={() => (change = false)} />{/if}
 {#if deal || newDeal}<DealSheet {deal} company={id} onclose={() => ((deal = undefined), (newDeal = false))} />{/if}
 {#if fact}
