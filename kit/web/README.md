@@ -40,6 +40,8 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" } } });
 | `Line`, `Talk` | ask, tell, find, speak, drop a file; the talk above it (`talk.begin`, `talk.ref`) |
 | `Proposal` | a prepared step with its yes, change and not now |
 | `Fault`, `Empty`, `Toasts` (`tell`, `wrong`) | what did not work, what is empty, news with undo |
+| `Drop` | give a list: a file dropped anywhere, chosen or pasted, or copied rows; `read` gets `{ file }` or `{ words }`, what it throws is shown |
+| `download`, `tableURL` | an operation that answers a table, as Excel or CSV: `download("exportCompanies", { q })` |
 | `Sheet`, `Menu`, `Avatar`, `Prose`, `Log`, `Look` | the rest |
 | `app.css` | `.page`, `.headline`, `.card`, `.row`, `.field`, `.seg`, `.sw`, `.tag`, `.wait` |
 
