@@ -245,6 +245,9 @@ button.row:hover,
   padding: 0;
   justify-content: center;
 }
+.b.l.round {
+  width: var(--h-l);
+}
 :root[data-lv] .b:not(.p, .q) {
   background: transparent;
 }
@@ -368,6 +371,9 @@ button.row:hover,
   }
   .b.l {
     height: 44px;
+  }
+  .b.l.round {
+    width: 44px;
   }
 }
 @media print {

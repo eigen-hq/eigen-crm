@@ -402,6 +402,7 @@ func demoStep(text string) step {
 var (
 	lookingAt = regexp.MustCompile(`\[They are looking at (company/(\d+))`)
 	aboutCard = regexp.MustCompile(`\[They are looking at proposal/(\d+)`)
+	orders    = regexp.MustCompile(`(?i)^\s*(?:bitte\s+)?(?:schreib|schick|send|mach|zeig|such|finde?|sag|frag|bereite|erinner|änder|lös|leg|gib|fass|ruf|wer|was|wie|wo|wann|welche|warum|hat|haben|ist|sind|kann|kannst|soll|write|send|show|find|tell|make|who|what|when|where|how|is|are|can|did|has)\w*\b`)
 	names     = regexp.MustCompile(`\p{Lu}[\p{L}\d&-]{2,}`)
 	common    = map[string]bool{"Ich": true, "Wer": true, "Was": true, "Wie": true, "Hab": true, "Habe": true, "Schreib": true, "Frau": true, "Herr": true, "Herrn": true, "Mail": true, "Kaffee": true, "Such": true, "Suche": true, "Erinnere": true, "Heute": true, "Morgen": true, "Montag": true, "Dienstag": true, "Mittwoch": true, "Donnerstag": true, "Freitag": true, "Kilo": true, "Monat": true, "Bitte": true, "Danke": true, "Hotel": true, "Der": true, "Die": true, "Das": true, "Wann": true, "Angebot": true, "Sie": true, "Mit": true, "Gerade": true, "Woche": true, "Probepaket": true}
 )
@@ -487,7 +488,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		}
 		return say("Ich suche. Das dauert ein paar Minuten, sie erscheinen nach und nach unter [Neue Kunden](#find). Sag zu jeder Ja oder Nein, daraus lerne ich.")
 	}
-	tells := says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt")
+	// On a company's page a sentence that neither asks nor orders is news about them.
+	tells := says("telefoniert", "gesprochen", "angerufen", "getroffen", "notier", "erzählt") ||
+		page != nil && len(strings.Fields(ask)) > 5 && !strings.Contains(ask, "?") && !orders.MatchString(ask)
 	if card != nil && !tells {
 		n, _ := strconv.ParseInt(card[1], 10, 64)
 		r, ok := result("getProposal")
@@ -528,10 +531,12 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 			} `json:"companies"`
 		}
 		_ = json.Unmarshal([]byte(r), &l)
-		if len(l.Companies) == 0 {
+		if len(l.Companies) == 0 && id == 0 {
 			return say("Dazu finde ich hier niemanden. Wie heißt die Firma genau, oder soll ich sie neu anlegen?")
 		}
-		id, name = l.Companies[0].ID, l.Companies[0].Name
+		if len(l.Companies) > 0 {
+			id, name = l.Companies[0].ID, l.Companies[0].Name
+		}
 	} else {
 		for _, w := range names.FindAllString(ask, -1) {
 			if !common[w] {
