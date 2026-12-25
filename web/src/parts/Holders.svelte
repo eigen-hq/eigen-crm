@@ -9,9 +9,11 @@
   import { api, some, type Paper } from "../api";
 
   let { paper, onclose }: { paper: Paper; onclose: () => void } = $props();
+  // svelte-ignore state_referenced_locally
+  const { id } = paper; // the sheet is about this one until it is gone
   let which = $state<"old" | "current">("old");
   $effect.pre(() => void (which = paper.old ? "old" : "current"));
-  const got = data(() => api.whoHasPaper({ id: paper.id, which: "any" }), ["moment", "edition", "proposal"]);
+  const got = data(() => api.whoHasPaper({ id, which: "any" }), ["moment", "edition", "proposal"]);
   const rows = $derived((got.value?.companies ?? []).filter((c) => c.old === (which === "old")));
   const same = $derived(rows.length > 1 && rows.every((c) => c.file === rows[0]?.file) ? rows[0]?.file : ""); // said once, not in every row
   const doing = new Doing();

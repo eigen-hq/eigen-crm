@@ -10,7 +10,8 @@ export const news = $state<{ lines: Line[] }>({ lines: [] });
 export const hush = (id: number) => (news.lines = news.lines.filter((l) => l.id !== id));
 function put(l: Omit<Line, "id">, ms: number) {
   const id = ++n;
-  news.lines = [...news.lines.slice(-2), { ...l, id }];
+  // Plain good news makes room for the next line, what holds a way back or went wrong stays.
+  news.lines = [...news.lines.filter((o) => o.fault || o.act || o.button).slice(-2), { ...l, id }];
   if (ms) hold(id, ms);
   return id;
 }

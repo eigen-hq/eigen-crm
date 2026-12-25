@@ -778,7 +778,11 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 			all += "\n" + g.Subject + "\n" + g.Text
 		}
 	}
-	for _, u := range unusual(m.Said, all, func(a string) bool { return ours[key(a)] }) {
+	known := m.Said // what a file is called may be said too
+	for _, f := range m.Files {
+		known += "\n" + f.Name
+	}
+	for _, u := range unusual(known, all, func(a string) bool { return ours[key(a)] }) {
 		w.Look = append(w.Look, u.In(lang))
 	}
 	if g := gap.FindString(all); g != "" {

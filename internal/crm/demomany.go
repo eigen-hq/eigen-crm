@@ -28,6 +28,7 @@ var (
 	verbLast  = regexp.MustCompile(`\bdass (wir|es|(?:der|die|das) \p{Lu}\p{L}+) (.+) (\p{Ll}+)$`)
 	monthName = regexp.MustCompile(`\p{Lu}\p{L}+$`)
 	cheaper   = regexp.MustCompile(`\d+ ?% (Rabatt|off)[^.,]*`)
+	newPaper  = regexp.MustCompile(`(?:neue Fassung ist da|new version of our):? ([^.\n]+)`)
 	// startsSmall is a first word that is only big because it is the first.
 	startsSmall = regexp.MustCompile(`^(Wir|Im|Ab|Am|An|Vom|Von|Unser\p{L}*|Ein\p{L}*|Es|Zum|Zur|Bis|Seit|In|Das|Der|Die|Den|Für|Mit|Nach|We|Our|From|There|The)$`)
 	toSie       = []*regexp.Regexp{regexp.MustCompile(`\b(euch|dir|dich)\b`), regexp.MustCompile(`\b(ihr|du)\b`), regexp.MustCompile(`\b(eure|deine)(\p{L}*)\b`)}
@@ -82,6 +83,13 @@ func demoWording(text string) any {
 		d.Title, d.Du, d.Sie, d.En = "", stands[wayDu], stands[waySie], stands[wayEn]
 		d.Du.Text, d.Sie.Text, d.En.Text = reworded(d.Du.Text, change, wayDu), reworded(d.Sie.Text, change, waySie), reworded(d.En.Text, change, wayEn)
 		return sold(d)
+	}
+	if m := newPaper.FindStringSubmatch(ask); m != nil {
+		d.Title = m[1] + ", neue Fassung"
+		d.Du = Letters{m[1] + ": die neue Fassung", "anbei die neue Fassung, ab jetzt gilt sie. Die alte könnt ihr wegwerfen.\n\nWenn etwas unklar ist, meldet euch einfach."}
+		d.Sie = Letters{d.Du.Subject, "anbei die neue Fassung, ab jetzt gilt sie. Die alte können Sie wegwerfen.\n\nWenn etwas unklar ist, melden Sie sich einfach."}
+		d.En = Letters{m[1] + ": the new version", "attached is the new version, it counts from now on. You can throw the old one away.\n\nIf anything is unclear, just let me know."}
+		return d
 	}
 	english := shutEn.FindStringSubmatch(ask)
 	if english != nil {
@@ -187,7 +195,7 @@ func section(text, head string) string {
 	if !ok {
 		return ""
 	}
-	for _, end := range []string{"\n--- ", "\nThe mail as it stands:", "\nWhat should be different", "\nThey typed this"} {
+	for _, end := range []string{"\n--- ", "\nAttached to each", "\nThe mail as it stands:", "\nWhat should be different", "\nThey typed this"} {
 		rest, _, _ = strings.Cut(rest, end)
 	}
 	return strings.TrimSpace(rest)
