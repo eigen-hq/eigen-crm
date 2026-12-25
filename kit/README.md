@@ -92,7 +92,8 @@ deletes a person's data for good: the entry stays, its content goes.
 
 ## Addresses beside the operations
 
-All of them need a sign-in, and `App.MayFile` decides about a file each time.
+All of them need a sign-in, except the last two and what the app opens itself
+([visitors](#visitors)). `App.MayFile` decides about a file each time.
 
 | Address | What it answers |
 |---|---|
@@ -101,6 +102,59 @@ All of them need a sign-in, and `App.MayFile` decides about a file each time.
 | `GET /api/files/{id}/pages/{page}?width=` | a page as a JPEG, from 1, at the next larger of `files.Widths` |
 | `GET /api/logo/{domain}` | a company's logo, or 204. The first time that is always 204: a job looks for it, and a `changed` of `x_logo` with the ref `logo/<domain>` says when it is there. Kept for 30 days, also that there is none. The example asks nobody |
 | `GET /api/live` | news as server-sent events |
+| `GET /calendar/<secret>.ics` | a person's calendar, see [below](#a-persons-calendar) |
+| `GET /visit/logo` | the company's own logo for visitors, or 204 (with `App.House`) |
+
+## Visitors
+
+People without an account: a customer who asks, or who opens an offer by a
+secret link. `App.Public` opens what they may reach:
+
+```go
+House: func(ctx context.Context, k *app.Kit) app.House { return app.House{Website: …, Privacy: …, Imprint: …} },
+Public: func(k *app.Kit, mux *http.ServeMux) {
+	mux.HandleFunc("GET /offer/{token}", k.Front(app.Front{File: "offer.html", Title: words.T{De: "Angebot", En: "Offer"}}))
+	app.Visit(k, mux, app.Door{At: "POST /offer/api/{token}/accept", PerMinute: 10, Title: words.T{De: "Angebot angenommen", En: "Accepted the offer"}},
+		func(ctx context.Context, v app.Visitor, in accept) (offer, error) { … v.PathValue("token") … })
+},
+```
+
+- `Visit` takes and answers JSON, from the page itself only, up to 64 KB
+  (`Door.Most`) and `PerMinute` for each visitor. A `GET` reads the token from
+  the path and has no input.
+- `Front` serves a second page of the build (`rollupOptions: { input: { index:
+  "web/index.html", offer: "web/offer.html" } }`) under a strict policy, unknown
+  to search engines. `Inside` names the websites that may show it in a frame.
+  Its half in the browser: [`Public` and `visit`](web/README.md#pages-for-visitors).
+- What a visitor changes is logged as theirs (`who.Visitor`) and can be undone.
+  `reach` and `final` operations wait for a colleague's yes. Name what it was about with
+  `store.Note` before the first change.
+- A fault below 500 is said to the visitor as you wrote it, so write it for
+  them ("Sie") and tell nothing a stranger should not know. Everything else
+  becomes one calm sentence, and the cause goes to the program's own log.
+- The secret in a link is yours: long and random, kept as a hash, and the same
+  answer (`store.ErrNone`) for wrong, old and foreign ones.
+
+## A person's calendar
+
+`App.Calendar` says what of the app stands in a person's days, and their phone,
+Google or Outlook reads along:
+
+```go
+Calendar: func(ctx context.Context, k *app.Kit) ([]app.Entry, error) {
+	me := who.From(ctx) // whose calendar it is
+	return []app.Entry{
+		{UID: "absence/4", Title: "Urlaub", Start: "2026-08-03", End: "2026-08-14"},             // whole days, the last one counts
+		{UID: "shift/9", Title: "Frühschicht", Start: s.Begins, End: s.Ends, Busy: true, Ref: "shift/9"}, // times in UTC
+	}, nil
+},
+```
+
+It leaves the house, to whoever runs that calendar: put in only what the person
+may see, and nothing one would not write on a wall planner. The page needs
+`<Calendar about="…" />` in its settings (`/settings#calendar`). An AI can say
+that there is an address and where to find it (`getCalendarAddress`), and with
+the person's yes renew or end it; the address itself it never gets.
 
 ## Rules for operations
 

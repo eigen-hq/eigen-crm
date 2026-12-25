@@ -44,6 +44,7 @@ cards({ sendNote: { card: NoteCard, yes: { de: "Senden", en: "Send" }, later: tr
 | `Avatar` | someone by their letters; with `web` (a website, domain or mail address) a company by its logo, if it has a good one |
 | `Drop` | give a list: a file dropped anywhere, chosen or pasted, or copied rows; `read` gets `{ file }` or `{ words }`, what it throws is shown |
 | `download`, `tableURL` | an operation that answers a table, as Excel or CSV: `download("exportCompanies", { q })` |
+| `Calendar` | a card for the settings: the person's days from here in their own calendar (`App.Calendar`); `about` says what stands in it |
 | `Sheet`, `Menu`, `Prose`, `Log`, `Look` | the rest |
 | `app.css` | `.page`, `.headline`, `.card`, `.row`, `.field`, `.seg`, `.sw`, `.tag`, `.wait` |
 
@@ -56,6 +57,35 @@ All tabs of a browser share one live connection (`live.ts`): one leads and
 passes the news on, another takes over when it goes, and then every tab reads
 again. `data` and `onChange` do that by themselves; whoever uses `onTalk` gives
 it a second function for what may have been missed.
+
+## Pages for visitors
+
+For people without an account, served by `k.Front`, with a `main.ts` of its own
+that only mounts the page:
+
+```svelte
+<script lang="ts">
+  import Fault from "@cell/app/Fault.svelte";
+  import Public from "@cell/app/Public.svelte";
+  import { asFault, house, visit } from "@cell/app/visit";
+  import { t } from "@cell/app/words";
+</script>
+
+<Public>
+  <h1 class="headline">{t("Wie können wir helfen?", "How can we help?")}</h1>
+  <form class="card" onsubmit={…}>…</form>   <!-- await visit("/ask/api/new", { text }) -->
+</Public>
+```
+
+- `Public` brings the company's logo and name, the light, a width to read in,
+  privacy and imprint, and the language. `end` puts something right of the name.
+- `visit(address, input?)` is `call` for visitors: the same `Fault`, never a way
+  to a sign-in. `house` is what the page knows of the company, `framed` says it
+  stands on another website. `?lang=en` in a link opens it in English.
+- Import from `@cell/app/…`, never from `@cell/app` or `@cell/ui/theme`: those
+  bring the signed-in frame. Without them a page is about 34 KB of code and
+  styles over the wire (gzip), a quarter of an app.
+- Visitors are strangers: "Sie", and nothing they would have to know from inside.
 
 Rules: every text in both languages (`t("…", "…")`), no status codes or field
 names on a page, no inline `style="…"` (the page's policy refuses it, use
