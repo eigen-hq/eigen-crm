@@ -230,14 +230,15 @@ func isDomain(w string) bool {
 }
 
 // fits says how well a word fits a part: 3 it stands there, 2 one begins with it, 1 it is somewhere inside.
-// In sentences short ones are inside of everything: ast is in Gastraum.
+// In sentences short ones are inside of everything: ast is in Gastraum. A single letter begins only a
+// name, as in M. Sommer.
 func (p *part) fits(w string) int {
 	best := 0
 	for _, h := range p.words {
 		if h == w {
 			return 3
 		}
-		if len(w) > 1 && strings.HasPrefix(h, w) {
+		if (len(w) > 1 || p.at <= inPerson) && strings.HasPrefix(h, w) {
 			best = 2
 		}
 	}

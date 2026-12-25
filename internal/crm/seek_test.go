@@ -47,7 +47,7 @@ func TestSearchFindsWhoIsMeant(t *testing.T) {
 		"Lotsenkoje Sato": "Lotsenkoje", "dr sato": "Lotsenkoje", "Lotsen Koje": "Lotsenkoje", "Yildirim": "Yıldırım Feinkost", "Handwerk": "Tischlerei Obermüller", "Handwerker": "Tischlerei Obermüller",
 		"22767": "Hotel Astra GmbH", "22041": "Werft 9 Coworking", "23": "Tischlerei Obermüller", "Frau Huber": "Tischlerei Obermüller", "Bernhard Schönauer": "Tischlerei Obermüller", "obermueller": "Tischlerei Obermüller", "OBERMÜLLER": "Tischlerei Obermüller", "Obermuller": "Tischlerei Obermüller",
 		"Kössler": "Kößler Bäckerei", "Koessler": "Kößler Bäckerei", "Schublade": "Tischlerei Obermüller", "Sonderwunsch Huber": "Tischlerei Obermüller", "hotel-astra.de": "Hotel Astra GmbH", "m.sommer@hotel-astra.de": "Hotel Astra GmbH", "Bergstr Hamburg": "Hotel Astra GmbH", "Bergstraße Lübeck": "Tischlerei Obermüller",
-		"040 1234567": "Hotel Astra GmbH", "Astra GmbH & Co. KG": "Hotel Astra GmbH", "Fam. Moser": "Kößler Bäckerei", "Sommer (Einkauf)": "Hotel Astra GmbH",
+		"040 1234567": "Hotel Astra GmbH", "Astra GmbH & Co. KG": "Hotel Astra GmbH", "Fam. Moser": "Kößler Bäckerei", "Sommer (Einkauf)": "Hotel Astra GmbH", "M. Sommer": "Hotel Astra GmbH", "y": "Yıldırım Feinkost",
 	} {
 		if xs := do[Companies](b, "findCompanies", map[string]any{"q": q}); len(xs.Companies) != 1 || xs.Companies[0].Name != want || xs.Which != nil {
 			t.Errorf("%q finds %v, not only %s", q, nameAll(xs.Companies), want)
@@ -77,7 +77,7 @@ func TestSearchFindsWhoIsMeant(t *testing.T) {
 			t.Errorf("anybody will do for %s: %v %v", q, nameAll(xs.Companies), nameAll(xs.Like))
 		}
 	}
-	for q, want := range map[string]string{"Frau Sommer": "Miriam Sommer", "Sommer Astra": "Miriam Sommer", "Schönauer": "Schönauer Bernhard", "Huber Lübeck": "Gabi Huber", "Einkauf Hamburg": "Miriam Sommer", "m.sommer": "Miriam Sommer"} {
+	for q, want := range map[string]string{"Frau Sommer": "Miriam Sommer", "Sommer Astra": "Miriam Sommer", "Schönauer": "Schönauer Bernhard", "Huber Lübeck": "Gabi Huber", "Einkauf Hamburg": "Miriam Sommer", "m.sommer": "Miriam Sommer", "J. Petersen": "Jan Petersen"} {
 		if ps := do[People](b, "findPeople", map[string]any{"q": q}); len(ps.People) != 1 || ps.People[0].Name != want {
 			t.Errorf("%q is %+v, not %s", q, ps.People, want)
 		}
