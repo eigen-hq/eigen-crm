@@ -113,7 +113,7 @@ the business.
 | `who` | the person and the way in the context: `who.From(ctx)` |
 | `fault` | an error a person understands: what happened, why, what helps |
 | `live` | news to open pages; the tabs of one browser share a connection |
-| `words` | a text in German and English |
+| `words` | a text in German and English, `Both` for one kept until somebody [reads it](#texts-nobody-knows-the-reader-of) |
 | `scan` | text, files and pictures out of a PDF. Every app answers `scan.Command` first in its `main`: the viewer on the page needs it, see [its README](scan/README.md) |
 | `web` | the page's half: `@cell/app`, see [its README](web/README.md) |
 
@@ -203,6 +203,25 @@ where a phone hands over what someone shares with the app (Android).
 - Changes go through `k.DB.Insert`, `Update`, `Delete` or `Exec`. `store.Note(ctx, "company/12", "Müller GmbH")` names what it was about.
 - Work that needs time goes into a job. An operation answers at once.
 - `Later: true` lets a `write` wait on a device without a network. Then the time that counts is `op.At(ctx)`.
+
+## Texts nobody knows the reader of
+
+A German boss and an English colleague look at the same card. What a rule writes
+now and somebody reads later is kept in both languages:
+`words.T{De: "…", En: "…"}.Both()` for a card's title or reason,
+`fault.Of(err).Both()` for what went wrong. Everything that leaves the app by an
+operation, a visitor's page, MCP, the log's export or a question to a model goes
+through `words.Read` and comes out in the reader's language. Two rules: put
+`.Both()` only into columns that are answered, never into a mail, a file, a
+calendar or a search index, and what a model wrote stays as it is.
+
+## Mail from the app's own address
+
+`k.Cell.Post` sends as `MAIL_FROM`, an address that takes no mail. So an answer
+needs another way: `App.Answers` says where people reach the company, such as
+the address on its invoices, and every mail names it in Reply-To. Without it that
+is whoever sent the mail, if they have an address at the company's domain.
+`mail.Out.ReplyTo` wins over both.
 
 ## Lists
 
