@@ -7,6 +7,7 @@
   import type { Snippet } from "svelte";
   import type { Deal, Outlook } from "../api";
   import MomentSheet from "./MomentSheet.svelte";
+  import Source from "./Source.svelte";
   let { deals, won, o, menu, reason }: { deals: Deal[]; won: boolean; o?: Outlook; menu: Snippet<[Deal]>; /** Asks what decided a deal. */ reason: (d: Deal) => void } = $props();
   const why = $derived((o?.why ?? []).filter((w) => w.won === won));
   const most = $derived(Math.max(1, ...why.map((w) => w.count)));
@@ -33,7 +34,7 @@
         {#if !won && !d.reason}<button class="b" onclick={() => reason(d)}>{t("Woran lag es?", "What decided it?")}</button>{/if}
         {@render menu(d)}
       </div>
-      {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<button class="lk" onclick={() => (moment = d.momentId!)}>{t("Ganz lesen", "Read it all")}</button>{/if}</blockquote>{/if}
+      {#if picked && d.quote}<blockquote>„{d.quote}“{#if d.momentId}{" "}<Source of={d.company} press={() => (moment = d.momentId!)} />{/if}</blockquote>{/if}
     {/each}
   </div>
   {#if shown.length > 4 && !all && !picked}<button class="b" onclick={() => (all = true)}>{t(`Alle ${shown.length} zeigen`, `Show all ${shown.length}`)}</button>{/if}
@@ -100,11 +101,6 @@
     margin: 0 12px 10px 56px;
     color: var(--t2);
     line-height: 1.5;
-  }
-  .lk {
-    padding: 0;
-    border: 0;
-    background: none;
   }
   section > .b {
     margin-top: 8px;
