@@ -101,6 +101,12 @@ test("two entries of one company become one, a person is forgotten for good", as
   expect(await page.getByRole("main").getByText("Krüger").allTextContents()).toEqual([]);
 });
 
+test("another app leads to a thing by its ref", async ({ page }) => {
+  await page.goto("/to/company/1");
+  await expect(page).toHaveURL(/\/companies\/1$/);
+  await expect(page.getByRole("heading", { level: 1 })).not.toBeEmpty();
+});
+
 test("a question to all is answered with proof", async ({ page }) => {
   await page.goto("/questions");
   await page.getByRole("textbox", { name: "Deine Frage" }).fill("Wie viel brauchen sie im Monat?");

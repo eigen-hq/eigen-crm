@@ -12,6 +12,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/jobs"
 	"github.com/eigen-hq/eigen-kit/op"
+	"github.com/eigen-hq/eigen-kit/site"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -60,7 +61,7 @@ func (c *CRM) search(ctx context.Context, id int64) (Search, error) {
 
 func (c *CRM) finding() {
 	if c.web == nil {
-		c.web, c.fetch = c.Cell.Search, fetch
+		c.web, c.fetch = c.Cell.Search, site.Read
 		if c.Demo {
 			c.web, c.fetch = demoWeb, demoFetch
 		}
@@ -389,7 +390,7 @@ type weighed struct {
 }
 
 func (c *CRM) weigh(ctx context.Context, s Search, d string, h cell.Hit, wish string, sys ai.Msg) (bool, error) {
-	ps, err := c.site(ctx, d)
+	ps, err := about(ctx, c.fetch, d)
 	if err != nil {
 		return false, err
 	}
