@@ -137,7 +137,13 @@ func (c *CRM) addFeed(ctx context.Context, address string) (Feed, error) {
 	}
 	name := cut(or(got.Name, u.Hostname()), 80)
 	store.Note(ctx, "", p.Name)
-	if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_feed (sub,secret,hash,name,host,at,read_at,tried_at) VALUES (?1,?2,?3,?4,?5,?6,?6,?6) ON CONFLICT(sub,hash) DO UPDATE SET fault=''`, p.Sub, sealed, hash, name, u.Hostname(), store.Now()); err != nil {
+	if !contains(have, hash) {
+		// The same calendar at a new address, as after somebody renewed it there: it takes the old one's place.
+		if _, _, err := c.DB.Exec(ctx, `UPDATE x_feed SET hash=?1 WHERE id=(SELECT id FROM x_feed WHERE sub=?2 AND host=?3 AND name=?4 AND fault<>'' ORDER BY id LIMIT 1)`, hash, p.Sub, u.Hostname(), name); err != nil {
+			return Feed{}, err
+		}
+	}
+	if _, _, err := c.DB.Exec(ctx, `INSERT INTO x_feed (sub,secret,hash,name,host,at,read_at,tried_at) VALUES (?1,?2,?3,?4,?5,?6,?6,?6) ON CONFLICT(sub,hash) DO UPDATE SET secret=?2, fault=''`, p.Sub, sealed, hash, name, u.Hostname(), store.Now()); err != nil {
 		return Feed{}, err
 	}
 	id, err := store.One[int64](ctx, c.DB, `SELECT id FROM x_feed WHERE sub=? AND hash=?`, p.Sub, hash)
@@ -269,8 +275,9 @@ func (c *CRM) fed(ctx context.Context, feed int64, sub string, events []ical.Eve
 		ID     int64  `json:"id"`
 		Source string `json:"source"`
 		Said   string `json:"said"`
+		Loose  bool   `json:"loose"` // from a calendar that was disconnected
 	}
-	had, err := store.All[kept](ctx, c.DB, `SELECT m.id, m.source, d.said FROM x_fed d JOIN moment m ON m.id=d.moment_id WHERE d.feed_id=? AND m.at>?`, feed, store.Now())
+	had, err := store.All[kept](ctx, c.DB, `SELECT m.id, m.source, d.said, d.feed_id IS NULL AS loose FROM x_fed d JOIN moment m ON m.id=d.moment_id WHERE (d.feed_id=?1 OR d.feed_id IS NULL AND m.by_sub=?2) AND m.at>?3`, feed, sub, store.Now())
 	if err != nil {
 		return err
 	}
@@ -288,6 +295,11 @@ func (c *CRM) fed(ctx context.Context, feed int64, sub string, events []ical.Eve
 		said := js(s)
 		k, ok := old[source]
 		delete(old, source)
+		if k.Loose {
+			if _, _, err := c.DB.Exec(ctx, `UPDATE x_fed SET feed_id=? WHERE moment_id=?`, feed, k.ID); err != nil {
+				return err
+			}
+		}
 		if ok && k.Said == said {
 			continue
 		}
@@ -303,7 +315,7 @@ func (c *CRM) fed(ctx context.Context, feed int64, sub string, events []ical.Eve
 	}
 	for _, k := range old {
 		// One further off than what comes over is not gone, it moved away: it is off until it comes near again.
-		if k.Said != "" {
+		if k.Said != "" && !k.Loose {
 			if err := c.remeet(ctx, k.ID, store.Set{"state": "off"}, ""); err != nil {
 				return err
 			}

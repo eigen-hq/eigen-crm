@@ -208,6 +208,25 @@ func TestAMeetingFromTheCalendar(t *testing.T) {
 	if b.again(); find().State != "here" {
 		t.Error("the new time is not here")
 	}
+	// Its address was renewed there. The new one takes the old one's place, and the meeting goes on moving along.
+	good := b.calendar
+	b.calendar = func(context.Context, string) ([]byte, error) { return nil, site.ErrPage }
+	b.again()
+	b.calendar = func(ctx context.Context, _ string) ([]byte, error) { return good(ctx, secretly) }
+	if g := do[Feed](b, "connectCalendar", map[string]any{"address": secretly + "?new"}); g.ID != f.ID || g.Fault != "" || g.Ahead != 1 || count(b, `x_feed`) != 1 {
+		t.Errorf("%+v", g)
+	}
+	// Disconnected, the meeting stays. Connected again, it is no second one and moves along as before.
+	b.calendar = good
+	do[Done](b, "disconnectCalendar", map[string]any{"id": f.ID})
+	if m = find(); m.State != "here" || m.At != store.Time(at) {
+		t.Errorf("gone with its calendar: %+v", m)
+	}
+	at = at.Add(-time.Hour)
+	b.kept(inCalendar("astra", at, "SUMMARY:Verkostung"+guest))
+	if g := do[Feed](b, "connectCalendar", map[string]any{"address": secretly}); g.Ahead != 1 || find().At != store.Time(at) {
+		t.Errorf("%+v %+v", g, find())
+	}
 	b.kept()
 	if b.again(); find().State != "off" {
 		t.Error("gone there, but not here")

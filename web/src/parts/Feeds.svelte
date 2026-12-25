@@ -21,7 +21,7 @@
       await it.again();
       tell(f.ahead ? t(`Verbunden. ${some(f.ahead, "Termin", "Termine")} mit Kunden ${f.ahead === 1 ? "steht" : "stehen"} jetzt auch hier.`, `Connected. ${some(f.ahead, "meeting", "meetings")} with customers ${f.ahead === 1 ? "is" : "are"} here now too.`) : t("Verbunden. Vergebene Zeiten bietet dein Terminlink nicht mehr an.", "Connected. Your booking link no longer offers times that are taken."));
     }, true);
-  const drop = (id: number, name: string) => doing.do(async () => (await api.disconnectCalendar({ id }), await it.again(), tell(t(`${name} ist getrennt.`, `${name} is disconnected.`))));
+  const drop = (f: (typeof all)[number]) => doing.do(async () => (await api.disconnectCalendar({ id: f.id }), await it.again(), tell(f.ahead ? t(`${f.name} ist getrennt. Die Termine mit Kunden bleiben hier stehen.`, `${f.name} is disconnected. The meetings with customers stay here.`) : t(`${f.name} ist getrennt.`, `${f.name} is disconnected.`))));
   const says = (f: (typeof all)[number]) =>
     f.fault
       ? t(`Zuletzt gelesen ${ago(f.readAt)}. Bis es wieder geht, halte ich die Zeiten frei, die ich kenne.`, `Last read ${ago(f.readAt)}. Until it works again I keep the times free that I know of.`)
@@ -29,7 +29,7 @@
 </script>
 
 <section class="card" id="feeds">
-  <h2 class="ct"><Icon name="calendar" />{t("Dein Kalender von woanders", "Your calendar from elsewhere")}</h2>
+  <h2 class="ct"><Icon name="calendar" />{t("Was sonst in deinem Kalender steht", "What else is in your calendar")}</h2>
   <p class="t2 intro">{t("Stehen deine übrigen Termine bei Google, Outlook oder Apple, lese ich dort mit. Dann bucht niemand über deinen Link eine Zeit, die schon vergeben ist, und Termine mit Kunden bereite ich dir vor. Von allem anderen merke ich mir nur, wann du keine Zeit hast.", "If your other dates are at Google, Outlook or Apple, I read along there. Then nobody books a time through your link that is already taken, and I prepare your meetings with customers. Of everything else I only remember when you have no time.")}</p>
   {#if it.fault && !it.value}<Fault fault={it.fault} again={it.again} small />
   {:else if !it.value}<div class="wait" style:height="80px"></div>
@@ -38,7 +38,7 @@
       <div class="box">
         <Icon name={f.fault ? "info" : "calendar"} size={18} />
         <div><b>{f.name}</b>{#if f.fault}<small class="t2">{f.fault}</small>{/if}<small>{says(f)}</small></div>
-        <button class="b" disabled={doing.now} onclick={() => drop(f.id, f.name)}>{t("Trennen", "Disconnect")}</button>
+        <button class="b" disabled={doing.now} onclick={() => drop(f)}>{t("Trennen", "Disconnect")}</button>
       </div>
     {/each}
     {#if other || !all.length || all.some((f) => f.fault)}

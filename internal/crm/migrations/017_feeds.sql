@@ -16,10 +16,11 @@ CREATE TABLE x_feed (
 );
 
 -- The meetings with customers that came from one of them. said is what the calendar said of it last: only a change
--- there changes it here, so that what somebody did here holds. Empty: it is gone there.
+-- there changes it here, so that what somebody did here holds. Empty: it is gone there. Without a feed: its calendar
+-- is disconnected, and follows it again once it is back.
 CREATE TABLE x_fed (
   moment_id INTEGER PRIMARY KEY REFERENCES moment(id) ON DELETE CASCADE,
-  feed_id INTEGER NOT NULL REFERENCES x_feed(id) ON DELETE CASCADE,
+  feed_id INTEGER REFERENCES x_feed(id) ON DELETE SET NULL,
   said TEXT NOT NULL
 );
 CREATE INDEX x_fed_feed ON x_fed(feed_id);

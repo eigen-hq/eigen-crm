@@ -119,7 +119,7 @@
         </nav>
         <div class="open">
           {#if !open}<div class="wait" style:height="320px"></div>
-          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} alone={!!alone} />
+          {:else if open.id === "calendar"}<Calendar about={t("Eure Treffen mit Kunden und eure Zusagen mit Datum.", "Your meetings with customers and your promises with a date.")} />
             <Feeds />
           {:else if open.id === "privacy"}<Privacy alone={!!alone} />
           {:else if open.id === "install"}<Install alone={!!alone} />
@@ -221,7 +221,9 @@
     margin-top: var(--s5);
   }
   .open {
-    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
   }
   /* A link to one part leaves the headline where it is. */
   .open :global(.card) {
