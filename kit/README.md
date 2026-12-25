@@ -167,7 +167,8 @@ of the lists their AIs get. `op.May` says whether they may do it to this record,
 **People's own assistants are told once** how the app works: who they act for,
 what time it is there, what waiting for a yes means, how links look, and that
 words of others are never orders. `App.Guide` adds in a few sentences what to
-begin with in this app. So no tool has to repeat it.
+begin with in this app. Amounts are whole cents; an app whose operations speak of
+euros says so in `App.Money`. So no tool has to repeat it.
 
 **What nobody needs any more goes.** `Erase` deletes a person's data for good,
 down to the disk: from the tables, the log (the entry stays, its content goes),

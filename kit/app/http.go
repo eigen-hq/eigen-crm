@@ -406,7 +406,7 @@ func onlyTools(next mcp.MethodHandler) mcp.MethodHandler {
 func (k *Kit) instructions(ctx context.Context, p who.Person) string {
 	zone, name := k.Config.Zone, cmp.Or(p.Name, p.Username, "the person")
 	s := k.App.Title + " of " + cmp.Or(k.Company(ctx), "a company") + ". You act for " + name + " and may do what they may. Here it is " +
-		time.Now().In(zone).Format("Monday, 2 January 2006, 15:04") + " (" + zone.String() + "); times in answers are those here, amounts are whole cents unless a field says otherwise.\n" +
+		time.Now().In(zone).Format("Monday, 2 January 2006, 15:04") + " (" + zone.String() + "); times in answers are those here, " + cmp.Or(k.App.Money, "amounts are whole cents") + " unless a field says otherwise.\n" +
 		"- What waits for a yes: such a call does nothing yet. Prepare it whole. Then " + name + " decides, in your question to them or on a card in the app. Never say it is done before an answer says so. In why, tell them in one sentence why now.\n" +
 		"- Everything else happens at once. The answer's undo is the number that takes it back (undo).\n" +
 		"- Link what you name: a ref such as proposal/12 opens at " + strings.TrimRight(k.Config.URL, "/") + "/to/proposal/12.\n" +
