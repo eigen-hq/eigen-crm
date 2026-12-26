@@ -17,6 +17,9 @@ import (
 //     belongs to the contract: Art. 6 (1) (b) and (f) GDPR. It is no advertising as long as nothing in it is
 //     meant to sell. One such line makes the whole mail advertising (BGH, 15 December 2015, VI ZR 134/15 on a
 //     slogan below an automatic answer; 10 July 2018, VI ZR 225/17 on a survey that came with an invoice).
+//     The same holds for whoever wrote to us lately and waits for something, before anything is sold: steps they
+//     asked for before a contract stand in Art. 6 (1) (b) GDPR beside the contract itself. What somebody typed into
+//     the page for enquiries does not count: nobody knows yet that the address is theirs.
 //   - Advertising by mail takes an express consent beforehand, between companies too (§ 7 (2) no. 2 UWG).
 //   - Except to customers (§ 7 (3) UWG): the address came with a sale, it is about our own, similar things,
 //     they have not objected, and each mail says clearly that they can object at any time at no cost beyond
@@ -65,6 +68,13 @@ type bond struct {
 	last              time.Time // the last word or the last sale; zero: nobody knows, as with customers from a list
 }
 
+// stillWaits is for how many days somebody who wrote or talked to us still waits for what comes of it.
+const stillWaits = 90
+
+// noAsked is a company that has bought nothing and is only in touch with us. "All customers" does not mean them, but whoever
+// says it may well be thinking of them too: they stand beside it with their name, and a word takes them in.
+const noAsked = "asked"
+
 // lapsed is after how long without a word somebody no longer counts as a customer here.
 const lapsed = 2 * 365 * 24 * time.Hour
 
@@ -99,12 +109,25 @@ var whyNot = map[string]words.T{
 	"consent":  {De: "Das wäre Werbung, und zugestimmt haben sie nicht", En: "This would be advertising, and they have not agreed to it"},
 	"austria":  {De: "In Österreich braucht Werbung ihre Zustimmung oder einen Blick in die Sperrliste, und den kann ich nicht tun", En: "In Austria advertising needs their consent or a check against the list of people who object, which I cannot do"},
 	"asleep":   {De: "Seit über zwei Jahren kein Kontakt mehr", En: "No contact for more than two years"},
-	"nothing":  {De: "Zwischen euch läuft gerade nichts, was das betrifft", En: "There is nothing going on between you that this is about"},
+	"nothing":  {De: "Haben nichts bei euch gekauft und zuletzt auch keine Mail geschrieben", En: "Have bought nothing from you, and have not sent an email lately"},
+	noAsked:    {De: "Noch keine Kunden", En: "Not customers yet"},
 	"address":  {De: "Von ihnen habt ihr keine Mailadresse", En: "You have no email address for them"},
 	"dead":     {De: "Dort kam schon einmal eine Mail zurück", En: "An email to them bounced before"},
 	"twice":    {De: "Haben sie schon bekommen", En: "Already have it"},
 	"most":     {De: "Mehr als 500 auf einmal gehen nicht über ein gewöhnliches Postfach", En: "More than 500 at once are too many for an ordinary mailbox"},
 	"stopped":  {De: "Ging nicht mehr hinaus", En: "Did not go out before it stopped"},
+}
+
+// besideWhy says why somebody who only asked is not in it, by what the law would say to taking them in; empty: it may.
+func besideWhy(no string) words.T {
+	switch no {
+	case "":
+		return words.T{De: "Noch keine Kunden, aber mit euch im Gespräch", En: "Not customers yet, but in touch with you"}
+	case "nothing":
+		return words.T{De: "Haben bisher nur über eure Anfrageseite geschrieben. Sag es ihnen in eurer Antwort", En: "Have only written through your enquiry page so far. Tell them in your reply"}
+	}
+	yet, why := whyNot[noAsked], whyNot[no]
+	return words.T{De: yet.De + ". " + why.De, En: yet.En + ". " + why.En}
 }
 
 // verdict says to the person what the law makes of the mail.

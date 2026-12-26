@@ -1,3 +1,12 @@
+<script lang="ts" module>
+  import type { Getter as One } from "../api";
+  /** The same reason once, with everybody it is about: first those a word takes in, then customers, then who only asked. */
+  export const byReason = (gs: One[]) => {
+    const rank = (g: One) => (g.no !== "asked" ? 1 : g.free ? 0 : 2);
+    return [...Map.groupBy(gs, (g) => g.why ?? "")].sort(([, a], [, b]) => rank(a[0]!) - rank(b[0]!) || b.length - a.length);
+  };
+</script>
+
 <script lang="ts">
   // The names behind the numbers of a message to many: who gets it, and who does not and why.
   import { Doing, num, t, tell } from "@cell/app";
@@ -9,8 +18,7 @@
   let most = $state(12);
   const edit = $derived(v.state === "draft");
   const list = $derived(not ? v.not : v.to);
-  /** The same reason once, with everybody it is about. */
-  const why = $derived([...Map.groupBy(v.not, (g) => g.why ?? "")].sort((a, b) => b[1].length - a[1].length));
+  const why = $derived(byReason(v.not));
   const put = (g: Getter, out: boolean) =>
     doing.do(async () => {
       await api.changeOneOfMany({ id: v.id, companyId: g.companyId, out });
@@ -26,7 +34,7 @@
         <p class="t2">{reason}</p>
         <p class="names">
           {#each gs.slice(0, most) as g (g.companyId)}
-            <span class="tag"><a href="/companies/{g.companyId}"><Avatar name={g.company} company size={16} web={g.web} />{g.company}</a>{#if edit && g.no === "out"}<button disabled={doing.now} aria-label={t(`${g.company} doch dazunehmen`, `Put ${g.company} back in`)} title={t("Doch dazu", "Put back in")} onclick={() => put(g, false)}><Icon name="plus" size={12} /></button>{/if}</span>
+            <span class="tag"><a href="/companies/{g.companyId}"><Avatar name={g.company} company size={16} web={g.web} />{g.company}</a>{#if edit && g.free}<button disabled={doing.now} aria-label={t(`${g.company} doch dazunehmen`, `Put ${g.company} back in`)} title={t("Doch dazu", "Put back in")} onclick={() => put(g, false)}><Icon name="plus" size={12} /></button>{/if}</span>
           {/each}
           {#if gs.length > most}<button class="lk" onclick={() => (most = 500)}>{t(`und ${num(gs.length - most)} weitere`, `and ${num(gs.length - most)} more`)}</button>{/if}
         </p>
