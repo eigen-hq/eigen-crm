@@ -3342,6 +3342,8 @@ export interface operations {
                         version: number;
                         /** @description how many get it */
                         to: number;
+                        /** @description the same in words, and whether that is all customers. Tell the person */
+                        gets: string;
                         /** @description who does not, by reason. Tell the person */
                         not: {
                             why: string;
@@ -3420,6 +3422,8 @@ export interface operations {
                         version: number;
                         /** @description how many get it */
                         to: number;
+                        /** @description the same in words, and whether that is all customers. Tell the person */
+                        gets: string;
                         /** @description who does not, by reason. Tell the person */
                         not: {
                             why: string;
@@ -6498,6 +6502,12 @@ export interface operations {
                             unsure: number;
                             /** @description people who want no such mail any more since */
                             off: number;
+                            /** @description how many of those who get it are customers today */
+                            customers: number;
+                            /** @description how many customers there are in all */
+                            of: number;
+                            /** @description how many companies there are in all */
+                            known: number;
                         };
                         /** @description who gets it, one person at each company */
                         to: {
@@ -6617,6 +6627,8 @@ export interface operations {
                                 no?: string;
                             }[];
                         }[];
+                        /** @description whether those who get it are all customers, as it goes on after their number */
+                        gets: string;
                         /** @description what the law makes of it */
                         law: string;
                         /** @description what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person */
@@ -10195,6 +10207,12 @@ export interface operations {
                                 unsure: number;
                                 /** @description people who want no such mail any more since */
                                 off: number;
+                                /** @description how many of those who get it are customers today */
+                                customers: number;
+                                /** @description how many customers there are in all */
+                                of: number;
+                                /** @description how many companies there are in all */
+                                known: number;
                             };
                         }[];
                     };
@@ -11751,6 +11769,8 @@ export interface operations {
                         version: number;
                         /** @description how many get it */
                         to: number;
+                        /** @description the same in words, and whether that is all customers. Tell the person */
+                        gets: string;
                         /** @description who does not, by reason. Tell the person */
                         not: {
                             why: string;
@@ -13313,6 +13333,12 @@ export interface operations {
                             unsure: number;
                             /** @description people who want no such mail any more since */
                             off: number;
+                            /** @description how many of those who get it are customers today */
+                            customers: number;
+                            /** @description how many customers there are in all */
+                            of: number;
+                            /** @description how many companies there are in all */
+                            known: number;
                         };
                     };
                 };
