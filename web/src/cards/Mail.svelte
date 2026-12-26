@@ -32,7 +32,7 @@
   const from = $derived(input.from || said?.heads.to?.find((w) => boxes.some((b) => b.address === w.address))?.address || boxes[0]?.address);
 </script>
 
-{#if input.companyId && !done}<Mind company={input.companyId} brief tip={false} />{/if}
+{#if input.companyId && !done}<Mind company={input.companyId} tip={false} />{/if}
 <div class="paper">
   {#if heads && !done}
     <div class="heads">

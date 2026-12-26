@@ -6,7 +6,7 @@
   import { api, dayOnly, open, type Whole } from "../api";
   import Mind from "./Mind.svelte";
 
-  let { v, says, fill, moment }: { v: Whole; /** Something stands above that is to be known first. */ says: boolean; /** Opens where one adds what is missing. */ fill: () => void; moment: (id: number) => void } = $props();
+  let { v, fill, moment }: { v: Whole; /** Opens where one adds what is missing. */ fill: () => void; moment: (id: number) => void } = $props();
   const doing = new Doing();
   const s = $derived(v.still);
   const deal = $derived(v.deals.find(open));
@@ -36,8 +36,7 @@
         {:else if s?.why}{s.why}
         {:else if s?.again}{t(`Ich sehe ${onDay(s.again)} wieder nach und bereite dann etwas vor.`, `I look again ${onDay(s.again)} and prepare something then.`)}
         {:else if v.rhythm.quiet}{t("Es ist länger still als sonst. Soll ich etwas vorbereiten?", "It has been quiet for longer than usual. Shall I prepare something?")}
-        {:else if says}{t("Sonst ist gerade nichts zu tun. Sobald sich etwas bewegt, bereite ich den nächsten Schritt vor.", "Nothing else to do right now. As soon as something moves, I prepare the next step.")}
-        {:else}{t("Gerade ist nichts zu tun. Sobald sich etwas bewegt, bereite ich den nächsten Schritt vor.", "Nothing to do right now. As soon as something moves, I prepare the next step.")}{/if}
+        {:else}{t("Einen nächsten Schritt gibt es gerade nicht. Sobald sich etwas bewegt, bereite ich ihn vor.", "There is no next step right now. As soon as something moves, I prepare it.")}{/if}
       </p>
     </div>
     {#if missing}<button class="b p" onclick={fill}>{t("Eintragen", "Add it")}</button>

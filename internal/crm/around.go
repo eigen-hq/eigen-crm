@@ -34,6 +34,9 @@ type Around struct {
 	More   int      `json:"more,omitempty" jsonschema:"how many there are beyond these"`
 	Owes   int64    `json:"owes,omitempty" jsonschema:"what they still have to pay us, in cents"`
 	Late   int64    `json:"late,omitempty" jsonschema:"what of it is overdue, in cents"`
+	// Asks and Missed keep nothing there apart from nobody asked and from no answer.
+	Asks   []string `json:"asks" jsonschema:"what there is an app for that this person may open: invoice (with the offers), request; empty: none, so nothing is known"`
+	Missed bool     `json:"missed,omitempty" jsonschema:"one of these apps did not answer just now: this is not all, so never say that nothing is open"`
 	Upset  string   `json:"upset,omitempty" jsonschema:"since when a complaint of theirs is open: talk to them about it before you offer anything"`
 	URL    string   `json:"url,omitempty" jsonschema:"where all their invoices and offers are"`
 	Writes string   `json:"writes,omitempty" jsonschema:"the app this person can have an offer written in (writeOffer); left out: none"`
@@ -88,7 +91,7 @@ func (c *CRM) arounds() {
 		}
 	}
 	op.Add(c.R, op.Op{Name: "getAround", Kind: op.Read, Title: words.T{De: "Rechnungen und Anfragen ansehen", En: "See invoices and requests"},
-		About: "What the company's other apps know of a customer right now: overdue and open invoices, the last offers, open requests and complaints, each with a link. Look here before somebody calls, meets or writes to them, or asks whether they owe something. Empty also when the person may not open those apps."},
+		About: "What the company's other apps know of a customer right now: overdue and open invoices, the last offers, open requests and complaints, each with a link. Look here before somebody calls, meets or writes to them, or asks whether they owe something. Empty also when the person may not open those apps (asks) or one did not answer (missed)."},
 		func(ctx context.Context, in companyID) (Around, error) {
 			id, err := c.resolve(ctx, in)
 			if err != nil {
@@ -128,7 +131,7 @@ func linkTo(a agent.OtherApp, kind string, id int64) string {
 func (c *CRM) around(ctx context.Context, x Company) Around {
 	p := who.From(ctx)
 	if c.apps == nil || p.Sub == "" {
-		return Around{Says: []Saying{}, Things: []Thing{}}
+		return Around{Says: []Saying{}, Things: []Thing{}, Asks: []string{}}
 	}
 	k := strings.Join([]string{p.Sub, string(p.Via), p.Lang, itoa(int(x.ID))}, "/")
 	c.seen.Lock()
@@ -203,22 +206,26 @@ type request struct {
 
 func (c *CRM) lookAround(ctx context.Context, x Company) Around {
 	var (
-		wg   sync.WaitGroup
-		acc  account
-		reqs []request
+		wg     sync.WaitGroup
+		acc    account
+		reqs   []request
+		no, on error
+		asks   = []string{}
 	)
 	books, _, has := c.tool(ctx, "getPartner")
 	if has {
-		wg.Go(func() { acc, _ = c.account(ctx, x) })
+		asks = append(asks, "invoice")
+		wg.Go(func() { acc, no = c.account(ctx, x) })
 	}
 	desk, find, ok := c.tool(ctx, "findRequests")
 	if ok {
-		wg.Go(func() { reqs = c.requests(ctx, find, x) })
+		asks = append(asks, "request")
+		wg.Go(func() { reqs, on = c.requests(ctx, find, x) })
 	}
 	wg.Wait()
 	pen, _, _ := c.tool(ctx, "createDocument")
 	_, _, sends := c.tool(ctx, "sendDocument")
-	a := Around{Says: []Saying{}, Things: []Thing{}, Writes: pen.Title, Sends: sends}
+	a := Around{Says: []Saying{}, Things: []Thing{}, Writes: pen.Title, Sends: sends, Asks: asks, Missed: silent(no) || silent(on) || c.Agent.Away(ctx)}
 	c.asks(ctx, &a, desk, reqs)
 	if acc.Partner.ID != 0 {
 		c.owes(ctx, &a, books, x, acc)
@@ -257,7 +264,7 @@ func (c *CRM) account(ctx context.Context, x Company) (account, error) {
 }
 
 // requests finds what people of a company have open at the service desk, by their addresses.
-func (c *CRM) requests(ctx context.Context, tool string, x Company) []request {
+func (c *CRM) requests(ctx context.Context, tool string, x Company) ([]request, error) {
 	keys := c.keysOf(ctx, x)
 	if len(keys) > 5 {
 		keys = keys[:5]
@@ -266,6 +273,7 @@ func (c *CRM) requests(ctx context.Context, tool string, x Company) []request {
 		mu  sync.Mutex
 		wg  sync.WaitGroup
 		out []request
+		bad error
 	)
 	for _, k := range keys {
 		in := map[string]any{"open": true, "limit": 50}
@@ -280,6 +288,9 @@ func (c *CRM) requests(ctx context.Context, tool string, x Company) []request {
 			}
 			if err := c.use(ctx, tool, in, &l); err != nil {
 				c.hush(err, "requests")
+				mu.Lock()
+				defer mu.Unlock()
+				bad = err
 				return
 			}
 			mu.Lock()
@@ -294,13 +305,18 @@ func (c *CRM) requests(ctx context.Context, tool string, x Company) []request {
 	}
 	wg.Wait()
 	slices.SortFunc(out, func(p, q request) int { return strings.Compare(p.since(), q.since()) })
-	return out
+	return out, bad
+}
+
+// silent says whether an app gave no answer. That it does not know a customer is one.
+func silent(err error) bool {
+	var f *fault.Fault
+	return err != nil && !errors.Is(err, cell.ErrOff) && !(errors.As(err, &f) && f.Code == "no-partner")
 }
 
 // hush keeps what went wrong in another app to the log: the page is whole without it.
 func (c *CRM) hush(err error, what string) {
-	var f *fault.Fault
-	if errors.Is(err, cell.ErrOff) || errors.Is(err, auth.ErrAway) || errors.As(err, &f) && f.Code == "no-partner" {
+	if !silent(err) || errors.Is(err, auth.ErrAway) {
 		return
 	}
 	c.Log.Info("another app did not say", "what", what, "error", err)

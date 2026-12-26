@@ -11,10 +11,36 @@ test("a complaint comes before any sale, an unpaid invoice stands beside the mai
   await expect(card.getByRole("note")).toContainText("Eine Rechnung über 414,09 Euro ist seit 8 Tagen überfällig.");
   await page.goto("/companies/1");
   await expect(page.getByRole("heading", { name: "Rechnungen und Angebote" })).toBeVisible();
+  await page.getByRole("button", { name: /^Alle \d/ }).click();
   const there = page.waitForEvent("popup");
   await page.getByRole("link", { name: /Kaffee für den Adventsbrunch, 18 kg/ }).click();
   await expect(await there).toHaveURL(/\/example\/erp\/to\/document\/198$/);
 });
+
+// The other apps answer a second or two after the page. Nobody's finger is to land on something else by then.
+for (const phone of [true, false])
+  test(`what other apps say moves nothing on a company's page: ${phone ? "phone" : "desk"}`, async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, reducedMotion: "reduce", ...(phone && { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }) });
+    let answer = () => {}, asked = Promise.resolve();
+    await page.route("**/getAround*", async (r) => (await asked, await r.continue()));
+    const tops = () => page.locator(".cols section").evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().top + scrollY)));
+    // One with a complaint and an invoice, and one with nothing open at all.
+    for (const [id, says, sum] of [[6, "ist eine Reklamation offen", "552,12"], [2, "Nichts überfällig, keine Anfrage wartet.", "Keine Rechnung offen."]] as const) {
+      asked = new Promise<void>((f) => (answer = f));
+      await page.goto(`/companies/${id}`);
+      await expect(page.getByText("Ich sehe in euren anderen Apps nach.")).toBeVisible();
+      await expect(page.getByText("Was war", { exact: true })).toBeVisible();
+      const before = await tops();
+      answer();
+      await expect(page.getByText(says)).toBeVisible();
+      await expect(page.getByText(sum)).toBeVisible();
+      expect(await tops()).toEqual(before);
+      if (id !== 6) continue;
+      await page.getByRole("button", { name: "Alles, was du dazu wissen solltest" }).click(); // cut in its line, whole on a press
+      await expect(page.getByRole("button", { name: "Alles, was du dazu wissen solltest" })).toHaveAttribute("aria-expanded", "true");
+    }
+    await page.close();
+  });
 
 test("one yes writes the offer, and the next one sends it, without going anywhere else", async ({ page }) => {
   await page.goto("/");

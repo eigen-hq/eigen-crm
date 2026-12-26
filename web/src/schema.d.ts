@@ -795,7 +795,7 @@ export interface paths {
         put?: never;
         /**
          * See invoices and requests
-         * @description What the company's other apps know of a customer right now: overdue and open invoices, the last offers, open requests and complaints, each with a link. Look here before somebody calls, meets or writes to them, or asks whether they owe something. Empty also when the person may not open those apps.
+         * @description What the company's other apps know of a customer right now: overdue and open invoices, the last offers, open requests and complaints, each with a link. Look here before somebody calls, meets or writes to them, or asks whether they owe something. Empty also when the person may not open those apps (asks) or one did not answer (missed).
          */
         post: operations["getAround"];
         delete?: never;
@@ -5463,6 +5463,10 @@ export interface operations {
                         owes?: number;
                         /** @description what of it is overdue, in cents */
                         late?: number;
+                        /** @description what there is an app for that this person may open: invoice (with the offers), request; empty: none, so nothing is known */
+                        asks: string[];
+                        /** @description one of these apps did not answer just now: this is not all, so never say that nothing is open */
+                        missed?: boolean;
                         /** @description since when a complaint of theirs is open: talk to them about it before you offer anything */
                         upset?: string;
                         /** @description where all their invoices and offers are */
