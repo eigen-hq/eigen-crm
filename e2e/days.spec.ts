@@ -39,6 +39,8 @@ test.describe("in the field", () => {
     await expect(page.getByRole("link", { name: "Kenji Sato anrufen" }).first()).toBeVisible();
     await context.setOffline(false);
     await expect(page.locator(".dock > [role=status]")).toBeEmpty({ timeout: 10_000 });
+    // Said here, once. After the way to Today it would lie over what is pressed there.
+    await expect(page.locator("[aria-live=polite]").getByText("Deine Eingabe ist angekommen.")).toBeVisible();
     await page.goto("/");
     await expect(brief).toBeVisible();
     await expect(page.getByRole("button", { name: /^.?Café Pontonblick Wie war/ })).toBeHidden();

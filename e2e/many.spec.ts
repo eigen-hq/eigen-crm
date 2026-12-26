@@ -57,6 +57,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
 });
 
 test("while it runs one can stop it, and go on", async ({ page }) => {
+  test.slow(); // the mails leave one after the other
   await page.goto("/");
   await page.getByRole("button", { name: "Anhalten" }).click();
   await page.goto("/many");
