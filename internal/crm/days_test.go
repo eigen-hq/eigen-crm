@@ -58,6 +58,31 @@ func (b *bench) row(table string, s store.Set) int64 {
 
 func from(d time.Duration) string { return store.Time(time.Now().Add(d)) }
 
+// The summary of a talk leaves out what was agreed in it, and that is what one has to know on the way there.
+func TestAMeetingSaysWhatWasAgreed(t *testing.T) {
+	b := start(t, false)
+	x := do[Company](b, "createCompany", map[string]any{"name": "Fahrradladen Kettler"})
+	talk := do[Moment](b, "addMoment", map[string]any{"companyId": x.ID, "kind": "call", "at": from(-8 * 24 * time.Hour), "title": "Telefonat mit Dieter Kettler",
+		"text": "Er will seine Werkstatt vergrößern. Vereinbart: Ich bringe zum Termin eine Skizze mit, und er sucht den Lageplan heraus. Es war laut."})
+	b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": from(-24 * time.Hour), "title": "Bis morgen", "text": "Wie vereinbart bis morgen. Danke!"})
+	m := do[Moment](b, "addMoment", map[string]any{"companyId": x.ID, "kind": "meeting", "at": from(40 * time.Minute), "title": "Anbau besprechen"})
+	ready := func() Ready { return do[Ready](b, "getMeeting", map[string]any{"id": m.ID}) }
+	if r := ready(); r.Agreed == nil || r.Agreed.MomentID != talk.ID || r.Agreed.Text != "Ich bringe zum Termin eine Skizze mit, und er sucht den Lageplan heraus." || r.Last == nil || r.Last.ID == talk.ID {
+		t.Errorf("%+v %+v", r.Agreed, r.Last)
+	}
+	// What a promise was read from counts too, wherever it stands.
+	mail := b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": from(-time.Hour), "title": "Der Plan", "text": "Guten Tag. Ich bringe den Plan auf Papier mit. Bis gleich."})
+	b.row("promise", store.Set{"company_id": x.ID, "moment_id": mail, "ours": 0, "text": "Bringt den Plan mit", "quote": "Ich bringe den Plan auf Papier mit", "at": from(-time.Hour)})
+	if r := ready(); r.Agreed == nil || r.Agreed.MomentID != mail || r.Agreed.Text != "Ich bringe den Plan auf Papier mit." {
+		t.Errorf("%+v", r.Agreed)
+	}
+	// It begins soon: its card is there at once, not with the next look at the clock.
+	b.settle()
+	if len(b.waiting(stepBrief, "ref=?", ref("moment", m.ID))) != 1 {
+		t.Error("in forty minutes, and nothing is prepared")
+	}
+}
+
 // Before a meeting there is a card, after it one question, in the evening one more for all of them, and then none.
 func TestAroundAMeeting(t *testing.T) {
 	b := start(t, false)

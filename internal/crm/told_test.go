@@ -169,7 +169,7 @@ func TestAnyMeetingMoves(t *testing.T) {
 	b.settle()
 	x := b.named("Hotel Astra")
 	lena := do[Whole](b, "getCompany", map[string]any{"id": x.ID}).People[0]
-	begin := time.Now().Add(80 * time.Hour).UTC().Truncate(time.Hour)
+	begin := time.Now().Add(80 * time.Hour).UTC().Truncate(time.Hour).Add(15 * time.Minute) // never midnight in UTC: that says no hour was named
 	if c := refused(b, "addMoment", map[string]any{"companyId": x.ID, "kind": "meeting", "at": store.Time(begin), "endAt": store.Time(begin.Add(-time.Hour))}); c != "input" {
 		t.Error(c)
 	}

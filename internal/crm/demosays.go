@@ -276,6 +276,9 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		if m.Last != nil {
 			b.WriteString("\n- Zuletzt: " + or(m.Last.Gist, m.Last.Title))
 		}
+		if m.Agreed != nil {
+			b.WriteString("\n- Vereinbart: " + m.Agreed.Text)
+		}
 		for _, p := range m.Ours {
 			b.WriteString("\n- Von uns offen: " + p.Text)
 		}

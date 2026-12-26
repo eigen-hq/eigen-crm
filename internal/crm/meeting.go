@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/form"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/words"
@@ -51,12 +53,21 @@ type Ready struct {
 	Guests  []Guest   `json:"guests"`
 	Sure    bool      `json:"sure" jsonschema:"the invitation names them; false: these are the people we know there"`
 	Last    *Moment   `json:"last,omitempty" jsonschema:"what was said last, in one line"`
+	Agreed  *Agreed   `json:"agreed,omitempty" jsonschema:"what was agreed last, in the words that were written down. Say it when asked what a meeting is about"`
 	Ours    []Promise `json:"ours" jsonschema:"what we owe them"`
 	Theirs  []Promise `json:"theirs" jsonschema:"what they owe us"`
 	Way     string    `json:"way,omitempty" jsonschema:"the address to go to, or the link to join"`
 	Phone   string    `json:"phone,omitempty" jsonschema:"whom to call when one is late"`
 	Points  []string  `json:"points,omitempty" jsonschema:"what to know and what to ask, as it was prepared"`
 	Aim     string    `json:"aim,omitempty" jsonschema:"what the meeting should end with"`
+}
+
+// Agreed is what was settled in a talk or a mail, word for word.
+type Agreed struct {
+	MomentID int64  `json:"momentId"`
+	Kind     Kind   `json:"kind"`
+	At       string `json:"at"`
+	Text     string `json:"text"`
 }
 
 func (c *CRM) meetingsDay() {
@@ -130,6 +141,9 @@ func (c *CRM) ready(ctx context.Context, in one) (Ready, error) {
 		l.Text, l.Foot = "", ""
 		r.Last = &l
 	}
+	if r.Agreed, err = c.agreedLast(ctx, x.ID, m.ID); err != nil {
+		return r, err
+	}
 	if r.Ours, err = store.All[Promise](ctx, c.DB, promiseCols+`WHERE p.company_id=? AND p.state='open' AND p.ours ORDER BY p.due='', p.due LIMIT 6`, x.ID); err != nil {
 		return r, err
 	}
@@ -143,6 +157,38 @@ func (c *CRM) ready(ctx context.Context, in one) (Ready, error) {
 		r.Points, r.Aim = in.Points, p.Why
 	}
 	return r, nil
+}
+
+var (
+	settles = regexp.MustCompile(`(?i)\b(?:vereinbart|abgemacht|ausgemacht|verabredet|verblieben|abgesprochen|geeinigt|einig|zugesagt|versprochen|agreed|settled|promised|arranged)\b`)
+	heading = regexp.MustCompile(`(?i)^(?:wir haben )?(?:vereinbart|abgemacht|ausgemacht|verabredet|agreed|settled)(?: ist| war| wurde)?: *`)
+)
+
+// agreedLast is what was settled last with a company: the sentences that say so and those a promise was
+// read from, taken from the newest talk or mail that has any. A summary of a talk leaves out just this.
+func (c *CRM) agreedLast(ctx context.Context, company, not int64) (*Agreed, error) {
+	ms, err := store.All[Moment](ctx, c.DB, momentCols+`WHERE m.company_id=? AND m.id<>? AND m.text<>'' AND m.state<>'off' AND m.thread NOT LIKE 'many:%' AND m.at<=? ORDER BY m.at DESC LIMIT 12`, company, not, store.Now())
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range ms {
+		quotes, err := store.All[string](ctx, c.DB, `SELECT quote FROM promise WHERE moment_id=? AND quote<>'' AND state<>'dropped'`, m.ID)
+		if err != nil {
+			return nil, err
+		}
+		var said []string
+		for _, s := range form.Sentences(m.Text) {
+			// "As agreed" in a mail points back at something else.
+			if m.Kind != Mail && settles.MatchString(s) || slices.ContainsFunc(quotes, func(q string) bool { return strings.Contains(s, strings.Trim(q, " .!")) }) {
+				said = append(said, s)
+			}
+		}
+		if len(said) > 0 {
+			t := strings.Join(said[:min(3, len(said))], " ")
+			return &Agreed{MomentID: m.ID, Kind: m.Kind, At: m.At, Text: upper(or(heading.ReplaceAllString(t, ""), t))}, nil
+		}
+	}
+	return nil, nil
 }
 
 // wayTo is where to go: a place with a street says it all; "with them" is where the company is.

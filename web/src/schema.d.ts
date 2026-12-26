@@ -7074,6 +7074,14 @@ export interface operations {
                             /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
                             note?: string;
                         };
+                        /** @description what was agreed last, in the words that were written down. Say it when asked what a meeting is about */
+                        agreed?: {
+                            momentId: number;
+                            /** @enum {string} */
+                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+                            at: string;
+                            text: string;
+                        };
                         /** @description what we owe them */
                         ours: {
                             id: number;
@@ -8650,6 +8658,8 @@ export interface operations {
                                 op: string;
                                 title: string;
                                 ok: boolean;
+                                /** @description kept although nobody had said it */
+                                assumed?: string[];
                             }[];
                             /** @description proposals that came up, by number */
                             cards?: number[];
@@ -12900,6 +12910,8 @@ export interface operations {
                                 op: string;
                                 title: string;
                                 ok: boolean;
+                                /** @description kept although nobody had said it */
+                                assumed?: string[];
                             }[];
                             /** @description proposals that came up, by number */
                             cards?: number[];

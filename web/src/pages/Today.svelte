@@ -16,6 +16,7 @@
   import { MediaQuery } from "svelte/reactivity";
   import { bringList } from "../bring";
   import { api, dayOnly, hour, Num, some, standing, type Card, type Today } from "../api";
+  import Brief from "../cards/Brief.svelte";
   import { greeting } from "../greeting";
   import First from "../parts/First.svelte";
   import ManyGoing from "../parts/ManyGoing.svelte";
@@ -59,9 +60,13 @@
     const held = new Set(cards.map((c) => Number(c.proposal.input.promiseId) || (c.proposal.ref?.startsWith("promise/") ? Number(c.proposal.ref.slice(8)) : 0)));
     return (v?.ours ?? []).filter((p) => !held.has(p.id));
   });
-  /** Minutes until the meeting the first card is about, when it begins soon. */
+  /** Nothing waits, and somebody is expected today: that meeting is what the page is about. */
+  const next = $derived(!cards.length && v?.ahead[0]?.companyId && daysTo(v.ahead[0].at) === 0 ? v.ahead[0] : undefined);
+  const ahead = $derived((v?.ahead ?? []).filter((m) => m !== next));
+  /** The meeting that comes first, with the minutes until then when it begins soon. */
+  const meet = $derived(cards[0] ? (cards[0].proposal.kind === "brief" ? cards[0].meeting : undefined) : next);
   const mins = $derived.by(() => {
-    const c = cards[0], n = c?.proposal.kind === "brief" && c.meeting ? Math.round((Date.parse(c.meeting.at) - Date.now()) / 60_000) : NaN;
+    const n = meet && !dayOnly(meet) ? Math.round((Date.parse(meet.at) - Date.now()) / 60_000) : NaN;
     return n < 100 ? n : undefined;
   });
   // What stood open keeps its place in the row: a newer step about the same company takes it over.
@@ -87,13 +92,13 @@
 
   const headline = $derived.by(() => {
     const top = cards[0];
+    // The clock comes first: a meeting about to begin, one that is just over.
+    if (mins !== undefined && !(every && v!.others)) return mins > 0 ? t(`In ${mins} Minuten bist du bei ${meet!.company}.`, `In ${mins} minutes you meet ${meet!.company}.`) : t(`Du bist gerade bei ${meet!.company}.`, `You are with ${meet!.company} right now.`);
     if (!top && !v?.boxes) return t("Eure Kunden sind da.", "Your customers are here.");
     if (!top && !v?.reading.companies) return t("Noch habe ich keinen Kunden gefunden.", "I have not found a customer yet.");
     if (!top) return v?.ahead.length ? t("Alles erledigt. Als Nächstes kommt ein Termin.", "All done. Your meeting is next.") : t("Alles erledigt.", "All done.");
-    const p = top.proposal, m = top.meeting;
-    // The clock comes first: a meeting about to begin, one that is just over.
+    const p = top.proposal;
     if (every && v!.others) return t(`${Num(cards.length)} Schritte liegen im Team bereit.`, `${Num(cards.length)} steps are ready for the team.`);
-    if (mins !== undefined) return mins > 0 ? t(`In ${mins} Minuten bist du bei ${m!.company}.`, `In ${mins} minutes you meet ${m!.company}.`) : t(`Du bist gerade bei ${m!.company}.`, `You are with ${m!.company} right now.`);
     if (["after", "evening", "enquiry"].includes(p.kind)) return p.title.replace(/[^.!?]$/, "$&.");
     if (top.proposal.kind === "sendMail" && top.company?.lastDir === "them") return t(`${top.company.name} wartet auf deine Antwort.`, `${top.company.name} is waiting for your answer.`);
     return cards.length === 1 ? t("Ein Schritt liegt bereit.", "One step is ready.") : t(`${Num(cards.length)} Schritte liegen bereit.`, `${Num(cards.length)} steps are ready.`);
@@ -271,6 +276,12 @@
       </div>
       {#if phone.current}{@render wishes()}{/if}
       {@render summary(v)}
+    {:else if next}
+      <section class="card ready" aria-label={next.title}>
+        <p class="ct"><a class="co" href="/companies/{next.companyId}"><Avatar name={next.company} company size={24} /><b class="cut">{next.company}</b></a></p>
+        <h2>{next.title}</h2>
+        {#key next.id}<Brief input={{ momentId: next.id }} changed={today.again} />{/key}
+      </section>
     {:else if !v.reading.first}
       {#if v.boxes && !v.reading.companies}<section class="card"><Empty mood="hello" title={t("In den Mails der letzten drei Monate war niemand dabei, dem ihr etwas verkauft.", "Nobody you sell to has written in the last three months.")} text={t("Vielleicht schreibt ihr mit Kunden von einem anderen Postfach, oder ihr habt sie schon in einer Liste.", "Maybe you write to customers from another mailbox, or you already have them in a list.")}><button class="b p" onclick={bringList}>{t("Liste hereinholen", "Bring in a list")}</button><a class="b" href="/settings#mail">{t("Anderes Postfach verbinden", "Connect another mailbox")}</a></Empty></section>
       {:else if v.boxes}<section class="card"><Empty mood="happy" title={t("Dein Tisch ist leer.", "Your desk is clear.")} text={t("Sobald jemand schreibt oder etwas fällig wird, bereite ich den nächsten Schritt vor und lege ihn hierher.", "As soon as someone writes or something is due, I prepare the next step and put it here.")}><a class="b p" href="/find">{t("Neue Kunden finden", "Find new customers")}</a>{@render waits(v.later, "b")}{#if v.team && v.others}<button class="b" onclick={() => (every = true)}>{t("Was bei den anderen liegt", "What the others have")}</button>{/if}</Empty></section>{/if}
@@ -280,11 +291,11 @@
     {:else if !v.boxes}<section class="card"><Empty mood="hello" title={t("Jetzt fehlt mir noch ein Postfach.", "Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I can see who is waiting for you and what you promised, and lay out the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>{/if}
 
     <div class="grid2 rest">
-      {#if v.ahead.length}
+      {#if ahead.length}
         <section class="card">
           <h2 class="ct"><Icon name="calendar" />{t("Nächste Termine", "Next meetings")}</h2>
           <div class="rows">
-            {#each v.ahead as m (m.id)}
+            {#each ahead as m (m.id)}
               <button class="row" onclick={() => (moment = m.id)}>
                 <span class="when">{#if dayOnly(m)}<b>{day(m.at)}</b><small>{hour(m)}</small>{:else}<b>{time(m.at)}</b><small>{day(m.at)}</small>{/if}</span>
                 <span class="mid"><b class="cut">{m.title}</b><small class="cut">{m.company}{#if m.place}, {m.place}{/if}</small></span>
@@ -409,6 +420,12 @@
   }
   .ready {
     outline: 0;
+  }
+  .ready h2:not(.ct) {
+    font-size: var(--t-title);
+    font-weight: 600;
+    letter-spacing: var(--tr-t);
+    line-height: 1.25;
   }
   /* The keyboard stands on the card as a whole, before its first button. */
   .ready:focus-visible {
