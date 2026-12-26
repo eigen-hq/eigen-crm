@@ -157,13 +157,13 @@ func (c *CRM) mailboxes() {
 			kind, address, name := "cell", "", p.Name
 			if b, err := c.ownBox(ctx, p); in.Address == "" || err == nil && strings.EqualFold(b.Address, in.Address) {
 				if err != nil {
-					return Mailbox{}, noCellBox(err)
+					return Mailbox{}, c.noCellBox(ctx, err)
 				}
 				address = b.Address
 			} else {
 				kind, address, name = "shared", strings.ToLower(strings.TrimSpace(in.Address)), c.Company(ctx)
 				if err := c.openShared(ctx, address); err != nil {
-					return Mailbox{}, noCellBox(err)
+					return Mailbox{}, c.noCellBox(ctx, err)
 				}
 			}
 			return c.connect(ctx, Mailbox{Kind: kind, Address: address, Name: name, Sub: p.Sub, Everyone: kind == "shared"}, "")
@@ -347,14 +347,23 @@ func (c *CRM) ownBox(ctx context.Context, p who.Person) (*mail.Box, error) {
 	return c.Cell.Own(ctx, p)
 }
 
-func noCellBox(err error) error {
+func (c *CRM) noCellBox(ctx context.Context, err error) error {
 	if errors.Is(err, cell.ErrNoBox) {
 		return fault.New(409, "no-own-mailbox", "Du hast in eurer Zelle noch kein Postfach. | Jemand aus der Verwaltung kann dir in der Console eins anlegen. Ein paar Minuten danach geht es hier. | Liegt deine Mail bei einem anderen Anbieter, dann verbinde dieses Postfach.", "You have no mailbox in your cell yet. | An admin can create one for you in the console. A few minutes later it works here. | If your mail is at another provider, connect that mailbox.").Then("connectMailbox")
 	}
-	if errors.Is(err, cell.ErrOff) {
-		return fault.New(409, "no-cell-mail", "Die Zelle hat noch keine Postfächer. | Mail ist dort nicht eingeschaltet, oder das CRM darf sie nicht lesen. | Verbinde stattdessen ein Postfach bei einem anderen Anbieter.", "The cell has no mailboxes yet. | Mail is not switched on there, or the CRM may not read it. | Connect a mailbox at another provider instead.").Then("connectMailbox")
+	if !errors.Is(err, cell.ErrOff) {
+		return err
 	}
-	return err
+	// The app has no way in. Whether there is mail all the same the platform says to an admin: after an
+	// update the way in comes a while after the new version.
+	var f *fault.Fault
+	switch _, e := c.Cell.AllShared(ctx); {
+	case e == nil:
+		return fault.New(409, "cell-mail-soon", "Das CRM kommt noch nicht an die Postfächer eurer Zelle. | Es gibt sie, nur der Zugang fehlt dem CRM noch. Nach einer neuen Version richtet ihn die Plattform von selbst ein, spätestens in der nächsten Nacht. | Verbinde das Postfach danach noch einmal. Geht es morgen noch nicht, frag in der Console danach.", "The CRM cannot reach your cell's mailboxes yet. | They are there, only the CRM has no way in yet. After a new version the platform sets it up by itself, next night at the latest. | Connect the mailbox again after that. If it does not work tomorrow, ask about it in the console.").Then("connectCellMailbox")
+	case errors.As(e, &f) && f.Status == 409:
+		return fault.New(409, "no-cell-mail", "In eurer Zelle ist Mail nicht eingeschaltet. | Deshalb gibt es dort auch keine Postfächer. | Schalte Mail in der Console ein, oder verbinde ein Postfach bei einem anderen Anbieter.", "Mail is not switched on in your cell. | So there are no mailboxes in it. | Switch mail on in the console, or connect a mailbox at another provider.").Then("connectMailbox")
+	}
+	return fault.New(409, "no-way-to-cell-mail", "Das CRM kommt noch nicht an die Postfächer eurer Zelle. | Entweder ist Mail dort nicht eingeschaltet, oder der Zugang wird nach einer neuen Version gerade erst eingerichtet. | Jemand aus der Verwaltung kann in der Console nachsehen. Liegt deine Mail bei einem anderen Anbieter, dann verbinde dieses Postfach.", "The CRM cannot reach your cell's mailboxes yet. | Either mail is not switched on there, or the way in is just being set up after a new version. | An admin can look in the console. If your mail is at another provider, connect that mailbox.").Then("connectMailbox")
 }
 
 func notYourBox() error {

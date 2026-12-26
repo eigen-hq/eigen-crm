@@ -23,6 +23,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/auth"
 	"github.com/eigen-hq/eigen-kit/cell"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -357,6 +358,43 @@ func TestASharedMailboxOpensWithOnePress(t *testing.T) {
 	b.settle()
 	if v, err := op.Call[Mailboxes](as("ben", who.Page), b.R, "listMailboxes", nil); err != nil || len(v.Offers) != 0 || v.Mailboxes[0].State != "on" {
 		t.Errorf("%+v %v", v, err)
+	}
+}
+
+// Without a way in the CRM says what is so: that there is mail and the way in comes, that there is none, or
+// to somebody who may not ask the platform, that it is one of the two.
+func TestWhyNoCellMailbox(t *testing.T) {
+	off := false
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.URL.Path == "/token":
+			_, _ = w.Write([]byte(`{"access_token":"x","expires_in":300}`))
+		case off:
+			w.WriteHeader(409)
+			_, _ = w.Write([]byte(`{"error":"The mail server is off","code":"mail-off"}`))
+		default:
+			_, _ = w.Write([]byte(`{"shared":[]}`))
+		}
+	}))
+	defer api.Close()
+	b := start(t, false)
+	b.Demo = false
+	b.Cell = &cell.Cell{API: api.URL, TokenURL: api.URL + "/token", ClientID: "crm", Token: func(context.Context, string) (string, error) { return "x", nil }}
+	for _, x := range []struct {
+		off  bool
+		in   string
+		want string
+	}{{false, "", "cell-mail-soon"}, {false, "info@morgenrot.example", "cell-mail-soon"}, {true, "", "no-cell-mail"}} {
+		off = x.off
+		_, err := op.Call[Mailbox](who.With(t.Context(), who.Person{Sub: "ida", Username: "ida", Admin: true, Via: who.Page, Lang: "en"}), b.R, "connectCellMailbox", map[string]string{"address": x.in})
+		if f := fault.Of(err); f.Code != x.want {
+			t.Errorf("off %v, %q: %v", x.off, x.in, err)
+		}
+	}
+	b.Cell.API = ""
+	if _, err := op.Call[Mailbox](who.With(t.Context(), who.Person{Sub: "ben", Username: "ben", Via: who.Page, Lang: "en"}), b.R, "connectCellMailbox", nil); fault.Of(err).Code != "no-way-to-cell-mail" {
+		t.Error(err)
 	}
 }
 
