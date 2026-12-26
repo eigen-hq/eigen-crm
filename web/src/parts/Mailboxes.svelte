@@ -4,6 +4,7 @@
   import { ago, data, Doing, here, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { bringList } from "../bring";
   import { api, some, type Boxes } from "../api";
   import Readers from "./Readers.svelte";
   let { first = false }: { first?: boolean } = $props();
@@ -74,7 +75,7 @@
         <label class="field"><span>{t("Mailadresse", "Email address")}</span><input type="email" required autocomplete="off" bind:value={address} placeholder="hallo@example.com" /></label>
         {#if at?.shut}
           <div class="wide shut">
-            <Fault small fault={{ message: at.shut.error, detail: at.shut.detail ?? "", next: at.shut.next ?? "", raw: "", code: "input" }}><a class="b p" href="/list">{t("Kundenliste hereinholen", "Bring in a customer list")}</a>{#if other}<button type="button" class="b" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</Fault>
+            <Fault small fault={{ message: at.shut.error, detail: at.shut.detail ?? "", next: at.shut.next ?? "", raw: "", code: "input" }}><button type="button" class="b p" onclick={bringList}>{t("Kundenliste hereinholen", "Bring in a customer list")}</button>{#if other}<button type="button" class="b" onclick={() => (other = false)}>{t("Abbrechen", "Cancel")}</button>{/if}</Fault>
             <p class="mute small">{at.hint}</p>
           </div>
         {:else}
