@@ -4224,6 +4224,10 @@ export interface operations {
                     url?: string;
                     /** @description what they read before they say yes, such as the mail that goes out */
                     text?: string;
+                    /** @description whose step it is: the other app asked them, and does it as them */
+                    sub: string;
+                    /** @description the language it was asked in: in another one the question would read differently */
+                    lang?: string;
                     /** @description that app's question, which their yes answers */
                     asks: {
                         /** @description the question, in that app's words */

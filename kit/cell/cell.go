@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/eigen-hq/eigen-kit/ai"
@@ -355,6 +356,12 @@ var asking = &mcp.ClientOptions{
 	MultiRoundTrip: &mcp.MultiRoundTripOptions{Disabled: true},
 }
 
+// DoneAlready is the code an app built on this kit answers when a yes did its work before.
+const DoneAlready = "done-already"
+
+// ErrNoAnswer says that a tool was called and its answer never came: it may have done its work.
+var ErrNoAnswer = errors.New("the other app did not answer")
+
 // Use calls another app's tool for the person in ctx. out gets its structured answer.
 func (c *Cell) Use(ctx context.Context, tool string, in, out any) error {
 	return c.use(ctx, nil, &mcp.CallToolParams{Name: tool, Arguments: in}, out)
@@ -395,8 +402,11 @@ func (c *Cell) use(ctx context.Context, o *mcp.ClientOptions, p *mcp.CallToolPar
 	defer s.Close()
 	tool := p.Name
 	r, err := s.CallTool(ctx, p)
-	if err != nil {
+	if no := (*jsonrpc.Error)(nil); errors.As(err, &no) && (no.Code == jsonrpc.CodeMethodNotFound || no.Code == jsonrpc.CodeInvalidParams) {
 		return err
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrNoAnswer, err)
 	}
 	if err := asked(tool, r); err != nil {
 		return err

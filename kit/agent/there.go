@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/eigen-hq/eigen-kit/cell"
@@ -31,6 +32,8 @@ type There struct {
 	App   string         `json:"app" jsonschema:"that app, as people know it"`
 	URL   string         `json:"url,omitempty" jsonschema:"where to look at it there"`
 	Text  string         `json:"text,omitempty" jsonschema:"what they read before they say yes, such as the mail that goes out"`
+	Sub   string         `json:"sub" jsonschema:"whose step it is: the other app asked them, and does it as them"`
+	Lang  string         `json:"lang,omitempty" jsonschema:"the language it was asked in: in another one the question would read differently"`
 	Asks  cell.Asks      `json:"asks" jsonschema:"that app's question, which their yes answers"`
 }
 
@@ -49,11 +52,18 @@ func (a *Agent) elsewhere(d *desk.Desk) {
 		a.there,
 		op.Card(func(_ context.Context, in There) (string, string) { return in.title(), "" }),
 		op.Reads(func(_ context.Context, in There) string { return in.Text }),
+		// What the other app says to somebody is for them, and nobody else's yes counts there.
+		op.May(func(ctx context.Context, in There) error {
+			if who.From(ctx).Sub == in.Sub {
+				return nil
+			}
+			return fault.New(403, "not-yours", "Das ist nicht dein Schritt. | Die andere App hat jemand anderen gefragt. | ", "This is somebody else's step. | The other app asked somebody else. | ")
+		}),
 		op.Again(func(_ context.Context, waits, now There) bool { return waits.same(now) }))
 }
 
 func (t There) same(o There) bool {
-	return t.Tool == o.Tool && reflect.DeepEqual(plainly(t.Input), plainly(o.Input))
+	return t.Tool == o.Tool && t.Sub == o.Sub && reflect.DeepEqual(plainly(t.Input), plainly(o.Input))
 }
 
 // plainly is an input as it reads after a way through JSON.
@@ -88,26 +98,38 @@ func (a *Agent) Elsewhere(ctx context.Context, t There, about desk.Proposal) (ou
 	return a.lay(ctx, t, about)
 }
 
-func (a *Agent) lay(ctx context.Context, t There, p desk.Proposal) (desk.Proposal, error) {
+// lay puts the question on a card. There is one for each step: it takes the place of those that waited for the
+// same, and says beside the question what they said.
+func (a *Agent) lay(ctx context.Context, t There, p desk.Proposal) (_ desk.Proposal, err error) {
+	t.Sub, t.Lang = who.From(ctx).Sub, who.From(ctx).Lang
 	raw, err := json.Marshal(t)
 	if err != nil {
 		return p, err
 	}
-	p.Op, p.Kind, p.Input, p.Title, p.For = StepThere, StepThere, raw, t.title(), cmp.Or(p.For, who.From(ctx).Sub)
-	p.Why = cmp.Or(p.Why, words.T{De: "Dein Ja hier reicht, " + t.App + " erledigt es.", En: "Your yes here is enough, " + t.App + " does it."}.Both())
-	return a.desk.Propose(ctx, p)
-}
-
-// waits is what the card for a step says beside the question: the one that takes its place says it too.
-func (a *Agent) waits(ctx context.Context, t There) (about desk.Proposal, err error) {
-	all, err := store.All[desk.Proposal](ctx, a.R.DB, `SELECT input, ref, why, without, rank, for_sub FROM proposal WHERE op=? AND state NOT IN ('done','no','gone') ORDER BY id DESC`, StepThere)
-	for _, p := range all {
-		var o There
-		if json.Unmarshal(p.Input, &o) == nil && o.same(t) {
-			return desk.Proposal{Ref: p.Ref, Why: p.Why, Without: p.Without, Rank: p.Rank, For: p.For}, nil
+	return p, a.R.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
+		all, err := store.All[desk.Proposal](ctx, a.R.DB, `SELECT id, input, ref, why, without, rank FROM proposal WHERE op=? AND state NOT IN ('done','no','gone') ORDER BY id DESC`, StepThere)
+		if err != nil {
+			return err
 		}
-	}
-	return about, err
+		all = slices.DeleteFunc(all, func(p desk.Proposal) bool {
+			var o There
+			return json.Unmarshal(p.Input, &o) != nil || !o.same(t)
+		})
+		if len(all) > 0 && p.Ref == "" {
+			p = desk.Proposal{Ref: all[0].Ref, Why: all[0].Why, Without: all[0].Without, Rank: max(p.Rank, all[0].Rank)}
+		}
+		p.Op, p.Kind, p.Input, p.Title, p.For = StepThere, StepThere, raw, t.title(), t.Sub
+		p.Why = cmp.Or(p.Why, words.T{De: "Dein Ja hier reicht, " + t.App + " erledigt es.", En: "Your yes here is enough, " + t.App + " does it."}.Both())
+		if p, err = a.desk.Propose(ctx, p); err != nil {
+			return err
+		}
+		for _, o := range all { // also what was put off, or lay there about something else
+			if _, _, err := a.R.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE id=? AND state<>'gone'`, store.Now(), o.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (a *Agent) reach(ctx context.Context, tool string, in any, yes *cell.Asks, out any) error {
@@ -119,17 +141,26 @@ func (a *Agent) reach(ctx context.Context, tool string, in any, yes *cell.Asks, 
 
 // there carries out what they said yes to.
 func (a *Agent) there(ctx context.Context, t There) (Did, error) {
+	if me := who.From(ctx); t.Lang != "" && me.Lang != t.Lang {
+		me.Lang = t.Lang
+		ctx = who.With(ctx, me)
+	}
 	var got json.RawMessage
 	err := a.reach(ctx, t.Tool, t.Input, &t.Asks, &got)
 	var q *cell.Asks
+	var f *fault.Fault
+	switch {
+	case errors.As(err, &f) && f.Code == cell.DoneAlready: // the answer to this yes got lost before
+		return Did{App: t.App}, nil
+	case errors.Is(err, cell.ErrNoAnswer):
+		return Did{}, fault.New(502, "not-sure",
+			"Ob es geschehen ist, weiß ich nicht. | "+t.App+" hat dein Ja bekommen, aber nicht zu Ende geantwortet. Vielleicht ist es schon erledigt. | Sieh zuerst in "+t.App+" nach. Fehlt es dort, sag hier noch einmal Ja.",
+			"I do not know whether it was done. | "+t.App+" got your yes but did not finish its answer. It may be done already. | Look in "+t.App+" first. If it is missing there, say yes here once more.").With(err)
+	}
 	if errors.As(err, &q) { // it was changed there since: their yes was to other words
 		before := t.title()
-		about, err := a.waits(ctx, t)
-		if err != nil {
-			return Did{}, err
-		}
 		t.asks(q)
-		if _, err := a.lay(ctx, t, about); err != nil {
+		if _, err := a.lay(ctx, t, desk.Proposal{}); err != nil {
 			return Did{}, err
 		}
 		return Did{}, fault.New(409, "asks-anew",

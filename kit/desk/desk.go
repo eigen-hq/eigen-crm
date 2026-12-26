@@ -479,7 +479,7 @@ func (d *Desk) accept(ctx context.Context, in acceptIn) (Accepted, error) {
 // themself; else a rule looks at what they said.
 func (d *Desk) sure(ctx context.Context, p Proposal, in acceptIn, o *op.Op) error {
 	if !op.CanAsk(ctx) {
-		return d.agreed(ctx, p, in.Title, o.Kind == op.Final)
+		return d.agreed(ctx, p, in.Title, o.Kind == op.Final || o.Spoken) // what it does in the other app may be for good
 	}
 	q := op.Question{Title: words.Read(p.Title, who.From(ctx).Lang) + d.when(ctx, string(in.At)), Text: o.Text(ctx, p.Input)}
 	if !q.Fits() {

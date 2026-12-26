@@ -254,6 +254,18 @@ func TestAnOfferGoesWithOneYes(t *testing.T) {
 }
 
 // One that lies there as a draft comes up by itself with its mail, and goes when it was sent over there.
+// The card was asked in German. Whoever reads the page in English by now says yes to the same.
+func TestAYesInAnotherLanguage(t *testing.T) {
+	b := start(t, true)
+	x := b.named(demoFerryName)
+	do[desk.Accepted](b, "acceptProposal", map[string]any{"id": b.cards(x.ID)[0].ID})
+	all := slices.DeleteFunc(b.cards(x.ID), func(p desk.Proposal) bool { return p.Op != agent.StepThere })
+	en := who.With(t.Context(), who.Person{Sub: "ida", Name: "Ida Brandt", Admin: true, Via: who.Page, Lang: "en"})
+	if _, err := op.Call[any](en, b.R, "acceptProposal", map[string]any{"id": all[0].ID}); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestADraftComesUpWithItsMail(t *testing.T) {
 	b := start(t, true)
 	x := b.named(demoFerryName)

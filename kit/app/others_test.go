@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -316,10 +317,40 @@ func TestOneYesForAnotherApp(t *testing.T) {
 	if len(sent) != 1 || sent[0] != "Oats" || len(cards("open")) != 0 || len(cards("done")) != 1 {
 		t.Errorf("sent %v, open %+v; it heard %s", sent, cards("open"), model.heard)
 	}
+	// It went out, and the answer got lost on the way. Nobody is told that nothing happened, and once more is
+	// not twice.
+	model.next = []string{`useOtherApp {"tool":"notes_mailNote","input":{"id":1}}`}
+	say("And once more")
+	open = cards("open")
+	k.Cell.HTTP = &http.Client{Transport: deaf{"tools/call"}}
+	if err := run("acceptProposal", map[string]any{"id": open[0].ID}, new(any)); fault.Of(err).Code != "not-sure" || len(sent) != 2 {
+		t.Errorf("%v, sent %v", err, sent)
+	}
+	k.Cell.HTTP = nil
+	if err := run("acceptProposal", map[string]any{"id": open[0].ID}, new(any)); err != nil || len(sent) != 2 || len(cards("done")) != 2 {
+		t.Errorf("%v, sent %v", err, sent)
+	}
 	// No AI writes the words on such a card by itself.
 	if k.R.Tool(who.As(me, who.Chat), agent.StepThere) != nil {
 		t.Error("an AI can lay a card in another app's name")
 	}
+}
+
+// deaf sends what it is given, and never hears the answer to one kind of call.
+type deaf struct{ to string }
+
+func (d deaf) RoundTrip(r *http.Request) (*http.Response, error) {
+	raw := []byte{}
+	if r.Body != nil {
+		raw, _ = io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+	}
+	res, err := http.DefaultTransport.RoundTrip(r)
+	if err == nil && bytes.Contains(raw, []byte(d.to)) {
+		_ = res.Body.Close()
+		return nil, io.ErrUnexpectedEOF
+	}
+	return res, err
 }
 
 // teller is a model that makes the calls it is given, each as its name and its input, and then answers.

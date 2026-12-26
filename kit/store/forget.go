@@ -73,9 +73,11 @@ func (d *DB) Erase(ctx context.Context, g Gone) (Went, error) {
 		if err := silence(ctx, tx, g.Rows); err != nil {
 			return err
 		}
-		if err := cardsOf(ctx, tx, g.Rows); err != nil {
+		about, err := cardsOf(ctx, tx, g.Rows)
+		if err != nil {
 			return err
 		}
+		w.Cards = about
 		for _, r := range g.Refs {
 			if _, err := tx.ExecContext(ctx, `UPDATE kit_act SET note='' WHERE ref=? AND note<>''`, r); err != nil {
 				return err
@@ -85,13 +87,14 @@ func (d *DB) Erase(ctx context.Context, g Gone) (Went, error) {
 		if s.nothing() {
 			return nil
 		}
-		var err error
 		if w.Talks, w.Rest, err = s.talks(ctx, tx, g); err != nil {
 			return err
 		}
-		if w.Cards, err = s.cards(ctx, tx); err != nil {
+		named, err := s.cards(ctx, tx)
+		if err != nil {
 			return err
 		}
+		w.Cards = about + named
 		if w.Jobs, err = s.jobs(ctx, tx); err != nil {
 			return err
 		}
@@ -189,22 +192,22 @@ func (d *DB) forgetting(ctx context.Context, f func(ctx context.Context, tx *Tx)
 }
 
 // cardsOf deletes the prepared steps about these rows, also those that are decided: they say what was in them.
-func cardsOf(ctx context.Context, tx *Tx, rows map[string][]int64) error {
+func cardsOf(ctx context.Context, tx *Tx, rows map[string][]int64) (int, error) {
 	var cards []int64
 	for t, ids := range rows {
 		for _, id := range ids {
 			had, err := tx.QueryContext(ctx, `DELETE FROM proposal WHERE ref=? RETURNING id`, fmt.Sprintf("%s/%d", t, id))
 			if err != nil {
-				return err
+				return 0, err
 			}
 			gone, err := scan[int64](had)
 			if err != nil {
-				return err
+				return 0, err
 			}
 			cards = append(cards, gone...)
 		}
 	}
-	return silence(ctx, tx, map[string][]int64{"proposal": cards})
+	return len(cards), silence(ctx, tx, map[string][]int64{"proposal": cards})
 }
 
 func silence(ctx context.Context, tx *Tx, rows map[string][]int64) error {

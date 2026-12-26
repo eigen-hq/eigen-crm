@@ -67,7 +67,9 @@ home. In any other app it only reads. A link to a thing in another app is
 **One yes, where the person is.** What the other app wants a yes for comes back
 as its question (`cell.Asks`, MCP elicitation) and lies here as a card, in that
 app's words. A yes here, pressed or said, does it there. If what it is about
-changed meanwhile, the app asks anew and nothing has happened. An app uses the
+changed meanwhile, the app asks anew and nothing has happened. A yes does its
+work once: if the answer to it got lost, the same yes hears that it is done.
+The question is for the person who was asked, so no colleague sees it. An app uses the
 same for its own steps with `k.Agent.Elsewhere`, and its operation answers with
 a `Card()`, so that the talk shows it. Where the question cannot come across
 (an older platform, a text over 2,000 characters), the card waits in the other

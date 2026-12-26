@@ -257,6 +257,7 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 			}
 			changes = append(changes, more...) // the newest go back first
 		}
+		cards := map[int64]int{}
 		for i := len(changes) - 1; i >= 0; i-- {
 			c, done := changes[i], false
 			if c.Kind != "i" || !held[row{c.Table, c.Row}] {
@@ -268,6 +269,18 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 				u.Back++
 			} else {
 				u.Kept++
+			}
+			if done && c.Table == "proposal" {
+				cards[c.Row]++
+			}
+		}
+		for id, n := range cards { // now that everything else is back
+			waits, err := d.waitsAgain(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if !waits {
+				u.Back, u.Kept = u.Back-n, u.Kept+n
 			}
 		}
 		if n > 0 && u.Back == 0 {
@@ -300,6 +313,26 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 	}
 	u.Act = a.id
 	return u, err
+}
+
+// waitsAgain looks at a card an undo brought back. A yes to a time that is over by now is none: it waits for
+// a new one. false: what it is about did not come back, so it goes again.
+func (d *DB) waitsAgain(ctx context.Context, tx *Tx, id int64) (bool, error) {
+	if _, err := tx.ExecContext(ctx, `UPDATE proposal SET state='open', until='' WHERE id=? AND state='timed' AND until<=?`, id, Now()); err != nil {
+		return false, err
+	}
+	about, err := One[string](ctx, d, `SELECT ref FROM proposal WHERE id=? AND state IN ('open','later','timed','failed')`, id)
+	if errors.Is(err, ErrNone) {
+		return true, nil
+	} else if err != nil {
+		return false, err
+	}
+	lost, err := d.Lost(ctx, about)
+	if err != nil || !lost {
+		return true, err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE id=?`, Now(), id)
+	return false, err
 }
 
 // lasting says that something cannot be taken back, with the reason it was given.

@@ -100,8 +100,8 @@ func (c *CRM) toSend(ctx context.Context, x Company, d Deal, p desk.Proposal) (W
 	app, send, ok := c.tool(ctx, "sendDocument")
 	if !ok || app.Name != name {
 		return Written{}, fault.New(409, "no-offers-here",
-			"Verschicken lässt es sich gerade nur dort. | Die App für Angebote antwortet nicht, oder dein Konto darf dort nichts verschicken. | Öffne das Angebot dort, oder gib den Schritt weiter.",
-			"For now it can only be sent there. | The app for offers does not answer, or your account may not send from it. | Open the offer there, or hand the step on.")
+			"Verschicken lässt es sich gerade nur dort. | Die App für Angebote antwortet nicht, oder dein Konto darf dort nichts verschicken. | Öffne das Angebot dort, oder bitte jemanden, der dort senden darf.",
+			"For now it can only be sent there. | The app for offers does not answer, or your account may not send from it. | Open the offer there, or ask somebody who may send from it.")
 	}
 	id := number(at, "document/")
 	w := Written{App: app.Title, URL: linkTo(app, "document", id), DealID: d.ID}
@@ -126,10 +126,10 @@ func (c *CRM) draftGoes(ctx context.Context, x Company, by string, rs []reason) 
 	if err != nil || !open || d.Doc == "" {
 		return false, nil
 	}
-	if count1(ctx, c, `proposal WHERE op=? AND ref=? AND state IN ('open','later','timed')`, agent.StepThere, ref("company", x.ID)) > 0 {
+	if count1(ctx, c, `proposal WHERE op=? AND ref=? AND for_sub=? AND state IN ('open','later','timed')`, agent.StepThere, ref("company", x.ID), by) > 0 {
 		return true, nil
 	}
-	p.Via, p.Lang = who.Auto, c.Lang()
+	p.Via, p.Lang = who.Auto, or(p.Lang, c.Lang())
 	w, err := c.toSend(who.With(ctx, p), x, d, desk.Proposal{Rank: 4, Without: words.T{De: "Sie warten weiter auf euer Angebot.", En: "They keep waiting for your offer."}.Both()})
 	if err != nil || w.Next == nil {
 		c.Log.Info("an offer that cannot go out yet", "company", x.ID, "error", err)
