@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/eigen-hq/eigen-kit/form"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -47,7 +48,7 @@ func (c *CRM) forms() {
 			{Name: "came", About: "how they came to us, one or two words: recommended, fair, website"},
 		}, Rules: readCompany},
 		form.Form{Name: "goal", About: "How much new business they want to win in a quarter.", Rules: c.readGoal, Rest: c.restPer},
-		form.Form{Name: "promise", About: "Something promised between us and a customer.", Rules: c.readPromise},
+		form.Form{Name: "promise", About: "Something promised linking us and a customer.", Rules: c.readPromise},
 		form.Form{Name: "meeting", About: "A meeting with a customer.", Fields: []form.Field{
 			{Name: "title", About: "what it is about, in a few words, without who, when and where"},
 			{Name: "place", About: "where it is, if they say so"},
@@ -163,12 +164,13 @@ func (c *CRM) readCustomer(_ context.Context, r *form.Reading) error {
 	}
 	var firm, human, other string
 	for _, p := range r.Texts() {
+		p = afterLabel.ReplaceAllString(p, "")
 		switch {
 		case human == "" && isHuman(p):
 			human = p
 		case firm == "" && isFirm(p):
-			firm = p
-		case other == "":
+			firm = firmIn(p) // of a sentence without a name to be seen nothing goes in: better empty than half a sentence
+		case other == "" && !telling(p) && !noName.MatchString(p):
 			other = p
 		}
 	}
@@ -192,6 +194,57 @@ func (c *CRM) readCustomer(_ context.Context, r *form.Reading) error {
 	}
 	return nil
 }
+
+var (
+	// What stands before a name when people tell of a customer: "Neuer Kunde: ", "die ", "Kunde ".
+	afterLabel = regexp.MustCompile(`^(?:.*:\s+)?(?:(?i:(?:neuer?|new)\s+)?(?i:kunden?|kundin|neukunde|customer|client|firma)\s+)?(?:(?:der|die|das|dem|den|the|bei|mit|with)\s+)*`)
+	noName     = regexp.MustCompile(`(?i)^(?:tel(?:efon)?|fon|mobil|handy|mail|e-?mail|phone|mobile|fax|web(?:site|seite)?)\.?$|^(?:in|aus|from)\s`)
+	linking    = strings.Fields("und and & + von vom van de der die das den dem am an auf im in zu zum zur bei beim unter für of the at for la le el")
+)
+
+// telling says whether these words tell something, and are no name alone: "Wir haben einen neuen Kunden".
+// Who writes everything small gets the benefit of the doubt while it is short.
+func telling(p string) bool {
+	small, large := 0, 0
+	for _, w := range strings.Fields(p) {
+		switch c := []rune(w)[0]; {
+		case unicode.IsUpper(c) || unicode.IsDigit(c):
+			large++
+		case !slices.Contains(linking, strings.ToLower(w)):
+			small++
+		}
+	}
+	return small > 0 && (large > 0 || small > 3)
+}
+
+// firmIn is the company's name in what somebody says of it, as it stands there: "Nordlicht GmbH" of "Ich habe
+// mit der Nordlicht GmbH telefoniert". It is the words written large around the one that makes it a company.
+func firmIn(p string) string {
+	if !telling(p) {
+		return p
+	}
+	from, to := -1, -1
+	for _, at := range append(aWord.FindAllStringIndex(p, -1), []int{len(p), len(p)}) {
+		w := p[at[0]:at[1]]
+		c, _ := utf8.DecodeRuneInString(w)
+		switch {
+		case w != "" && (unicode.IsUpper(c) || unicode.IsDigit(c)):
+			if from < 0 {
+				from = at[0]
+			}
+			to = at[1]
+		case w != "" && from >= 0 && slices.Contains(linking, w): // counts once another large one follows
+		case from >= 0:
+			if n := p[from:to]; isFirm(n) {
+				return n
+			}
+			from = -1
+		}
+	}
+	return ""
+}
+
+var aWord = regexp.MustCompile(`\S+`)
 
 // where reads the address into one field, as one line.
 func where(r *form.Reading) {
