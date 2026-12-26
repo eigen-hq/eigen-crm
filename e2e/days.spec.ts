@@ -44,14 +44,16 @@ test.describe("in the field", () => {
     await page.goto("/");
     await expect(brief).toBeVisible();
     await expect(page.getByRole("button", { name: /^.?Café Pontonblick Wie war/ })).toBeHidden();
-    // What was understood stands there a moment later, and one tap puts it right.
-    const heard = page.getByRole("region", { name: "Was ich verstanden habe" });
-    await expect(heard.getByRole("button", { name: "Bedarf: 20 kg im Monat" })).toBeVisible({ timeout: 15_000 });
+    // What was understood is one line a moment later, above what is pressed, and opens to be put right.
+    const line = page.locator("[aria-live=polite]").getByText(/Verstanden: \d Punkte\.$/);
+    await expect(line).toBeVisible({ timeout: 15_000 });
+    await page.locator("[aria-live=polite]").getByRole("button", { name: "Ansehen" }).click();
+    const heard = page.getByRole("dialog");
+    await expect(heard.getByRole("button", { name: "Bedarf: 20 kg im Monat" })).toBeVisible();
     await heard.getByRole("button", { name: /^Ich schicke ihr bis Freitag ein Angebot/ }).click();
     await heard.getByLabel("Was wurde versprochen?").fill("Angebot für Altona schicken");
     await heard.getByRole("button", { name: "So stimmt es" }).click();
     await expect(heard.getByRole("button", { name: /^Angebot für Altona schicken, bis / })).toBeVisible();
-    await heard.getByRole("button", { name: "Schließen" }).click();
     await page.goto("/promises");
     await expect(page.getByText("Angebot für Altona schicken")).toBeVisible();
   });

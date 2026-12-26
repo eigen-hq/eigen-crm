@@ -288,10 +288,29 @@ test("whoever left a company gets no more mail, and their company stays", async 
   await expect(sheet.getByText("Arbeitet seit heute nicht mehr dort.")).toBeHidden();
 });
 
-test("a sender who was left out is taken in", async ({ page }) => {
-  // What was understood of a call before this may still lie above the line for a moment.
+test("what was understood lies over nothing one presses", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeVisible();
+  expect((await page.request.post("/api/logCall", { data: { companyId: 16, reached: true, said: "Sie wollen 20 Kilo im Monat. Ich schicke ihnen bis Freitag ein Angebot." } })).ok()).toBe(true);
   const heard = page.getByRole("region", { name: "Was ich verstanden habe" });
-  await page.addLocatorHandler(heard, () => heard.getByRole("button", { name: "Schließen" }).click());
+  await expect(heard).toBeVisible({ timeout: 15_000 });
+  await heard.hover(); // it stays while somebody is at it
+  for (const height of [900, 720]) {
+    await page.setViewportSize({ width: 1280, height });
+    const under = await heard.evaluate((box) => {
+      const b = box.getBoundingClientRect();
+      return [...document.querySelectorAll("a, button, input, textarea")].filter((e) => !box.contains(e) && e.checkVisibility()).filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+      }).map((e) => e.textContent!.trim());
+    });
+    expect(under).toEqual([]);
+  }
+  await heard.getByRole("button", { name: "Schließen" }).click();
+  await expect(heard).toBeHidden();
+});
+
+test("a sender who was left out is taken in", async ({ page }) => {
   await page.goto("/companies");
   await page.getByRole("button", { name: "Nachsehen" }).click();
   const sheet = page.getByRole("dialog", { name: "Nicht aufgenommen" });
