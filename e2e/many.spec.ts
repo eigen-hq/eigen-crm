@@ -23,6 +23,13 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   const c = card(page);
   await expect(c.getByRole("button", { name: "11 Firmen bekommen sie" })).toBeVisible();
 
+  // Who only asked is no customer: they stand beside it by name, and one press takes them in.
+  await expect(c.getByText(/^Nicht dabei: .*Noch keine Kunden, aber mit euch im Gespräch\.$/)).toBeVisible();
+  await c.getByRole("button", { name: "Auch an sie" }).click();
+  await expect(c.getByRole("button", { name: "25 Firmen bekommen sie" })).toBeVisible();
+  await page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" }).last().click();
+  await expect(c.getByRole("button", { name: "11 Firmen bekommen sie" })).toBeVisible();
+
   // Each is spoken to as always.
   await c.getByRole("button", { name: /^Alster Digital/ }).click();
   await expect(c.getByText("Hi Nadine,")).toBeVisible();
@@ -39,7 +46,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   await c.getByRole("button", { name: /^Yogahaus Gezeiten/ }).click();
   await c.getByRole("button", { name: "Herausnehmen" }).click();
   await expect(c.getByRole("button", { name: "10 Firmen bekommen sie" })).toBeVisible();
-  await expect(c.getByRole("button", { name: "1 nicht" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "17 nicht" })).toBeVisible();
 
   await c.getByRole("button", { name: "Senden", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Es geht los." })).toBeVisible();
@@ -50,6 +57,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
 });
 
 test("while it runs one can stop it, and go on", async ({ page }) => {
+  test.slow(); // the mails leave one after the other
   await page.goto("/");
   await page.getByRole("button", { name: "Anhalten" }).click();
   await page.goto("/many");

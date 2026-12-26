@@ -188,7 +188,7 @@
           <h2>{#if !all.value}&nbsp;{:else if !total}{nobody}{:else if !asked}{t(`Alle ${some(total, "Firma", "Firmen")}`, `All ${some(total, "company", "companies")}`)}{:else}{some(total, t("Firma", "company"), t("Firmen", "companies"))}{/if}</h2>
           {#if total}<span class="acts">
             {#if total > 1}<button class="b" onclick={() => writeTo(total, asked ? now : { all: true })}><Icon name="mail" size={14} />{t("Diesen schreiben", "Write to these")}</button>{/if}
-            <button class="b" onclick={() => (out = true)}><Icon name="files" size={14} />Excel</button>
+            <Menu class="b" label={t("Excel: hereinholen oder mitnehmen", "Excel: bring in or export")} items={[{ label: t("Liste hereinholen", "Bring in a list"), hint: t("Excel, Kontakte, Exporte", "Excel, contacts, exports"), press: () => void go("/list") }, { label: total === 1 ? t("Diese Firma mitnehmen", "Export this company") : t(`Diese ${num(total)} Firmen mitnehmen`, `Export these ${num(total)} companies`), hint: t("Als Excel oder CSV", "As Excel or CSV"), press: () => (out = true) }]}><Icon name="files" size={14} />Excel<Icon name="caret" size={12} /></Menu>
           </span>{/if}
         </div>
         {#if all.fault && !all.value}<Fault fault={all.fault} again={all.again} small />{/if}

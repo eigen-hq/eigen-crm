@@ -91,6 +91,45 @@ func roastery(t *testing.T) (*bench, *post, func(mail.Mail)) {
 	return b, p, take
 }
 
+// "All customers" leaves out who only asked. They stand beside it by name with the reason, and a word takes in those who may.
+func TestWhoAskedStandsBesideAllCustomers(t *testing.T) {
+	b, _, _ := roastery(t)
+	wrote := func(name, mail, kind string, days int) int64 {
+		id := b.someone(name, Contacted, [4]string{"", "Mia " + strings.Fields(name)[0], mail, ""})
+		b.row("moment", store.Set{"company_id": id, "kind": kind, "dir": "them", "at": ago(days), "title": "Anfrage", "text": "Was kostet das?", "state": "done"})
+		return id
+	}
+	asks, page := wrote("Hafen KG", "mia@hafen.example", "mail", 3), wrote("Kai GmbH", "mia@kai.example", "enquiry", 3)
+	wrote("Lange Her AG", "mia@langeher.example", "mail", 200)
+	p := do[Prepared](b, "prepareToMany", map[string]any{"say": closed})
+	if i := slices.IndexFunc(p.Not, func(l LeftOut) bool { return slices.Equal(l.Free, []int64{asks}) }); p.To != 3 || len(p.Not) != 3 || i < 0 || !slices.Equal(p.Not[i].Names, []string{"Hafen KG"}) {
+		t.Fatalf("%d get it, not: %+v", p.To, p.Not)
+	}
+	if c := refused(b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": page, "out": false}); c != "may-not" {
+		t.Errorf("an address somebody typed into the page: %s", c)
+	}
+	// A change of the text never takes them in by itself.
+	if p = do[Prepared](b, "changeMany", map[string]any{"id": p.ID, "way": "du", "subject": "Wir haben zu"}); p.To != 3 {
+		t.Errorf("%d get it after a change", p.To)
+	}
+	if p = do[Prepared](b, "changeMany", map[string]any{"id": p.ID, "addCompanyIds": []int64{asks}}); p.To != 4 {
+		t.Errorf("%d get it with the one who asked", p.To)
+	}
+	do[Prepared](b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": asks, "out": true})
+	if p = do[Prepared](b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": asks, "out": false}); p.To != 4 {
+		t.Errorf("%d get it once they are back", p.To)
+	}
+	// Whoever says which ones means those.
+	if p = do[Prepared](b, "prepareToMany", map[string]any{"say": closed, "companyIds": []int64{b.named("Deich Café").ID}}); p.To != 1 || len(p.Not) != 0 {
+		t.Errorf("one picked: %+v", p)
+	}
+	// Advertising takes more than a question.
+	p = do[Prepared](b, "prepareToMany", map[string]any{"say": "Im Januar gibt es 10 % Rabatt auf alle Espressobohnen."})
+	if slices.ContainsFunc(p.Not, func(l LeftOut) bool { return len(l.Free) > 0 }) {
+		t.Errorf("advertising: %+v", p.Not)
+	}
+}
+
 // sends runs everything that is to go out.
 func (b *bench) sends() {
 	b.t.Helper()

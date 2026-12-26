@@ -1,14 +1,14 @@
 <script lang="ts">
   // One message to many, ready for a yes: who gets it as a picture and by name, each mail as they will read
   // it, and what is unusual in it. The yes counts for what stands here, not for a later version.
-  import { data, num, t, type CardProps } from "@cell/app";
+  import { data, Doing, list, num, t, tell, type CardProps } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, some } from "../api";
+  import { api, some, type Getter } from "../api";
   import ManyFaces from "../parts/ManyFaces.svelte";
   import ManyGoing from "../parts/ManyGoing.svelte";
   import ManyMail from "../parts/ManyMail.svelte";
-  import ManyWho from "../parts/ManyWho.svelte";
+  import ManyWho, { byReason } from "../parts/ManyWho.svelte";
   let { input, change, done }: CardProps = $props();
   const many = data(() => api.getMany({ id: input.id }), ["many", "many_to", "person", "address", "mailbox", "kit_setting"]);
   const v = $derived(many.value);
@@ -35,6 +35,16 @@
     return () => clearInterval(later);
   });
   const pick = (n: number) => ((i = n), (names = ""));
+  // Who is missing and why is said before anybody has to look for it: the two reasons that matter most.
+  const missing = $derived(v?.state === "draft" && !done ? byReason(v.not).slice(0, 2) : []);
+  const called = (gs: Getter[]) => list([...gs.slice(0, 3).map((g) => g.company), ...(gs.length > 3 ? [t(`${num(gs.length - 3)} weitere`, `${num(gs.length - 3)} more`)] : [])]);
+  const adding = new Doing();
+  const add = (gs: Getter[]) =>
+    adding.do(async () => {
+      await api.changeMany({ id: v!.id, addCompanyIds: gs.map((g) => g.companyId) });
+      many.again();
+      tell(t(`${called(gs)} ${gs.length === 1 ? "bekommt" : "bekommen"} sie auch.`, `${called(gs)} will get it too.`), { undo: true });
+    });
 </script>
 
 {#if many.fault && !v}<Fault fault={many.fault} small />
@@ -48,6 +58,15 @@
       {#if v.not.length}<button class="no" aria-expanded={names === "not"} onclick={() => (names = names === "not" ? "" : "not")}><b>{num(v.not.length)}</b><span>{t("nicht", "will not")}<Icon name="caret" size={10} /></span></button>{/if}
     </p>
     {#if names}<ManyWho {v} not={names === "not"} {pick} again={many.again} />{:else}<ManyFaces {v} {i} {pick} more={() => (names = "to")} />{/if}
+    {#if names !== "not"}
+      {#each missing as [why, gs] (why)}
+        <p class="gone">
+          <span class="t2">{t("Nicht dabei: ", "Not in it: ")}<b>{called(gs)}</b>. {why}.</span>
+          {#if gs[0]!.no === "asked" && gs[0]!.free}<button class="b" disabled={adding.now} onclick={() => add(gs)}><Icon name="plus" size={12} />{gs.length === 1 ? t("Auch dorthin", "Send it there too") : t("Auch an sie", "Send it to them too")}</button>{/if}
+        </p>
+      {/each}
+      {#if adding.fault}<Fault fault={adding.fault} small />{/if}
+    {/if}
   </div>
   {#if v.look.length && !done}<ul class="look">{#each v.look as l (l)}<li><Icon name="eye" size={14} />{l}</li>{/each}</ul>{/if}
   <ManyMail {v} bind:i again={many.again} onwrite={(o) => (writes = o)} />
@@ -71,6 +90,17 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
+  }
+  .gone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    line-height: 1.5;
+  }
+  .gone b {
+    color: var(--ink);
+    font-weight: 500;
   }
   .law {
     max-width: 76ch;

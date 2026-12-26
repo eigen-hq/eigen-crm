@@ -136,6 +136,11 @@ func (c *CRM) mailboxes() {
 						shared = append(shared, Offered{"shared", a})
 					}
 				}
+				for _, a := range c.unread(quick) {
+					if !has[a] && !contains(all, a) {
+						shared = append(shared, Offered{"shared", a})
+					}
+				}
 			} else if !errors.Is(err, cell.ErrOff) {
 				c.Log.Warn("shared mailboxes", "error", err)
 			}
@@ -146,7 +151,7 @@ func (c *CRM) mailboxes() {
 		Address string `json:"address,omitempty" jsonschema:"a shared mailbox of the cell from listMailboxes; left out: the person's own"`
 	}
 	op.Add(c.R, op.Op{Name: "connectCellMailbox", Kind: op.Write, Rare: true, Title: words.T{De: "Postfach verbunden", En: "Connected a mailbox"}, Does: words.T{De: "Postfach verbinden", En: "Connect a mailbox"},
-		About: "Connects the person's own mailbox in the cell, or one of its shared ones. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out."},
+		About: "Connects the person's own mailbox in the cell, or one of its shared ones, such as info@. A shared one the cell has not opened to this app yet is opened for an admin on the way. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out."},
 		func(ctx context.Context, in cellBox) (Mailbox, error) {
 			p := who.From(ctx)
 			kind, address, name := "cell", "", p.Name
@@ -156,17 +161,24 @@ func (c *CRM) mailboxes() {
 				}
 				address = b.Address
 			} else {
-				kind, address, name = "shared", strings.ToLower(in.Address), c.Company(ctx)
-				shared, err := c.Cell.Shared(ctx)
-				if err != nil {
+				kind, address, name = "shared", strings.ToLower(strings.TrimSpace(in.Address)), c.Company(ctx)
+				if err := c.openShared(ctx, address); err != nil {
 					return Mailbox{}, noCellBox(err)
-				}
-				if !contains(shared, address) {
-					return Mailbox{}, fault.New(404, "not-shared", "Dieses Postfach ist für das CRM nicht freigegeben. | Eine Freigabe gibt jemand aus der Verwaltung. | In der Console, bei Mail unter dem Postfach, lässt sich das CRM hinzufügen.", "This mailbox is not shared with the CRM. | Only an admin can share it. | In the console, under Mail, they open the mailbox and add the CRM.")
 				}
 			}
 			return c.connect(ctx, Mailbox{Kind: kind, Address: address, Name: name, Sub: p.Sub, Everyone: kind == "shared"}, "")
-		})
+		},
+		// From then on everybody here reads what customers write there, and answers as the company.
+		op.Asks("Connecting a mailbox of the whole company", func(ctx context.Context, in cellBox) bool {
+			own, err := c.Cell.Mailbox(who.From(ctx))
+			return in.Address != "" && (err != nil || !strings.EqualFold(own.Address, strings.TrimSpace(in.Address)))
+		}),
+		op.Card(func(_ context.Context, in cellBox) (string, string) {
+			if in.Address == "" {
+				return words.T{De: "Dein eigenes Postfach verbinden", En: "Connect your own mailbox"}.Both(), ""
+			}
+			return words.T{De: in.Address + " verbinden: Alle hier lesen dann, was Kunden dorthin schreiben, und antworten von dort", En: "Connect " + in.Address + ": everyone here then reads what customers write there, and answers from it"}.Both(), ""
+		}))
 	type other struct {
 		Address  string       `json:"address"`
 		Password string       `json:"password"`
@@ -286,6 +298,45 @@ func (c *CRM) leftBoxes(ctx context.Context) error {
 		}
 	}
 	return err
+}
+
+// unread are the cell's shared mailboxes no app reads yet, for an admin, who can open them to this one.
+// What another app reads, such as the help desk or applications, is not offered.
+func (c *CRM) unread(ctx context.Context) []string {
+	if !who.From(ctx).Admin {
+		return nil
+	}
+	all, err := c.Cell.AllShared(ctx)
+	if err != nil && !errors.Is(err, cell.ErrOff) {
+		c.Log.Warn("the cell's shared mailboxes", "error", err)
+	}
+	var out []string
+	for a, apps := range all {
+		if len(apps) == 0 {
+			out = append(out, a)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// openShared sees to it that the cell lets this app into a shared mailbox: it does already, or an admin asks for it.
+func (c *CRM) openShared(ctx context.Context, address string) error {
+	in, err := c.Cell.Shared(ctx)
+	if err != nil || contains(in, address) {
+		return err
+	}
+	if !who.From(ctx).Admin {
+		return fault.New(403, "not-shared", address+" ist für das CRM noch nicht freigegeben. | Das darf nur jemand aus der Verwaltung. | Bitte jemanden von dort, das Postfach hier in den Einstellungen zu verbinden. Es ist ein Klick.", address+" is not open to the CRM yet. | Only an admin may open it. | Ask one to connect the mailbox here in the settings. It is one click.")
+	}
+	all, err := c.Cell.AllShared(ctx)
+	if err != nil {
+		return err
+	}
+	if _, ok := all[address]; !ok {
+		return fault.New(404, "no-such-mailbox", "Ein gemeinsames Postfach "+address+" gibt es in eurer Zelle nicht. | | Leg es in der Console unter Mail an. Liegt es bei einem anderen Anbieter, dann verbinde es mit seinem Passwort.", "Your cell has no shared mailbox "+address+". | | Create it in the console, under Mail. If it is at another provider, connect it with its password.").Then("connectMailbox")
+	}
+	return c.Cell.LetIn(ctx, address)
 }
 
 // ownBox is the person's own mailbox in the cell, when they have one.

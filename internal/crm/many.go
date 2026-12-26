@@ -97,8 +97,9 @@ type Getter struct {
 	Learned   string     `json:"learned,omitempty" jsonschema:"the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way"`
 	Fixed     bool       `json:"fixed,omitempty" jsonschema:"a person said how to speak to them"`
 	LastAt    string     `json:"lastAt,omitempty" db:"last_at" jsonschema:"the last contact with this person: they are the one there one last had to do with"`
-	No        string     `json:"no,omitempty" jsonschema:"why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped"`
+	No        string     `json:"no,omitempty" jsonschema:"why they do not get it: out, asked, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped"`
 	Why       string     `json:"why,omitempty" jsonschema:"the same in words"`
+	Free      bool       `json:"free,omitempty" jsonschema:"they are left out for now, but may get it: a word of the person takes them in"`
 	More      string     `json:"more,omitempty" jsonschema:"a sentence only for them"`
 	Quote     string     `json:"quote,omitempty" jsonschema:"what that sentence rests on"`
 	Subject   string     `json:"ownSubject,omitempty" db:"own_subject"`
@@ -216,6 +217,8 @@ type LeftOut struct {
 	Why   string   `json:"why"`
 	N     int      `json:"n"`
 	Names []string `json:"names" jsonschema:"the first of them"`
+	// Free are those a word takes in. For the others there is no such way, so no numbers lead astray.
+	Free []int64 `json:"free,omitempty" jsonschema:"the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany"`
 }
 
 type manyID struct {
@@ -225,7 +228,7 @@ type manyID struct {
 func (c *CRM) toMany() {
 	op.Enum(c.R, TopicNews, TopicOffer, TopicOther)
 	op.Add(c.R, op.Op{Name: "prepareToMany", Kind: op.Write, Title: words.T{De: "Rundmail vorbereitet", En: "Prepared an email to many"}, Does: words.T{De: "Rundmail vorbereiten", En: "Prepare an email to many"},
-		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead."}, c.prepareToMany)
+		About: "Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Somebody they name is not in it: see not, and take in those who are free there. Never write to many with sendMail one by one instead."}, c.prepareToMany)
 	op.Add(c.R, op.Op{Name: "getMany", Kind: op.Read, Rare: true, Title: words.T{De: "Rundmail ansehen", En: "See an email to many"},
 		About: "One message to many: its texts, who gets it and who does not and why, how far it is, and who answered. A mail is: hello, the text of its way of speaking, more, signature, and the line of hints. ownText stands for hello and text together."},
 		func(ctx context.Context, in manyID) (ManyWhole, error) { return c.wholeMany(ctx, in.ID) })
@@ -412,6 +415,12 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 	if err != nil {
 		return Prepared{}, err
 	}
+	var beside []int64
+	if whom == c.spelled(ctx, Which{Only: onlyCustomers}) {
+		if beside, err = c.askers(ctx); err != nil {
+			return Prepared{}, err
+		}
+	}
 	if len(xs) == 0 {
 		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company`); err != nil || n == 0 {
 			return Prepared{}, errors.Join(err, fault.New(404, "no-customers", "Ihr habt hier noch keine Kunden. | | Gib mir eure Kundenliste, so wie sie ist. Oder verbinde ein Postfach, dann finde ich sie selbst.", "You have no customers here yet. | | Give me your customer list just as it is. Or connect a mailbox and I will find them myself.").Then("readContacts"))
@@ -432,6 +441,9 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 	if !slices.ContainsFunc(rows, func(g Getter) bool { return g.No == "" }) {
 		return Prepared{}, nobodyMay(rows)
 	}
+	for _, id := range beside {
+		rows = append(rows, Getter{CompanyID: id, No: noAsked})
+	}
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		if m.ID, err = c.DB.Insert(ctx, "many", store.Set{"title": m.Title, "said": m.Said, "whom": m.Whom, "about": string(m.About), "why": m.Why, "varies": m.Varies, "texts": js(m.Texts), "files": js(m.Files), "by_sub": m.By, "at": m.At}); err != nil {
 			return err
@@ -451,6 +463,15 @@ func (c *CRM) prepareToMany(ctx context.Context, in manyIn) (Prepared, error) {
 		return Prepared{}, err
 	}
 	return c.asPrepared(ctx, m.ID)
+}
+
+// askers are the companies that have bought nothing yet and are in touch with us: they wrote or talked to us lately, or a deal
+// with them is under way. Whoever said no is not among them.
+func (c *CRM) askers(ctx context.Context) ([]int64, error) {
+	return store.All[int64](ctx, c.DB, `SELECT c.id FROM company c WHERE NOT EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage='won')
+		AND (EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage IN ('talking','offer'))
+			OR NOT EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage='lost') AND EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND dir IN ('them','both') AND state<>'off' AND at>=? AND at<=?))
+		ORDER BY c.id DESC LIMIT ?`, ago(stillWaits), store.Now(), manyMost)
 }
 
 // nobodyMay says why, by what holds for most of them, and what would work instead.
@@ -513,6 +534,9 @@ func (c *CRM) asPrepared(ctx context.Context, id int64) (Prepared, error) {
 		if out.Not[i].N++; out.Not[i].N <= 8 {
 			out.Not[i].Names = append(out.Not[i].Names, g.Company)
 		}
+		if g.No == noAsked && g.Free {
+			out.Not[i].Free = append(out.Not[i].Free, g.CompanyID)
+		}
 	}
 	return out, nil
 }
@@ -523,15 +547,15 @@ func (c *CRM) bonds(ctx context.Context) (map[int64]bond, error) {
 		ID    int64  `json:"id"`
 		Won   bool   `json:"won"`
 		Talks bool   `json:"talks"`
-		Spoke bool   `json:"spoke"`
+		Spoke string `json:"spoke"`
 		Last  string `json:"last"`
 	}
 	rows, err := store.All[row](ctx, c.DB, `SELECT c.id, EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage='won') AS won, EXISTS (SELECT 1 FROM deal WHERE company_id=c.id AND stage IN ('talking','offer')) AS talks,
-		EXISTS (SELECT 1 FROM moment WHERE company_id=c.id AND dir IN ('them','both') AND state<>'off' AND kind<>'enquiry' AND at<=? AND id NOT IN (SELECT moment_id FROM x_booked)) AS spoke,
+		coalesce((SELECT max(at) FROM moment WHERE company_id=c.id AND dir IN ('them','both') AND state<>'off' AND kind<>'enquiry' AND at<=? AND id NOT IN (SELECT moment_id FROM x_booked)),'') AS spoke,
 		max(coalesce((SELECT max(at) FROM moment WHERE company_id=c.id AND dir<>'none' AND state<>'off' AND thread NOT LIKE 'many:%' AND at<=?),''), coalesce((SELECT max(stage_at) FROM deal WHERE company_id=c.id AND stage='won'),'')) AS last FROM company c`, store.Now(), store.Now())
 	out := map[int64]bond{}
 	for _, r := range rows {
-		out[r.ID] = bond{won: r.Won, talks: r.Talks && r.Spoke, spoke: r.Spoke, last: store.Parse(r.Last)}
+		out[r.ID] = bond{won: r.Won, talks: r.Spoke != "" && (r.Talks || r.Spoke >= ago(stillWaits)), spoke: r.Spoke != "", last: store.Parse(r.Last)}
 	}
 	return out, err
 }
@@ -610,7 +634,7 @@ func (c *CRM) oneAt(ctx context.Context, about Topic, x Company, people []Person
 
 // whoMay works out anew who may get it: after a change of the text, and before it goes out.
 func (c *CRM) whoMay(ctx context.Context, m Many) error {
-	gs, err := store.All[Getter](ctx, c.DB, getterCols+`WHERE t.many_id=? AND t.state='' AND t.no<>'out' ORDER BY t.id`, m.ID)
+	gs, err := store.All[Getter](ctx, c.DB, getterCols+`WHERE t.many_id=? AND t.state='' AND t.no NOT IN ('out',?) ORDER BY t.id`, m.ID, noAsked)
 	if err != nil {
 		return err
 	}
@@ -678,6 +702,29 @@ func (c *CRM) whoMay(ctx context.Context, m Many) error {
 	return nil
 }
 
+// mayAskers says of those who only asked what the law would say to taking them in, by company.
+func (c *CRM) mayAskers(ctx context.Context, m Many, gs []Getter, people map[int64][]Person) (map[int64]string, error) {
+	var ids []int64
+	for _, g := range gs {
+		if g.No == noAsked {
+			ids = append(ids, g.CompanyID)
+		}
+	}
+	if len(ids) == 0 || m.State != "draft" {
+		return nil, nil
+	}
+	bs, err := c.bonds(ctx)
+	if err != nil {
+		return nil, err
+	}
+	xs, err := c.those(ctx, ids)
+	out := map[int64]string{}
+	for _, x := range xs {
+		out[x.ID] = c.oneAt(ctx, m.About, x, people[x.ID], bs[x.ID]).No
+	}
+	return out, err
+}
+
 func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 	m, err := c.theMany(ctx, id)
 	if err != nil {
@@ -709,6 +756,10 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 	if err != nil {
 		return w, err
 	}
+	may, err := c.mayAskers(ctx, m, gs, at)
+	if err != nil {
+		return w, err
+	}
 	for _, g := range gs {
 		for _, r := range rs { // the last one counts
 			if r.To == g.ID {
@@ -729,7 +780,9 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 			}
 		}
 		if g.No != "" {
-			g.Why = whyNot[g.No].In(lang)
+			if g.Why, g.Free = whyNot[g.No].In(lang), g.No == "out"; g.No == noAsked && m.State == "draft" {
+				g.Why, g.Free = besideWhy(may[g.CompanyID]).In(lang), may[g.CompanyID] == ""
+			}
 			w.Not = append(w.Not, g)
 			continue
 		}
@@ -962,6 +1015,20 @@ func (c *CRM) changeOne(ctx context.Context, in changeOneIn) (Prepared, error) {
 	switch {
 	case in.Out != nil && *in.Out:
 		s["no"] = "out"
+	case in.Out != nil && g.No == noAsked:
+		x, err := c.company(ctx, g.CompanyID)
+		if err != nil {
+			return Prepared{}, err
+		}
+		got, err := c.pick(ctx, m.About, []Company{x})
+		if err != nil {
+			return Prepared{}, err
+		}
+		if got[0].No != "" {
+			w := besideWhy(got[0].No)
+			return Prepared{}, fault.New(409, "may-not", g.Company+" bekommt diese Mail nicht. | "+w.De+". | Ruf an, oder halt fest, wann und wie sie zugestimmt haben.", g.Company+" does not get this email. | "+w.En+". | Give them a call, or note when and how they agreed.").Then("noteConsent")
+		}
+		s = got[0].set(m.ID)
 	case in.Out != nil && g.No != "" && g.No != "out":
 		w := whyNot[g.No]
 		return Prepared{}, fault.New(409, "may-not", g.Company+" darf diese Mail nicht bekommen. | "+w.De+". | Ruf an, oder halt fest, wann und wie sie zugestimmt haben.", g.Company+" may not get this email. | "+w.En+". | Give them a call, or note when and how they agreed.").Then("noteConsent")

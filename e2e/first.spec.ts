@@ -39,6 +39,11 @@ test("the first day: the website, an enquiry of one's own, then the mailbox and 
   await page.request.post("/api/saveSettings", { data: { aboutUs: "" } });
   await page.reload();
   await expect(title).toHaveText(/wartet auf deine Antwort/);
+  // Once it is all answered, the day is done: nobody is asked for a website where "all done" belongs.
+  const { cards } = await (await page.request.post("/api/getToday", { data: {} })).json();
+  for (const c of cards) await page.request.post("/api/declineProposal", { data: { id: c.proposal.id } });
+  await page.reload();
+  await expect(title).toHaveText(/^Alles erledigt\./);
   await page.getByRole("link", { name: "Webseite nennen" }).click();
   await expect(page.getByRole("button", { name: "Nachlesen", exact: true })).toBeVisible();
 });

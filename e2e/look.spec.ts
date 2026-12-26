@@ -44,6 +44,6 @@ for (const phone of [false, true])
       expect(await audit(page, { name: "new", path: "/companies" }, { ...sheet, open: async (p) => (await press("Dazu")(p), await p.getByRole("menuitem", { name: "Neuer Kunde" }).click(), await p.getByRole("dialog").getByLabel("Name").fill("Hotel Astra")) })).toEqual([]);
       expect(await audit(page, { name: "left out", path: "/companies" }, { ...sheet, open: press("Nachsehen") })).toEqual([]);
       expect(await audit(page, { name: "for good", path: "/companies" }, { ...sheet, open: async (p) => (await press(/^(BA )?Ben/)(p), await press("Vertretung für Ben Arslan")(p), await p.getByRole("radio", { name: "Für immer" }).click()) })).toEqual([]);
-      expect(await audit(page, { name: "table", path: "/companies" }, { ...sheet, open: press("Excel") })).toEqual([]);
+      expect(await audit(page, { name: "table", path: "/companies" }, { ...sheet, open: async (p) => (await press(/^Excel/)(p), await p.getByRole("menuitem", { name: /mitnehmen/ }).click()) })).toEqual([]);
     });
   });

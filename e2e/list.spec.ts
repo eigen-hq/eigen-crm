@@ -40,7 +40,9 @@ test("a list comes in as a whole, is found by its numbers, and is taken back as 
 
   // And out again, with who does not want to be written to.
   await page.goto("/companies");
-  await page.getByRole("button", { name: "Excel" }).click();
+  await page.getByRole("button", { name: /^Excel/ }).click();
+  await expect(page.getByRole("menuitem", { name: /^Liste hereinholen/ })).toBeFocused(); // both ways of a list stand where it says Excel
+  await page.getByRole("menuitem", { name: /mitnehmen/ }).click();
   await page.getByRole("radio", { name: "Je Mensch eine Zeile" }).click();
   await expect(page.getByText("Ein Mensch davon möchte keine Werbung.")).toBeVisible();
   const [table] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Excel laden" }).click()]);
@@ -123,6 +125,6 @@ for (const phone of [false, true])
       expect(await audit(page, { name: "taken", path: "/list" }, { ...opts, open: taken })).toEqual([]);
       expect(await audit(page, { name: "columns", path: "/list" }, { ...opts, scope: "[role=dialog]", open: async (p) => (await sample(p), await p.getByRole("button", { name: "Etwas steht an der falschen Stelle" }).click()) })).toEqual([]);
       expect(await audit(page, { name: "card", path: "/list" }, { ...opts, open: async (p) => (await p.getByRole("button", { name: "unsere Visitenkarte" }).click(), await p.getByRole("button", { name: "Etwas stimmt nicht" }).click()) })).toEqual([]);
-      expect(await audit(page, { name: "table", path: "/companies" }, { ...opts, scope: "[role=dialog]", open: (p) => p.getByRole("button", { name: "Excel" }).click() })).toEqual([]);
+      expect(await audit(page, { name: "table", path: "/companies" }, { ...opts, scope: "[role=dialog]", open: async (p) => (await p.getByRole("button", { name: /^Excel/ }).click(), await p.getByRole("menuitem", { name: /mitnehmen/ }).click()) })).toEqual([]);
     });
   });

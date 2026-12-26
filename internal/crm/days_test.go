@@ -528,6 +528,30 @@ func TestHowWeStand(t *testing.T) {
 	}
 	open := deal("offer", 1, store.Set{"close_on": b.day(3)})
 	o = do[Outlook](b, "getOutlook", nil)
+	// This year is held against the same days of the last one, whatever day it is.
+	was := *o.Years
+	now := time.Now().In(b.Config.Zone)
+	same := now.AddDate(-1, 0, 0)
+	if same.Month() != now.Month() { // 29 February
+		same = same.AddDate(0, 0, -1)
+	}
+	old := deal("won", 0, store.Set{"amount": 700000, "per": "once"})
+	if err := b.DB.Update(t.Context(), "deal", old, store.Set{"stage_at": store.Time(same)}); err != nil {
+		t.Fatal(err)
+	}
+	later := deal("won", 0, store.Set{"amount": 5, "per": "once"})
+	if err := b.DB.Update(t.Context(), "deal", later, store.Set{"stage_at": store.Time(same.AddDate(0, 0, 1))}); err != nil {
+		t.Fatal(err)
+	}
+	both := do[Outlook](b, "getOutlook", nil).Years
+	if both.This.In != now.Year() || both.This.Wins+both.Last.Wins < was.This.Wins+was.Last.Wins+1 || both.Same.Once != 700000 || both.Same.Wins != was.Same.Wins+1 {
+		t.Errorf("this year beside the last: %+v, before %+v", both, was)
+	}
+	for _, id := range []int64{old, later} {
+		if _, _, err := b.DB.Exec(t.Context(), `DELETE FROM deal WHERE id=?`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if k := o.Chances[3]; !k.Learned || k.Percent != 75 || k.Of != 8 || k.Days != 10 {
 		t.Errorf("six of eight were won: %+v", k)
 	}
