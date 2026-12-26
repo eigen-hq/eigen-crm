@@ -359,6 +359,19 @@ FIRMEN;;;;;;;;
 7;Zahnarztpraxis Dr. Kößler;Salinstr. 2;83022 Rosenheim;08031 5544-0;;G;Empfang;
 ;Summe: 7 Kunden;;;;;;;`
 
+// A list that knows only the year since when somebody is a customer is read, and the page says how.
+func TestCustomerSinceAYear(t *testing.T) {
+	b := start(t, false)
+	in := map[string]any{"fileId": b.file("Kunden.csv", "Firma;Mail;Kunde seit\nHotel Seeblick;info@seeblick.example;2021\nMetzgerei Voss;voss@voss.example;12.3.2024\n")}
+	if p := do[Preview](b, "readContacts", in); p.UnreadN != 0 || !strings.Contains(strings.Join(p.Hints, "|"), "2021") {
+		t.Errorf("shown: %+v", p)
+	}
+	do[TakenIn](b, "takeInContacts", in)
+	if n := count(b, "deal d JOIN company c ON c.id=d.company_id WHERE c.name='Hotel Seeblick' AND d.stage='won' AND d.stage_at LIKE '2021-01-01%'"); n != 1 {
+		t.Error("the year did not arrive")
+	}
+}
+
 func TestACraftsmansList(t *testing.T) {
 	b := start(t, false)
 	in := map[string]any{"fileId": b.file("Kunden 2026.csv", joiner)}

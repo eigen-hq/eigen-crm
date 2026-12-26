@@ -9,6 +9,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { untrack } from "svelte";
   import { api, some, type Given, type Preview } from "../api";
+  import { lists, taken } from "../bring";
   import { along, come, who } from "../lists";
   import AddressBook from "../parts/AddressBook.svelte";
   import Assumed from "../parts/Assumed.svelte";
@@ -48,7 +49,11 @@
   const add = (files: File[]) => doing.do(async () => look({ ...given, fileId: undefined, columns: undefined, sheet: undefined, same: undefined, files: [...(given?.files ?? [{ fileId: given?.fileId, columns: given?.columns, sheet: given?.sheet, same: given?.same }]), ...(await put(files)).map((fileId) => ({ fileId }))] }), true);
 
   // Files from the line below or a link of the agent: each once, and once more when the network is back.
+  let handed = $state.raw(taken()); // picked where they came from, before this page was there
+  const first = () => void doing.do(() => read({ file: handed[0], files: handed }), true);
+  untrack(() => handed.length && first());
   const file = $derived(at.query.get("file") ?? "");
+  const reads = $derived((!!file || handed.length > 0) && !doing.fault);
   const ids = $derived(file.split(",").map(Number).filter(Boolean));
   const photo = data(async () => (ids.length === 1 ? /^image\//.test((await fileOf(ids[0]!)).mime) : false), []);
   const start = () => void doing.do(() => look(of(ids)), true);
@@ -62,6 +67,7 @@
   const twice = $derived(!!doing.fault && (!doing.fault.status || doing.fault.status === 429 || doing.fault.status >= 500));
   const other = () => {
     given = p = done = undefined;
+    handed = [];
     doing.fault = taking.fault = undefined;
     fix = false;
     if (file) void go("/list", true);
@@ -110,10 +116,10 @@
     <Taken r={done} {p} {back} {other} />
   {:else if !p}
     <header class="head">
-      <h1 class="headline">{photo.value ? (!doing.fault ? t("Ich lese die Karte.", "I am reading the card.") : doing.fault.code === "away" ? t("Die Karte wartet hier.", "The card waits here.") : t("Die Visitenkarte.", "The business card.")) : file && !doing.fault ? t("Ich lese eure Liste.", "I am reading your list.") : t("Gib mir eure Kundenliste.", "Give me your customer list.")}</h1>
-      {#if !file || (doing.fault && !photo.value)}<p class="lead">{t("So, wie sie ist. Ich finde heraus, was in welcher Spalte steht, erkenne, wen ihr schon habt, und zeige dir, was daraus wird. Erst wenn du Ja sagst, kommt etwas dazu.", "Just as it is. I will work out what each column holds, see who is here already and show you what comes of it. Nothing is added until you say yes.")}</p>{/if}
+      <h1 class="headline">{photo.value ? (!doing.fault ? t("Ich lese die Karte.", "I am reading the card.") : doing.fault.code === "away" ? t("Die Karte wartet hier.", "The card waits here.") : t("Die Visitenkarte.", "The business card.")) : reads ? t("Ich lese eure Liste.", "I am reading your list.") : t("Gib mir eure Kundenliste.", "Give me your customer list.")}</h1>
+      {#if !reads && !(file && photo.value)}<p class="lead">{t("So, wie sie ist. Ich finde heraus, was in welcher Spalte steht, erkenne, wen ihr schon habt, und zeige dir, was daraus wird. Erst wenn du Ja sagst, kommt etwas dazu.", "Just as it is. I will work out what each column holds, see who is here already and show you what comes of it. Nothing is added until you say yes.")}</p>{/if}
     </header>
-    {#if file && !doing.fault}
+    {#if reads}
       <section class="card reading" aria-busy="true"><Mascot mood="think" size={64} ring /><p class="t-title" role="status">{t("Ich lese …", "Reading …")}</p></section>
     {:else if file && photo.value}
       <div class="grid2">
@@ -124,13 +130,13 @@
         <section class="card flat"><img src={fileURL(ids[0]!)} alt={t("Was du mir gegeben hast", "What you gave me")} /></section>
       </div>
     {:else}
-      {#if doing.fault}<Fault fault={doing.fault} small again={file && twice ? start : undefined} />{/if}
+      {#if doing.fault}<Fault fault={doing.fault} small again={!twice ? undefined : file ? start : handed.length ? first : undefined} />{/if}
       <section class="card">
         <Drop
           many
           title={t("Liste, Kontakte oder Visitenkarte hierher", "A list, contacts or a business card, right here")}
           says={t("Excel, CSV, Kontakte vom Handy, Outlook, Google oder Lexware, oder das Foto einer Visitenkarte. Aus Pipedrive, HubSpot oder einem anderen CRM: alle Dateien auf einmal, ich lese sie zusammen.", "Excel, CSV, contacts from a phone, Outlook, Google or Lexware, or the photo of a business card. From Pipedrive, HubSpot or another CRM: all files at once, I read them together.")}
-          accept=".xlsx,.xls,.ods,.csv,.tsv,.txt,.vcf,.pdf,image/*"
+          accept={lists}
           busy={t("Ich lese", "Reading")}
           rows={t("Oder Zeilen aus einer Tabelle, oder eine Signatur aus einer Mail, hier einfügen", "Or paste rows from a table here, or a signature from an email")}
           sample={t("Firma\tAnsprechpartner\tE-Mail\tTelefon", "Company\tContact\tEmail\tPhone")}

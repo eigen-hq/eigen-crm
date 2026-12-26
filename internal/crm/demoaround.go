@@ -3,6 +3,7 @@ package crm
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,6 +17,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/store"
 	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // The example has two neighbours that are not there: an app for invoices and offers, and a service desk.
@@ -27,11 +29,12 @@ type elsewhere struct {
 	zone *time.Location
 	mu   sync.Mutex
 	last int64
-	made map[string][]paper // drafts written from here, by customer
+	made map[string][]paper // written from here, by customer
+	to   map[int64]string   // where a draft of these goes
 }
 
 func (c *CRM) demoElsewhere() *elsewhere {
-	return &elsewhere{url: c.Config.URL + "/example/", zone: c.Config.Zone, last: 240, made: map[string][]paper{}}
+	return &elsewhere{url: c.Config.URL + "/example/", zone: c.Config.Zone, last: 240, made: map[string][]paper{}, to: map[int64]string{}}
 }
 
 func (e *elsewhere) apps(ctx context.Context) []agent.OtherApp {
@@ -39,7 +42,7 @@ func (e *elsewhere) apps(ctx context.Context) []agent.OtherApp {
 		return nil
 	}
 	return []agent.OtherApp{
-		{Name: "erp", Title: "Eigen ERP", URL: e.url + "erp", Tools: []string{"erp_createDocument", "erp_getDocument", "erp_getPartner"}},
+		{Name: "erp", Title: "Eigen ERP", URL: e.url + "erp", Tools: []string{"erp_createDocument", "erp_getDocument", "erp_getPartner", "erp_sendDocument"}},
 		{Name: "service", Title: "Eigen Kundenservice", URL: e.url + "service", Tools: []string{"service_findRequests"}},
 	}
 }
@@ -94,7 +97,9 @@ func (e *elsewhere) use(ctx context.Context, tool string, in, out any) error {
 		Email    string `json:"email"`
 		Title    string `json:"title"`
 		Customer struct {
-			Name string `json:"name"`
+			Name    string `json:"name"`
+			Contact string `json:"contact"`
+			Email   string `json:"email"`
 		} `json:"customer"`
 		Lines []struct {
 			Qty   float64 `json:"qty"`
@@ -127,6 +132,7 @@ func (e *elsewhere) use(ctx context.Context, tool string, in, out any) error {
 			p.Net += l.Qty * l.Price
 		}
 		e.made[q.Customer.Name] = append([]paper{p}, e.made[q.Customer.Name]...)
+		e.to[p.ID] = or(q.Customer.Email, q.Customer.Name)
 		return give(p)
 	case "getDocument":
 		for _, l := range []map[string][]paper{e.made, e.books()} {
@@ -147,6 +153,41 @@ func (e *elsewhere) use(ctx context.Context, tool string, in, out any) error {
 		}
 	}
 	return give(map[string]any{"requests": l})
+}
+
+// ask is use for what that app sends: it asks first, in its own words, and does it with their yes.
+func (e *elsewhere) ask(ctx context.Context, tool string, in any, yes *cell.Asks, out any) error {
+	if tool != "erp_sendDocument" {
+		return e.use(ctx, tool, in, out)
+	}
+	var p paper
+	if err := e.use(ctx, "erp_getDocument", in, &p); err != nil {
+		return err
+	}
+	l := who.From(ctx).Lang
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	sum := inEuros(ctx, cents(p.Net))
+	asks := cell.Asks{Key: "yes", Says: words.T{
+		De: "Angebot über " + sum + " an " + e.to[p.ID] + " verschicken\n\nBetreff: Euer Angebot: " + p.Title + "\n\nGuten Tag,\n\nanbei unser Angebot über " + sum + " ohne Steuer. Unter dem Link in dieser Mail könnt ihr es ansehen und mit einem Klick annehmen.\n\nViele Grüße\nRösterei Morgenrot\n\nAnhang: Angebot.pdf",
+		En: "Send the offer of " + sum + " to " + e.to[p.ID] + "\n\nSubject: Your offer: " + p.Title + "\n\nHello,\n\nattached is our offer of " + sum + " without tax. With the link in this mail you can look at it and accept it with one click.\n\nKind regards\nRösterei Morgenrot\n\nAttached: Offer.pdf"}.In(l)}
+	asks.State = asks.Says
+	if yes == nil || yes.State != asks.State {
+		return &asks
+	}
+	for _, ps := range e.made {
+		for i := range ps {
+			if ps[i].ID == p.ID {
+				ps[i].State, ps[i].SentAt, ps[i].Number = "sent", store.Now(), "AN-"+store.Now()[:4]+"-"+fmt.Sprintf("%04d", p.ID)
+				p = ps[i]
+			}
+		}
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, out)
 }
 
 const demoFerry = "faehrhaus-luettwerder.example"

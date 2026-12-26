@@ -36,6 +36,7 @@ type Around struct {
 	Upset  string   `json:"upset,omitempty" jsonschema:"since when a complaint of theirs is open: talk to them about it before you offer anything"`
 	URL    string   `json:"url,omitempty" jsonschema:"where all their invoices and offers are"`
 	Writes string   `json:"writes,omitempty" jsonschema:"the app this person can have an offer written in (writeOffer); left out: none"`
+	Sends  bool     `json:"sends,omitempty" jsonschema:"and have it sent from here, with one yes to the mail"`
 }
 
 // Saying is one sentence, made by a rule.
@@ -80,7 +81,7 @@ func (c *CRM) arounds() {
 		switch {
 		case c.Demo:
 			d := c.demoElsewhere()
-			c.apps, c.use = d.apps, d.use
+			c.apps, c.use, c.Agent.Reach = d.apps, d.use, d.ask
 		case c.Cell.Tools != "":
 			c.apps, c.use = c.Agent.OtherApps, c.Cell.Use
 		}
@@ -215,7 +216,8 @@ func (c *CRM) lookAround(ctx context.Context, x Company) Around {
 	}
 	wg.Wait()
 	pen, _, _ := c.tool(ctx, "createDocument")
-	a := Around{Says: []Saying{}, Things: []Thing{}, Writes: pen.Title}
+	_, _, sends := c.tool(ctx, "sendDocument")
+	a := Around{Says: []Saying{}, Things: []Thing{}, Writes: pen.Title, Sends: sends}
 	c.asks(ctx, &a, desk, reqs)
 	if acc.Partner.ID != 0 {
 		c.owes(ctx, &a, books, x, acc)
@@ -564,6 +566,9 @@ func (c *CRM) follow(ctx context.Context, d Deal, p paper) error {
 		return nil
 	}
 	if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM x_offer WHERE deal_id=? AND doc=? AND state=?`, d.ID, d.Doc, state); n > 0 || err != nil {
+		return err
+	}
+	if err := c.notToSend(ctx, d.Doc); err != nil {
 		return err
 	}
 	ctx = act(auto(ctx), "followOffer", "Geschäft mit dem Angebot weiterbewegt", "Moved a deal along with its offer")

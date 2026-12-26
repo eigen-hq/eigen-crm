@@ -80,6 +80,9 @@ func (c *CRM) everything(ctx context.Context, r string) (app.Somebody, error) {
 		}
 	}
 	s.Strip = func(ctx context.Context) error {
+		if err := c.stayOut(ctx, rows["moment"]); err != nil {
+			return err
+		}
 		if err := c.alongside(ctx, rows["moment"]); err != nil {
 			return err
 		}

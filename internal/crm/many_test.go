@@ -105,6 +105,10 @@ func TestWhoAskedStandsBesideAllCustomers(t *testing.T) {
 	if i := slices.IndexFunc(p.Not, func(l LeftOut) bool { return slices.Equal(l.Free, []int64{asks}) }); p.To != 3 || len(p.Not) != 3 || i < 0 || !slices.Equal(p.Not[i].Names, []string{"Hafen KG"}) {
 		t.Fatalf("%d get it, not: %+v", p.To, p.Not)
 	}
+	// One of the four was asleep for years. With who asked they are no longer only customers.
+	if p.Gets != "3 von 4 Kunden bekommen sie" {
+		t.Error("it does not say whether these are all customers:", p.Gets)
+	}
 	if c := refused(b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": page, "out": false}); c != "may-not" {
 		t.Errorf("an address somebody typed into the page: %s", c)
 	}
@@ -112,16 +116,31 @@ func TestWhoAskedStandsBesideAllCustomers(t *testing.T) {
 	if p = do[Prepared](b, "changeMany", map[string]any{"id": p.ID, "way": "du", "subject": "Wir haben zu"}); p.To != 3 {
 		t.Errorf("%d get it after a change", p.To)
 	}
-	if p = do[Prepared](b, "changeMany", map[string]any{"id": p.ID, "addCompanyIds": []int64{asks}}); p.To != 4 {
-		t.Errorf("%d get it with the one who asked", p.To)
+	if p = do[Prepared](b, "changeMany", map[string]any{"id": p.ID, "addCompanyIds": []int64{asks}}); p.To != 4 || p.Gets != "4 Firmen bekommen sie, darunter 3 von 4 Kunden" {
+		t.Errorf("%d get it with the one who asked: %s", p.To, p.Gets)
 	}
 	do[Prepared](b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": asks, "out": true})
 	if p = do[Prepared](b, "changeOneOfMany", map[string]any{"id": p.ID, "companyId": asks, "out": false}); p.To != 4 {
 		t.Errorf("%d get it once they are back", p.To)
 	}
 	// Whoever says which ones means those.
-	if p = do[Prepared](b, "prepareToMany", map[string]any{"say": closed, "companyIds": []int64{b.named("Deich Café").ID}}); p.To != 1 || len(p.Not) != 0 {
+	if p = do[Prepared](b, "prepareToMany", map[string]any{"say": closed, "companyIds": []int64{b.named("Deich Café").ID}}); p.To != 1 || len(p.Not) != 0 || p.Gets != "1 von 4 Kunden bekommt sie" {
 		t.Errorf("one picked: %+v", p)
+	}
+	for want, c := range map[string]Tally{
+		"Kunden bekommen sie, das sind alle":           {To: 3, Customers: 3, Of: 3, Known: 9},
+		"Firmen bekommen sie, darunter alle 3 Kunden":  {To: 5, Customers: 3, Of: 3, Known: 9},
+		"Firmen bekommen sie, das sind alle":           {To: 9, Customers: 3, Of: 3, Known: 9},
+		"Firmen bekommen sie, Kunden sind keine dabei": {To: 2, Of: 3, Known: 9},
+		"Kunde bekommt sie, mehr habt ihr nicht":       {To: 1, Customers: 1, Of: 1, Known: 9},
+		"Firma bekommt sie":                            {To: 1, Of: 1, Known: 9},
+	} {
+		if s := c.gets().De; s != want {
+			t.Errorf("%+v: %s", c, s)
+		}
+	}
+	if s := (Many{Title: "Betriebsferien", State: "draft", Count: Tally{To: 3, Customers: 3, Of: 3}}).named("de"); s != "Mail an alle 3 Kunden: Betriebsferien" {
+		t.Error(s)
 	}
 	// Advertising takes more than a question.
 	p = do[Prepared](b, "prepareToMany", map[string]any{"say": "Im Januar gibt es 10 % Rabatt auf alle Espressobohnen."})

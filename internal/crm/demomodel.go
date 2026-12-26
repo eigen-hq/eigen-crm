@@ -467,7 +467,7 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	}
 	ask, ran := msgs[i].Content, msgs[i+1:]
 	card, page := aboutCard.FindStringSubmatch(ask), lookingAt.FindStringSubmatch(ask)
-	ask, _, _ = strings.Cut(ask, "\n\n[They are looking")
+	ask, _, _ = strings.Cut(ask, "\n\n[") // what the program says beside their words
 	low := strings.ToLower(ask)
 	says := func(words ...string) bool {
 		for _, w := range words {

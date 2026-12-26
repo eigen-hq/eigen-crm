@@ -288,10 +288,29 @@ test("whoever left a company gets no more mail, and their company stays", async 
   await expect(sheet.getByText("Arbeitet seit heute nicht mehr dort.")).toBeHidden();
 });
 
-test("a sender who was left out is taken in", async ({ page }) => {
-  // What was understood of a call before this may still lie above the line for a moment.
+test("what was understood lies over nothing one presses", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeVisible();
+  expect((await page.request.post("/api/logCall", { data: { companyId: 16, reached: true, said: "Sie wollen 20 Kilo im Monat. Ich schicke ihnen bis Freitag ein Angebot." } })).ok()).toBe(true);
   const heard = page.getByRole("region", { name: "Was ich verstanden habe" });
-  await page.addLocatorHandler(heard, () => heard.getByRole("button", { name: "Schließen" }).click());
+  await expect(heard).toBeVisible({ timeout: 15_000 });
+  await heard.hover(); // it stays while somebody is at it
+  for (const height of [900, 720]) {
+    await page.setViewportSize({ width: 1280, height });
+    const under = await heard.evaluate((box) => {
+      const b = box.getBoundingClientRect();
+      return [...document.querySelectorAll("a, button, input, textarea")].filter((e) => !box.contains(e) && e.checkVisibility()).filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+      }).map((e) => e.textContent!.trim());
+    });
+    expect(under).toEqual([]);
+  }
+  await heard.getByRole("button", { name: "Schließen" }).click();
+  await expect(heard).toBeHidden();
+});
+
+test("a sender who was left out is taken in", async ({ page }) => {
   await page.goto("/companies");
   await page.getByRole("button", { name: "Nachsehen" }).click();
   const sheet = page.getByRole("dialog", { name: "Nicht aufgenommen" });
@@ -310,4 +329,27 @@ test("what changes while a page is still loading is not missed", async ({ page }
   await page.waitForTimeout(300); // what the page shows is there, and nobody listens yet
   expect((await page.request.post("/api/addPromise", { data: { companyId: 1, text: "Muster nach Blankenese bringen", due: "2030-01-02", ours: true } })).ok()).toBe(true);
   await expect(page.getByText("Muster nach Blankenese bringen")).toBeVisible();
+});
+
+test("what one wants by oneself begins at the top, and nothing stands there twice", async ({ page }) => {
+  await page.goto("/");
+  const list = page.getByRole("toolbar", { name: "Was bereitliegt" });
+  await expect(list.getByText("Zuerst", { exact: true })).toBeVisible();
+  // A promise that a step on the desk keeps is not told again below.
+  const { cards, ours } = (await (await page.request.post("/api/getToday", { data: {} })).json()) as { cards: { proposal: { input: { promiseId?: number } } }[]; ours: { id: number; text: string }[] };
+  const held = ours.filter((p) => cards.some((c) => c.proposal.input.promiseId === p.id)), rest = ours.filter((p) => !held.includes(p));
+  for (const p of rest) await expect(page.locator(".rest").getByText(p.text).first()).toBeVisible();
+  for (const p of held) await expect(page.locator(".rest").getByText(p.text)).toHaveCount(0);
+  await page.getByRole("button", { name: "Neuer Kunde" }).click();
+  await expect(page.getByRole("dialog", { name: "Neuer Kunde" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // The sentence is begun, one goes on with it.
+  await page.getByRole("button", { name: "Anruf notieren" }).click();
+  const line = page.getByRole("textbox").last();
+  await expect(line).toBeFocused();
+  await expect(line).toHaveValue("Gerade gesprochen mit ");
+  await line.press("End");
+  await line.pressSequentially("Jan von Werft 9, er nimmt 40 Kilo.");
+  await line.press("Enter");
+  await expect(page.getByText(/^Ist festgehalten bei/)).toBeVisible();
 });

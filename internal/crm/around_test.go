@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/agent"
+	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/desk"
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/op"
@@ -22,6 +23,7 @@ import (
 type door struct {
 	may   func(sub string) bool
 	says  map[string]func(in map[string]any) (any, error)
+	asks  map[string]func() string // what it wants a yes for first, by tool
 	asked []string
 }
 
@@ -40,6 +42,14 @@ func (b *bench) nextDoor(d *door) {
 			}
 		}
 		return []agent.OtherApp{a, s}
+	}
+	b.Agent.Reach = func(ctx context.Context, tool string, in any, yes *cell.Asks, out any) error {
+		if ask := d.asks[strings.TrimPrefix(tool, "books_")]; ask != nil {
+			if q := ask(); yes == nil || yes.State != q {
+				return &cell.Asks{Says: q, State: q}
+			}
+		}
+		return b.use(ctx, tool, in, out)
 	}
 	b.use = func(ctx context.Context, tool string, in, out any) error {
 		_, name, _ := strings.Cut(tool, "_")
@@ -190,6 +200,105 @@ func TestAnOfferNextDoor(t *testing.T) {
 	b.anew(x.ID)
 	if do[Around](b, "getAround", map[string]any{"id": x.ID}); stage() != Offer {
 		t.Error("it was moved again after somebody took it back")
+	}
+}
+
+// Written here, an offer goes out from here too: the other app's mail lies on a card, and one yes sends it.
+func TestAnOfferGoesWithOneYes(t *testing.T) {
+	b := start(t, true)
+	x := b.named(demoFerryName)
+	state, sum, sent := "draft", "473,00 Euro", 0
+	d := &door{says: map[string]func(map[string]any) (any, error){
+		"getPartner":     func(map[string]any) (any, error) { return nil, fault.New(404, "no-partner", "a | |", "a | |") },
+		"createDocument": func(map[string]any) (any, error) { return paper{ID: 11, Kind: "quote", State: "draft"}, nil },
+		"getDocument":    func(map[string]any) (any, error) { return paper{ID: 11, Kind: "quote", State: state}, nil },
+		"sendDocument": func(map[string]any) (any, error) {
+			state = "sent"
+			sent++
+			return paper{ID: 11, Kind: "quote", State: state}, nil
+		},
+	}, asks: map[string]func() string{"sendDocument": func() string { return "Angebot über " + sum + " verschicken\n\nGuten Tag, anbei." }}}
+	b.nextDoor(d)
+	var w Written
+	if err := json.Unmarshal(do[desk.Accepted](b, "acceptProposal", map[string]any{"id": b.cards(x.ID)[0].ID}).Result, &w); err != nil {
+		t.Fatal(err)
+	}
+	send := func() desk.Proposal {
+		t.Helper()
+		all := slices.DeleteFunc(b.cards(x.ID), func(p desk.Proposal) bool { return p.Op != agent.StepThere })
+		if len(all) != 1 {
+			t.Fatalf("%d cards send it", len(all))
+		}
+		return all[0]
+	}
+	if p := send(); w.Card() != p.ID || p.Title != "Angebot über 473,00 Euro verschicken" || !strings.Contains(string(p.Input), "Guten Tag, anbei.") || sent != 0 {
+		t.Fatalf("%+v %+v, sent %d", w, p, sent)
+	}
+	// Asked for once more, it is the same card.
+	if again := do[Written](b, "sendOffer", map[string]any{"companyId": x.ID}); again.Card() != send().ID {
+		t.Errorf("%+v", again)
+	}
+	// Nobody pressed for days: it stays one card, also when the app looks by itself.
+	if err := b.next(t.Context(), nextIn{ID: x.ID}); err != nil {
+		t.Fatal(err)
+	}
+	old := send()
+	sum = "500,00 Euro" // changed over there
+	if code := refused(b, "acceptProposal", map[string]any{"id": old.ID}); code != "asks-anew" || sent != 0 {
+		t.Fatal(code, sent)
+	}
+	do[desk.Accepted](b, "acceptProposal", map[string]any{"id": send().ID})
+	if sent != 1 || do[Whole](b, "getCompany", map[string]any{"id": x.ID}).Deals[0].Stage != Offer || count(b, `moment WHERE source='doc:books/document/11:sent'`) != 1 {
+		t.Errorf("sent %d, %+v", sent, do[Whole](b, "getCompany", map[string]any{"id": x.ID}).Deals)
+	}
+}
+
+// One that lies there as a draft comes up by itself with its mail, and goes when it was sent over there.
+// The card was asked in German. Whoever reads the page in English by now says yes to the same.
+func TestAYesInAnotherLanguage(t *testing.T) {
+	b := start(t, true)
+	x := b.named(demoFerryName)
+	do[desk.Accepted](b, "acceptProposal", map[string]any{"id": b.cards(x.ID)[0].ID})
+	all := slices.DeleteFunc(b.cards(x.ID), func(p desk.Proposal) bool { return p.Op != agent.StepThere })
+	en := who.With(t.Context(), who.Person{Sub: "ida", Name: "Ida Brandt", Admin: true, Via: who.Page, Lang: "en"})
+	if _, err := op.Call[any](en, b.R, "acceptProposal", map[string]any{"id": all[0].ID}); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestADraftComesUpWithItsMail(t *testing.T) {
+	b := start(t, true)
+	x := b.named(demoFerryName)
+	state := "draft"
+	d := &door{says: map[string]func(map[string]any) (any, error){
+		"getPartner":     func(map[string]any) (any, error) { return nil, fault.New(404, "no-partner", "a | |", "a | |") },
+		"createDocument": func(map[string]any) (any, error) { return paper{ID: 11, Kind: "quote", State: "draft"}, nil },
+		"getDocument":    func(map[string]any) (any, error) { return paper{ID: 11, Kind: "quote", State: state}, nil },
+		"sendDocument": func(map[string]any) (any, error) {
+			return nil, fault.New(409, "gaps", "Der Preis fehlt. | |", "The price is missing. | |")
+		},
+	}, asks: map[string]func() string{}}
+	b.nextDoor(d)
+	do[desk.Accepted](b, "acceptProposal", map[string]any{"id": b.cards(x.ID)[0].ID})
+	there := func() []desk.Proposal {
+		return slices.DeleteFunc(b.cards(x.ID), func(p desk.Proposal) bool { return p.Op != agent.StepThere })
+	}
+	if n := len(there()); n != 0 {
+		t.Fatalf("%d cards for an offer without a price", n)
+	}
+	d.asks["sendDocument"] = func() string { return "Angebot verschicken" }
+	if err := b.next(t.Context(), nextIn{ID: x.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if l := there(); len(l) != 1 || l[0].By != "" || l[0].For == "" {
+		t.Fatalf("%+v", l)
+	}
+	state = "sent" // somebody sent it over there
+	if err := b.offersOut(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(there()); n != 0 {
+		t.Errorf("%d cards still want to send it", n)
 	}
 }
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   // An offer as it will stand on paper: who it goes to, what they get, what
-  // it comes to. A yes writes the draft in the app for offers; sending it
-  // happens there.
+  // it comes to. A yes writes the draft in the app for offers; the mail that
+  // sends it is the next card.
   import { data, money, t, type CardProps } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api } from "../api";
@@ -56,7 +56,7 @@
 {#if !done && around.value}
   <p class="t2 small">
     {#if !around.value.writes}{t("Dein Konto darf in der App für Angebote nichts schreiben. Gib den Schritt an jemanden weiter, der es darf.", "Your account may not write offers in that app. Hand this step to somebody who can.")}
-    {:else}{open ? (lines.length === 1 ? t("Den Preis kenne ich nicht. Trag ihn hier ein, oder gleich im Entwurf. ", "I do not know the price. Fill it in here, or in the draft. ") : t("Nicht jeden Preis kenne ich. Trag sie hier ein, oder gleich im Entwurf. ", "I do not know every price. Fill them in here, or in the draft. ")) : ""}{t(`Es wird ein Entwurf in ${around.value.writes}. Dort prüfst du ihn und schickst ihn ab.`, `It becomes a draft in ${around.value.writes}. You check and send it there.`)}{/if}
+    {:else}{open ? (lines.length === 1 ? t("Den Preis kenne ich nicht. Trag ihn hier ein, oder gleich im Entwurf. ", "I do not know the price. Fill it in here, or in the draft. ") : t("Nicht jeden Preis kenne ich. Trag sie hier ein, oder gleich im Entwurf. ", "I do not know every price. Fill them in here, or in the draft. ")) : ""}{around.value.sends && !open ? t(`Es wird ein Entwurf in ${around.value.writes}. Danach liegt hier die Mail dazu, und mit deinem Ja geht sie raus.`, `It becomes a draft in ${around.value.writes}. Then the mail for it lies here, and goes out with your yes.`) : t(`Es wird ein Entwurf in ${around.value.writes}. Dort prüfst du ihn und schickst ihn ab.`, `It becomes a draft in ${around.value.writes}. You check and send it there.`)}{/if}
   </p>
 {/if}
 

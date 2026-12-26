@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/agent"
 	"github.com/eigen-hq/eigen-kit/ai"
 	"github.com/eigen-hq/eigen-kit/desk"
+	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/jobs"
 	"github.com/eigen-hq/eigen-kit/op"
 	"github.com/eigen-hq/eigen-kit/store"
@@ -214,6 +216,11 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 		return nil // it is looked at again tomorrow; whom they just picked, and a day they set, they want to hear of
 	}
 	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
+	if !in.Asked && in.Refused == 0 && in.Promise == 0 && hangsOn(rs, "draft") {
+		if ok, err := c.draftGoes(ctx, x, or(in.By, c.keeper(ctx, x)), rs); ok || err != nil {
+			return err
+		}
+	}
 	know, err := c.situation(ctx, x, 0)
 	if err != nil {
 		return err
@@ -435,14 +442,15 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 			return err
 		}
 		p, err := c.Desk.Propose(ctx, p)
+		if fault.Of(err).Code == "gone" {
+			return nil // they deleted the company while this was thought through
+		}
 		if err != nil {
 			return err
 		}
 		if in.Promise == 0 {
-			for _, r := range rs {
-				if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_why (proposal_id, key) VALUES (?,?)`, p.ID, r.key); err != nil {
-					return err
-				}
+			if err := c.hangs(ctx, p.ID, rs); err != nil {
+				return err
 			}
 		}
 		if !asked {
@@ -628,6 +636,9 @@ func (c *CRM) decided(ctx context.Context, p desk.Proposal) error {
 	}
 	if p.Op == "sendToMany" {
 		return c.manyDecided(ctx, p)
+	}
+	if p.Op == agent.StepThere && p.State == "done" {
+		return c.sentThere(ctx, p)
 	}
 	if id, ok := strings.CutPrefix(p.Ref, "company/"); ok && p.State == "no" && p.Answer != "" && p.By == "" { // they said what is right instead
 		n, _ := strconv.ParseInt(id, 10, 64)

@@ -424,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doElsewhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do it in another app
+         * @description Does what waits in another of the company's apps, once the person said yes to that app's question. Not for an AI: the words on its card are the other app's own; useOtherApp prepares it.
+         */
+        post: operations["doElsewhere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dropCalendarAddress": {
         parameters: {
             query?: never;
@@ -2124,6 +2144,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sendOffer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an offer
+         * @description Sends the offer that was written for a deal and still is a draft. Nothing goes out by the call: next is the card with the mail, and one yes to it sends it. For an offer nobody has written yet: writeOffer.
+         */
+        post: operations["sendOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sendToMany": {
         parameters: {
             query?: never;
@@ -2555,7 +2595,7 @@ export interface paths {
         put?: never;
         /**
          * Write an offer
-         * @description Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer: the person checks and sends it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent.
+         * @description Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer yet: next is the card with the mail that sends it, and one yes to it does. Without next they check and send it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent.
          */
         post: operations["writeOffer"];
         delete?: never;
@@ -3342,6 +3382,8 @@ export interface operations {
                         version: number;
                         /** @description how many get it */
                         to: number;
+                        /** @description the same in words, and whether that is all customers. Tell the person */
+                        gets: string;
                         /** @description who does not, by reason. Tell the person */
                         not: {
                             why: string;
@@ -3420,6 +3462,8 @@ export interface operations {
                         version: number;
                         /** @description how many get it */
                         to: number;
+                        /** @description the same in words, and whether that is all customers. Tell the person */
+                        gets: string;
                         /** @description who does not, by reason. Tell the person */
                         not: {
                             why: string;
@@ -4145,6 +4189,65 @@ export interface operations {
                 content: {
                     "application/json": {
                         ok: boolean;
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
+    doElsewhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description that app's tool, such as erp_sendDocument */
+                    tool: string;
+                    input?: {
+                        [key: string]: unknown;
+                    };
+                    /** @description that app, as people know it */
+                    app: string;
+                    /** @description where to look at it there */
+                    url?: string;
+                    /** @description what they read before they say yes, such as the mail that goes out */
+                    text?: string;
+                    /** @description whose step it is: the other app asked them, and does it as them */
+                    sub: string;
+                    /** @description the language it was asked in: in another one the question would read differently */
+                    lang?: string;
+                    /** @description that app's question, which their yes answers */
+                    asks: {
+                        /** @description the question, in that app's words */
+                        says: string;
+                        key: string;
+                        state?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        app: string;
+                        answer?: unknown;
                     };
                 };
             };
@@ -5346,6 +5449,8 @@ export interface operations {
                         url?: string;
                         /** @description the app this person can have an offer written in (writeOffer); left out: none */
                         writes?: string;
+                        /** @description and have it sent from here, with one yes to the mail */
+                        sends?: boolean;
                     };
                 };
             };
@@ -6498,6 +6603,12 @@ export interface operations {
                             unsure: number;
                             /** @description people who want no such mail any more since */
                             off: number;
+                            /** @description how many of those who get it are customers today */
+                            customers: number;
+                            /** @description how many customers there are in all */
+                            of: number;
+                            /** @description how many companies there are in all */
+                            known: number;
                         };
                         /** @description who gets it, one person at each company */
                         to: {
@@ -6617,6 +6728,8 @@ export interface operations {
                                 no?: string;
                             }[];
                         }[];
+                        /** @description whether those who get it are all customers, as it goes on after their number */
+                        gets: string;
                         /** @description what the law makes of it */
                         law: string;
                         /** @description what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person */
@@ -10195,6 +10308,12 @@ export interface operations {
                                 unsure: number;
                                 /** @description people who want no such mail any more since */
                                 off: number;
+                                /** @description how many of those who get it are customers today */
+                                customers: number;
+                                /** @description how many customers there are in all */
+                                of: number;
+                                /** @description how many companies there are in all */
+                                known: number;
                             };
                         }[];
                     };
@@ -11751,6 +11870,8 @@ export interface operations {
                         version: number;
                         /** @description how many get it */
                         to: number;
+                        /** @description the same in words, and whether that is all customers. Tell the person */
+                        gets: string;
                         /** @description who does not, by reason. Tell the person */
                         not: {
                             why: string;
@@ -12955,6 +13076,65 @@ export interface operations {
             };
         };
     };
+    sendOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description its number, name, domain or a mail address there */
+                    companyId: number | string;
+                    /** @description the deal it was written for; left out: the one under way */
+                    dealId?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description the app it was written in, as people know it */
+                        app: string;
+                        /** @description where to look at it and change it */
+                        url?: string;
+                        dealId: number;
+                        /** @description the card that sends it to them; left out: it is checked and sent in that app */
+                        next?: {
+                            waits: boolean;
+                            proposal: number;
+                            title: string;
+                            instead?: {
+                                proposal: number;
+                                title: string;
+                            }[];
+                            beside?: {
+                                proposal: number;
+                                title: string;
+                            }[];
+                            says: string;
+                        };
+                    };
+                };
+            };
+            /** @description It did not work: what happened, why and what helps. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Fault"];
+                };
+            };
+        };
+    };
     sendToMany: {
         parameters: {
             query?: never;
@@ -13313,6 +13493,12 @@ export interface operations {
                             unsure: number;
                             /** @description people who want no such mail any more since */
                             off: number;
+                            /** @description how many of those who get it are customers today */
+                            customers: number;
+                            /** @description how many customers there are in all */
+                            of: number;
+                            /** @description how many companies there are in all */
+                            known: number;
                         };
                     };
                 };
@@ -14711,9 +14897,24 @@ export interface operations {
                     "application/json": {
                         /** @description the app it was written in, as people know it */
                         app: string;
-                        /** @description where to check and send it */
+                        /** @description where to look at it and change it */
                         url?: string;
                         dealId: number;
+                        /** @description the card that sends it to them; left out: it is checked and sent in that app */
+                        next?: {
+                            waits: boolean;
+                            proposal: number;
+                            title: string;
+                            instead?: {
+                                proposal: number;
+                                title: string;
+                            }[];
+                            beside?: {
+                                proposal: number;
+                                title: string;
+                            }[];
+                            says: string;
+                        };
                     };
                 };
             };

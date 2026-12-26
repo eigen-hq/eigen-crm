@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-kit/agent"
 	"github.com/eigen-hq/eigen-kit/app"
 	"github.com/eigen-hq/eigen-kit/cell"
 	"github.com/eigen-hq/eigen-kit/fault"
@@ -59,8 +60,26 @@ func (c *CRM) forgetAll(ctx context.Context, x Company) error {
 		if err := c.tracesOf(ctx, x); err != nil {
 			return err
 		}
+		if err := c.stayOut(ctx, rows["moment"]); err != nil {
+			return err
+		}
 		return c.erase(ctx, rows, files, ref("company", x.ID))
 	})
+}
+
+// stayOut keeps that these mails do not belong here. They are still in the mailbox: moved to another folder, or
+// our copy of one, they do not bring anybody back.
+func (c *CRM) stayOut(ctx context.Context, moments []int64) error {
+	for _, id := range moments {
+		m, err := store.One[string](ctx, c.DB, `SELECT coalesce(source,'') FROM moment WHERE id=?`, id)
+		if err != nil {
+			return err
+		}
+		if err := c.staysOut(ctx, Moment{Source: m}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // erase deletes these rows for good, with the files and what stands beside their moments.
@@ -98,7 +117,8 @@ func (c *CRM) allOf(ctx context.Context, x Company) (map[string][]int64, []int64
 		return nil, nil, err
 	}
 	if rows["proposal"], err = store.All[int64](ctx, c.DB, `SELECT id FROM proposal WHERE ref=?1 OR kind IN (?2,?7) AND (instr(why, '(#'||?1||')')>0 OR instr(title||' '||why, ?3)>0)
-		OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?4) OR ref IN (SELECT 'deal/'||id FROM deal WHERE company_id=?4) OR kind=?5 AND instr(input, ?6)>0`, ref("company", x.ID), app.Report, x.Name, x.ID, stepEvening, `"companyId":`+fmt.Sprint(x.ID)+`,`, stepForecast); err != nil {
+		OR ref IN (SELECT 'moment/'||id FROM moment WHERE company_id=?4) OR ref IN (SELECT 'deal/'||id FROM deal WHERE company_id=?4) OR kind=?5 AND instr(input, ?6)>0
+		OR op=?8 AND EXISTS (SELECT 1 FROM address a JOIN person p ON p.id=a.person_id WHERE p.company_id=?4 AND instr(lower(title||input), lower(a.mail))>0)`, ref("company", x.ID), app.Report, x.Name, x.ID, stepEvening, `"companyId":`+fmt.Sprint(x.ID)+`,`, stepForecast, agent.StepThere); err != nil {
 		return nil, nil, err
 	}
 	rows["company"] = []int64{x.ID}

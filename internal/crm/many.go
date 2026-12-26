@@ -81,6 +81,33 @@ type Tally struct {
 	Dead     int `json:"dead" jsonschema:"addresses it did not reach"`
 	Unsure   int `json:"unsure" jsonschema:"the line broke while it went out. Nobody knows whether it arrived, so it is not sent again"`
 	Off      int `json:"off" jsonschema:"people who want no such mail any more since"`
+	// Whoever says yes wants to know whether these are all of them.
+	Customers int `json:"customers" jsonschema:"how many of those who get it are customers today"`
+	Of        int `json:"of" jsonschema:"how many customers there are in all"`
+	Known     int `json:"known" jsonschema:"how many companies there are in all"`
+}
+
+// gets says who gets it as it goes on after their number, and whether that is everybody.
+func (t Tally) gets() words.T {
+	switch n := t.To; {
+	case n == 1 && t.Customers == 1 && t.Of == 1:
+		return words.T{De: "Kunde bekommt sie, mehr habt ihr nicht", En: "customer will get it, the only one you have"}
+	case n == 1 && t.Customers == 1:
+		return words.T{De: "von " + itoa(t.Of) + " Kunden bekommt sie", En: "of " + itoa(t.Of) + " customers will get it"}
+	case n == 1:
+		return words.T{De: "Firma bekommt sie", En: "company will get it"}
+	case t.Customers == n && n == t.Of:
+		return words.T{De: "Kunden bekommen sie, das sind alle", En: "customers will get it, that is all of them"}
+	case t.Customers == n:
+		return words.T{De: "von " + itoa(t.Of) + " Kunden bekommen sie", En: "of " + itoa(t.Of) + " customers will get it"}
+	case n == t.Known:
+		return words.T{De: "Firmen bekommen sie, das sind alle", En: "companies will get it, that is all of them"}
+	case t.Customers == 0:
+		return words.T{De: "Firmen bekommen sie, Kunden sind keine dabei", En: "companies will get it, none of them a customer"}
+	case t.Customers == t.Of:
+		return words.T{De: "Firmen bekommen sie, darunter alle " + itoa(t.Of) + " Kunden", En: "companies will get it, all " + itoa(t.Of) + " customers among them"}
+	}
+	return words.T{De: "Firmen bekommen sie, darunter " + itoa(t.Customers) + " von " + itoa(t.Of) + " Kunden", En: "companies will get it, " + itoa(t.Customers) + " of " + itoa(t.Of) + " customers among them"}
 }
 
 // Getter is a company in a message to many, with the one person there who gets it.
@@ -137,6 +164,7 @@ type ManyWhole struct {
 	Many
 	To        []Getter          `json:"to" jsonschema:"who gets it, one person at each company"`
 	Not       []Getter          `json:"not" jsonschema:"who does not, and why"`
+	Gets      string            `json:"gets" jsonschema:"whether those who get it are all customers, as it goes on after their number"`
 	Law       string            `json:"law" jsonschema:"what the law makes of it"`
 	Look      []string          `json:"look" jsonschema:"what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person"`
 	Hints     map[string]string `json:"hints,omitempty" jsonschema:"the line on the right to object that stands below each mail, by way of speaking. It cannot be taken out"`
@@ -203,6 +231,7 @@ type Prepared struct {
 	Title    string             `json:"title"`
 	Version  int                `json:"version" jsonschema:"what sendToMany wants as seen"`
 	To       int                `json:"to" jsonschema:"how many get it"`
+	Gets     string             `json:"gets" jsonschema:"the same in words, and whether that is all customers. Tell the person"`
 	Not      []LeftOut          `json:"not" jsonschema:"who does not, by reason. Tell the person"`
 	About    Topic              `json:"about"`
 	Law      string             `json:"law"`
@@ -275,6 +304,9 @@ func (m Many) named(lang string) string {
 	if m.State == "draft" {
 		n = m.Count.To
 	}
+	if c := m.Count; m.State == "draft" && n > 1 && c.Customers == n && n == c.Of {
+		return words.T{De: "Mail an alle " + itoa(n) + " Kunden: ", En: "Email to all " + itoa(n) + " customers: "}.In(lang) + m.Title
+	}
 	if n == 1 {
 		return words.T{De: "Mail an eine Firma: ", En: "Email to one company: "}.In(lang) + m.Title
 	}
@@ -286,7 +318,8 @@ func (c *CRM) tally(ctx context.Context, id int64) (Tally, error) {
 		coalesce(sum(state='refused' OR EXISTS (SELECT 1 FROM moment m WHERE m.id=many_to.moment_id AND m.back<>'null' AND m.back<>'')),0) AS dead,
 		coalesce(sum(at<>'' AND EXISTS (SELECT 1 FROM person p WHERE p.id=many_to.person_id AND p.objected_at>many_to.at)),0) AS off,
 		(SELECT count(DISTINCT r.company_id) `+answersTo+`WHERE t.many_id=?1 AND NOT EXISTS (SELECT 1 FROM person p WHERE p.id=t.person_id AND p.objected_at>t.at)) AS answered,
-		(SELECT count(DISTINCT r.company_id) `+answersTo+`JOIN proposal q ON `+wantsOf+` WHERE t.many_id=?1) AS wants
+		(SELECT count(DISTINCT r.company_id) `+answersTo+`JOIN proposal q ON `+wantsOf+` WHERE t.many_id=?1) AS wants,
+		coalesce(sum(company_id IN (SELECT company_id FROM customer)),0) AS customers, (SELECT count(*) FROM customer) AS "of", (SELECT count(*) FROM company) AS known
 		FROM many_to WHERE many_id=?1 AND no=''`, id)
 }
 
@@ -525,7 +558,7 @@ func (c *CRM) asPrepared(ctx context.Context, id int64) (Prepared, error) {
 	if err != nil {
 		return Prepared{}, err
 	}
-	out := Prepared{ID: id, Title: w.Title, Version: w.Version, To: w.Count.To, Not: []LeftOut{}, About: w.About, Law: w.Law, Why: w.Why, Texts: w.Texts, Look: w.Look, Proposal: w.Proposal}
+	out := Prepared{ID: id, Title: w.Title, Version: w.Version, To: w.Count.To, Gets: itoa(w.Count.To) + " " + w.Gets, Not: []LeftOut{}, About: w.About, Law: w.Law, Why: w.Why, Texts: w.Texts, Look: w.Look, Proposal: w.Proposal}
 	for _, g := range w.Not {
 		i := slices.IndexFunc(out.Not, func(l LeftOut) bool { return l.Why == g.Why })
 		if i < 0 {
@@ -735,6 +768,7 @@ func (c *CRM) wholeMany(ctx context.Context, id int64) (ManyWhole, error) {
 	if w.Count, err = c.tally(ctx, id); err != nil {
 		return w, err
 	}
+	w.Gets = w.Count.gets().In(lang)
 	gs, err := store.All[Getter](ctx, c.DB, getterCols+`WHERE t.many_id=? ORDER BY t.no<>'', last_at DESC, t.id`, id)
 	if err != nil {
 		return w, err

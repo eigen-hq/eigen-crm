@@ -4,7 +4,7 @@ import { audit } from "@cell/ui/a11y";
 import { expect, type Page, test } from "./hands";
 
 test.describe.configure({ mode: "serial" });
-const card = (page: Page) => page.getByRole("article", { name: /^Mail an \d+ Firmen/ });
+const card = (page: Page) => page.getByRole("article", { name: /^Mail an (alle )?\d+ (Firmen|Kunden)/ });
 const write = async (page: Page, say: string) => {
   await page.goto("/many");
   await page.getByLabel("Was sollen sie erfahren?").fill(say);
@@ -21,14 +21,14 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   await page.goto("/many");
   await page.getByRole("link", { name: /Betriebsferien ab 18\. Januar/ }).click();
   const c = card(page);
-  await expect(c.getByRole("button", { name: "11 Firmen bekommen sie" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "11 Kunden bekommen sie, das sind alle" })).toBeVisible();
 
   // Who only asked is no customer: they stand beside it by name, and one press takes them in.
   await expect(c.getByText(/^Nicht dabei: .*Noch keine Kunden, aber mit euch im Gespräch\.$/)).toBeVisible();
   await c.getByRole("button", { name: "Auch an sie" }).click();
-  await expect(c.getByRole("button", { name: "25 Firmen bekommen sie" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "25 Firmen bekommen sie, darunter alle 11 Kunden" })).toBeVisible();
   await page.locator("[aria-live=polite]").getByRole("button", { name: "Rückgängig" }).last().click();
-  await expect(c.getByRole("button", { name: "11 Firmen bekommen sie" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "11 Kunden bekommen sie, das sind alle" })).toBeVisible();
 
   // Each is spoken to as always.
   await c.getByRole("button", { name: /^Alster Digital/ }).click();
@@ -45,7 +45,7 @@ test("a sentence in the line becomes one card, and a yes sends each of them a ma
   await expect(c.getByText("Eine eigene Mail, nur für sie.")).toBeVisible();
   await c.getByRole("button", { name: /^Yogahaus Gezeiten/ }).click();
   await c.getByRole("button", { name: "Herausnehmen" }).click();
-  await expect(c.getByRole("button", { name: "10 Firmen bekommen sie" })).toBeVisible();
+  await expect(c.getByRole("button", { name: "10 von 11 Kunden bekommen sie" })).toBeVisible();
   await expect(c.getByRole("button", { name: "17 nicht" })).toBeVisible();
 
   await c.getByRole("button", { name: "Senden", exact: true }).click();

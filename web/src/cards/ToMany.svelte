@@ -54,7 +54,7 @@
   {#if !done && v.state === "draft"}<p class="t2 law">{v.law}{#if v.about !== "news" && v.why}{" "}{v.why}{/if}</p>{/if}
   <div class="who">
     <p class="n">
-      <button aria-expanded={names === "to"} onclick={() => (names = names === "to" ? "" : "to")}><b>{num(n)}</b><span>{v.state === "held" ? t(n === 1 ? "fehlt noch" : "fehlen noch", "still to come") : n === 1 ? t("Firma bekommt sie", "company will get it") : t("Firmen bekommen sie", "companies will get it")}<Icon name="caret" size={10} /></span></button>
+      <button aria-expanded={names === "to"} onclick={() => (names = names === "to" ? "" : "to")}><b>{num(n)}</b><span>{v.state === "held" ? t(n === 1 ? "fehlt noch" : "fehlen noch", "still to come") : v.gets}<Icon name="caret" size={10} /></span></button>
       {#if v.not.length}<button class="no" aria-expanded={names === "not"} onclick={() => (names = names === "not" ? "" : "not")}><b>{num(v.not.length)}</b><span>{t("nicht", "will not")}<Icon name="caret" size={10} /></span></button>{/if}
     </p>
     {#if names}<ManyWho {v} not={names === "not"} {pick} again={many.again} />{:else}<ManyFaces {v} {i} {pick} more={() => (names = "to")} />{/if}
