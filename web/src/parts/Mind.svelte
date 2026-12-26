@@ -2,17 +2,25 @@
   // What to know before one calls, meets or writes to them: an overdue
   // invoice, a complaint. It comes from the company's other apps while
   // somebody looks, so it is always of now. Nothing there, nothing shown.
+  import { gives, holds, roomOf } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import { data, t } from "@cell/app";
   import { api } from "../api";
   import Calm from "./Calm.svelte";
   let { company, tip = true, brief = false }: { company: number; /** What to do first, where nothing beside it says so. */ tip?: boolean; /** What matters most, the rest on press: something else has to be seen with it. */ brief?: boolean } = $props();
   const around = data(async () => (company ? await api.getAround({ id: company }) : undefined), ["deal"]);
+  const key = $derived(`mind/${company}${brief ? "/brief" : ""}`), read = $derived(!!around.value || !!around.fault);
+  // svelte-ignore state_referenced_locally
+  const kept = roomOf(key, 0) > 0;
   let every = $state(false);
   const known = $derived((around.value?.says ?? []).slice(0, 3)), says = $derived(brief && !every ? known.slice(0, 1) : known);
+  $effect(() => {
+    if (around.value && !says.length) gives(key);
+  });
 </script>
 
-<Calm open={says.length > 0}>
+<!-- It comes from other apps, so later: where it stood last time its place is kept. -->
+{#if says.length || (!read && kept)}<div {@attach holds(key, read)}><Calm open={says.length > 0} {kept}>
   <div class="mind" class:brief={brief && !every} class:one={known.length < 2} role="note">
     <Icon name="info" size={18} />
     <div>
@@ -22,7 +30,7 @@
     </div>
     {#if brief}<button aria-expanded={every} aria-label={t("Alles, was du dazu wissen solltest", "All you should know about it")} onclick={() => (every = !every)}><Icon name="caret" size={12} /></button>{/if}
   </div>
-</Calm>
+</Calm></div>{/if}
 
 <style>
   .mind {

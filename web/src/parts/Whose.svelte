@@ -10,9 +10,11 @@
   void team();
   const me = $derived(here.me?.person.sub);
   const others = $derived((here.team ?? []).filter((p) => p.sub !== me && deals.some((d) => d.owner === p.sub)));
+  // The names come a moment later. That colleagues have deals is known before, so the row stands from the start.
+  const some = $derived(here.team ? others.length > 0 : deals.some((d) => d.owner && d.owner !== me));
 </script>
 
-{#if here.me?.team && (others.length || whose.sub)}
+{#if here.me?.team && (some || whose.sub)}
   <div class="who" role="radiogroup" aria-label={t("Wessen Geschäfte?", "Whose deals?")} use:more>
     <span class="seg">
       <button role="radio" aria-checked={whose.sub === me} onclick={() => (whose.sub = me!)}>{t("Meine", "Mine")}</button>
@@ -27,6 +29,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    min-height: 46px;
     max-width: 100%;
     padding: 3px;
     margin: -3px -3px 6px;

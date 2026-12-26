@@ -2,10 +2,10 @@
   // Something that comes a moment later than the page: it opens calmly in
   // its place, so nothing jumps under the pointer.
   import type { Snippet } from "svelte";
-  let { open, children }: { open: boolean; children: Snippet } = $props();
+  let { open, kept = false, children }: { open: boolean; /** Its place was there already: it only appears. */ kept?: boolean; children: Snippet } = $props();
 </script>
 
-{#if open}<div class="calm"><div>{@render children()}</div></div>{/if}
+{#if open}<div class="calm" class:kept><div>{@render children()}</div></div>{/if}
 
 <style>
   .calm {
@@ -18,7 +18,7 @@
     min-height: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .calm {
+    .calm:not(.kept) {
       animation: open 0.42s var(--ease);
     }
     .calm > div {

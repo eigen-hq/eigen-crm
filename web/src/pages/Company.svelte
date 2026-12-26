@@ -52,6 +52,8 @@
   let hand = $state(false);
   $effect(() => void team().catch(() => {}));
   const many = $derived((here.team?.length ?? 0) > 1), owner = $derived(here.team?.find((x) => x.sub === c?.owner)?.name ?? "");
+  // The names of the team come a moment later: their line stands from the start.
+  const coming = $derived(!!here.me?.team && !here.team);
   const lead = $derived(c?.phone && !v?.people.some((p) => p.call === c.phone) ? c.phone : "");
   const span = (n: number) => (n >= 60 ? t(`${Math.round(n / 30)} Monate`, `${Math.round(n / 30)} months`) : n >= 11 ? t(`${Math.round(n / 7)} Wochen`, `${Math.round(n / 7)} weeks`) : t(`${n} Tage`, `${n} days`));
   const open = (m: number) => void (moment = m);
@@ -112,7 +114,7 @@
         <Avatar name={c.name} company={!c.sole} size={56} web={c.domain || c.website} />
         <div>
           <h1 class="headline long">{c.name}</h1>
-          <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || v.site?.from.length}<p class="small by">{#if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
+          <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || coming || v.site?.from.length}<p class="small by">{#if coming}<span class="lk" aria-hidden="true">&nbsp;</span>{:else if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
         </div>
         <span class="do">
           <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell me something")}</button>
@@ -147,7 +149,7 @@
         </section>
       </div>
       <div class="stack">
-        <div class="n2 more"><Around v={around.value} />{#if here.me?.tools && around.fault?.code === "away"}<p class="mute small">{t("Was eure anderen Apps über sie wissen, sehe ich erst wieder mit Netz.", "What your other apps know about them I can only see with a connection.")}</p>{/if}</div>
+        <div class="n2 more">{#key id}<Around v={around.value} of={id} read={!!around.value || !!around.fault} />{/key}{#if here.me?.tools && around.fault?.code === "away"}<p class="mute small">{t("Was eure anderen Apps über sie wissen, sehe ich erst wieder mit Netz.", "What your other apps know about them I can only see with a connection.")}</p>{/if}</div>
         {#if v.ahead.length}
           <section class="card {daysTo(v.ahead[0]!.at) <= 0 ? "n0" : "n1"}">
             <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
