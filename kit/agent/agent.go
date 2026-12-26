@@ -3,6 +3,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	_ "embed"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -201,6 +203,42 @@ func (a *Agent) spoke(ctx context.Context, talk int64) (s desk.Said) {
 		s.Cards = append(s.Cards, all[i].Body.Cards...)
 	}
 	return s
+}
+
+// became says how the cards of a talk stand now. People decide them where they see them, and the talk holds only
+// that they were laid out.
+func (a *Agent) became(ctx context.Context, past []kept) (string, error) {
+	var ids []int64
+	for _, k := range past {
+		for _, c := range k.Body.Cards {
+			if !slices.Contains(ids, c) {
+				ids = append(ids, c)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return "", nil
+	}
+	ids = ids[max(0, len(ids)-12):]
+	raw, _ := json.Marshal(ids)
+	type card struct {
+		ID    int64  `json:"id"`
+		State string `json:"state"`
+	}
+	cs, err := store.All[card](ctx, a.R.DB, `SELECT id, state FROM proposal WHERE id IN (SELECT value FROM json_each(?))`, string(raw))
+	if err != nil {
+		return "", err
+	}
+	means := map[string]string{"open": "waits for their yes", "later": "put off by them", "timed": "they said yes, it is done at its time", "done": "they said yes, it is done", "no": "they said no", "gone": "no longer needed", "failed": "they said yes, it did not work"}
+	var say []string
+	for _, id := range ids {
+		how := "deleted"
+		if i := slices.IndexFunc(cs, func(c card) bool { return c.ID == id }); i >= 0 {
+			how = cmp.Or(means[cs[i].State], cs[i].State)
+		}
+		say = append(say, "card "+strconv.FormatInt(id, 10)+": "+how)
+	}
+	return "\n\n[How the cards of this talk stand now, whatever was said above: " + strings.Join(say, "; ") + ".]", nil
 }
 
 // turns joins what the agent did and said between two messages of the person into one answer.
@@ -402,6 +440,13 @@ func (a *Agent) turn(ctx context.Context, talk int64, me who.Person, ref string)
 			last.Text += " They have changed these fields on it already, which getProposal does not show: " + string(x) + " Keep that in whatever takes its place, and when they say yes to it as it is, pass this as changes."
 		}
 		last.Text += "]"
+	}
+	if last := &msgs[len(msgs)-1]; last.Role == "user" {
+		now, err := a.became(ctx, past)
+		if err != nil {
+			return err
+		}
+		last.Text += now
 	}
 	tools, o := a.tools(ctx, nil), a.others(ctx)
 	if t := a.more(ctx); t != nil {
