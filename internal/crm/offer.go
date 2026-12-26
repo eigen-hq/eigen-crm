@@ -349,7 +349,8 @@ func (c *CRM) dealOf(ctx context.Context, x Company, id int64) (Deal, error) {
 func (c *CRM) buyer(ctx context.Context, app agent.OtherApp, x Company, contact string) (partner int64, party map[string]any) {
 	party = map[string]any{"name": x.Name}
 	mail := ""
-	if ps, err := c.peopleOf(ctx, x.ID); err == nil {
+	ps, err := c.peopleOf(ctx, x.ID)
+	if err == nil {
 		for _, p := range ps {
 			if len(p.Mails) > 0 && (mail == "" || strings.EqualFold(p.Name, contact)) {
 				mail = p.Mails[0]
@@ -370,7 +371,7 @@ func (c *CRM) buyer(ctx context.Context, app agent.OtherApp, x Company, contact 
 	if err != nil && !(errors.As(err, &f) && f.Code == "no-partner") {
 		return 0, party // it could not look: adding one now might make two of them
 	}
-	in := map[string]any{"change": map[string]any{"party": party, "crm": ref("company", x.ID)}}
+	in := map[string]any{"change": map[string]any{"party": party, "crm": ref("company", x.ID), "lang": c.langOf(ctx, x, ps, mail)}}
 	if a.Partner.ID != 0 {
 		in = map[string]any{"id": a.Partner.ID, "change": map[string]any{"crm": ref("company", x.ID)}}
 	}

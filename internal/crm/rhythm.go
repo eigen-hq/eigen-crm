@@ -242,19 +242,24 @@ func (c *CRM) getInTouch(ctx context.Context, in one) error {
 		}
 	}
 	if s.Do == "mail" {
-		s.Text = mayObject(s.Text, c.langOf(w.People, s.To))
+		s.Text = mayObject(s.Text, c.langOf(ctx, x, w.People, s.To...))
 	}
 	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
 	return c.lay(ctx, x, w, texts, nil, step{Do: s.Do, Title: s.Title, Why: why, Without: s.Without, Rank: 2, To: s.To, Subject: s.Subject, Text: s.Text, Points: s.Points}, 2, nextIn{ID: x.ID}, nil, false)
 }
 
-func (c *CRM) langOf(people []Person, to []string) string {
-	for _, p := range people {
-		if len(to) > 0 && contains(p.Mails, strings.ToLower(to[0])) && p.Lang != "" {
-			return p.Lang
-		}
+// langOf is the language a company is written to in: that of whom it goes to, or of what was written with them, or
+// of their country. Our own settings say nothing about it: an app in English has customers in Hamburg.
+func (c *CRM) langOf(ctx context.Context, x Company, people []Person, to ...string) string {
+	i := slices.IndexFunc(people, func(p Person) bool { return len(to) > 0 && contains(p.Mails, strings.ToLower(to[0])) })
+	p := Person{Name: x.Name}
+	if i >= 0 {
+		p = people[i]
 	}
-	return c.Lang()
+	if m, err := c.mannerOf(ctx, p, x); err == nil && m.Way == wayEn {
+		return "en"
+	}
+	return "de"
 }
 
 // mayObject adds the line the law asks for in every such mail to a customer (§ 7 (3) no. 4 UWG), unless it is there.
