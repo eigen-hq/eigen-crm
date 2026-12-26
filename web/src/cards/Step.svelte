@@ -51,7 +51,7 @@
   }
 </script>
 
-{#if company && !done}<Mind {company} brief tip={false} />{/if}
+{#if company && !done}<Mind {company} tip={false} />{/if}
 {#if asked}
   <Said name={asked.heads.from.name ?? ""} at={asked.at} text={asked.text ?? ""} />
   {#if asked.enquiryId && !done}<div class="acts noad"><NoAsk id={asked.enquiryId} /></div>{/if}

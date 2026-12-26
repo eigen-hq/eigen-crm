@@ -140,7 +140,7 @@
       <div class="stack">
         {#each v.steps as p (p.id)}<section class="card ready"><Proposal {p} again={all.again} /></section>
         {:else}
-          <div class="n3"><NoStep {v} says={!!around.value?.says.length} fill={() => (v.people.length === 1 ? (person = v.people[0]!.id) : (change = true))} moment={open} /></div>
+          <div class="n3"><NoStep {v} fill={() => (v.people.length === 1 ? (person = v.people[0]!.id) : (change = true))} moment={open} /></div>
         {/each}
         <section class="card n7">
           <h2 class="ct"><Icon name="chat" />{t("Kontakt im letzten halben Jahr", "Contact in the last half year")}</h2>
@@ -154,7 +154,7 @@
         </section>
       </div>
       <div class="stack">
-        <div class="n2 more">{#key id}<Around v={around.value} of={id} read={!!around.value || !!around.fault} />{/key}{#if here.me?.tools && around.fault?.code === "away"}<p class="mute small">{t("Was eure anderen Apps über sie wissen, sehe ich erst wieder mit Netz.", "What your other apps know about them I can only see with a connection.")}</p>{/if}</div>
+        <div class="n2 more">{#key id}<Around v={around.value} fault={around.fault} />{/key}</div>
         <section class="card {!v.ahead.length ? "n4" : daysTo(v.ahead[0]!.at) <= 0 ? "n0" : "n1"}">
           <h2 class="ct"><Icon name="calendar" />{v.ahead.length ? t("Kommt noch", "Coming up") : t("Termine", "Meetings")}{@render plus(t("Termin eintragen", "Add a meeting"), () => (addMeeting = true))}</h2>
           {#if v.ahead.length}<div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>{/if}

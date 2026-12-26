@@ -96,6 +96,9 @@ func TestAroundACustomer(t *testing.T) {
 	if got := aloud(a); len(got) != 2 || got[0] != "Seit gestern ist eine Reklamation offen: Ein Beutel war offen." || got[1] != "Zwei Rechnungen sind überfällig, zusammen 1.240 Euro." {
 		t.Errorf("%q", got)
 	}
+	if a.Missed || strings.Join(a.Asks, " ") != "invoice request" {
+		t.Errorf("who was asked: %v, no answer: %v", a.Asks, a.Missed)
+	}
 	if a.Owes != 129000 || a.Late != 124000 || len(a.Things) != 4 || a.Things[0].Kind != "request" || a.Things[0].URL != "" || a.Things[1].URL != "https://books.example/to/document/1" {
 		t.Errorf("%+v", a)
 	}
@@ -105,7 +108,7 @@ func TestAroundACustomer(t *testing.T) {
 		t.Error("asked again within a minute")
 	}
 	mara, err := op.Call[Around](who.With(t.Context(), who.Person{Sub: "mara", Name: "Mara Wendt", Via: who.Page, Lang: "de"}), b.R, "getAround", map[string]any{"id": x.ID})
-	if err != nil || len(mara.Says)+len(mara.Things) != 0 || mara.Owes != 0 {
+	if err != nil || len(mara.Says)+len(mara.Things)+len(mara.Asks) != 0 || mara.Owes != 0 || mara.Missed {
 		t.Errorf("somebody without access sees %+v %v", mara, err)
 	}
 	for _, text := range []string{"RE-1", "Ein Beutel war offen", "Astra Hotelbetriebs"} {
@@ -135,7 +138,16 @@ func TestAroundACustomer(t *testing.T) {
 		return map[string]any{"partner": map[string]any{"id": 8, "name": "Hotel Astra Bremen"}, "papers": []paper{{ID: 9, Kind: "invoice", State: "open", Gross: 10, Late: 3}}}, nil
 	}
 	d.says["findRequests"] = func(map[string]any) (any, error) { return nil, errors.New("down") }
-	if a := do[Around](b, "getAround", map[string]any{"id": x.ID}); a.Owes != 0 || len(a.Things) != 0 {
+	if a := do[Around](b, "getAround", map[string]any{"id": x.ID}); a.Owes != 0 || len(a.Things) != 0 || !a.Missed {
+		t.Errorf("%+v", a)
+	}
+	// Not to know them is an answer.
+	b.anew(x.ID)
+	d.says["getPartner"] = func(map[string]any) (any, error) {
+		return nil, fault.New(404, "no-partner", "Kenne ich nicht. | | ", "I do not know them. | | ")
+	}
+	d.says["findRequests"] = func(map[string]any) (any, error) { return map[string]any{"requests": []request{}}, nil }
+	if a := do[Around](b, "getAround", map[string]any{"id": x.ID}); a.Missed || len(a.Asks) != 2 {
 		t.Errorf("%+v", a)
 	}
 }
