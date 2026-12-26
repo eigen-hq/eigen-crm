@@ -1,16 +1,18 @@
 <script lang="ts">
   // One person: how to reach them, what is good to know, and their own
   // rights over it.
-  import { ago, Doing, sinceDay, t, talk, tell, shortDay } from "@cell/app";
+  import { ago, Doing, Said, sinceDay, t, talk, tell, shortDay } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Forget from "@cell/app/Forget.svelte";
+  import Mark from "@cell/app/Mark.svelte";
   import Menu, { type Item } from "@cell/app/Menu.svelte";
+  import Say from "@cell/app/Say.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
   import { data } from "@cell/app";
   import { copyOf } from "@cell/app/person";
   import Icon from "@cell/ui/Icon.svelte";
-  import { api, type Person } from "../api";
+  import { api, reads, type Person } from "../api";
   import Phone from "./Phone.svelte";
   import ToPhone from "./ToPhone.svelte";
 
@@ -19,13 +21,22 @@
   const x = $derived(p.value?.person);
   // svelte-ignore state_referenced_locally
   let edit = $state(!id), consent = $state(false), phone = $state(false), forget = $state(false), how = $state("");
-  let f = $state({ name: "", role: "", mails: "", phone: "", mobile: "", about: "" });
+  let was = { name: "", role: "", mails: "", phone: "", mobile: "", about: "" };
+  const f = $state({ ...was });
+  // svelte-ignore state_referenced_locally
+  let said = $state.raw(new Said(f, reads("person", id ? `person/${id}` : `company/${company}`), { fresh: !id }));
   const doing = new Doing();
-  const begin = (q: Person) => ((f = { name: q.name, role: q.role ?? "", mails: (q.mails ?? []).join(", "), phone: q.phone ?? "", mobile: q.mobile ?? "", about: q.about ?? "" }), (edit = true));
-  const save = () =>
+  const begin = (q: Person) => {
+    was = { name: q.name, role: q.role ?? "", mails: (q.mails ?? []).join(", "), phone: q.phone ?? "", mobile: q.mobile ?? "", about: q.about ?? "" };
+    Object.assign(f, was);
+    said = new Said(f, reads("person", `person/${id}`), { fresh: false });
+    edit = true;
+  };
+  const save = (form: HTMLFormElement) =>
     doing.do(async () => {
-      const mails = f.mails.split(/[,;\s]+/).filter(Boolean);
-      await (id ? api.updatePerson({ id, name: f.name, role: f.role, mails, phone: f.phone, mobile: f.mobile, about: f.about }) : api.createPerson({ companyId: company, name: f.name, role: f.role, mails, phone: f.phone, mobile: f.mobile, about: f.about }));
+      if (!(await said.ready(form))) return;
+      const x = Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== was[k as keyof typeof was]).map(([k, v]) => [k, k === "mails" ? v.split(/[,;\s]+/).filter(Boolean) : v]));
+      await (id ? api.updatePerson({ id, ...x }) : api.createPerson({ companyId: company, ...x }));
       tell(t("Gespeichert.", "Saved."), { undo: true });
       if (id) edit = false;
       else onclose();
@@ -43,7 +54,6 @@
       tell(yes ? t(`Gemerkt. ${x!.name} bekommt keine Mails mehr. Was ihr miteinander hattet, bleibt.`, `Noted. ${x!.name} gets no more emails. What you had with each other stays.`) : t(`Gut, ${x!.name} arbeitet dort.`, `Good, ${x!.name} works there.`), { undo: true });
     });
   const items = $derived<Item[]>([
-    { label: t("Ändern", "Change"), press: () => x && begin(x) },
     // A single customer works nowhere: there it is them.
     ...(x && x.name !== x.company ? [x.left ? { label: t("Arbeitet doch dort", "Works there after all"), press: () => gone(false) } : { label: t("Arbeitet nicht mehr dort", "No longer works there"), press: () => gone(true) }] : []),
     { label: t("Einwilligung oder Widerspruch notieren", "Note a consent or objection"), press: () => (consent = true) },
@@ -58,13 +68,16 @@
   {#snippet lead()}{#if x}<Avatar name={x.name} size={36} />{/if}{/snippet}
   {#if p.fault}<Fault fault={p.fault} again={p.again} />
   {:else if edit}
-    <form id="person" onsubmit={(e) => (e.preventDefault(), save())}>
-      <label class="field"><span>{t("Name", "Name")}</span><input required bind:value={f.name} /></label>
-      <label class="field"><span>{t("Aufgabe", "Role")}</span><input bind:value={f.role} placeholder={t("Leitung Einkauf", "Head of purchasing")} /></label>
-      <label class="field"><span>{t("Mail", "Email")}</span><input bind:value={f.mails} inputmode="email" /></label>
-      <label class="field"><span>{t("Telefon", "Phone")}</span><input bind:value={f.phone} inputmode="tel" /></label>
-      <label class="field"><span>{t("Mobil", "Mobile")}</span><input bind:value={f.mobile} inputmode="tel" /></label>
-      <label class="field"><span>{t("Gut zu wissen", "Good to know")}</span><textarea bind:value={f.about}></textarea></label>
+    <form id="person" novalidate onsubmit={(e) => (e.preventDefault(), save(e.currentTarget))}>
+      <Say {said} kind="person" label={id ? t("Was hat sich geändert?", "What has changed?") : undefined} hint={id ? t("Neue Nummer 0171 2345678, leitet jetzt den Einkauf", "New number 0171 2345678, now heads purchasing") : t("Jana Fiedler, leitet den Einkauf, 0171 2345678", "Jana Fiedler, heads purchasing, 0171 2345678")} />
+      <div class="fields">
+        <label class="field"><span>{t("Name", "Name")}<Mark {said} of="name" /></span><input required bind:value={f.name} /></label>
+        <label class="field"><span>{t("Aufgabe", "Role")}</span><input bind:value={f.role} /></label>
+        <label class="field all"><span>{t("Mail", "Email")}</span><input bind:value={f.mails} inputmode="email" /></label>
+        <label class="field"><span>{t("Telefon", "Phone")}</span><input bind:value={f.phone} inputmode="tel" /></label>
+        <label class="field"><span>{t("Mobil", "Mobile")}</span><input bind:value={f.mobile} inputmode="tel" /></label>
+        <label class="field all"><span>{t("Gut zu wissen", "Good to know")}</span><textarea bind:value={f.about}></textarea></label>
+      </div>
       {#if doing.fault}<Fault fault={doing.fault} small />{/if}
     </form>
   {:else if x}
@@ -95,7 +108,7 @@
   {:else}<div class="wait" style:height="200px"></div>{/if}
   {#snippet foot()}
     {#if edit}<button class="b p l" form="person" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" onclick={() => (id ? (edit = false) : onclose())}>{t("Abbrechen", "Cancel")}</button>
-    {:else if x}<button class="b" aria-expanded={phone} onclick={() => (phone = !phone)}><Icon name="phone" size={14} />{t("Aufs Handy", "To the phone")}</button><Menu up class="b" label={t("Mehr", "More")} {items}>{t("Mehr", "More")}<Icon name="caret" size={10} /></Menu>{/if}
+    {:else if x}<button class="b" onclick={() => begin(x)}><Icon name="write" size={14} />{t("Ändern", "Change")}</button><button class="b" aria-expanded={phone} onclick={() => (phone = !phone)}><Icon name="phone" size={14} />{t("Aufs Handy", "To the phone")}</button><Menu up class="b" label={t("Mehr", "More")} {items}>{t("Mehr", "More")}<Icon name="caret" size={10} /></Menu>{/if}
   {/snippet}
 </Sheet>{/if}
 

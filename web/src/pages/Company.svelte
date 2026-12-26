@@ -24,6 +24,7 @@
   import PersonSheet from "../parts/PersonSheet.svelte";
   import Phone from "../parts/Phone.svelte";
   import Promise from "../parts/Promise.svelte";
+  import PromiseSheet from "../parts/PromiseSheet.svelte";
   import Source from "../parts/Source.svelte";
   import Weeks from "../parts/Weeks.svelte";
   import { way } from "../way";
@@ -46,7 +47,7 @@
     tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it, so I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website that is surely theirs.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look and filled in what was missing."));
   });
   titled(() => c?.name);
-  let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
+  let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), addPromise = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
   const doing = new Doing();
   // Who looks after them; where one person runs it all, nothing of it shows.
   let hand = $state(false);
@@ -64,9 +65,7 @@
   // I told it by the name and was wrong.
   const is = (sole: boolean) => doing.do(async () => (await api.updateCompany({ id, sole }), tell(sole ? t(`${c?.name} ist jetzt ein Mensch. Wer Menschen zum ersten Mal anspricht, braucht ihre Einwilligung, darauf achte ich.`, `${c?.name} is a person now. Approaching people for the first time needs their consent, I watch that.`) : t(`${c?.name} ist jetzt eine Firma.`, `${c?.name} is a company now.`), { undo: true })));
   const items = $derived<Item[]>([
-    { label: t("Daten ändern", "Edit the details"), press: () => (change = true) },
     { label: t("Auf ihrer Webseite nachsehen", "Read their website"), press: () => doing.do(async () => (await api.fillCompany({ id }), (looks = true), void all.again())) },
-    { label: t("Weiteres Geschäft", "Another deal"), press: () => (newDeal = true) },
     { label: t("Mit einer anderen Firma zusammenlegen", "Merge with another company"), press: () => (merge = true) },
     c?.sole
       ? { label: t("Das ist eine Firma, kein einzelner Mensch", "This is a company, not a single person"), press: () => is(false) }
@@ -114,7 +113,7 @@
         <Avatar name={c.name} company={!c.sole} size={56} web={c.domain || c.website} />
         <div>
           <h1 class="headline long">{c.name}</h1>
-          <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p>{#if many || coming || v.site?.from.length}<p class="small by">{#if coming}<span class="lk" aria-hidden="true">&nbsp;</span>{:else if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>{/if}
+          <p class="t2">{line}{#if address}{#if line},{" "}{/if}<a class="lk way" href={way(address)} target="_blank" rel="noreferrer" title={t("Auf der Karte", "On the map")}>{address}</a>{/if}{#if c.website}{#if line || address}{" "}<span class="mute">|</span>{" "}{/if}<a class="lk" href={/^https?:/.test(c.website) ? c.website : `https://${c.website}`} target="_blank" rel="noreferrer">{c.domain || c.website.replace(/^https?:\/\//, "")}</a>{/if}</p><p class="small by"><button class="lk" onclick={() => (change = true)}>{t("Daten ändern", "Change the details")}</button>{#if coming}<span class="lk" aria-hidden="true">&nbsp;</span>{:else if many}<button class="lk" onclick={() => (hand = true)}>{!owner ? t("Noch kümmert sich niemand", "Nobody looks after them yet") : c.owner === here.me?.person.sub ? t("Du kümmerst dich", "You look after them") : t(`${owner} kümmert sich`, `${owner} looks after them`)}</button>{/if}{#if v.site?.from.length}<button class="lk" onclick={() => (change = true)}>{t("Von ihrer Webseite ergänzt", "Filled in from their website")}</button>{/if}</p>
         </div>
         <span class="do">
           <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell me something")}</button>
@@ -156,12 +155,10 @@
             <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
           </section>
         {/if}
-        {#if v.deals.length}
-          <section class="card n5"><h2 class="ct"><Icon name="card" />{v.deals.length > 1 ? t("Geschäfte", "Deals") : t("Geschäft", "Deal")}</h2><div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
-        {/if}
+        <section class="card n5"><h2 class="ct"><Icon name="card" />{v.deals.length === 1 ? t("Geschäft", "Deal") : t("Geschäfte", "Deals")}<button class="b round sm end" aria-label={t("Geschäft eintragen", "Add a deal")} onclick={() => (newDeal = true)}><Icon name="plus" size={14} /></button></h2>{#if v.deals.length}<div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{:else}<p class="mute">{t("Noch keins.", "None yet.")}</p>{/if}{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
         {#if promises.length || kept}
           <section class="card n4">
-            <h2 class="ct"><Icon name="check" />{t("Versprochen", "Promised")}{#if kept}<span class="end mute">{t(`${kept} gehalten`, `${kept} kept`)}</span>{/if}</h2>
+            <h2 class="ct"><Icon name="check" />{t("Versprochen", "Promised")}{#if kept}<span class="mute">{t(`${kept} gehalten`, `${kept} kept`)}</span>{/if}<button class="b round sm end" aria-label={t("Zusage eintragen", "Add a promise")} onclick={() => (addPromise = true)}><Icon name="plus" size={14} /></button></h2>
             {#each [[true, t("Von uns", "By us")], [false, t("Von ihnen", "By them")]] as const as [ours, l] (l)}
               {@const list = promises.filter((p) => p.ours === ours)}
               {#if list.length}<h3>{l}</h3><div class="rows">{#each list as p (p.id)}<Promise {p} {open} />{/each}</div>{/if}
@@ -203,6 +200,7 @@
 
 {#if moment}<MomentSheet id={moment} onclose={() => (at.query.has("m") ? void go(`/companies/${id}`, true) : (moment = 0))} />{/if}
 {#if person || addPerson}<PersonSheet id={person} name={v?.people.find((p) => p.id === person)?.name} company={id} onclose={() => ((addPerson = false), at.query.has("p") ? void go(`/companies/${id}`, true) : (person = 0))} />{/if}
+{#if addPromise}<PromiseSheet company={id} onclose={() => (addPromise = false)} />{/if}
 {#if change && c}<CompanySheet company={c} site={v?.site} onclose={() => (change = false)} />{/if}
 {#if deal || newDeal}<DealSheet {deal} company={id} onclose={() => ((deal = undefined), (newDeal = false))} />{/if}
 {#if fact}

@@ -1,13 +1,16 @@
 <script lang="ts">
-  // Something promised. One press on its left says it is done, one on what
-  // was promised opens the sentence it was read from.
+  // Something promised. One press on its left says it is done, one on what was
+  // promised opens the sentence it was read from, one on its right changes it: another day, other words.
   import { ago, day, daysTo, Doing, t, tell, view } from "@cell/app";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Promised } from "../api";
+  import PromiseSheet from "./PromiseSheet.svelte";
   import Source from "./Source.svelte";
   let { p, company = false, open }: { p: Promised; /** Name the company too. */ company?: boolean; open?: (moment: number) => void } = $props();
   const doing = new Doing();
+  let change = $state(false);
   const kept = $derived(p.state === "kept"), late = $derived(p.state === "open" && !!p.due && daysTo(p.due) < 0);
+  const when = $derived(!p.due ? t("Ändern", "Change") : late ? t(`war fällig ${day(p.due)}`, `was due ${day(p.due)}`) : day(p.due));
   const set = (state: "kept" | "open" | "dropped") =>
     doing.do(async () => {
       await api.updatePromise({ id: p.id, state });
@@ -22,8 +25,10 @@
     {:else}<span class:kept>{p.text}</span>{/if}
     {#if company}<small><a class="cut" href="/companies/{p.companyId}">{p.company}</a></small>{:else if !p.ours && p.person}<small>{p.person}</small>{/if}
   </div>
-  {#if p.due && !kept}<span class="due" class:late title={ago(p.due)}>{late ? t("war fällig ", "was due ") : ""}{day(p.due)}</span>{/if}
+  {#if !kept}<button class="due" class:late title={p.due && ago(p.due)} aria-label={`${when}: ${p.text}${p.due ? t(", ändern", ", change") : ""}`} onclick={() => (change = true)}>{when}<Icon name="write" size={12} /></button>{/if}
 </div>
+
+{#if change}<PromiseSheet {p} company={p.companyId} read={open} onclose={() => (change = false)} />{/if}
 
 <style>
   .row {
@@ -103,13 +108,22 @@
     color: var(--ink);
   }
   .due {
-    padding-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--mute);
     font-size: var(--t-sm);
     white-space: nowrap;
   }
-  .late {
+  .late,
+  .due:hover {
     color: var(--ink);
+  }
+  .late {
     font-weight: 500;
   }
 </style>

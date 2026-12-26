@@ -1,6 +1,6 @@
 // The operations of this app and the shapes they answer, both from the
 // server's own description (npm run gen).
-import { here, money, num, ops, t, time, type T } from "@cell/app";
+import { here, money, num, ops, t, time, type Asked, type T } from "@cell/app";
 import type { IconName } from "@cell/ui/icons";
 import type { paths } from "./schema";
 
@@ -50,6 +50,11 @@ export const cents = (s: string) => {
   const n = Number(s.replace(/[^\d.,]/g, "").replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", "."));
   return s.trim() && Number.isFinite(n) ? Math.round(n * 100) : undefined;
 };
+
+/** The other way round, as it stands in a field. */
+export const amount = (n?: number | null) => (n ? new Intl.NumberFormat(t("de-DE", "en-GB"), { minimumFractionDigits: n % 100 ? 2 : 0 }).format(n / 100) : "");
+/** Reads a sentence into one of our forms (forms.go); about is what is changed in it. */
+export const reads = (form: string, about = "") => (x: Asked) => api.readForm({ form, about, ...x });
 
 /** How big a deal is, to draw it or put it in order: a year of it, or what it brings one time. Never to add up. */
 export const yearly = (d: { amount?: number | null; per?: string }) => (d.amount ?? 0) * (d.per === "month" ? 12 : 1);
