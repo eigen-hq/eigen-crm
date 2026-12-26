@@ -1995,7 +1995,7 @@ export interface paths {
         put?: never;
         /**
          * Filled in a form from a sentence
-         * @description Reads a sentence into the fields of a form: company, customer, deal, goal, person, promise. What nobody said is assumed and says why. Nothing is saved. Not for an AI: An AI fills in the fields of the operation itself.
+         * @description Reads a sentence into the fields of a form: company, customer, deal, goal, meeting, person, promise. What nobody said is assumed and says why. Nothing is saved. Not for an AI: An AI fills in the fields of the operation itself.
          */
         post: operations["readForm"];
         delete?: never;

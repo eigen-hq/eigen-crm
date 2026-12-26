@@ -578,6 +578,11 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		}
 		return say("Ich suche. Das dauert ein paar Minuten, sie erscheinen nach und nach unter [Neue Kunden](#find). Sag zu jeder Ja oder Nein, daraus lerne ich.")
 	}
+	if page != nil {
+		if m, ok := demoInvites(ask, page[2], result); ok {
+			return m
+		}
+	}
 	// On a company's page a sentence that neither asks nor orders is news about them.
 	tells := says("telefoniert", "just called", "gesprochen", "angerufen", "getroffen", "notier", "erzählt") ||
 		page != nil && len(strings.Fields(ask)) > 5 && !strings.Contains(ask, "?") && !orders.MatchString(ask)

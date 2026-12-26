@@ -18,6 +18,7 @@
   import CompanySheet from "../parts/CompanySheet.svelte";
   import DealSheet from "../parts/DealSheet.svelte";
   import HandOver from "../parts/HandOver.svelte";
+  import MeetingSheet from "../parts/MeetingSheet.svelte";
   import Moments from "../parts/Moments.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
   import NoStep from "../parts/NoStep.svelte";
@@ -47,7 +48,7 @@
     tell(site === "closed" ? t("Ihre Webseite möchte nicht, dass Programme sie lesen. Ich lasse sie in Ruhe.", "Their website does not want programs to read it, so I leave it alone.") : site === "none" ? (c?.website || c?.domain ? t("Ihre Webseite konnte ich nicht lesen. Stimmt die Adresse noch?", "I could not read their website. Is the address still right?") : t("Eine Webseite von ihnen, der ich trauen kann, habe ich nicht gefunden.", "I did not find a website that is surely theirs.")) : t("Nachgelesen. Was noch fehlte und dort steht, ist jetzt da.", "I had a look and filled in what was missing."));
   });
   titled(() => c?.name);
-  let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), addPromise = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
+  let moment = $derived(Number(at.query.get("m") ?? 0)), person = $derived(Number(at.query.get("p") ?? 0)), addPerson = $state(false), addPromise = $state(false), addMeeting = $state(false), change = $state(false), deal = $state.raw<Deal>(), newDeal = $state(false), fact = $state.raw<Fact>(), merge = $state(false), forget = $state(false);
   const doing = new Doing();
   // Who looks after them; where one person runs it all, nothing of it shows.
   let hand = $state(false);
@@ -56,6 +57,8 @@
   // The names of the team come a moment later: their line stands from the start.
   const coming = $derived(!!here.me?.team && !here.team);
   const lead = $derived(c?.phone && !v?.people.some((p) => p.call === c.phone) ? c.phone : "");
+  /** Who a mail goes to when nobody says so: the one they last spoke to. Nobody where the law says no. */
+  const writeTo = $derived(v?.contact.ways.find((w) => w.kind === "mail")?.may === "no" ? undefined : v?.people.find((p) => !p.left && p.mails.length)?.name);
   const span = (n: number) => (n >= 60 ? t(`${Math.round(n / 30)} Monate`, `${Math.round(n / 30)} months`) : n >= 11 ? t(`${Math.round(n / 7)} Wochen`, `${Math.round(n / 7)} weeks`) : t(`${n} Tage`, `${n} days`));
   const open = (m: number) => void (moment = m);
   $effect(() => {
@@ -104,6 +107,8 @@
   </button>
 {/snippet}
 
+{#snippet plus(label: string, press: () => void)}<button class="b round sm end" aria-label={label} title={label} onclick={press}><Icon name="plus" size={14} /></button>{/snippet}
+
 <div class="page">
   {#if all.fault && !v}<Fault fault={all.fault} again={all.again}><a class="b" class:p={all.fault.code === "gone"} href="/companies">{t("Zu allen Firmen", "To all companies")}</a></Fault>
   {:else if !v || !c}<div class="head"><div class="wait" style:height="52px" style:width="min(480px, 80%)"></div></div><div class="wait" style:height="420px"></div>
@@ -117,6 +122,7 @@
         </div>
         <span class="do">
           <button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was gab es?", "What happened?") })}><Icon name="write" size={14} />{t("Etwas erzählen", "Tell me something")}</button>
+          {#if writeTo && here.me?.model}<button class="b" onclick={() => talk.begin({ ref: `company/${id}`, label: c.name, ask: t("Was soll drinstehen?", "What should it say?") }, t(`Schreib ${writeTo}: `, `Write to ${writeTo}: `))}><Icon name="mail" size={14} />{t("Mail schreiben", "Write an email")}</button>{/if}
           {#if lead}<Phone class="b" phone={lead} companyId={id} company={c.name} label={t(`${c.name} anrufen`, `Call ${c.name}`)}><Icon name="phone" size={14} />{t("Anrufen", "Call")}</Phone>{/if}
           <Menu label={t("Mehr", "More")} {items}><Icon name="dots" size={16} /></Menu>
         </span>
@@ -149,25 +155,20 @@
       </div>
       <div class="stack">
         <div class="n2 more">{#key id}<Around v={around.value} of={id} read={!!around.value || !!around.fault} />{/key}{#if here.me?.tools && around.fault?.code === "away"}<p class="mute small">{t("Was eure anderen Apps über sie wissen, sehe ich erst wieder mit Netz.", "What your other apps know about them I can only see with a connection.")}</p>{/if}</div>
-        {#if v.ahead.length}
-          <section class="card {daysTo(v.ahead[0]!.at) <= 0 ? "n0" : "n1"}">
-            <h2 class="ct"><Icon name="calendar" />{t("Kommt noch", "Coming up")}</h2>
-            <div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>
-          </section>
-        {/if}
-        <section class="card n5"><h2 class="ct"><Icon name="card" />{v.deals.length === 1 ? t("Geschäft", "Deal") : t("Geschäfte", "Deals")}<button class="b round sm end" aria-label={t("Geschäft eintragen", "Add a deal")} onclick={() => (newDeal = true)}><Icon name="plus" size={14} /></button></h2>{#if v.deals.length}<div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{:else}<p class="mute">{t("Noch keins.", "None yet.")}</p>{/if}{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
-        {#if promises.length || kept}
-          <section class="card n4">
-            <h2 class="ct"><Icon name="check" />{t("Versprochen", "Promised")}{#if kept}<span class="mute">{t(`${kept} gehalten`, `${kept} kept`)}</span>{/if}<button class="b round sm end" aria-label={t("Zusage eintragen", "Add a promise")} onclick={() => (addPromise = true)}><Icon name="plus" size={14} /></button></h2>
-            {#each [[true, t("Von uns", "By us")], [false, t("Von ihnen", "By them")]] as const as [ours, l] (l)}
-              {@const list = promises.filter((p) => p.ours === ours)}
-              {#if list.length}<h3>{l}</h3><div class="rows">{#each list as p (p.id)}<Promise {p} {open} />{/each}</div>{/if}
-            {/each}
-            {#if !promises.length}<p class="mute">{t("Nichts mehr offen.", "Nothing open any more.")}</p>{/if}
-          </section>
-        {/if}
+        <section class="card {!v.ahead.length ? "n4" : daysTo(v.ahead[0]!.at) <= 0 ? "n0" : "n1"}">
+          <h2 class="ct"><Icon name="calendar" />{v.ahead.length ? t("Kommt noch", "Coming up") : t("Termine", "Meetings")}{@render plus(t("Termin eintragen", "Add a meeting"), () => (addMeeting = true))}</h2>
+          {#if v.ahead.length}<div class="rows">{#each v.ahead as m (m.id)}<button class="row" onclick={() => open(m.id)}><span class="mid"><b>{m.title}</b><small>{day(m.at)}, {hour(m)}{#if m.place}, {m.place}{/if}</small></span></button>{/each}</div>{/if}
+        </section>
+        <section class="card n5"><h2 class="ct"><Icon name="card" />{v.deals.length === 1 ? t("Geschäft", "Deal") : t("Geschäfte", "Deals")}{@render plus(t("Geschäft eintragen", "Add a deal"), () => (newDeal = true))}</h2>{#if v.deals.length}<div class="deals">{#each v.deals as d (d.id)}{@render track(d)}{/each}</div>{/if}{#if v.deals.filter((d) => d.runs).length > 1}<p class="t2 small all">{t("Zusammen zahlen sie", "Together they pay")}{" "}<Money {...total(v.deals.filter((d) => d.runs))} exact />.</p>{/if}</section>
+        <section class="card n4">
+          <h2 class="ct"><Icon name="check" />{t("Versprochen", "Promised")}{#if kept}<span class="mute">{t(`${kept} gehalten`, `${kept} kept`)}</span>{/if}{@render plus(t("Zusage eintragen", "Add a promise"), () => (addPromise = true))}</h2>
+          {#each [[true, t("Von uns", "By us")], [false, t("Von ihnen", "By them")]] as const as [ours, l] (l)}
+            {@const list = promises.filter((p) => p.ours === ours)}
+            {#if list.length}<h3>{l}</h3><div class="rows">{#each list as p (p.id)}<Promise {p} {open} />{/each}</div>{/if}
+          {/each}
+        </section>
         <section class="card n1">
-          <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}<button class="b round sm end" aria-label={t("Menschen eintragen", "Add a person")} onclick={() => (addPerson = true)}><Icon name="plus" size={14} /></button></h2>
+          <h2 class="ct"><Icon name="team" />{t("Menschen", "People")}{@render plus(t("Menschen eintragen", "Add a person"), () => (addPerson = true))}</h2>
           <div class="rows">
             {#each v.people as p (p.id)}<div class="man" class:left={p.left}><button class="row" onclick={() => (person = p.id)}><Avatar name={p.name} size={36} /><span class="mid"><b class="cut">{p.name}</b><small class="cut">{#if p.left}{t("arbeitet nicht mehr dort", "no longer works there")}{:else}{p.role || p.mails[0] || ""}{/if}{#if p.objectedAt}{t(", möchte nicht angesprochen werden", ", does not want to be approached")}{/if}</small></span>{#if p.lastAt}<small>{ago(p.lastAt)}</small>{/if}</button>{#if p.call && !p.left}<Phone class="b round" phone={p.call} companyId={id} company={c.name} who={p.name} label={t(`${p.name} anrufen`, `Call ${p.name}`)}><Icon name="phone" size={16} /></Phone>{/if}</div>
             {:else}<p class="mute pad">{t("Noch niemand.", "Nobody yet.")}</p>{/each}
@@ -200,6 +201,7 @@
 
 {#if moment}<MomentSheet id={moment} onclose={() => (at.query.has("m") ? void go(`/companies/${id}`, true) : (moment = 0))} />{/if}
 {#if person || addPerson}<PersonSheet id={person} name={v?.people.find((p) => p.id === person)?.name} company={id} onclose={() => ((addPerson = false), at.query.has("p") ? void go(`/companies/${id}`, true) : (person = 0))} />{/if}
+{#if addMeeting && v && c}<MeetingSheet company={c} people={v.people} onclose={() => (addMeeting = false)} />{/if}
 {#if addPromise}<PromiseSheet company={id} onclose={() => (addPromise = false)} />{/if}
 {#if change && c}<CompanySheet company={c} site={v?.site} onclose={() => (change = false)} />{/if}
 {#if deal || newDeal}<DealSheet {deal} company={id} onclose={() => ((deal = undefined), (newDeal = false))} />{/if}
@@ -227,7 +229,7 @@
 {#if forget}
   <Sheet title={t(`${c?.name} für immer löschen?`, `Delete ${c?.name} for good?`)} onclose={() => (forget = false)}>
     <p class="t2">{t("Die Firma, ihre Menschen und alles, was hier dazu steht, verschwinden für immer. Eure Mails im Postfach bleiben.", "The company, its people and everything here about them disappear for good. Your mail in the mailbox stays.")}</p>
-    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={() => doing.do(async () => (await api.forgetCompany({ id }), go("/companies"), tell(t("Gelöscht.", "Deleted."))))}>{t("Für immer löschen", "Delete for good")}</button><button class="b l" onclick={() => (forget = false)}>{t("Behalten", "Keep")}</button>{/snippet}
+    {#snippet foot()}<button class="b p l" disabled={doing.now} onclick={() => doing.do(async () => (await api.forgetCompany({ id }), go("/companies"), tell(t("Gelöscht.", "Deleted."))))}>{t("Für immer löschen", "Delete for good")}</button><button class="b l" onclick={() => (forget = false)}>{t("Nichts löschen", "Delete nothing")}</button>{/snippet}
   </Sheet>
 {/if}
 
@@ -264,6 +266,21 @@
     flex-wrap: wrap;
     gap: 10px;
     margin-left: auto;
+  }
+  .card > h2:only-child {
+    margin-bottom: 0;
+  }
+  /* On a phone all of them stand in one row. */
+  @media (max-width: 45em) {
+    .do {
+      gap: 6px;
+    }
+    .do > :global(.b:not(.round)) {
+      padding-inline: 10px;
+    }
+    .do > :global(.b:not(.round) svg) {
+      display: none;
+    }
   }
   .standing {
     display: flex;

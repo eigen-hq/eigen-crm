@@ -35,6 +35,11 @@ func TestASentenceFillsEachForm(t *testing.T) {
 		{"goal", "", "im ersten Quartal 2030 60.000 €, davon Ben 20k", "all=6000000 parts=map[ben:2000000] per~year quarter=2030-Q1"},
 		{"goal", "", fmt.Sprintf("bis Ende Dezember %d 5.000 € einmalig", y), fmt.Sprintf("all=500000 per=once quarter=%d-Q4", y)},
 		{"promise", "company/1", "Muster schicken bis Freitag", "due=" + friday + " text=Muster schicken"},
+		{"meeting", "company/1", "Freitag um 10 bei ihnen, Verkostung mit Frau Sommer", "day=" + friday + " from=10:00 personIds=[1] place=Große Elbstraße 112, 22767 Hamburg title=Verkostung"},
+		{"meeting", "company/1", "Besuch am Freitag von 14 bis 15:30 Uhr bei uns", "day=" + friday + " from=14:00 place=Bei uns title=Besuch to=15:30"},
+		{"meeting", "company/1", "Mühle einstellen, Freitag 9 Uhr, dauert zwei Stunden", "day=" + friday + " from=09:00 title=Mühle einstellen to=11:00"},
+		{"meeting", "company/1", "Friday at 3 by phone, prices for next year", "day=" + friday + " from=15:00 place=Am Telefon title=Prices for next year"},
+		{"meeting", "company/1", "Freitag 12:30 Uhr im Café Lindgrün", "day=" + friday + " from=12:30 place=Im Café Lindgrün title~Termin mit Hotel Astra"},
 		{"promise", "company/1", "Sie melden sich am Freitag wegen der Mengen", "due=" + friday + " ours=false text=melden sich, wegen der Mengen"},
 	} {
 		r := do[form.Read](b, "readForm", form.In{Form: x.form, About: x.about, Words: x.words, Deep: true})
