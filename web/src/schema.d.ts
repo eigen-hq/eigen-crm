@@ -1055,7 +1055,7 @@ export interface paths {
         put?: never;
         /**
          * See how business stands
-         * @description How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes.
+         * @description How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, this month beside the ones before, and this year beside the last (years). With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes.
          */
         post: operations["getOutlook"];
         delete?: never;
@@ -1935,7 +1935,7 @@ export interface paths {
         put?: never;
         /**
          * Prepare an email to many
-         * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Never write to many with sendMail one by one instead.
+         * @description Prepares one message to many customers, such as closed days, a new price or a new contact. The text is written from what the person said, each gets a mail of their own with their name, du or Sie as one always writes to them, and rules decide who may get it. It takes the conditions of findCompanies; without any it is all customers. It is laid out as one card for the person's yes; nothing goes out before. In a talk call sendToMany right after, with its id and version: that lays the card into the talk. Somebody they name is not in it: see not, and take in those who are free there. Never write to many with sendMail one by one instead.
          */
         post: operations["prepareToMany"];
         delete?: never;
@@ -3348,6 +3348,8 @@ export interface operations {
                             n: number;
                             /** @description the first of them */
                             names: string[];
+                            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
+                            free?: number[];
                         }[];
                         /** @enum {string} */
                         about: "news" | "offer" | "other";
@@ -3424,6 +3426,8 @@ export interface operations {
                             n: number;
                             /** @description the first of them */
                             names: string[];
+                            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
+                            free?: number[];
                         }[];
                         /** @enum {string} */
                         about: "news" | "offer" | "other";
@@ -6514,10 +6518,12 @@ export interface operations {
                             fixed?: boolean;
                             /** @description the last contact with this person: they are the one there one last had to do with */
                             lastAt?: string;
-                            /** @description why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
+                            /** @description why they do not get it: out, asked, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
                             no?: string;
                             /** @description the same in words */
                             why?: string;
+                            /** @description they are left out for now, but may get it: a word of the person takes them in */
+                            free?: boolean;
                             /** @description a sentence only for them */
                             more?: string;
                             /** @description what that sentence rests on */
@@ -6571,10 +6577,12 @@ export interface operations {
                             fixed?: boolean;
                             /** @description the last contact with this person: they are the one there one last had to do with */
                             lastAt?: string;
-                            /** @description why they do not get it: out, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
+                            /** @description why they do not get it: out, asked, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
                             no?: string;
                             /** @description the same in words */
                             why?: string;
+                            /** @description they are left out for now, but may get it: a word of the person takes them in */
+                            free?: boolean;
                             /** @description a sentence only for them */
                             more?: string;
                             /** @description what that sentence rests on */
@@ -7561,6 +7569,42 @@ export interface operations {
                         }[];
                         /** @description further new ones beyond those */
                         fresh?: number;
+                        /** @description this year beside the last one; absent: nothing was won in either */
+                        years?: {
+                            /** @description won this year until today */
+                            this: {
+                                /** @description the year, such as 2026 */
+                                in: number;
+                                /** @description what comes every year, in cents; a monthly amount counted for a year */
+                                year: number;
+                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                                once: number;
+                                /** @description how many deals */
+                                wins: number;
+                            };
+                            /** @description won last year until the same day: compare with this one */
+                            same: {
+                                /** @description the year, such as 2026 */
+                                in: number;
+                                /** @description what comes every year, in cents; a monthly amount counted for a year */
+                                year: number;
+                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                                once: number;
+                                /** @description how many deals */
+                                wins: number;
+                            };
+                            /** @description won in the whole of last year */
+                            last: {
+                                /** @description the year, such as 2026 */
+                                in: number;
+                                /** @description what comes every year, in cents; a monthly amount counted for a year */
+                                year: number;
+                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
+                                once: number;
+                                /** @description how many deals */
+                                wins: number;
+                            };
+                        };
                         /** @description this month and the six before, oldest first */
                         months: {
                             month: string;
@@ -11713,6 +11757,8 @@ export interface operations {
                             n: number;
                             /** @description the first of them */
                             names: string[];
+                            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
+                            free?: number[];
                         }[];
                         /** @enum {string} */
                         about: "news" | "offer" | "other";

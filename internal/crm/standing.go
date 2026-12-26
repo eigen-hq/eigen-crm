@@ -112,6 +112,43 @@ type Past struct {
 	Before *Expected `json:"before,omitempty" jsonschema:"what was expected to be won in it, kept when it began"`
 }
 
+// Years is what was won this year beside the last one. A year that still runs is held against the same days of the one
+// before: beside the whole of it, every year would look bad until December.
+type Years struct {
+	This Taken `json:"this" jsonschema:"won this year until today"`
+	Same Taken `json:"same" jsonschema:"won last year until the same day: compare with this one"`
+	Last Taken `json:"last" jsonschema:"won in the whole of last year"`
+}
+
+// Taken is what was won in a year.
+type Taken struct {
+	In int `json:"in" jsonschema:"the year, such as 2026"`
+	Worth
+	Wins int `json:"wins" jsonschema:"how many deals"`
+}
+
+func (o *Outlook) years(deals []Deal, now time.Time) {
+	y := Years{This: Taken{In: now.Year()}, Same: Taken{In: now.Year() - 1}, Last: Taken{In: now.Year() - 1}}
+	day := now.Format("01-02")
+	for _, d := range deals {
+		if d.Stage != Won {
+			continue
+		}
+		add := func(t *Taken) { t.add(d.worth()); t.Wins++ }
+		switch at := store.Parse(d.StageAt).In(now.Location()); at.Year() {
+		case y.This.In:
+			add(&y.This)
+		case y.Last.In:
+			if add(&y.Last); at.Format("01-02") <= day {
+				add(&y.Same)
+			}
+		}
+	}
+	if y.This.Wins+y.Last.Wins > 0 {
+		o.Years = &y
+	}
+}
+
 // Expected is what was expected at the start of a month.
 type Expected struct {
 	Year Range `json:"year" jsonschema:"what would come every year"`
@@ -161,6 +198,7 @@ type Outlook struct {
 	Stands  int       `json:"stands,omitempty" jsonschema:"further ones that are stuck, beyond those"`
 	Moved   []Moved   `json:"moved" jsonschema:"what moved in the last seven days: won, lost, went on, a later day, another amount, then new; at most forty"`
 	Fresh   int       `json:"fresh,omitempty" jsonschema:"further new ones beyond those"`
+	Years   *Years    `json:"years,omitempty" jsonschema:"this year beside the last one; absent: nothing was won in either"`
 	Months  []Past    `json:"months" jsonschema:"this month and the six before, oldest first"`
 	Usual   []string  `json:"usual" jsonschema:"reasons to pick from for a lost deal: those used here first"`
 	Why     []Because `json:"why" jsonschema:"what decided the deals of the last twelve months, the most frequent first"`
@@ -179,7 +217,7 @@ var usualChances = map[Stage][2]int{Found: {5, 30}, Contacted: {10, 21}, Talking
 
 func (c *CRM) standing() {
 	op.Add(c.R, op.Op{Name: "getOutlook", Kind: op.Read, Brief: briefOutlook, Title: words.T{De: "Ansehen, wie es steht", En: "See how business stands"},
-		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, and this month beside the ones before. With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes."},
+		About: "How do we stand: the goal of the quarter and what is missing for it, what is likely to come in by month as an honest range, the chance per stage, what moved in the last week, what is stuck and since when, won and lost with the reasons, where customers come from, this month beside the ones before, and this year beside the last (years). With owner: only one colleague's, such as what comes in at Ben's. All counted from the deals: use these numbers as they are, always say the range, never add up your own. What comes every year and what comes once are two numbers, never one sum. On top, in the goal and in months: per year. In coming: in that month. missing is what is still missing even if all that is likely comes."},
 		func(ctx context.Context, in whom) (Outlook, error) { return c.outlook(ctx, in) })
 	c.goals()
 }
@@ -270,6 +308,7 @@ func (c *CRM) outlook(ctx context.Context, in whom) (Outlook, error) {
 		return o, err
 	}
 	o.past(deals, b.now)
+	o.years(deals, b.now)
 	o.reasons(deals, c.Lang(), b.now)
 	if err := c.expected(ctx, &o, deals); err != nil {
 		return o, err

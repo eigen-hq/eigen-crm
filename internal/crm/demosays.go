@@ -175,7 +175,7 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		return subs, first
 	}
 	switch {
-	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "how do we stand", "how are we doing", "verloren", "zuletzt welche abgesagt", "hängt", "steckt fest", "did we lose", "is stuck"):
+	case says("wie stehen wir", "wie steht es um", "was kommt rein", "was kommt bei", "das ziel", "unser ziel", "our goal", "woher kommen", "where do our", "wie läuft das geschäft", "dieses jahr gut", "gutes jahr", "good year", "how do we stand", "how are we doing", "verloren", "zuletzt welche abgesagt", "hängt", "steckt fest", "did we lose", "is stuck"):
 		r, ok := result("getOutlook")
 		if !ok {
 			var ask whom
@@ -228,6 +228,19 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 				return say("Nichts hängt fest, alles ist so schnell unterwegs wie sonst."), true
 			}
 			return say("Diese stehen länger als üblich:\n" + stuck.String()), true
+		}
+		if y := o.Years; y != nil && says("dieses jahr gut", "gutes jahr", "good year") {
+			sum := func(w Worth) string {
+				if w.Year > 0 || w.Once == 0 {
+					return euro(w.Year) + " im Jahr"
+				}
+				return euro(w.Once)
+			}
+			more := "mehr"
+			if y.This.Year+y.This.Once < y.Same.Year+y.Same.Once {
+				more = "weniger"
+			}
+			return say("Ihr habt " + itoa(y.This.In) + " bisher " + sum(y.This.Worth) + " gewonnen. Das ist " + more + " als im Jahr davor bis zum selben Tag, da waren es " + sum(y.Same.Worth) + ".\n\nDie Bilder dazu stehen im [Rückblick](/deals/past)."), true
 		}
 		s := "Aus den offenen Geschäften kommen wahrscheinlich zwischen " + euro(o.Low) + " und " + euro(o.High) + " im Jahr dazu."
 		if g := o.Goal; g != nil {

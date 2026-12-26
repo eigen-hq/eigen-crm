@@ -17,6 +17,7 @@
   import Months from "../parts/Months.svelte";
   import Sheets from "../parts/Sheets.svelte";
   import Whose from "../parts/Whose.svelte";
+  import Years from "../parts/Years.svelte";
   import { whose } from "../whose.svelte";
 
   const all = data(() => api.listDeals(), ["deal", "moment", "company"]);
@@ -64,6 +65,7 @@
     {:else}
       <div class="past">
         <div class="stack">
+          {#if o.years?.last.wins}<Years y={o.years} />{/if}
           {#if o.months.some((x) => x.wins || x.before)}<Months {o} />{/if}
           {#if won.length || o.why.some((w) => w.won)}<Closed deals={won} won {o} {moving} />{/if}
           {#if o.gone.length}

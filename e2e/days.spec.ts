@@ -209,6 +209,7 @@ test("a goal is set in one line, and a customer who stops says why", async ({ pa
   const parts = await goal.getByText(/^[\d.]+\s€\s*(gewonnen|wahrscheinlich|fehlen)$/).allInnerTexts();
   expect(parts.map((x) => Number(x.replace(/\D/g, ""))).reduce((a, b) => a + b)).toBe(125_500);
   await page.goto("/deals/past");
+  await expect(page.getByText(/mehr als im Jahr davor bis zum selben Tag\./)).toBeVisible();
   await page.getByRole("button", { name: "Mehr zu Weinhandlung Rebenreich" }).click();
   await page.getByRole("menuitem", { name: "Sie hören auf" }).click();
   await page.getByRole("dialog", { name: "Weinhandlung Rebenreich hört auf" }).getByRole("button", { name: "Preis", exact: true }).click();
