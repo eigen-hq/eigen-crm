@@ -147,9 +147,74 @@ func TestANoHoldsWhereverAMailGoes(t *testing.T) {
 	}
 	do[any](b, "noteConsent", map[string]any{"id": p.ID, "yes": true, "how": "Rief an und möchte es wieder"})
 	do[any](b, "sendMail", mailTo(x.ID, map[string]any{"to": []string{"ben@kunde.example"}}))
-	if n := count(b, `x_never`); n != 0 {
-		t.Error("the old no is still kept")
+	if at, err := b.saidNo(t.Context(), "ben@kunde.example"); at != "" || err != nil {
+		t.Error("the old no is still kept", err)
 	}
+}
+
+// A company that goes takes along what waits for a yes about it, also what is only being worked out, and the
+// mail that is still in the mailbox does not bring it back.
+func TestADeletedCompanyStaysAwayWithItsCards(t *testing.T) {
+	b, _, take := withBox(t)
+	waiting := func() int { return count(b, `proposal WHERE state IN ('open','later','timed','failed')`) }
+	lay := func(refs ...string) {
+		t.Helper()
+		for _, r := range refs {
+			if _, err := b.Desk.Propose(ida(t.Context(), who.Rule), desk.Proposal{Kind: stepTask, Title: "Muster schicken", Ref: r, For: "ida"}); err != nil {
+				t.Fatal(r, err)
+			}
+		}
+	}
+	about := func(x Company) []string {
+		t.Helper()
+		p := do[Promise](b, "addPromise", map[string]any{"companyId": x.ID, "ours": true, "text": "Muster schicken", "due": b.day(3)})
+		d := do[Deal](b, "createDeal", map[string]any{"companyId": x.ID, "title": "Kaffee"})
+		return []string{ref("company", x.ID), ref("promise", p.ID), ref("deal", d.ID)}
+	}
+	ours := letter("1@m", we, ben, "Kaffee", "Hallo Ben,\n\nhier ist unser Angebot.", 3*time.Hour)
+	take(letter("1@k", ben, we, "Kaffee", "Hallo Ida,\n\nwir brauchen 20 Kilo im Monat.\n\nBen", 4*time.Hour))
+	take(ours)
+	x := b.named("Kunde GmbH")
+
+	// Taken out, they go, and undo brings them back.
+	lay(about(x)...)
+	before := waiting()
+	do[any](b, "leaveOut", map[string]any{"companyId": x.ID})
+	if n := waiting(); n != before-3 {
+		t.Errorf("%d of %d cards still wait for a company that was taken out", n, before)
+	}
+	b.undo("leaveOut")
+	if n := waiting(); n != before {
+		t.Errorf("%d of %d cards are back", n, before)
+	}
+
+	// Deleted for good while the next step is worked out: nothing of it is laid down.
+	was, asked := b.form, false
+	b.form = func(f map[string]bool, system, text string) any {
+		if !f["without"] {
+			return was(f, system, text)
+		}
+		if !asked {
+			asked = true
+			do[any](b, "forgetCompany", map[string]any{"id": x.ID})
+		}
+		return step{Do: "mail", Title: "Antwort an Ben", Why: "Ben wartet.", Rank: 4, To: []string{"ben@kunde.example"}, Text: "Hallo Ben,\n\ngern."}
+	}
+	do[any](b, "prepareNext", map[string]any{"companyId": x.ID})
+	b.settle()
+	if n := count(b, `proposal`); !asked || n != 0 {
+		t.Errorf("%d cards about a company that is gone (asked: %v)", n, asked)
+	}
+	if n := count(b, `kit_job WHERE state='failed'`); n != 0 {
+		t.Error("the work about it did not end quietly")
+	}
+
+	take(ours) // read once more, such as from another folder
+	if n := count(b, `company`); n != 0 {
+		t.Error("an old mail brought them back")
+	}
+	take(letter("2@k", ben, we, "Hallo", "Ich bin noch einmal da.", 0))
+	b.named("Kunde GmbH") // whoever writes again is new
 }
 
 // find gives the moment a mail became.

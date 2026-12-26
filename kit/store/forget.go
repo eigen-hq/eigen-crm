@@ -73,6 +73,9 @@ func (d *DB) Erase(ctx context.Context, g Gone) (Went, error) {
 		if err := silence(ctx, tx, g.Rows); err != nil {
 			return err
 		}
+		if err := cardsOf(ctx, tx, g.Rows); err != nil {
+			return err
+		}
 		for _, r := range g.Refs {
 			if _, err := tx.ExecContext(ctx, `UPDATE kit_act SET note='' WHERE ref=? AND note<>''`, r); err != nil {
 				return err
@@ -183,6 +186,25 @@ func (d *DB) forgetting(ctx context.Context, f func(ctx context.Context, tx *Tx)
 		_, err := tx.ExecContext(ctx, `UPDATE kit_now SET forget=0`)
 		return err
 	})
+}
+
+// cardsOf deletes the prepared steps about these rows, also those that are decided: they say what was in them.
+func cardsOf(ctx context.Context, tx *Tx, rows map[string][]int64) error {
+	var cards []int64
+	for t, ids := range rows {
+		for _, id := range ids {
+			had, err := tx.QueryContext(ctx, `DELETE FROM proposal WHERE ref=? RETURNING id`, fmt.Sprintf("%s/%d", t, id))
+			if err != nil {
+				return err
+			}
+			gone, err := scan[int64](had)
+			if err != nil {
+				return err
+			}
+			cards = append(cards, gone...)
+		}
+	}
+	return silence(ctx, tx, map[string][]int64{"proposal": cards})
 }
 
 func silence(ctx context.Context, tx *Tx, rows map[string][]int64) error {

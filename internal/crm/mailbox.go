@@ -607,6 +607,9 @@ func (c *CRM) take(ctx context.Context, box int64, ours map[string]bool, m mail.
 	case "in":
 		return c.letIn(ctx, box, ours, m)
 	case "ask":
+		if at, err := c.saidNo(ctx, "mail:"+m.ID); at != "" || err != nil {
+			return err // it was here, and whom it is with was deleted
+		}
 		dir, list := others(ours, m)
 		m.Header = nil
 		for _, w := range list {

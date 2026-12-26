@@ -59,6 +59,16 @@ func (c *CRM) forgetAll(ctx context.Context, x Company) error {
 		if err := c.tracesOf(ctx, x); err != nil {
 			return err
 		}
+		// Their mail is still in the mailbox. Moved to another folder, or our copy of it, it does not bring them back.
+		ms, err := store.All[string](ctx, c.DB, `SELECT source FROM moment WHERE company_id=? AND source<>''`, x.ID)
+		if err != nil {
+			return err
+		}
+		for _, m := range ms {
+			if err := c.staysOut(ctx, Moment{Source: m}); err != nil {
+				return err
+			}
+		}
 		return c.erase(ctx, rows, files, ref("company", x.ID))
 	})
 }

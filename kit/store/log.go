@@ -280,10 +280,6 @@ func (d *DB) Undo(ctx context.Context, act int64) (Undone, error) {
 		}
 		u.Stays = names[:min(len(names), 20)]
 		u.More = n - len(u.Stays)
-		// A step that waits about something that is gone goes with it, and comes back with it.
-		if _, err := tx.ExecContext(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later','timed','failed') AND ref IN (SELECT tbl||'/'||rid FROM kit_change WHERE act=(SELECT act FROM kit_now) AND kind='d')`, Now()); err != nil {
-			return err
-		}
 		rows, err := tx.QueryContext(ctx, `SELECT "table" FROM pragma_foreign_key_check LIMIT 1`)
 		if err != nil {
 			return err

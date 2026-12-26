@@ -654,6 +654,11 @@ func (d *Desk) lay(ctx context.Context, p Proposal, named int64) (_ Proposal, go
 	err = d.r.DB.Do(ctx, func(ctx context.Context, tx *store.Tx) error {
 		var err error
 		gone, beside = nil, nil
+		if lost, err := d.r.DB.Lost(ctx, p.Ref); err != nil {
+			return err
+		} else if lost { // deleted while the step was worked out: nobody could do anything with it
+			return fault.New(404, "gone", "Das gibt es hier nicht mehr. | Es wurde gelöscht, während der Schritt vorbereitet wurde. | ", "This is no longer here. | "+p.Ref+" was deleted while the step was prepared. | ")
+		}
 		if p.Ref != "" || named != 0 {
 			old, err := store.All[Proposal](ctx, d.r.DB, cols+`WHERE id=? OR state IN ('open','timed','failed') AND ref<>'' AND ref=? AND op=? AND (op<>'' OR kind=?) ORDER BY id`, named, p.Ref, p.Op, p.Kind)
 			if err != nil {
