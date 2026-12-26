@@ -180,6 +180,8 @@ func demoForm(f map[string]bool, system, text string) any {
 		return v
 	}
 	switch {
+	case f["fields"]:
+		return demoFields(system, text)
 	case f["aboutQuote"]:
 		return demoSeen(strings.TrimSuffix(after(text, "The pages of "), ":"), text)
 	case f["number"] && len(f) == 1:
@@ -231,6 +233,25 @@ func demoForm(f map[string]bool, system, text string) any {
 		return map[string]any{"all": []verdict{}}
 	}
 	return map[string]any{}
+}
+
+// demoFinds is what the example's model finds in a sentence for a form, beyond what the rules read.
+var demoFinds = map[string]*regexp.Regexp{
+	"about":    regexp.MustCompile(`(?i)(?:machen|mag|mögen|bitte|likes?|makes?)\s[^,;.]+`),
+	"industry": regexp.MustCompile(`(?i)(?:hotellerie|gastronomie|architektur|agentur|kanzlei|handwerk)`),
+	"size":     regexp.MustCompile(`(?i)\d+ (?:leute|mitarbeiter\p{L}*|people)`),
+	"came":     regexp.MustCompile(`(?i)(?:empfehlung|messe|webseite|recommended|fair|website)`),
+	"why":      regexp.MustCompile(`(?i)(?:weil|wegen|because)\s[^,;.]+`),
+}
+
+func demoFields(system, text string) any {
+	out := []map[string]string{}
+	for name, re := range demoFinds {
+		if q := re.FindString(text); q != "" && strings.Contains(system, "\n- "+name+": ") {
+			out = append(out, map[string]string{"field": name, "value": capital(q), "quote": q})
+		}
+	}
+	return map[string]any{"fields": out}
 }
 
 func demoAnswer(text string) any {

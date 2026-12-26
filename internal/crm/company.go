@@ -1,6 +1,7 @@
 package crm
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -144,7 +145,7 @@ type companyIn struct {
 	Street      *string  `json:"street,omitempty"`
 	Zip         *string  `json:"zip,omitempty"`
 	City        *string  `json:"city,omitempty"`
-	Country     *string  `json:"country,omitempty" jsonschema:"two letters, such as DE"`
+	Country     *string  `json:"country,omitempty" jsonschema:"two letters, such as DE, or its name"`
 	Phone       *string  `json:"phone,omitempty"`
 	VAT         *string  `json:"vat,omitempty" jsonschema:"VAT id"`
 	BillingMail *string  `json:"billingMail,omitempty" jsonschema:"where invoices go"`
@@ -161,7 +162,7 @@ func (in companyIn) set() store.Set {
 		}
 	}
 	if in.Country != nil {
-		u := strings.ToUpper(strings.TrimSpace(*in.Country))
+		u := cmp.Or(country(*in.Country), strings.ToUpper(strings.TrimSpace(*in.Country)))
 		in.Country = &u
 	}
 	for col, v := range map[string]*string{"name": in.Name, "website": in.Website, "domain": in.Domain, "about": in.About, "industry": in.Industry, "size": in.Size, "street": in.Street, "zip": in.Zip,

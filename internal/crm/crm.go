@@ -197,6 +197,7 @@ func (c *CRM) setup() error {
 	c.offering()
 	c.filling()
 	c.papers()
+	c.forms()
 	c.DB.Loose("many_to")
 	c.DB.Rests = c.rests
 	c.DB.Derives("read", "enquiry", "prepare", "fillCompany", "describePaper", "followOffer", "handOver")

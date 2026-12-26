@@ -4,6 +4,7 @@
   // rest follows from that.
   import { day, Doing, forCard, list, t, tell, time, when, type CardProps } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
+  import Tell from "@cell/app/Tell.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { untrack } from "svelte";
   import { api, type Moment } from "../api";
@@ -12,7 +13,6 @@
   import Mind from "../parts/Mind.svelte";
   import Phone from "../parts/Phone.svelte";
   import Said from "../parts/Said.svelte";
-  import Tell from "../parts/Tell.svelte";
 
   let { p, input, change, done }: CardProps = $props();
   let ticked = $state<Record<number, boolean>>({});
@@ -90,7 +90,7 @@
   <button class="addr" onclick={() => copy(input.address)} title={t("Adresse kopieren", "Copy the address")}><span>{input.address}</span><Icon name="copy" size={14} /></button>
 {/if}
 {#if p.kind === "call" && !done && !asking}
-  <Tell label={t("Was kam dabei heraus?", "What came of it?")} value={input.said ?? ""} set={(said) => change({ said })} tapes={input.tapes} keep={(tapes) => change({ tapes })} hint={t("Ein paar Worte reichen. Zusagen und den nächsten Schritt lese ich heraus.", "A few words are enough. I will find the promises and the next step in it.")} />
+  <Tell kind="company" label={t("Was kam dabei heraus?", "What came of it?")} value={input.said ?? ""} set={(said) => change({ said })} tapes={input.tapes} keep={(tapes) => change({ tapes })} hint={t("Ein paar Worte reichen. Zusagen und den nächsten Schritt lese ich heraus.", "A few words are enough. I will find the promises and the next step in it.")} />
 {:else if input.said}<p class="t2">{input.said}</p>{/if}
 
 <style>

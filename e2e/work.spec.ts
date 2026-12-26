@@ -353,3 +353,32 @@ test("what one wants by oneself begins at the top, and nothing stands there twic
   await line.press("Enter");
   await expect(page.getByText(/^Ist festgehalten bei/)).toBeVisible();
 });
+
+test("a sentence fills a form, nothing moves meanwhile, and what one sets by hand stays", async ({ page }) => {
+  await page.goto("/companies/14");
+  await page.getByRole("button", { name: "Menschen eintragen" }).click();
+  const sheet = page.getByRole("dialog"), say = sheet.getByRole("textbox", { name: "Sag es in einem Satz" });
+  const places = () => sheet.locator("input, textarea, select, button").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+  await expect(say).toBeFocused();
+  await sheet.getByLabel("Aufgabe").fill("Küche");
+  const before = await places();
+  await say.pressSequentially("Jana Fiedler, leitet den Einkauf, 0171 2345678, jana.fiedler@faehrhaus.example, bitte nicht vor zehn anrufen");
+  await expect(sheet.getByLabel("Name")).toHaveValue("Jana Fiedler");
+  await expect(sheet.getByLabel("Mobil")).toHaveValue("0171 2345678");
+  await expect(sheet.getByLabel("Gut zu wissen")).toHaveValue("Bitte nicht vor zehn anrufen");
+  await expect(sheet.getByLabel("Aufgabe")).toHaveValue("Küche");
+  expect(await places()).toEqual(before);
+  await say.press("Enter");
+  await expect(sheet.getByRole("button", { name: "Speichern" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /Jana Fiedler/ }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Geschäft eintragen" }).click();
+  await sheet.getByRole("textbox", { name: "Sag es in einem Satz" }).pressSequentially("Zweite Mühle für 1.200 €");
+  await expect(sheet.getByLabel("Wert in Euro")).toHaveValue("1.200");
+  await expect(sheet.getByText("angenommen", { exact: false }).first()).toBeVisible();
+  await sheet.getByLabel("Wie oft?").selectOption("once");
+  await expect(sheet.getByText("angenommen: ", { exact: false })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("button", { name: /Zweite Mühle.*1\.200 €\s*einmal/ })).toBeVisible();
+});
