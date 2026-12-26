@@ -198,13 +198,15 @@ test("a question to all is answered with proof", async ({ page }) => {
 test("a file opens over the page, and the way back closes it", async ({ page }) => {
   const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
   await page.goto("/companies");
+  // Enter comes before the files have arrived: it goes once they are there.
+  await page.route((u) => u.pathname === "/api/files", async (r) => (await new Promise((ok) => setTimeout(ok, 400)), await r.continue()));
   await page.locator("form.line input[type=file]").setInputFiles([
     { name: "Vertrag.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) },
     { name: "Notiz.txt", mimeType: "text/plain", buffer: Buffer.from("Bis Freitag.") },
   ]);
   await page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" }).fill("Schau mal");
   await page.keyboard.press("Enter");
-  const file = page.getByRole("button", { name: "Vertrag.pdf" });
+  const file = page.getByRole("button", { name: "Vertrag.pdf", exact: true });
   await file.click();
   const view = page.getByRole("dialog", { name: "Vertrag.pdf" });
   await expect(view.getByRole("img", { name: "Seite 1 von 2" })).toBeVisible({ timeout: 15_000 }); // the first PDF of all
