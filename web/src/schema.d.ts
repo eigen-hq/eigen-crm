@@ -275,7 +275,7 @@ export interface paths {
         put?: never;
         /**
          * Connect a mailbox
-         * @description Connects the person's own mailbox in the cell, or one of its shared ones. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out.
+         * @description Connects the person's own mailbox in the cell, or one of its shared ones, such as info@. A shared one the cell has not opened to this app yet is opened for an admin on the way. Mail with customers and prospects of the last three months comes in, private mail and newsletters stay out.
          */
         post: operations["connectCellMailbox"];
         delete?: never;

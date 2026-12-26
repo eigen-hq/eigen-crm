@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -280,6 +284,104 @@ func (o *byToken) Authenticate(string) (sasl.Server, error) {
 		o.Session = imapmemserver.NewUserSession(o.u)
 		return nil
 	}), nil
+}
+
+// An admin connects info@ of the cell with one press, and the cell opens it to the app on the way. What
+// another app reads is not offered, and nobody else can open one.
+func TestASharedMailboxOpensWithOnePress(t *testing.T) {
+	const info = "info@morgenrot.example"
+	m := imapmemserver.New()
+	u := imapmemserver.NewUser("crm@morgenrot.example", "pw")
+	if err := u.Create("INBOX", nil); err != nil {
+		t.Fatal(err)
+	}
+	m.AddUser(u)
+	srv := imapserver.New(&imapserver.Options{NewSession: func(*imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
+		return m.NewSession(), nil, nil
+	}, InsecureAuth: true, Caps: imap.CapSet{imap.CapIMAP4rev1: {}}})
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = srv.Serve(l) }()
+	defer srv.Close()
+	var opened []string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method + " " + r.URL.Path {
+		case "POST /token":
+			_, _ = w.Write([]byte(`{"access_token":"x","expires_in":300}`))
+		case "GET /v0/mailboxes":
+			_, _ = w.Write([]byte(`{"shared":[{"address":"` + info + `","apps":[]},{"address":"jobs@morgenrot.example","apps":[{"name":"hr"}]}]}`))
+		case "PUT /v0/shared-mailboxes/info/apps/crm":
+			in, _ := io.ReadAll(r.Body)
+			opened = append(opened, string(in))
+			if err := u.Create("Shared Folders/"+info+"/INBOX", nil); err != nil {
+				t.Error(err)
+			}
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			t.Errorf("asked the platform for %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer api.Close()
+	b := start(t, false)
+	b.Demo = false
+	b.Cell = &cell.Cell{API: api.URL, TokenURL: api.URL + "/token", ClientID: "crm", Token: func(context.Context, string) (string, error) { return "x", nil },
+		Post: &mail.Box{User: "crm@morgenrot.example", Password: "pw", IMAP: mail.Server{Host: "127.0.0.1", Port: l.Addr().(*net.TCPAddr).Port, TLS: "none"}}}
+	as := func(name string, via who.Via) context.Context {
+		return who.With(t.Context(), who.Person{Sub: name, Username: name, Name: name, Admin: name == "ida", Via: via, Lang: "en"})
+	}
+	for name, want := range map[string]string{"ida": "[{shared " + info + "}]", "ben": "[]"} {
+		if v, err := op.Call[Mailboxes](as(name, who.Page), b.R, "listMailboxes", nil); err != nil || fmt.Sprint(v.Offers) != want {
+			t.Errorf("%s is offered %v, %v", name, v.Offers, err)
+		}
+	}
+	connect := func(name, address string) (Mailbox, error) {
+		return op.Call[Mailbox](as(name, who.Page), b.R, "connectCellMailbox", map[string]string{"address": address})
+	}
+	for _, c := range [][3]string{{"ben", info, "Only an admin may open it"}, {"ida", "sales@morgenrot.example", "has no shared mailbox"}} {
+		if _, err := connect(c[0], c[1]); !strings.Contains(fmt.Sprint(err), c[2]) {
+			t.Errorf("%s connects %s: %v", c[0], c[1], err)
+		}
+	}
+	if raw := []byte(`{"address":"` + info + `"}`); !b.R.Get("connectCellMailbox").Waits(as("ida", who.Chat), raw) || b.R.Get("connectCellMailbox").Waits(as("ida", who.Chat), []byte(`{}`)) {
+		t.Error("an assistant connects the company's mailbox with a yes, and a person's own without")
+	}
+	if len(opened) != 0 {
+		t.Fatalf("opened before anybody said so: %q", opened)
+	}
+	if v, err := connect("ida", "Info@morgenrot.example"); err != nil || v.Kind != "shared" || v.Address != info || !v.Everyone || fmt.Sprint(opened) != `[{"sends":true}]` {
+		t.Errorf("%+v %v, opened %q", v, err, opened)
+	}
+	b.settle()
+	if v, err := op.Call[Mailboxes](as("ben", who.Page), b.R, "listMailboxes", nil); err != nil || len(v.Offers) != 0 || v.Mailboxes[0].State != "on" {
+		t.Errorf("%+v %v", v, err)
+	}
+}
+
+// The cell hands on every setting the kit reads from it. One that is missing in cell.yaml shows nowhere
+// but on a real cell: info@ could not be connected there.
+func TestTheCellHandsOnEverySetting(t *testing.T) {
+	code, err := os.ReadFile("../../kit/app/app.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := os.ReadFile("../../cell.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ours := []string{"ADMIN_GROUP", "COPY_OUT", "DATA_DIR", "GOGC", "GOMEMLIMIT", "MODEL_SLOTS", "PORT", "SMTP_TLS", "TZ"} // a default that is right in a cell
+	for _, m := range regexp.MustCompile(`\b(?:env|number)\("([A-Z_]+)"`).FindAllSubmatch(code, -1) {
+		if s := string(m[1]); !slices.Contains(ours, s) && !bytes.Contains(manifest, []byte("name: "+s+",")) && !bytes.Contains(manifest, []byte("name: "+s+"\n")) {
+			t.Errorf("cell.yaml does not hand on %s", s)
+		}
+	}
+	for _, need := range []string{"mail: true", "mailboxes: true", "sharedMailboxes: true", "optional: [mail, mailboxes]", "platformApi: [webSearch, listMailboxes, setSharedMailboxApp]"} {
+		if !bytes.Contains(manifest, []byte("\n    "+need+"\n")) {
+			t.Errorf("cell.yaml does not say %q", need)
+		}
+	}
 }
 
 // The cell has a mail server, and not everybody has a mailbox there: it is offered to those who do.
