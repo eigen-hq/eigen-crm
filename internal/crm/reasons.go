@@ -77,6 +77,16 @@ func (c *CRM) due(ctx context.Context, x Company, rs []reason) (open []reason, n
 // saidNo stands on the company's page while their no stands.
 var saidNo = words.T{De: "Dazu habt ihr Nein gesagt. Ich schlage es erst wieder vor, wenn sich etwas tut.", En: "You said no to this. I only bring it up again when something happens."}
 
+// hangs keeps what a prepared step is there for.
+func (c *CRM) hangs(ctx context.Context, card int64, rs []reason) error {
+	for _, r := range rs {
+		if _, _, err := c.DB.Exec(ctx, `INSERT OR IGNORE INTO x_why (proposal_id, key) VALUES (?,?)`, card, r.key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // over takes prepared steps off the desk whose reasons are all gone: somebody wrote or called by themselves, or the
 // deal rests. What a person asked for stays. It says how many went.
 func (c *CRM) over(ctx context.Context, x Company, rs []reason) (int64, error) {

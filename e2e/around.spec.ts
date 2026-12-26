@@ -16,7 +16,7 @@ test("a complaint comes before any sale, an unpaid invoice stands beside the mai
   await expect(await there).toHaveURL(/\/example\/erp\/to\/document\/198$/);
 });
 
-test("one yes writes the offer, and it lies there to be checked and sent", async ({ page }) => {
+test("one yes writes the offer, and the next one sends it, without going anywhere else", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^Fährhaus Lüttwerder/ }).click();
   const card = page.getByRole("article", { name: "Angebot für das Fährhaus schreiben" });
@@ -26,12 +26,17 @@ test("one yes writes the offer, and it lies there to be checked and sent", async
   await expect(card.getByRole("button", { name: "Angebot schreiben" })).toBeDisabled();
   await card.getByRole("textbox", { name: "Menge von Hafen, ganze Bohne" }).fill("25");
   await card.getByRole("textbox", { name: "Menge von Hafen, ganze Bohne" }).blur();
-  const there = page.waitForEvent("popup");
   await card.getByRole("button", { name: "Angebot schreiben" }).click();
-  await expect(await there).toHaveURL(/\/example\/erp\/to\/document\/\d+$/);
+  // The other app's mail, on a card here: nothing is out yet.
+  const mail = page.getByRole("article", { name: "Angebot über 537,50 Euro an toennies@faehrhaus-luettwerder.example verschicken" });
+  await expect(mail).toContainText("anbei unser Angebot über 537,50 Euro ohne Steuer");
+  await expect(mail.getByRole("link", { name: "In Eigen ERP ansehen" })).toHaveAttribute("href", /\/example\/erp\/to\/document\/\d+$/);
   await page.goto("/companies/14");
   await expect(page.getByRole("link", { name: /Entwurf eines Angebots, noch nicht gesendet\s*537,50/ })).toBeVisible();
-  await expect(page.getByRole("note")).toContainText(/Euer Angebot „.+“ liegt noch als Entwurf in Eigen ERP/);
+  await mail.getByRole("button", { name: "Senden" }).click();
+  await expect(page.getByText("Ist raus.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Angebot AN-\d+-\d+, gesendet am/ })).toBeVisible();
+  await expect(mail).toHaveCount(0);
 });
 
 test("a web address is enough for a new company", async ({ page }) => {

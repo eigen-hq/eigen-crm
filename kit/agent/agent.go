@@ -47,11 +47,14 @@ type Agent struct {
 	Prompt func(ctx context.Context) string
 	// Cell leads to the other apps' tools; nil: there are none.
 	Cell *cell.Cell
+	// Reach is Cell.UseAsking where something else stands in for the other apps, as in the example.
+	Reach func(ctx context.Context, tool string, in any, yes *cell.Asks, out any) error
 	// WorksWith are the catalog names of the apps whose tools it uses.
 	WorksWith []string
 	// Base is the context talks run under, so they outlive the request that started them.
 	Base context.Context
 
+	desk    *desk.Desk
 	mu      sync.Mutex
 	running map[int64]*run
 	other   map[string]others // by person
@@ -111,6 +114,7 @@ type kept struct {
 func (a *Agent) Register(d *desk.Desk) {
 	a.running = map[int64]*run{}
 	d.Spoke = a.spoke
+	a.elsewhere(d)
 	const own = "it is the conversation itself."
 	type sayIn struct {
 		Talk  int64   `json:"talk,omitempty" jsonschema:"the conversation to go on with; left out, a new one starts"`
@@ -634,6 +638,10 @@ func (a *Agent) loop(ctx context.Context, w work) error {
 				case desk.Waiting:
 					b.Cards = []int64{x.Proposal}
 					step.Title = words.T{De: "Vorbereitet, wartet auf dein Ja", En: "Prepared, waits for your yes"}.In(lang)
+				case interface{ Card() int64 }: // it did its work, and a card for what comes next lies there
+					if n := x.Card(); n != 0 {
+						b.Cards = []int64{n}
+					}
 				case desk.Proposal:
 					if x.Waits() { // what the agent looks at with them they see too, and can say yes to
 						b.Cards = []int64{x.ID}
