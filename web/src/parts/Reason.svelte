@@ -11,6 +11,8 @@
   let own = $state("");
   // svelte-ignore state_referenced_locally
   let last = $state(deal.runsUntil || new Date().toLocaleDateString("sv"));
+  /** For a customer who stops nothing is done before the button that says so: a reason is picked first. */
+  const pick = (r: string) => (leaves ? (own = own === r ? "" : r) : void keep(r));
   const usual = $derived([...new Set([...(leaves ? (o.value?.gone ?? []).map((d) => d.leftWhy).filter((r): r is string => !!r) : []), ...(o.value?.usual ?? [])])].slice(0, 8));
   const doing = new Doing();
   const keep = (reason: string) =>
@@ -21,7 +23,7 @@
       tell(did, { undo: true });
     }, true);
   // More than a word: the whole is kept, and the reason is read from it.
-  const say = () => (leaves || own.trim().length <= 40 ? keep(own.trim()) : doing.do(async () => {
+  const say = () => (own.trim().length <= 40 ? keep(own.trim()) : doing.do(async () => {
     await api.addMoment({ companyId: deal.companyId, kind: "note", title: t("Warum es nichts wurde", "Why it did not work out"), text: own.trim() });
     onclose();
     tell(t("Notiert. Den Grund lese ich heraus.", "Noted. I read the reason from it."), { undo: true });
@@ -31,11 +33,14 @@
 <Sheet title={leaves ? t(`${deal.company} hört auf`, `${deal.company} stops`) : t(`Woran lag es bei ${deal.company}?`, `What decided it at ${deal.company}?`)} {onclose}>
   <div class="r">
     {#if leaves}<label class="field"><span>{t("Der letzte Tag", "The last day")}</span><input type="date" bind:value={last} /></label>{/if}
-    <div class="acts" role="group" aria-label={t("Woran lag es?", "What decided it?")}>{#each usual as r (r)}<button class="b" disabled={doing.now} onclick={() => keep(r)}>{r}</button>{/each}</div>
+    <div class="acts" role="group" aria-label={t("Woran lag es?", "What decided it?")}>{#each usual as r (r)}<button class="b" class:p={leaves && own === r} aria-pressed={leaves ? own === r : undefined} disabled={doing.now} onclick={() => pick(r)}>{r}</button>{/each}</div>
     <Tell kind="company" label={t("Oder in deinen Worten", "Or in your own words")} value={own} set={(x) => (own = x)} hint={leaves ? t("Sie schließen das Café.", "They close the café.") : t("Sie nehmen den Anbieter, der auch die Maschine stellt.", "They take the supplier who also provides the machine.")} />
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
-  {#snippet foot()}{#if own.trim()}<button class="b p l" disabled={doing.now} onclick={say}>{t("Merken", "Keep it")}</button>{/if}<button class="b l" disabled={doing.now} onclick={() => (leaves ? keep("") : onclose())}>{t("Weiß ich nicht", "I do not know")}</button>{/snippet}
+  {#snippet foot()}
+    {#if leaves}<button class="b p l" disabled={doing.now} onclick={() => keep(own.trim())}>{t("Eintragen, dass sie aufhören", "Enter that they stop")}</button><button class="b l" disabled={doing.now} onclick={onclose}>{t("Sie bleiben Kunde", "They stay a customer")}</button>
+    {:else}<button class="b p l" disabled={doing.now || !own.trim()} onclick={say}>{t("Merken", "Keep it")}</button><button class="b l" disabled={doing.now} onclick={onclose}>{t("Weiß ich nicht", "I do not know")}</button>{/if}
+  {/snippet}
 </Sheet>
 
 <style>

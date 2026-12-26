@@ -45,7 +45,7 @@
 <style>
   .due {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 210px 24px 28px;
+    grid-template-columns: minmax(0, 1fr) 200px 24px 58px;
     align-items: center;
     gap: 0 10px;
     padding: 4px 6px 4px 12px;
@@ -163,6 +163,7 @@
     }
     .due > :global(.w) {
       grid-column: 3;
+      flex-direction: column;
     }
   }
 </style>

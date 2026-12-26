@@ -21,8 +21,6 @@ export class Moving {
 
   ways = (d: Deal) => [
     ...stages.filter((s) => s.id !== d.stage).map((s) => ({ label: say(s.name), press: () => void this.to(d, s.id) })),
-    "-" as const,
-    ...(d.runs ? [{ label: t("Sie hören auf", "They stop"), press: () => (this.leave = d) }] : []),
-    { label: t("Ändern", "Change"), press: () => (this.edit = d) },
+    ...(d.runs ? ["-" as const, { label: t("Sie hören auf", "They stop"), press: () => (this.leave = d) }] : []),
   ];
 }

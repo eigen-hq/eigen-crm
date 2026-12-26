@@ -99,7 +99,7 @@ test("a mail asked for in the talk waits for a yes", async ({ page }) => {
 
 test("a found company that fits becomes a call, not a mail", async ({ page }) => {
   await page.goto("/find");
-  await page.getByRole("button", { name: "Passt, ansprechen" }).first().click();
+  await page.getByRole("button", { name: "Passt, vorbereiten" }).first().click();
   await page.goto("/");
   await page.getByRole("button", { name: /^Hafenlicht/ }).click();
   await expect(page.getByRole("article", { name: "Tomke Friedrichs anrufen" }).getByRole("button", { name: "Habe angerufen" })).toBeVisible();
@@ -381,4 +381,49 @@ test("a sentence fills a form, nothing moves meanwhile, and what one sets by han
   await expect(sheet.getByText("angenommen: ", { exact: false })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("button", { name: /Zweite Mühle.*1\.200 €\s*einmal/ })).toBeVisible();
+});
+
+test("a meeting is entered with a sentence, moved from there, and an invitation is written instead", async ({ page }) => {
+  await page.goto("/companies/14");
+  await page.getByRole("button", { name: "Termin eintragen" }).click();
+  const sheet = page.getByRole("dialog"), say = sheet.getByRole("textbox", { name: "Sag es in einem Satz" });
+  const places = () => sheet.locator("input, textarea, select, button").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
+  await expect(sheet.getByLabel("Worum geht es?")).toHaveValue(/^Termin mit/);
+  const before = await places();
+  await say.pressSequentially("In drei Wochen um 10 bei ihnen, Mühle einstellen");
+  await expect(sheet.getByLabel("Worum geht es?")).toHaveValue("Mühle einstellen");
+  await expect(sheet.getByLabel("Von")).toHaveValue("10:00");
+  await expect(sheet.getByLabel("Wo?")).toHaveValue(/^Lüttwerder Hauptdeich 14/);
+  await expect(sheet.getByLabel("Tag")).toHaveValue(/^\d{4}-/);
+  expect(await places()).toEqual(before);
+  await expect(sheet.getByText(/erfährt davon nichts/)).toBeVisible();
+  await sheet.getByRole("button", { name: "Eintragen" }).click();
+  await page.getByRole("button", { name: /^Mühle einstellen/ }).click();
+  await sheet.getByRole("button", { name: "Absagen" }).click();
+  await sheet.getByRole("button", { name: "Nein, der Termin bleibt" }).click();
+  await sheet.getByRole("button", { name: "Ändern", exact: true }).click();
+  await sheet.getByLabel("Worum geht es?").fill("Neue Mühle einstellen");
+  await sheet.getByRole("button", { name: "Speichern" }).click();
+  await expect(sheet).toHaveAccessibleName("Neue Mühle einstellen");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Termin eintragen" }).click();
+  await say.fill("In vier Wochen von 14 bis 15 Uhr bei uns, Verkostung");
+  await expect(sheet.getByLabel("Bis")).toHaveValue("15:00");
+  await sheet.getByRole("button", { name: "Einladung schreiben lassen" }).click();
+  const line = page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" });
+  await expect(line).toHaveValue(/^Lade .* ein: Verkostung, am .* um 14:00 Uhr bis 15:00 Uhr, Bei uns$/);
+  await line.press("Enter");
+  const mail = page.getByRole("region", { name: "Gespräch" }).getByRole("article", { name: /^Einladung an Arved Tönnies/ });
+  await expect(mail.getByText(/^Einladung liegt bei.*14:00.*Bei uns/)).toBeVisible();
+});
+
+test("a mail is begun at the customer, and not where the law says no", async ({ page }) => {
+  await page.goto("/companies/14");
+  await page.getByRole("button", { name: "Mail schreiben" }).click();
+  await expect(page.getByRole("textbox", { name: "Frag, erzähl oder such etwas" })).toHaveValue("Schreib Arved Tönnies: ");
+  await page.goto("/companies/30");
+  await expect(page.getByText("Eine erste Werbemail braucht hier vorher ihre Zustimmung", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Etwas erzählen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mail schreiben" })).toHaveCount(0);
 });

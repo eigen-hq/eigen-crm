@@ -217,6 +217,7 @@ test("a goal is set in one line, and a customer who stops says why", async ({ pa
   await page.getByRole("button", { name: "Mehr zu Weinhandlung Rebenreich" }).click();
   await page.getByRole("menuitem", { name: "Sie hören auf" }).click();
   await page.getByRole("dialog", { name: "Weinhandlung Rebenreich hört auf" }).getByRole("button", { name: "Preis", exact: true }).click();
+  await page.getByRole("button", { name: "Eintragen, dass sie aufhören" }).click();
   await expect(page.getByText(/^Weinhandlung Rebenreich ist noch bis heute Kunde/)).toBeVisible();
   await undo(page).click();
 });

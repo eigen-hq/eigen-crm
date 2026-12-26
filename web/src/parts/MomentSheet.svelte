@@ -6,8 +6,10 @@
   import Menu from "@cell/app/Menu.svelte";
   import Prose from "@cell/app/Prose.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
-  import { data, say } from "@cell/app";
+  import { data, local, say } from "@cell/app";
+  import Tell from "@cell/app/Tell.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { arrived } from "@cell/ui/keyboard";
   import { api, dayOnly, kinds, toCome } from "../api";
   import Brief from "../cards/Brief.svelte";
   import Understood from "./Understood.svelte";
@@ -33,6 +35,17 @@
     blind: { de: "Auf dem Bild konnte ich nichts erkennen.", en: "I could not make out anything in the picture." },
     many: { de: "Es kamen viele Dateien auf einmal, diese habe ich nicht gelesen.", en: "Many files came at once, I did not read this one." },
   };
+  /** A call, a visit, a note: put right here. A mail stays as it was written, and a meeting to come moves above. */
+  const mine = $derived(!!x && !mail);
+  let edit = $state<{ title: string; at: string; place: string; text: string }>(), was = "";
+  const change = () => ((edit = { title: x!.title ?? "", at: dayOnly(x!) ? x!.at.slice(0, 10) : local(x!.at), place: x!.place ?? "", text: x!.text ?? "" }), (was = JSON.stringify(edit)));
+  const save = () =>
+    doing.do(async () => {
+      const old = JSON.parse(was), y = Object.fromEntries(Object.entries(edit!).filter(([k, v]) => v !== old[k] && (k !== "at" || v)));
+      if (Object.keys(y).length) (await api.updateMoment({ id, ...y, ...(y.at && { at: y.at.replace("T", " ") }) }), tell(t("Gespeichert.", "Saved."), { undo: true }));
+      edit = undefined;
+      m.again();
+    }, true);
   const out = () =>
     doing.do(async () => {
       await api.leaveOut({ momentId: id });
@@ -44,6 +57,16 @@
 <Sheet wide title={x?.title || (x ? say(kinds[x.kind].name) : t("Einen Moment", "One moment"))} {onclose}>
   {#if m.fault}<Fault fault={m.fault} again={m.again} />
   {:else if !x}<div class="wait" style:height="240px"></div>
+  {:else if edit}
+    <form id="moment" onsubmit={(e) => (e.preventDefault(), save())}>
+      <div class="fields">
+        <label class="field all"><span>{ahead ? t("Worum geht es?", "What is it about?") : t("Worum ging es?", "What was it about?")}</span><input use:arrived bind:value={edit.title} /></label>
+        {#if !ahead}<label class="field"><span>{t("Wann?", "When?")}</span><input type={dayOnly(x) ? "date" : "datetime-local"} required bind:value={edit.at} /></label>{/if}
+        {#if x.kind === "meeting"}<label class="field"><span>{t("Wo?", "Where?")}</span><input bind:value={edit.place} /></label>{/if}
+      </div>
+      <Tell kind="company" label={ahead ? t("Was ist dazu wichtig?", "What matters for it?") : t("Was wurde gesagt?", "What was said?")} value={edit.text} set={(v) => (edit!.text = v)} hint={t("Sie nehmen ab März 40 Kilo im Monat.", "From March on they take 40 kilos a month.")} />
+      {#if doing.fault}<Fault fault={doing.fault} small />{/if}
+    </form>
   {:else}
     <div class="m">
       {#if ahead}{#if at.path !== `/companies/${x.companyId}`}<p class="co"><Avatar name={x.company ?? ""} company size={24} /><a class="lk" href="/companies/{x.companyId}" onclick={onclose}>{x.company}</a></p>{/if}<Brief input={{ momentId: id }} changed={onclose} />{:else}<div class="top">
@@ -75,14 +98,20 @@
     </div>
   {/if}
   {#snippet foot()}
-    {#if x}
+    {#if edit}<button class="b p l" form="moment" disabled={doing.now}>{t("Speichern", "Save")}</button><button class="b l" type="button" onclick={() => (edit = undefined)}>{t("Abbrechen", "Cancel")}</button>
+    {:else if x}
       <button class="b" onclick={() => (onclose(), talk.begin({ ref: `moment/${id}`, label: x.title || say(kinds[x.kind].name), ask: t("Was ist damit?", "What about it?") }))}><Icon name="ai" size={14} />{t("Dazu etwas sagen", "Say something about it")}</button>
+      {#if mine}<button class="b" onclick={change}><Icon name="write" size={14} />{t("Ändern", "Change")}</button>{/if}
       <Menu up label={t("Mehr", "More")} items={[{ label: t("Gehört nicht hierher", "Does not belong here"), press: out }]}><Icon name="dots" size={16} /></Menu>
     {/if}
   {/snippet}
 </Sheet>
 
 <style>
+  form {
+    display: grid;
+    gap: 18px;
+  }
   .m {
     display: grid;
     gap: 20px;

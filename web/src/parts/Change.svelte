@@ -33,13 +33,13 @@
     <form class="acts" onsubmit={(e) => (e.preventDefault(), void change({ start: utc(new FormData(e.currentTarget).get("at") as string) }))}>
       <input class="in" style:width="230px" type="datetime-local" name="at" required value={dayOnly(m) ? `${m.at.slice(0, 10)}T09:00` : local(m.at)} aria-label={t("Neue Zeit", "New time")} />
       <button class="b p" disabled={doing.now}>{t("Verschieben", "Move it")}</button>
-      <button type="button" class="b q" onclick={() => ask("")}>{t("Doch nicht", "Never mind")}</button>
+      <button type="button" class="b q" onclick={() => ask("")}>{t("Abbrechen", "Cancel")}</button>
     </form>
     {@render hint()}
   {:else if how === "off"}
     <div class="acts">
-      <button class="b p" disabled={doing.now} onclick={() => change({ off: true })}>{t("Ja, absagen", "Yes, cancel it")}</button>
-      <button class="b" onclick={() => ask("")}>{t("Doch nicht", "Never mind")}</button>
+      <button class="b p" disabled={doing.now} onclick={() => change({ off: true })}>{t("Ja, Termin absagen", "Yes, cancel the meeting")}</button>
+      <button class="b" onclick={() => ask("")}>{t("Nein, der Termin bleibt", "No, the meeting stays")}</button>
     </div>
     {@render hint()}
   {:else}

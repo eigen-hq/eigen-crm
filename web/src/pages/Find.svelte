@@ -60,7 +60,8 @@
             <div class="mid"><h2>{s.text}</h2><p class="mute small">{status(s) || s.note}</p></div>
             <div class="acts">
               {#if s.state !== "looking"}<button class="b" disabled={doing.now} onclick={() => doing.do(() => api.updateSearch({ id: s.id, state: "looking" }))}><Icon name="search" size={14} />{t("Mehr finden", "Find more")}</button>{/if}
-              <Menu label={t("Mehr", "More")} items={[{ label: t("Beschreibung ändern", "Change the description"), press: () => ((edit = s.id), (text = s.text)) }, ...(s.state === "looking" ? [{ label: t("Anhalten", "Stop"), press: () => void doing.do(() => api.updateSearch({ id: s.id, state: "paused" })) }] : []), "-", { label: t("Suche löschen", "Delete the search"), press: () => void doing.do(async () => (await api.dropSearch({ id: s.id }), tell(t("Gelöscht.", "Deleted."), { undo: true }))) }]}><Icon name="dots" size={16} /></Menu>
+              <button class="b" onclick={() => ((edit = s.id), (text = s.text))}><Icon name="write" size={14} />{t("Ändern", "Change")}</button>
+              <Menu label={t("Mehr", "More")} items={[...(s.state === "looking" ? [{ label: t("Suche anhalten", "Pause the search"), press: () => void doing.do(() => api.updateSearch({ id: s.id, state: "paused" })) }, "-" as const] : []), { label: t("Suche löschen", "Delete the search"), press: () => void doing.do(async () => (await api.dropSearch({ id: s.id }), tell(t("Gelöscht.", "Deleted."), { undo: true }))) }]}><Icon name="dots" size={16} /></Menu>
             </div>
           {/if}
         </div>
@@ -84,7 +85,7 @@
                   <button class="b" disabled={doing.now}>{t("Weg damit", "Dismiss it")}</button>
                 </form>
               {:else}
-                <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => yes(p)}>{t("Passt, ansprechen", "Fits, approach them")}</button><button class="b l" disabled={doing.now} onclick={() => ((no = p.id), (why = ""))}>{t("Passt nicht", "Does not fit")}</button></div>
+                <div class="acts"><button class="b p l" disabled={doing.now} onclick={() => yes(p)}>{t("Passt, vorbereiten", "Fits, prepare it")}</button><button class="b l" disabled={doing.now} onclick={() => ((no = p.id), (why = ""))}>{t("Passt nicht", "Does not fit")}</button></div>
               {/if}
             </article>
           {:else}
