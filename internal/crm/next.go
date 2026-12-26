@@ -216,11 +216,12 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 		return nil // it is looked at again tomorrow; whom they just picked, and a day they set, they want to hear of
 	}
 	ctx = act(auto(ctx), "prepare", "Nächsten Schritt vorbereitet", "Prepared the next step")
-	if !in.Asked && in.Refused == 0 && in.Promise == 0 && hangsOn(rs, "draft") {
+	if (!in.Asked || in.What == "") && in.Refused == 0 && in.Promise == 0 && hangsOn(rs, "draft") {
 		if ok, err := c.draftGoes(ctx, x, or(in.By, c.keeper(ctx, x)), rs); ok || err != nil {
 			return err
 		}
 	}
+	was, _ := c.openDeal(ctx, x.ID) // before the model thinks: meanwhile somebody may see to an offer
 	know, err := c.situation(ctx, x, 0)
 	if err != nil {
 		return err
@@ -270,13 +271,16 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if err != nil {
 		return err
 	}
+	if d, open := c.openDeal(ctx, x.ID); open && d.Doc != was.Doc && in.Promise == 0 && !in.Asked {
+		return c.Jobs.Add(ctx, "next", ref("company", x.ID), in, time.Now()) // it thought of a time without that offer
+	}
 	newest := func() int64 {
 		n, _ := store.One[int64](ctx, c.DB, `SELECT coalesce(max(id),0) FROM proposal`)
 		m, _ := store.One[int64](ctx, c.DB, `SELECT coalesce(max(id),0) FROM moment`)
 		return n + m
 	}
-	was := newest()
-	if err := c.lay(ctx, x, w, texts, papers, s, rank, in, all, no); err != nil || newest() != was || in.Promise != 0 {
+	last := newest()
+	if err := c.lay(ctx, x, w, texts, papers, s, rank, in, all, no); err != nil || newest() != last || in.Promise != 0 {
 		return err
 	}
 	return c.looked(ctx, x, s.Why) // nothing came of it: the page says why
@@ -399,6 +403,10 @@ func (c *CRM) lay(ctx context.Context, x Company, w Whole, texts []Moment, paper
 		}
 		p.Kind = stepLetter
 	case "offer", "task":
+		if d, _ := c.openDeal(ctx, x.ID); s.Do == "offer" && c.drafted(ctx, d) != "" { // there is one: it only has to go out
+			_, err := c.draftGoes(ctx, x, p.For, rs)
+			return err
+		}
 		if o, ok := c.offerFrom(ctx, x, s, texts); ok && s.Do == "offer" {
 			if _, ok := c.writes(ctx, x, in.By); ok {
 				p.Op, p.Kind, input = stepOffer, stepOffer, o

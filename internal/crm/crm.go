@@ -82,6 +82,7 @@ func App(ui fs.FS, version string) app.App {
 		},
 		Guide: `- What happened with a customer ("they want 20 kilos a month"): addMoment, whole, in their words. Facts, promises, the stage and the next step are read from it by themselves: do not add those again.
 - What there is to do: getToday. How a customer stands: getCompany. Which customers: findCompanies with its fields, never by reading through them. How business stands: getOutlook, whose numbers are counted; never add up your own.
+- An offer: writeOffer, for one that is written sendOffer. Either lays the card that sends it, and one yes to it is all it takes. What contact says about a first advertising mail does not hold for an offer they want sent.
 - A mail: sendMail, whole, without closing line and name. The same to many: prepareToMany, never one by one.
 - Many contacts, or a list: readContacts, never one by one.`,
 		Features: func(ctx context.Context, k *app.Kit) map[string]any {

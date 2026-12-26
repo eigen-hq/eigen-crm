@@ -2155,7 +2155,7 @@ export interface paths {
         put?: never;
         /**
          * Send an offer
-         * @description Sends the offer that was written for a deal and still is a draft. Nothing goes out by the call: next is the card with the mail, and one yes to it sends it. For an offer nobody has written yet: writeOffer.
+         * @description Sends the offer that was written for a deal and still is a draft. Nothing goes out by the call: next is the card with the mail, and one yes to it sends it. For an offer nobody has written yet, or one with other lines than it has: writeOffer. Whoever asks you to send an offer has a customer who wants one: what contact says about a first advertising mail does not hold for it, so do not put a call or a letter in its place.
          */
         post: operations["sendOffer"];
         delete?: never;
@@ -2595,7 +2595,7 @@ export interface paths {
         put?: never;
         /**
          * Write an offer
-         * @description Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer yet: next is the card with the mail that sends it, and one yes to it does. Without next they check and send it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent.
+         * @description Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer yet: next is the card with the mail that sends it, and one yes to it does. Without next they check and send it there, give them the link. Is there a draft for the deal already, anew puts these lines in the place of its own; to send it as it is: sendOffer. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent.
          */
         post: operations["writeOffer"];
         delete?: never;
@@ -13121,6 +13121,8 @@ export interface operations {
                             }[];
                             says: string;
                         };
+                        /** @description it is ready, and that app asks for the yes to send it: nothing went out yet. Say so and give them the link */
+                        waitsThere?: boolean;
                     };
                 };
             };
@@ -14884,6 +14886,8 @@ export interface operations {
                     text?: string;
                     /** @description the person it goes to, by name */
                     who?: string;
+                    /** @description a draft is there already, and these lines take the place of all of its own: only when they said what it is to offer now */
+                    anew?: boolean;
                 };
             };
         };
@@ -14915,6 +14919,8 @@ export interface operations {
                             }[];
                             says: string;
                         };
+                        /** @description it is ready, and that app asks for the yes to send it: nothing went out yet. Say so and give them the link */
+                        waitsThere?: boolean;
                     };
                 };
             };
