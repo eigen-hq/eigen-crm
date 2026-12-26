@@ -120,21 +120,26 @@ func job(s string) string {
 func (c *CRM) readPerson(_ context.Context, r *form.Reading) error {
 	reach(r, "mails", "phone", "mobile")
 	fresh := !strings.HasPrefix(r.About, "person/")
+	named, placed := false, false // by these words, also where the field is filled in by hand: then they are read all the same
 	for i, p := range r.Texts() {
-		if fresh && !r.Knows("name") {
+		if fresh && !named {
 			if g := aName.FindStringSubmatch(p); g != nil && (isHuman(g[1]) || len(strings.Fields(g[1])) > 1 && (g[2] == "" || job(g[2]) != "")) {
 				name, role := called(g[1], "")
 				r.Guess("name", name, g[1])
+				named = true
 				if role = cmp.Or(role, job(g[2])); role != "" && g[2] != "" {
 					r.Guess("role", role, g[2])
+					placed = true
 				}
 				continue
 			}
 		}
 		if j := job(p); j != "" {
 			r.Guess("role", j, p)
-		} else if fresh && i > 0 && !r.Knows("role") && len(strings.Fields(p)) < 5 {
+			placed = true
+		} else if fresh && i > 0 && !placed && len(strings.Fields(p)) < 5 {
 			r.Guess("role", p, p)
+			placed = true
 		}
 	}
 	return nil
@@ -182,7 +187,7 @@ func (c *CRM) readCustomer(_ context.Context, r *form.Reading) error {
 		n, _ := called(human, "")
 		r.Guess("person", n, human)
 	}
-	if other != "" && g != nil && g[2] == "" && !r.Knows("city") && len(strings.Fields(other)) == 1 {
+	if other != "" && g != nil && g[2] == "" && (r.Own("city") || !r.Knows("city")) && len(strings.Fields(other)) == 1 {
 		r.Guess("city", other, other)
 	}
 	return nil
