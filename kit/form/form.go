@@ -193,7 +193,7 @@ func (r *Reading) Texts() []string {
 var (
 	cuts  = regexp.MustCompile(`()[,;|\n]+|([.!?])\s+`)
 	ends  = regexp.MustCompile(`()\n+|([.!?]["“”»«)]?)\s+`)
-	short = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:\p{L}|\d+|dr|prof|hr|fr|mrs?|ms|st|str|nr|no|tel|mob|ca|inkl|exkl|bzw|evtl|ggf|dipl|ing)$`)
+	short = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:\p{L}|\d+|dr|prof|hr|fr|mrs?|ms|st|str|nr|no|tel|mob|ca|co|inkl|exkl|bzw|evtl|ggf|dipl|ing)$`)
 )
 
 // Longest is how much one may say to a form at once.

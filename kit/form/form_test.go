@@ -162,3 +162,11 @@ func TestPiecesAreCutWherePeopleCut(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+// "Co. KG" is one name and no end of a sentence.
+func TestANameWithAFullStop(t *testing.T) {
+	r := Reading{In: In{Words: "Das ist die Peters GmbH & Co. KG. Unsere Adresse"}}
+	if l := r.Pieces(); len(l) != 2 || l[0] != "Das ist die Peters GmbH & Co. KG" {
+		t.Errorf("%q", l)
+	}
+}
