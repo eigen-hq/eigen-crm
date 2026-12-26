@@ -428,6 +428,13 @@ func TestModelTalk(t *testing.T) {
 			}
 			return ""
 		}},
+		// Their page is in German. Whoever asks in English is answered in English.
+		{"how do things stand with the bakery?", "", func(d did) string {
+			if !has(d.text, `\b(the|they|is|are)\b`) || has(d.text, `\b(und|ist|nicht|noch|haben)\b`) {
+				return "asked in English, answered in German"
+			}
+			return ""
+		}},
 	}
 	var report strings.Builder
 	type res struct {
