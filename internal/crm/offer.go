@@ -47,6 +47,7 @@ type offerIn struct {
 	Per       Per    `json:"per,omitempty" jsonschema:"what the sum is per: once, month or year"`
 	Text      string `json:"text,omitempty" jsonschema:"a sentence below the lines, such as how often it is delivered"`
 	Who       string `json:"who,omitempty" jsonschema:"the person it goes to, by name"`
+	Anew      bool   `json:"anew,omitempty" jsonschema:"a draft is there already, and these lines take the place of all of its own: only when they said what it is to offer now"`
 }
 
 // Written is where the draft lies.
@@ -56,6 +57,8 @@ type Written struct {
 	DealID int64  `json:"dealId"`
 	// Next is the card that sends it.
 	Next *desk.Waiting `json:"next,omitempty" jsonschema:"the card that sends it to them; left out: it is checked and sent in that app"`
+	// There: that app asks for the yes itself, so nothing lies here.
+	There bool `json:"waitsThere,omitempty" jsonschema:"it is ready, and that app asks for the yes to send it: nothing went out yet. Say so and give them the link"`
 }
 
 // Card is what the agent shows below its answer.
@@ -70,14 +73,14 @@ func (c *CRM) offering() {
 	op.Enum(c.R, units...)
 	c.Jobs.Daily("offers", 5, -1, c.offersOut)
 	op.Add(c.R, op.Op{Name: "writeOffer", Kind: op.Write, Title: words.T{De: "Angebot geschrieben", En: "Wrote an offer"}, Does: words.T{De: "Angebot schreiben", En: "Write an offer"}, Lasting: words.T{De: "Der Entwurf bleibt in der anderen App.", En: "The draft stays in the other app."}.Both(),
-		About: "Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer yet: next is the card with the mail that sends it, and one yes to it does. Without next they check and send it there, give them the link. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent."},
+		About: "Writes the draft of an offer in the company's app for invoices, with this customer and these lines, and keeps with the deal which one it is. Nothing goes to the customer yet: next is the card with the mail that sends it, and one yes to it does. Without next they check and send it there, give them the link. Is there a draft for the deal already, anew puts these lines in the place of its own; to send it as it is: sendOffer. Quantities only as said, prices only from your own price list or what was agreed. The deal moves on by itself once it is sent."},
 		c.writeOffer)
 	type which struct {
 		CompanyID int64 `json:"companyId"`
 		DealID    int64 `json:"dealId,omitempty" jsonschema:"the deal it was written for; left out: the one under way"`
 	}
 	op.Add(c.R, op.Op{Name: "sendOffer", Kind: op.Write, Title: words.T{De: "Versand eines Angebots vorbereitet", En: "Prepared to send an offer"}, Does: words.T{De: "Angebot verschicken", En: "Send an offer"},
-		About: "Sends the offer that was written for a deal and still is a draft. Nothing goes out by the call: next is the card with the mail, and one yes to it sends it. For an offer nobody has written yet: writeOffer."},
+		About: "Sends the offer that was written for a deal and still is a draft. Nothing goes out by the call: next is the card with the mail, and one yes to it sends it. For an offer nobody has written yet, or one with other lines than it has: writeOffer. Whoever asks you to send an offer has a customer who wants one: what contact says about a first advertising mail does not hold for it, so do not put a call or a letter in its place."},
 		func(ctx context.Context, in which) (Written, error) {
 			x, err := c.company(ctx, in.CompanyID)
 			if err != nil {
@@ -90,8 +93,23 @@ func (c *CRM) offering() {
 			if d.Doc == "" {
 				return Written{}, fault.New(404, "no-offer", "Zu diesem Geschäft gibt es noch kein Angebot. | | Schreib erst eines.", "There is no offer for this deal yet. | | Write one first.").Then("writeOffer")
 			}
-			return c.toSend(ctx, x, d, desk.Proposal{Rank: 5})
+			w, err := c.toSend(ctx, x, d, desk.Proposal{Rank: 5})
+			if err != nil {
+				return w, err
+			}
+			return w, c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error { return c.offerInstead(ctx, x.ID, d.ID) })
 		})
+}
+
+// offerInstead takes what the app had come up with for this company off the desk: somebody sees to an offer for
+// them now, and beside it stands neither a second one nor another way to win the same deal.
+func (c *CRM) offerInstead(ctx context.Context, company, deal int64) error {
+	if _, _, err := c.DB.Exec(ctx, `UPDATE proposal SET state='gone', decided_at=? WHERE state IN ('open','later','timed','failed') AND op=? AND ref=? AND coalesce(json_extract(input,'$.dealId'),0) IN (0,?)`,
+		store.Now(), stepOffer, ref("company", company), deal); err != nil {
+		return err
+	}
+	_, err := c.settled(ctx, company)
+	return err
 }
 
 // toSend lays the card with the mail an offer goes out with, as the app it was written in words it.
@@ -106,7 +124,16 @@ func (c *CRM) toSend(ctx context.Context, x Company, d Deal, p desk.Proposal) (W
 	id := number(at, "document/")
 	w := Written{App: app.Title, URL: linkTo(app, "document", id), DealID: d.ID}
 	p.Ref = ref("company", x.ID)
-	p.Why = words.T{De: "Euer Angebot liegt als Entwurf in " + app.Title + ". Mit deinem Ja geht es mit dieser Mail an sie.", En: "Your offer is a draft in " + app.Title + ". With your yes it goes to them with this mail."}.Both()
+	why := words.T{De: "Euer Angebot liegt als Entwurf in " + app.Title + ". Mit deinem Ja geht es mit dieser Mail an sie.", En: "Your offer is a draft in " + app.Title + ". With your yes it goes to them with this mail."}
+	// An offer they asked for answers them; one nobody asked for is an advertisement, and rule.go is strict on
+	// those. Only the person knows which it is where nothing here says so: the card says what it takes for granted.
+	if people, err := c.peopleOf(ctx, x.ID); err == nil {
+		if k, err := c.contact(ctx, x, people); err == nil && k.Basis == "" {
+			why.De += " Ich gehe davon aus, dass sie danach gefragt haben."
+			why.En += " I take it that they asked for it."
+		}
+	}
+	p.Why = why.Both()
 	out, err := c.Agent.Elsewhere(ctx, agent.There{Tool: send, Input: map[string]any{"id": id}, App: app.Title, URL: w.URL}, p)
 	if err != nil {
 		return w, err
@@ -114,7 +141,13 @@ func (c *CRM) toSend(ctx context.Context, x Company, d Deal, p desk.Proposal) (W
 	if laid, ok := out.(desk.Proposal); ok {
 		now := desk.Waits(laid)
 		w.Next = &now
+		return w, nil
 	}
+	var there struct {
+		Waits bool `json:"waits"`
+	}
+	raw, _ := out.(json.RawMessage)
+	w.There = json.Unmarshal(raw, &there) == nil && there.Waits
 	return w, nil
 }
 
@@ -126,7 +159,7 @@ func (c *CRM) draftGoes(ctx context.Context, x Company, by string, rs []reason) 
 	if err != nil || !open || d.Doc == "" {
 		return false, nil
 	}
-	if count1(ctx, c, `proposal WHERE op=? AND ref=? AND for_sub=? AND state IN ('open','later','timed')`, agent.StepThere, ref("company", x.ID), by) > 0 {
+	if count1(ctx, c, `proposal WHERE op=? AND ref=? AND (for_sub=? OR by_sub<>'') AND state IN ('open','later','timed')`, agent.StepThere, ref("company", x.ID), by) > 0 {
 		return true, nil
 	}
 	p.Via, p.Lang = who.Auto, or(p.Lang, c.Lang())
@@ -208,34 +241,47 @@ func (c *CRM) writeOffer(ctx context.Context, in offerIn) (Written, error) {
 			"Das Angebot ließ sich nicht schreiben. | Die App für Angebote antwortet gerade nicht, oder dein Konto darf dort nicht hinein. Hier ist nichts verloren. | Versuch es gleich noch einmal, oder gib den Schritt weiter.",
 			"The offer could not be written. | The app for offers is not answering right now, or your account may not open it. Nothing is lost here. | Try again in a moment, or hand the step on.")
 	}
+	there := int64(0) // the draft these lines go into
 	if app.Name != "" && strings.HasPrefix(d.Doc, app.Name+"/") {
 		if p, err := c.docOf(ctx, d.Doc); err == nil && p.State == "draft" {
-			return Written{}, fault.New(409, "offer-there",
-				"Dazu gibt es schon einen Entwurf. | Er liegt in "+app.Title+" und ist noch nicht gesendet. | Ändere ihn dort, dann bleibt es bei einem, oder schick ihn so.",
-				"There is already a draft for this. | It is in "+app.Title+" and has not been sent. | Change it there, so there is only one, or send it as it is.").Then("sendOffer")
+			can := slices.Contains(app.Tools, app.Name+"_updateDocument")
+			if there = p.ID; !in.Anew || !can {
+				f := fault.New(409, "offer-there",
+					"Dazu gibt es schon einen Entwurf. | Er liegt in "+app.Title+" und ist noch nicht gesendet. | Schick ihn so, oder ändere ihn dort, dann bleibt es bei einem.",
+					"There is already a draft for this. | It is in "+app.Title+" and has not been sent. | Send it as it is, or change it there, so there is only one.").Then("sendOffer")
+				if can && !who.From(ctx).Via.Hand() {
+					f.Says.En += " sendOffer lays the card for it as it is. Did they say other lines, prices or quantities: writeOffer again with anew."
+				}
+				return Written{}, f
+			}
 		}
 	}
-	partner, party := c.buyer(ctx, app, x, in.Who)
 	lines := []map[string]any{}
 	total := int64(0)
 	for _, l := range in.Lines {
 		lines = append(lines, map[string]any{"title": strings.TrimSpace(l.Title), "qty": l.Qty, "unit": or(string(l.Unit), "piece"), "price": exact(int64(l.Price))})
 		total += cents(l.Qty * float64(l.Price) / 100)
 	}
-	draft := map[string]any{"kind": "quote", "title": or(strings.TrimSpace(in.Title), d.Title), "lines": lines}
+	draft := map[string]any{"title": or(strings.TrimSpace(in.Title), d.Title), "lines": lines}
 	if t := strings.TrimSpace(in.Text); t != "" {
 		draft["outro"] = t
 	}
 	if in.Who != "" {
 		draft["contact"] = in.Who
 	}
-	if partner != 0 {
-		draft["partner"] = partner
-	} else {
-		draft["customer"] = party
-	}
 	var made paper
-	if err := c.use(ctx, create, draft, &made); err != nil {
+	if there != 0 {
+		err = c.use(ctx, app.Name+"_updateDocument", map[string]any{"id": there, "change": draft}, &made)
+	} else {
+		draft["kind"] = "quote"
+		if partner, party := c.buyer(ctx, app, x, in.Who); partner != 0 {
+			draft["partner"] = partner
+		} else {
+			draft["customer"] = party
+		}
+		err = c.use(ctx, create, draft, &made)
+	}
+	if err != nil {
 		return Written{}, err
 	}
 	doc := app.Name + "/" + ref("document", made.ID)
@@ -254,10 +300,20 @@ func (c *CRM) writeOffer(ctx context.Context, in offerIn) (Written, error) {
 			return err
 		}
 		store.Note(ctx, ref("company", x.ID), x.Name)
-		did := words.T{De: "Angebot als Entwurf geschrieben", En: "Wrote an offer as a draft"}.In(c.Lang())
-		_, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": x.ID, "kind": string(Note), "dir": "none", "at": store.Now(), "by_sub": me(ctx), "source": "doc:" + doc,
-			"title": did, "gist": did + ": " + or(strings.TrimSpace(in.Title), d.Title)})
-		return err
+		did := words.T{De: "Angebot als Entwurf geschrieben", En: "Wrote an offer as a draft"}
+		if there != 0 {
+			did = words.T{De: "Entwurf des Angebots geändert", En: "Changed the draft of the offer"}
+		}
+		told := store.Set{"at": store.Now(), "by_sub": me(ctx), "title": did.In(c.Lang()), "gist": did.In(c.Lang()) + ": " + or(strings.TrimSpace(in.Title), d.Title)}
+		if id, err := store.One[int64](ctx, c.DB, `SELECT id FROM moment WHERE source=?`, "doc:"+doc); err == nil {
+			err = c.DB.Update(ctx, "moment", id, told)
+			return errors.Join(err, c.offerInstead(ctx, x.ID, d.ID))
+		}
+		told["company_id"], told["kind"], told["dir"], told["source"] = x.ID, string(Note), "none", "doc:"+doc
+		if _, err := c.DB.Insert(ctx, "moment", told); err != nil {
+			return err
+		}
+		return c.offerInstead(ctx, x.ID, d.ID)
 	})
 	if err != nil {
 		return Written{}, err

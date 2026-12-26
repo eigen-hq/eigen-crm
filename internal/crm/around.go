@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"net/url"
 	"slices"
@@ -753,8 +754,10 @@ func (c *CRM) docOf(ctx context.Context, doc string) (paper, error) {
 	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
 	var d paper
-	err := c.use(ctx, app+"_getDocument", map[string]any{"id": id}, &d)
-	return d, err
+	if err := c.use(ctx, app+"_getDocument", map[string]any{"id": id}, &d); err != nil {
+		return d, fmt.Errorf("%s_getDocument: %w", app, err) // that app itself says only what it does not know
+	}
+	return d, nil
 }
 
 // exact writes cents as the euros other apps take, without a detour over a fraction.
