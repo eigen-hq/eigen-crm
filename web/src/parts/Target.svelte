@@ -14,6 +14,7 @@
   const w = (n: number) => `${(n / full) * 100}%`;
   const until = $derived(lastMonth(g.quarter)), end = $derived(monthName(until));
   const starts = $derived(`${g.quarter.slice(0, 4)}-${String(Number(g.quarter.slice(6)) * 3 - 2).padStart(2, "0")}`);
+  const from = $derived(`${starts > new Date().toISOString().slice(0, 7) ? t("ab", "from") : t("seit", "since")} ${monthName(starts)}`);
   const of = (d: Deal) => (g.per === "once" ? worth(d).once : worth(d).year);
   const part = (d: Deal, n: number) => (g.per === "once" ? { once: n } : { year: n });
   const won = () => open({ title: t("Gewonnen in diesem Quartal", "Won in this quarter"), lines: () => deals.filter((d) => d.stage === "won" && d.stageAt >= starts && of(d)).map((d) => ({ d, ...part(d, of(d)) })) });
@@ -27,6 +28,7 @@
 </script>
 
 <section class="goal" aria-label={t("Das Ziel", "The goal")}>
+  <p class="mute small">{g.per === "once" ? t(`Neue Geschäfte ${from}, was einmal kommt`, `New business ${from}, what comes once`) : t(`Neue Geschäfte ${from}, auf ein Jahr gerechnet`, `New business ${from}, counted for a year`)}</p>
   <div class="bar" aria-hidden="true"><i class="won" style:width={w(got)}></i><i class="maybe" style:width={w(likely)}></i>{#if got + likely > g.amount}<u style:left={w(g.amount)}></u>{/if}</div>
   <div class="k">
     <button onclick={won}><i class="won"></i><b>{money(got)}</b>{t("gewonnen", "won")}</button>
@@ -37,7 +39,7 @@
   {#if g.close.length}
     <p class="close">
       <span>{g.short ? t("Das bringt am nächsten heran:", "This brings you closest:") : g.close.some((s) => s.on.slice(0, 7) > until) ? t(`Zu schaffen, wenn sie bis Ende ${end} zusagen:`, `Within reach if they say yes by the end of ${end}:`) : t("Damit wäre es geschafft:", "This would do it:")}</span>
-      {#each g.close as s (s.id)}<a class="tag" href="/companies/{s.companyId}"><Avatar name={s.company} company size={20} web={s.web} />{s.company}<Amount amount={s.per === "month" ? yearly(s) : s.amount} /></a>{/each}
+      {#each g.close as s (s.id)}<a class="tag" href="/companies/{s.companyId}"><Avatar name={s.company} company size={20} web={s.web} />{s.company}<Amount amount={s.per === "month" ? yearly(s) : s.amount} per={s.per === "once" ? "once" : "year"} /></a>{/each}
       {#if g.short}<span>{t(`Auch dann fehlen ${round(g.short)}.`, `Even then ${round(g.short)} is missing.`)}{" "}<a class="lk" href="/find">{t("Neue Kunden finden", "Find new customers")}</a></span>{/if}
     </p>
   {/if}

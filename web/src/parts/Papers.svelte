@@ -30,11 +30,11 @@
   const items = (p: Paper): Item[] => [
     { label: t("Neue Fassung geben", "Add a new version"), press: () => choose(p) },
     ...(papers.length > 1 ? [{ label: t("Ersetzt eine andere", "Replaces another one"), press: () => (joins = p) }] : []),
-    { label: t("Name und Beschreibung ändern", "Change name and description"), press: () => ((name = p.name), (about = p.about ?? ""), (named = p)) },
     ...(p.got || p.old ? [{ label: t("Wer sie hat", "Who has it"), press: () => (held = p) }] : []),
     "-",
     { label: t("Herausnehmen", "Remove it"), press: () => void drop(p) },
   ];
+  const change = (p: Paper) => ((name = p.name), (about = p.about ?? ""), (named = p));
   const ext = (n: string) => (/\.([a-z0-9]{1,4})$/i.exec(n)?.[1] ?? "").toUpperCase();
   const look = (p: Paper) => (p.mime === "application/pdf" ? `${fileURL(p.fileId)}/pages/1?width=600` : p.mime.startsWith("image/") ? fileURL(p.fileId) : "");
 
@@ -71,7 +71,7 @@
             </button>
             <div class="top"><h3>{p.name}</h3><Menu class="dots" label={t(`Mehr zu ${p.name}`, `More about ${p.name}`)} items={items(p)}><Icon name="dots" size={16} /></Menu></div>
             {#if p.about}<p>{p.about}</p>{/if}
-            <small>{sinceDay(p.since).replace(/^./, (x) => x.toUpperCase())}{#if p.got}{t(`, bei ${some(p.got, "Kunden", "Kunden")}`, `, with ${some(p.got, "customer", "customers")}`)}{/if}</small>
+            <small>{sinceDay(p.since).replace(/^./, (x) => x.toUpperCase())}{#if p.got}{t(`, bei ${some(p.got, "Kunden", "Kunden")}`, `, with ${some(p.got, "customer", "customers")}`)}{/if}{" "}<button type="button" class="lk" aria-label={t(`Ändern: ${p.name}`, `Change: ${p.name}`)} onclick={() => change(p)}>{t("Ändern", "Change")}</button></small>
             {#if p.twin}
               {@const old = papers.find((x) => x.id === p.twin)}
               {#if old}<button type="button" class="b" disabled={doing.now} onclick={() => join(p, old)}>{t("Ersetzt die ältere", "Replaces the older one")}</button>{/if}

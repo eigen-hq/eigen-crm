@@ -37,7 +37,7 @@
       {#each ps as p (p.id)}
         <li>
           <span class="mid"><b>{p.title}</b><small>{p.state === "timed" ? t(`Zugesagt, geht um ${time(p.until ?? "")} los`, `Agreed, starts at ${time(p.until ?? "")}`) : plain(p.why ?? "")}</small></span>
-          <button class="b" disabled={doing.now} onclick={() => back(p)}>{p.state === "timed" ? t("Doch noch nicht", "Not yet after all") : t("Jetzt zeigen", "Show now")}</button>
+          <button class="b" disabled={doing.now} onclick={() => back(p)}>{p.state === "timed" ? t("Anhalten", "Stop it") : t("Jetzt zeigen", "Show now")}</button>
         </li>
       {/each}
     </ul>

@@ -3,11 +3,13 @@ package crm
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/eigen-hq/eigen-kit/ai"
+	"github.com/eigen-hq/eigen-kit/form"
 	"github.com/eigen-hq/eigen-kit/op"
 )
 
@@ -276,6 +278,9 @@ func demoDays(ask string, result func(tool string) (string, bool)) (ai.Msg, bool
 		if m.Last != nil {
 			b.WriteString("\n- Zuletzt: " + or(m.Last.Gist, m.Last.Title))
 		}
+		if m.Agreed != nil {
+			b.WriteString("\n- Vereinbart: " + m.Agreed.Text)
+		}
 		for _, p := range m.Ours {
 			b.WriteString("\n- Von uns offen: " + p.Text)
 		}
@@ -342,4 +347,43 @@ func demoWritten(day string) string {
 		return day
 	}
 	return strings.TrimLeft(p[2], "0") + "." + strings.TrimLeft(p[1], "0") + "."
+}
+
+var invites = regexp.MustCompile(`(?i)^\s*(?:lade?|invite)\s+([^:]+?)(?:\s+ein)?:\s*(.+)$`)
+
+// demoInvites writes the invitation somebody asked for on a company's page: "Lade Frau Sommer ein: Verkostung,
+// am Freitag um 10:00 Uhr, bei euch".
+func demoInvites(ask, page string, result func(string) (string, bool)) (ai.Msg, bool) {
+	g := invites.FindStringSubmatch(ask)
+	if g == nil {
+		return ai.Msg{}, false
+	}
+	id, _ := strconv.ParseInt(page, 10, 64)
+	r, ok := result("getCompany")
+	if !ok {
+		return call("getCompany", map[string]any{"id": id}), true
+	}
+	if _, ok := result("sendMail"); ok {
+		return say("Die Einladung liegt bereit. Mit deinem Ja geht sie raus, und der Termin steht dann hier."), true
+	}
+	var w Whole
+	_ = json.Unmarshal([]byte(strings.TrimSuffix(r, "… [cut here: ask for less or for the next part]")), &w)
+	i := slices.IndexFunc(w.People, func(p Person) bool { return len(p.Mails) > 0 && strings.Contains(g[1], p.Name) })
+	if i < 0 {
+		i = slices.IndexFunc(w.People, func(p Person) bool { return len(p.Mails) > 0 && p.Left == "" })
+	}
+	day, at := form.Days(g[2], demoNow()), form.Times(g[2])
+	if i < 0 || len(day) == 0 || len(at) == 0 {
+		return ai.Msg{}, false
+	}
+	title, rest, _ := strings.Cut(g[2], ",")
+	_, place, _ := strings.Cut(rest, at[0].Quote)
+	if at[0].To == "" {
+		at[0].To = at[0].From
+	}
+	from, _ := time.Parse("15:04", at[0].From)
+	to, _ := time.Parse("15:04", at[0].To)
+	meet := map[string]any{"title": title, "start": day[0].First + " " + at[0].From, "minutes": int(to.Sub(from).Minutes()), "place": strings.Trim(place, " ,.")}
+	return call("sendMail", map[string]any{"companyId": id, "to": w.People[i].Mails[:1], "subject": title, "meeting": meet, "why": "Du willst sie einladen.",
+		"text": "Guten Tag " + w.People[i].Name + ",\n\nzu diesem Termin lade ich Sie gern ein. Die Einladung liegt bei.\n\nPasst Ihnen die Zeit? Wenn nicht, nennen Sie mir gern eine andere."}), true
 }

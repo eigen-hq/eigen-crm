@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -47,6 +48,10 @@ func (c *CRM) forms() {
 		}, Rules: readCompany},
 		form.Form{Name: "goal", About: "How much new business they want to win in a quarter.", Rules: c.readGoal, Rest: c.restPer},
 		form.Form{Name: "promise", About: "Something promised between us and a customer.", Rules: c.readPromise},
+		form.Form{Name: "meeting", About: "A meeting with a customer.", Fields: []form.Field{
+			{Name: "title", About: "what it is about, in a few words, without who, when and where"},
+			{Name: "place", About: "where it is, if they say so"},
+		}, Rules: c.readMeeting, Rest: c.restMeeting},
 	)
 }
 
@@ -401,6 +406,126 @@ func (c *CRM) readPromise(_ context.Context, r *form.Reading) error {
 	}
 	if len(l) > 0 {
 		r.Guess("text", strings.Join(l, ", "), l[0])
+	}
+	return nil
+}
+
+var (
+	atTheirs = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(bei (?:ihnen|ihm|ihr|denen)|vor ort|(?:at|to) (?:their|his|her) (?:place|office)|on site)(?:$|[^\p{L}])`)
+	atOurs   = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(bei uns|hier im haus|(?:at|to) our (?:place|office)|with us)(?:$|[^\p{L}])`)
+	byPhone  = regexp.MustCompile(`(?i)(?:^|[^\p{L}])((?:am|per) telefon|telefonisch|(?:by|on the) phone)(?:$|[^\p{L}])`)
+	byVideo  = regexp.MustCompile(`(?i)(?:^|[^\p{L}])((?:per |über |als |by |on |via )?(?:videoanruf|videocall|video call|video|teams|zoom|online))(?:$|[^\p{L}])`)
+	atSome   = regexp.MustCompile(`(?:^|\s)((?:[Ii]m|[Ii]n der|[Ii]n den|[Aa]uf der|[Aa]m|[Aa]t the|[Aa]t)\s+(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+){0,2}))`)
+	// withWho is what names somebody at the end of a piece: "Verkostung mit Frau Kessler".
+	withWho  = regexp.MustCompile(`(?i)(?:^|\s+)(?:mit|with)(?:\s+(?:herrn?|frau|mr\.?|mrs\.?|ms\.?|dr\.?|\||ihnen|ihm|ihr|them|him|her|und|and|\p{Lu}[\p{L}'’-]+))*\s*$`)
+	aMeeting = regexp.MustCompile(`(?i)^(?:(?:ein|der|neuer|a|the|new)\s+)?(?:termin|treffen|meeting|appointment)$`)
+)
+
+// readMeeting reads "Donnerstag um 10 bei ihnen, Verkostung mit Frau Kessler".
+func (c *CRM) readMeeting(ctx context.Context, r *form.Reading) error {
+	for _, d := range form.Days(r.Words, r.Today) {
+		r.Said("day", d.First, d.Quote)
+	}
+	if l := form.Times(r.Words); len(l) > 0 {
+		l[0].From, l[0].To = byDay(l[0].From, l[0].Quote), byDay(l[0].To, l[0].Quote)
+		r.Said("from", l[0].From, l[0].Quote)
+		if l[0].To != "" {
+			r.Said("to", l[0].To, l[0].Quote)
+		} else if t := form.Lengths(r.Words); len(t) > 0 {
+			if at, err := time.Parse("15:04", l[0].From); err == nil {
+				if end := at.Add(time.Duration(t[0].Minutes) * time.Minute); end.Day() == at.Day() {
+					r.Said("to", end.Format("15:04"), t[0].Quote)
+				}
+			}
+		}
+	}
+	x, err := c.about(ctx, r)
+	if err != nil {
+		return err
+	}
+	if g := atTheirs.FindStringSubmatch(r.Words); g != nil {
+		place := strings.TrimSpace(strings.Trim(x.Street+", "+strings.TrimSpace(x.Zip+" "+x.City), ", "))
+		r.Said("place", cmp.Or(place, x.Name), g[1])
+	} else if g := atOurs.FindStringSubmatch(r.Words); g != nil {
+		r.Said("place", said(ctx, "Bei uns", "At our place"), g[1])
+	} else if g := byPhone.FindStringSubmatch(r.Words); g != nil {
+		r.Said("place", said(ctx, "Am Telefon", "By phone"), g[1])
+	} else if g := byVideo.FindStringSubmatch(r.Words); g != nil {
+		r.Said("place", "Video", g[1])
+	} else if g := aStreet.FindStringSubmatch(r.Words); g != nil {
+		r.Said("place", capital(strings.TrimSpace(g[1])), g[1])
+	} else if g := atSome.FindStringSubmatch(r.Left()); g != nil {
+		r.Guess("place", capital(g[1]), g[1])
+	}
+	if x.ID != 0 {
+		ids, err := c.mentioned(ctx, x.ID, r.Words)
+		if err != nil {
+			return err
+		}
+		if q := c.calledBy(ctx, x.ID, ids, r.Words); q != "" {
+			r.Said("personIds", ids, q)
+		}
+	}
+	for _, p := range r.Texts() {
+		p = strings.TrimSpace(withWho.ReplaceAllString(loose.ReplaceAllString(p, ""), ""))
+		if len([]rune(p)) > 2 && !aMeeting.MatchString(p) {
+			r.Guess("title", capital(p), p)
+			break
+		}
+	}
+	return nil
+}
+
+// byDay is the hour people mean when they meet: "um 3" is in the afternoon. Whoever writes 03:00 or 3 am means it.
+func byDay(at, quote string) string {
+	if at < "01" || at >= "06" || strings.Contains(quote, "0"+at[1:2]) || strings.Contains(strings.ToLower(quote), "am") {
+		return at
+	}
+	return string(at[0]+1) + string(at[1]+2) + at[2:]
+}
+
+// about is the company a form is for.
+func (c *CRM) about(ctx context.Context, r *form.Reading) (Company, error) {
+	n, ok := strings.CutPrefix(r.About, "company/")
+	id, err := strconv.ParseInt(n, 10, 64)
+	if !ok || err != nil {
+		return Company{}, nil
+	}
+	return c.company(ctx, id)
+}
+
+// calledBy is the word in a sentence that names one of them.
+func (c *CRM) calledBy(ctx context.Context, company int64, ids []int64, s string) string {
+	people, err := c.peopleOf(ctx, company)
+	if err != nil {
+		return ""
+	}
+	for _, p := range people {
+		if !contains(ids, p.ID) {
+			continue
+		}
+		for _, w := range strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && r != '-' }) {
+			if len(w) > 2 && slices.ContainsFunc(strings.Fields(p.Name), func(n string) bool { return strings.EqualFold(n, w) }) {
+				return w
+			}
+		}
+	}
+	return ""
+}
+
+func (c *CRM) restMeeting(ctx context.Context, r *form.Reading) error {
+	x, err := c.about(ctx, r)
+	if err != nil || x.ID == 0 {
+		return err
+	}
+	r.Assume("title", said(ctx, "Termin mit "+x.Name, "Meeting with "+x.Name), words.T{De: "worum es geht, hat noch niemand gesagt", En: "nobody said yet what it is about"})
+	people, err := c.peopleOf(ctx, x.ID)
+	if err != nil {
+		return err
+	}
+	people = slices.DeleteFunc(people, func(p Person) bool { return p.Left != "" })
+	if len(people) == 1 {
+		r.Assume("personIds", []int64{people[0].ID}, words.T{De: people[0].Name + " ist dabei", En: people[0].Name + " is there"})
 	}
 	return nil
 }

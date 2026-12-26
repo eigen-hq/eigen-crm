@@ -42,7 +42,7 @@
       {:else if same.length}
         <p class="t2 small">{same.length > 1 ? t("Ähnliche gibt es schon. Sind es die?", "Similar ones are here already. Is it one of them?") : t("Das gibt es schon. Sind sie es?", "This one is here already. Is it them?")}</p>
         <div class="rows">{#each same as x (x.id)}<a class="row" href="/companies/{x.id}"><Avatar name={x.name} company={!x.sole} size={32} web={x.domain || x.website} /><span class="mid"><b class="cut">{x.name}</b><small class="cut">{x.hit || [x.industry, x.city].filter(Boolean).join(", ")}</small></span></a>{/each}</div>
-      {:else}<p class="mute small">{t("Der Name genügt. Ob das ein Mensch oder eine Firma ist, erkenne ich selbst, und was fehlt, suche ich in euren Mails und auf ihrer Webseite.", "The name is enough. Whether it is a person or a company I can tell, and what is missing I look for in your mail and on their website.")}</p>{/if}
+      {:else}<p class="mute small">{t("Der Name genügt. Ob das ein Mensch oder eine Firma ist, erkenne ich selbst, und was fehlt, suche ich in euren Mails und auf ihrer Webseite.", "The name is enough. Whether it is a person or a company I can tell, and what is missing I look for in your mail and on their website.")}{" "}<a class="lk" href="/list">{t("Lieber eine Visitenkarte fotografieren", "Take a photo of a business card instead")}</a></p>{/if}
     </div>
   </form>
   {#snippet foot()}<button class="b p l" form="new" disabled={doing.now || !(word || said.words.trim())}>{t("Eintragen", "Add")}</button><button class="b l" type="button" onclick={onclose}>{t("Abbrechen", "Cancel")}</button>{/snippet}

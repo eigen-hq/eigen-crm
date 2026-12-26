@@ -7,7 +7,7 @@
   const next = $derived(new Date(Date.UTC(Number(input.month.slice(0, 4)), Number(input.month.slice(5)), 15)).toISOString().slice(0, 7));
   const kinds = $derived(
     (["year", "once"] as const)
-      .map((k) => ({ k, said: input.said[k] as Range, came: input.came[k] as number, next: input.next[k] as Range, unit: k === "year" ? t("Im Jahr", "A year") : t("Einmal", "One time") }))
+      .map((k) => ({ k, said: input.said[k] as Range, came: input.came[k] as number, next: input.next[k] as Range, unit: k === "year" ? t("Neue Geschäfte, auf ein Jahr gerechnet", "New business, counted for a year") : t("Neue Geschäfte, was einmal kommt", "New business, what comes once") }))
       .filter((x) => x.said.high || x.came || x.next.high),
   );
 </script>
@@ -15,7 +15,7 @@
 {#each kinds as x (x.k)}
   {@const top = Math.max(1, x.said.high, x.came, x.next.high) * 1.04}
   <dl class="paper">
-    {#if kinds.length > 1}<p class="mute small">{x.unit}</p>{/if}
+    <p class="mute small">{x.unit}</p>
     <div><dt>{t(`Erwartet im ${monthName(input.month)}`, `Expected in ${monthName(input.month)}`)}</dt><dd>{span(x.said)}</dd><i aria-hidden="true"><u class="maybe" style:left="{(x.said.low / top) * 100}%" style:width="{((x.said.high - x.said.low) / top) * 100}%"></u></i></div>
     <div><dt>{t("Gekommen", "Came")}</dt><dd><b>{money(x.came)}</b></dd><i aria-hidden="true"><u class="came" style:width="{(x.came / top) * 100}%"></u></i></div>
     <div><dt>{t(`Erwartet im ${monthName(next)}`, `Expected in ${monthName(next)}`)}</dt><dd>{span(x.next)}</dd><i aria-hidden="true"><u class="maybe" style:left="{(x.next.low / top) * 100}%" style:width="{((x.next.high - x.next.low) / top) * 100}%"></u></i></div>

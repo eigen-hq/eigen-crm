@@ -478,7 +478,7 @@ func (c *CRM) companies() {
 	op.Add(c.R, op.Op{Name: "getCompany", Kind: op.Read, Brief: briefCompany, Title: words.T{De: "Firma ansehen", En: "See a company"},
 		About: "Everything about one company: address and billing data, people, deals, what was said, facts with their proof, promises both ways, meetings to come, the prepared steps that wait or why none does, and how one may approach them. Their invoices, offers and requests in the other apps: getAround. By number, name, domain or a mail address there."}, c.wholePage)
 	c.newcomers()
-	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Brief: briefOneCompany, Title: words.T{De: "Firma geändert", En: "Changed a company"}, Does: words.T{De: "Firma ändern", En: "Change a company"},
+	op.Add(c.R, op.Op{Name: "updateCompany", Kind: op.Write, Said: []string{"name", "website", "domain", "street", "zip", "city", "phone", "vat", "billingMail"}, Retold: []string{"about", "industry", "size", "came"}, Brief: briefOneCompany, Title: words.T{De: "Firma geändert", En: "Changed a company"}, Does: words.T{De: "Firma ändern", En: "Change a company"},
 		About: "Changes a company's details. Only the fields given change; an empty text clears one. What is set here stays: the AI does not write over it later."},
 		func(ctx context.Context, in companyUpdate) (Company, error) {
 			x, err := c.company(ctx, in.ID)

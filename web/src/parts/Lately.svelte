@@ -9,10 +9,11 @@
   const place = (s: string) => stages.findIndex((x) => x.id === s);
   const heads: Record<Moved["what"], string> = { won: t("Gewonnen", "Won"), lost: t("Abgesagt", "Lost"), on: t("Einen Schritt weiter", "A step on"), slipped: t("Später als gedacht", "Later than thought"), amount: t("Anderer Betrag", "Another amount"), new: t("Neu dazu", "New") };
   const groups = $derived((Object.keys(heads) as Moved["what"][]).map((what) => ({ what, of: o.moved.filter((m) => m.what === what) })).filter((g) => g.of.length));
+  const per = (p?: string) => (p === "month" ? t(" im Monat", " a month") : p === "year" ? t(" im Jahr", " a year") : p === "once" ? t(" einmal", " once") : "");
   const how = (m: Moved) => {
     const d = m.deal, now = say(stage(d.stage)!.name);
     if (m.what === "slipped") return t(`Entscheidung ${shortDay(d.closeOn!)} statt ${shortDay(m.wasOn!)}`, `Decision ${shortDay(d.closeOn!)} instead of ${shortDay(m.wasOn!)}`);
-    if (m.what === "amount") return t(`${money(d.amount ?? 0)} statt ${money(m.wasAmount ?? 0)}`, `${money(d.amount ?? 0)} instead of ${money(m.wasAmount ?? 0)}`);
+    if (m.what === "amount") return t(`${money(d.amount ?? 0)}${per(d.per)} statt ${money(m.wasAmount ?? 0)}`, `${money(d.amount ?? 0)}${per(d.per)} instead of ${money(m.wasAmount ?? 0)}`);
     if ((m.what === "won" || m.what === "lost") && d.reason) return d.reason;
     return m.from ? `${say(stage(m.from)!.name)}, ${t("jetzt", "now")} ${now}` : d.title;
   };

@@ -177,7 +177,7 @@ func (c *CRM) mentioned(ctx context.Context, company int64, text string) (out []
 }
 
 func (c *CRM) moments() {
-	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Brief: briefOneMoment, Title: words.T{De: "Festgehalten", En: "Noted"}, Does: words.T{De: "Festhalten, was war", En: "Note what happened"},
+	op.Add(c.R, op.Op{Name: "addMoment", Kind: op.Write, Said: []string{"place"}, Retold: []string{"text"}, Brief: briefOneMoment, Title: words.T{De: "Festgehalten", En: "Noted"}, Does: words.T{De: "Festhalten, was war", En: "Note what happened"},
 		About: "Keeps something that happened with a company: a call, a meeting (also one to come), a note, a message or a letter. Give the whole story in text as the person told it. A mail or chat somebody pastes or forwards is a note, with its day in at and who wrote it in text. Facts, promises and the next step are then read from it by themselves, a few seconds later (getUnderstood): do not add those again."},
 		func(ctx context.Context, in momentIn) (Moment, error) {
 			x, err := c.company(ctx, in.CompanyID)
@@ -226,6 +226,11 @@ func (c *CRM) moments() {
 			}
 			if !at.After(time.Now()) && (strings.TrimSpace(in.Text) != "" || len(files) > 0) {
 				c.now(ctx, x.ID)
+			}
+			if in.Kind == Meeting && at.After(time.Now()) && at.Before(time.Now().Add(soonest)) { // soon: it is prepared now, not with the next look at the clock
+				if err := c.Jobs.Add(ctx, "brief", ref("moment", id), one{id}, time.Time{}); err != nil {
+					return Moment{}, err
+				}
 			}
 			m, err := c.moment(ctx, id)
 			m.Note = c.clash(ctx, m)

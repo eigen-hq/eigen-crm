@@ -160,7 +160,7 @@
     <search class="bar" class:over>
       <label class="find"><Icon name="search" size={18} /><input type="search" bind:value={q} placeholder={t("Name, Ort, Nummer, oder: Kunden in Hamburg ab 1.000 € im Monat", "Name, place, number, or: customers in Hamburg above €1,000 a month")} aria-label={t("Firma, Mensch, Ort oder Telefonnummer finden", "Find a company, person, place or phone number")} onkeydown={(e) => e.key === "Enter" && !e.isComposing && enter()} /></label>
       {#if v.total > 7}<button class="b l round" class:p={more} aria-expanded={more} aria-label={t("Eingrenzen", "Narrow down")} title={t("Eingrenzen", "Narrow down")} onclick={() => (more = !more)}><Icon name="sliders" size={16} /></button>{/if}
-      <Menu class="b l round" label={t("Dazu", "Add")} items={[{ label: t("Neuer Kunde", "New customer"), press: () => (add = "") }, { label: t("Liste hereinholen", "Bring in a list"), hint: t("Excel, Kontakte, Exporte", "Excel, contacts, exports"), press: bringList }, { label: t("Visitenkarte oder Signatur", "Business card or signature"), hint: t("Ein Foto oder der Text", "A photo or the text"), press: () => void go("/list") }]}><Icon name="plus" size={16} /></Menu>
+      <button class="b l new" aria-label={t("Neuer Kunde", "New customer")} onclick={() => (add = "")}><Icon name="plus" size={16} /><span>{t("Neuer Kunde", "New customer")}</span></button>
     </search>
     <div class="ways" {@attach holds("companies/ways", !!team.value || !!team.fault)}>
       <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Show which ones?")}>
@@ -190,7 +190,7 @@
           <h2>{#if !all.value}&nbsp;{:else if !total}{nobody}{:else if !asked}{t(`Alle ${some(total, "Firma", "Firmen")}`, `All ${some(total, "company", "companies")}`)}{:else}{some(total, t("Firma", "company"), t("Firmen", "companies"))}{/if}</h2>
           {#if total}<span class="acts">
             {#if total > 1}<button class="b" onclick={() => writeTo(total, asked ? now : { all: true })}><Icon name="mail" size={14} />{t("Diesen schreiben", "Write to these")}</button>{/if}
-            <button class="b" onclick={bringList}><Icon name="plus" size={14} />{t("Excel hereinholen", "Bring in Excel")}</button>
+            <button class="b" onclick={bringList}><Icon name="plus" size={14} />{t("Liste hereinholen", "Bring in a list")}</button>
             <button class="b" onclick={() => (out = true)}><Icon name="files" size={14} />{t("Excel mitnehmen", "Export to Excel")}</button>
           </span>{/if}
         </div>
@@ -266,6 +266,17 @@
     color: var(--ink);
     font-size: var(--t-lead);
     text-overflow: ellipsis;
+  }
+  /* On a phone the plus alone says it, beside the search. */
+  @media (max-width: 45em) {
+    .new {
+      width: var(--h-l);
+      padding: 0;
+      justify-content: center;
+    }
+    .new span {
+      display: none;
+    }
   }
   .ways {
     display: flex;

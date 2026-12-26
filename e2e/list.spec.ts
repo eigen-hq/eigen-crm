@@ -11,7 +11,7 @@ Summe;3;;;;;;;;`;
 test("a list comes in as a whole, is found by its numbers, and is taken back as a whole", async ({ page }) => {
   await page.goto("/companies");
   // One press, the file, and what comes of it stands there.
-  const [window] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Excel hereinholen" }).click()]);
+  const [window] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Liste hereinholen" }).click()]);
   await window.setFiles({ name: "Kunden.csv", mimeType: "text/csv", buffer: Buffer.from(list) });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2 Firmen kommen dazu.");
   await expect(page.getByRole("heading", { name: "Segelschule Alsterwind GmbH" })).toBeVisible();

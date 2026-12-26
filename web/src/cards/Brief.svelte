@@ -2,7 +2,7 @@
   // Two minutes before a meeting, on a phone, on the way there: when and
   // where, who comes, what was said last, what is owed on either side, and
   // what to come away with.
-  import { ago, data, day, daysTo, t, time } from "@cell/app";
+  import { ago, data, day, daysTo, say, t, time } from "@cell/app";
   import Avatar from "@cell/app/Avatar.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, dayOnly, hour, kinds, toCome } from "../api";
@@ -25,13 +25,15 @@
   });
   const mins = $derived(m ? Math.round((new Date(m.at).getTime() - now) / 60_000) : 0);
   const soon = $derived(mins > 0 && mins < 100 ? t(`in ${mins} Minuten`, `in ${mins} minutes`) : mins <= 0 && mins > -60 ? t("läuft gerade", "going on now") : daysTo(m?.at ?? "") === 0 ? t("heute", "today") : day(m?.at ?? ""));
+  /** The last talk is the one something was agreed in: said once. */
+  const same = $derived(!!v?.agreed && v.agreed.momentId === v.last?.id);
   const join = $derived(!!v?.way?.includes("://"));
   const there = $derived(v?.way && !join ? way(v.way) : (v?.way ?? ""));
 </script>
 
 {#if v && m}
   <div class="top">
-    <p class="at"><b>{dayOnly(m) ? day(m.at) : time(m.at)}</b><span>{dayOnly(m) ? hour(m) : soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
+    <p class="at"><b>{dayOnly(m) ? day(m.at) : time(m.at)}</b><span>{#if input.companyId && m.title}<strong>{m.title}</strong>{/if}{dayOnly(m) ? hour(m) : soon}{#if m.place && !join}<small>{m.place}</small>{/if}</span></p>
     {#if there && !done}<a class="b" href={there} target="_blank" rel="noreferrer"><Icon name={join ? "out" : "map"} size={14} />{join ? t("Dazukommen", "Join") : t("Weg dorthin", "Directions")}</a>{/if}
     {#if v.phone && !done && mins < 180 && !dayOnly(m)}<Phone class="b" phone={v.phone} companyId={m.companyId!} company={m.company ?? ""} who={v.guests.find((g) => g.phone === v.phone)?.name}><Icon name="phone" size={14} />{t("Anrufen, wenn es später wird", "Call if you are late")}</Phone>{/if}
   </div>
@@ -41,6 +43,13 @@
     <section>
       <h3>{t("Was du mitnehmen solltest", "What to get out of it")}</h3>
       <ol>{#each points as x, i (i)}<li><span class="nr" aria-hidden="true">{i + 1}</span><span>{x}</span></li>{/each}</ol>
+    </section>
+  {/if}
+  {#if v.agreed}
+    {@const a = v.agreed}
+    <section>
+      <h3>{t("Zuletzt vereinbart", "Agreed last")}</h3>
+      <button class="last" onclick={() => (moment = a.momentId)}><Icon name={kinds[a.kind].icon} size={16} /><span>{a.text}<small><u class="lk">{say(kinds[a.kind].name)}, {ago(a.at)}</u>{#if same && v.last?.gist}: {v.last.gist}{/if}</small></span></button>
     </section>
   {/if}
   {#if v.guests.length}
@@ -57,10 +66,11 @@
       </div>
     </section>
   {/if}
-  {#if v.last}
+  {#if v.last && !same}
+    {@const l = v.last}
     <section>
       <h3>{t("Zuletzt", "Last time")}</h3>
-      <button class="last" onclick={() => (moment = v.last!.id)}><Icon name={kinds[v.last.kind].icon} size={16} /><span>{v.last.gist || v.last.title}<small>{ago(v.last.at)}</small></span></button>
+      <button class="last" onclick={() => (moment = l.id)}><Icon name={kinds[l.kind].icon} size={16} /><span>{l.gist || l.title}<small><u class="lk">{say(kinds[l.kind].name)}, {ago(l.at)}</u></small></span></button>
     </section>
   {/if}
   {#if v.ours.length || v.theirs.length}
@@ -98,6 +108,10 @@
   .at span {
     display: grid;
     line-height: 1.35;
+  }
+  /* The card on the desk is named after the company: what it is about stands here. */
+  .at strong {
+    font-weight: 600;
   }
   small {
     color: var(--mute);
@@ -179,6 +193,9 @@
   }
   .last small {
     display: block;
+  }
+  .last u {
+    text-decoration: none;
   }
   .owe {
     display: grid;
