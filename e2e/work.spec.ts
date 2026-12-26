@@ -330,3 +330,26 @@ test("what changes while a page is still loading is not missed", async ({ page }
   expect((await page.request.post("/api/addPromise", { data: { companyId: 1, text: "Muster nach Blankenese bringen", due: "2030-01-02", ours: true } })).ok()).toBe(true);
   await expect(page.getByText("Muster nach Blankenese bringen")).toBeVisible();
 });
+
+test("what one wants by oneself begins at the top, and nothing stands there twice", async ({ page }) => {
+  await page.goto("/");
+  const list = page.getByRole("toolbar", { name: "Was bereitliegt" });
+  await expect(list.getByText("Zuerst", { exact: true })).toBeVisible();
+  // A promise that a step on the desk keeps is not told again below.
+  const { cards, ours } = (await (await page.request.post("/api/getToday", { data: {} })).json()) as { cards: { proposal: { input: { promiseId?: number } } }[]; ours: { id: number; text: string }[] };
+  const held = ours.filter((p) => cards.some((c) => c.proposal.input.promiseId === p.id)), rest = ours.filter((p) => !held.includes(p));
+  for (const p of rest) await expect(page.locator(".rest").getByText(p.text).first()).toBeVisible();
+  for (const p of held) await expect(page.locator(".rest").getByText(p.text)).toHaveCount(0);
+  await page.getByRole("button", { name: "Neuer Kunde" }).click();
+  await expect(page.getByRole("dialog", { name: "Neuer Kunde" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // The sentence is begun, one goes on with it.
+  await page.getByRole("button", { name: "Anruf notieren" }).click();
+  const line = page.getByRole("textbox").last();
+  await expect(line).toBeFocused();
+  await expect(line).toHaveValue("Gerade gesprochen mit ");
+  await line.press("End");
+  await line.pressSequentially("Jan von Werft 9, er nimmt 40 Kilo.");
+  await line.press("Enter");
+  await expect(page.getByText(/^Ist festgehalten bei/)).toBeVisible();
+});

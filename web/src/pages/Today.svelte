@@ -5,7 +5,6 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
-  import Log from "@cell/app/Log.svelte";
   import Menu from "@cell/app/Menu.svelte";
   import type { Me } from "@cell/app";
   import Proposal from "@cell/app/Proposal.svelte";
@@ -14,17 +13,20 @@
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { tick, untrack } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { bringList } from "../bring";
   import { api, dayOnly, hour, Num, some, standing, type Card, type Today } from "../api";
   import { greeting } from "../greeting";
   import First from "../parts/First.svelte";
   import ManyGoing from "../parts/ManyGoing.svelte";
   import MomentSheet from "../parts/MomentSheet.svelte";
+  import NewCustomer from "../parts/NewCustomer.svelte";
   import Promise from "../parts/Promise.svelte";
   import PutOff from "../parts/PutOff.svelte";
   import Welcome from "./Welcome.svelte";
 
   let { me }: { me: Me } = $props();
+  const phone = new MediaQuery("(max-width: 45em)");
   let every = $state(false); // everybody's desk, not only one's own
   const today = data(() => api.getToday({ team: every || undefined }), ["proposal", "moment", "promise", "deal", "company", "mailbox", "handover", "kit_setting", "x_box"]);
   const v = $derived(today.value);
@@ -38,11 +40,25 @@
     return () => clearTimeout(w);
   });
   const many = data(() => api.listMany(), ["many", "many_to"]);
-  let picked = $state(0), moment = $state(0);
+  let picked = $state(0), moment = $state(0), add = $state(false);
   // One that has its yes and only waits for a network is off the desk already.
   const cards = $derived((v?.cards ?? []).filter((c) => !later.settled(c.proposal.id)));
   const at = $derived(Math.max(0, cards.findIndex((c) => c.proposal.id === picked)));
   const now = $derived(cards[at]);
+  /** Which of them come first, in groups one takes in at a glance. They stand in this order already; a handful needs none. */
+  const groups = $derived.by(() => {
+    const out: { name: string; cards: Card[] }[] = [t("Zuerst", "First"), t("Heute", "Today"), t("Wenn Zeit ist", "When there is time")].map((name) => ({ name, cards: [] }));
+    // The clock comes before the rank: a meeting about to begin, one that is just over.
+    const pressing = (c: Card) => c === cards[0] || c.proposal.rank > 4 || ["after", "evening"].includes(c.proposal.kind) || (c.proposal.kind === "brief" && !!c.meeting && Date.parse(c.meeting.at) - Date.now() < 100 * 60_000);
+    let g = 0;
+    for (const c of cards) out[(g = Math.max(g, pressing(c) ? 0 : c.proposal.rank > 3 ? 1 : 2))]!.cards.push(c);
+    return cards.length > 5 ? out.filter((x) => x.cards.length) : [{ name: "", cards }];
+  });
+  // What a step on the desk keeps is said there, not a second time below.
+  const ours = $derived.by(() => {
+    const held = new Set(cards.map((c) => Number(c.proposal.input.promiseId) || (c.proposal.ref?.startsWith("promise/") ? Number(c.proposal.ref.slice(8)) : 0)));
+    return (v?.ours ?? []).filter((p) => !held.has(p.id));
+  });
   /** Minutes until the meeting the first card is about, when it begins soon. */
   const mins = $derived.by(() => {
     const c = cards[0], n = c?.proposal.kind === "brief" && c.meeting ? Math.round((Date.parse(c.meeting.at) - Date.now()) / 60_000) : NaN;
@@ -175,7 +191,17 @@
       {:else if v.reading.now}{t("Ich lese gerade, was neu ist.", "I am reading what is new.")} {did}
       {:else}{did}{/if}
       {#each won as d (d.id)}{" "}<a class="lk" href="/companies/{d.companyId}">{d.company}</a> {t("ist gewonnen, Glückwunsch.", "is won. Congratulations.")}{/each}
+      <a class="lk" href="/settings/log">{t("Was ich gemacht habe", "What I did")}</a>
     </p>
+  </div>
+{/snippet}
+
+<!-- What one came for by oneself. On a phone below what waits, which needs the room. -->
+{#snippet wishes()}
+  <div class="acts wish">
+    <button class="b" onclick={() => ((talk.draft = t("Gerade gesprochen mit ", "Just spoke to ")), talk.focus++)}><Icon name="phone" size={14} />{t("Anruf notieren", "Note a call")}</button>
+    <button class="b" onclick={() => (add = true)}><Icon name="plus" size={14} />{t("Neuer Kunde", "New customer")}</button>
+    <a class="b" href="/many"><Icon name="mail" size={14} />{t("Mail an alle", "Mail everyone")}</a>
   </div>
 {/snippet}
 
@@ -196,7 +222,8 @@
         {/if}
       </div>
       <h1 class="headline">{headline}</h1>
-      {#if !now}{@render summary(v)}{/if}
+      {#if !phone.current}{@render wishes()}{/if}
+      {#if !now}{#if phone.current}{@render wishes()}{/if}{@render summary(v)}{/if}
     </header>{/if}
 
     {#each v.troubles as b (b.id)}
@@ -211,12 +238,15 @@
       <div class="desk">
         <div class="side">
           <div class="pile" role="toolbar" bind:this={rows} aria-label={t("Was bereitliegt", "What is ready")}>
-          {#each cards as c (c.proposal.id)}
+          {#each groups as g (g.name)}
+          {#if g.name}<p class="group">{g.name}</p>{/if}
+          {#each g.cards as c (c.proposal.id)}
             {@const x = row(c)}
             <button class="row" class:on={c === now} aria-current={c === now ? "true" : undefined} tabindex={c === now ? 0 : -1} onclick={() => (picked = c.proposal.id)}>
               {#if x.icon}<span class="found"><Icon name={x.icon} size={18} /></span>{:else}<Avatar name={x.name} company size={36} web={x.web} />{/if}
               <span class="mid"><b class="cut">{x.name}</b><small class="cut">{#if every}{c.whose ? t(`Bei ${first(c.whose)}: `, `With ${first(c.whose)}: `) : t("Bei dir: ", "With you: ")}{/if}{x.sub}</small></span>
             </button>
+          {/each}
           {/each}
           {#if cards.length > 1 && letters.on}<p class="keys" aria-hidden="true"><kbd class="kbd">J</kbd><kbd class="kbd">K</kbd>{t("blättert", "moves")}</p>{/if}
           </div>
@@ -239,6 +269,7 @@
           </section>
         {/key}
       </div>
+      {#if phone.current}{@render wishes()}{/if}
       {@render summary(v)}
     {:else if !v.reading.first}
       {#if v.boxes && !v.reading.companies}<section class="card"><Empty mood="hello" title={t("In den Mails der letzten drei Monate war niemand dabei, dem ihr etwas verkauft.", "Nobody you sell to has written in the last three months.")} text={t("Vielleicht schreibt ihr mit Kunden von einem anderen Postfach, oder ihr habt sie schon in einer Liste.", "Maybe you write to customers from another mailbox, or you already have them in a list.")}><button class="b p" onclick={bringList}>{t("Liste hereinholen", "Bring in a list")}</button><a class="b" href="/settings#mail">{t("Anderes Postfach verbinden", "Connect another mailbox")}</a></Empty></section>
@@ -248,7 +279,7 @@
     {#if !v.settled && !v.reading.companies}<section class="card"><Empty mood="hello" title={t("Was macht ihr eigentlich?", "What does your company do?")} text={t("Nenn mir eure Webseite, dann lese ich es selbst nach. Danach passen meine Mails und Vorschläge zu euch.", "Tell me your website and I will look it up myself. Then my emails and suggestions suit you.")}><a class="b p" href="/settings#us">{t("Webseite nennen", "Tell you our website")}</a></Empty></section>
     {:else if !v.boxes}<section class="card"><Empty mood="hello" title={t("Jetzt fehlt mir noch ein Postfach.", "Now all I need is a mailbox.")} text={t("Dann sehe ich, wer auf euch wartet und was ihr versprochen habt, und lege dir jeden Tag die nächsten Schritte hierher.", "Then I can see who is waiting for you and what you promised, and lay out the next steps here every day.")}><a class="b p" href="/settings#mail">{t("Postfach verbinden", "Connect a mailbox")}</a></Empty></section>{/if}
 
-    <div class="grid2">
+    <div class="grid2 rest">
       {#if v.ahead.length}
         <section class="card">
           <h2 class="ct"><Icon name="calendar" />{t("Nächste Termine", "Next meetings")}</h2>
@@ -262,10 +293,10 @@
           </div>
         </section>
       {/if}
-      {#if v.ours.length}
+      {#if ours.length}
         <section class="card">
           <h2 class="ct"><Icon name="check" />{t("Das haben wir versprochen", "What we promised")}</h2>
-          <div class="rows">{#each v.ours as p (p.id)}<Promise {p} company open={(id) => (moment = id)} />{/each}</div>
+          <div class="rows">{#each ours as p (p.id)}<Promise {p} company open={(id) => (moment = id)} />{/each}</div>
         </section>
       {/if}
       {#if v.theirs.length}
@@ -274,10 +305,6 @@
           <div class="rows">{#each v.theirs as p (p.id)}<Promise {p} company open={(id) => (moment = id)} />{/each}</div>
         </section>
       {/if}
-      {#if !v.reading.first}<section class="card">
-        <h2 class="ct"><Icon name="ai" />{t("Was ich zuletzt gemacht habe", "What I did lately")}<a class="lk end" href="/settings/log">{t("Alles", "Everything")}</a></h2>
-        <Log via="auto" limit={5} tables={["moment", "company", "deal", "fact"]} brief />
-      </section>{/if}
     </div>
     {#if !v.settled && v.reading.companies}<p class="mute small">{t("Wenn ich weiß, was ihr macht, passen meine Mails noch besser zu euch.", "Once I know what you do, my emails will suit you even better.")} <a class="lk" href="/settings#us">{t("Webseite nennen", "Tell you our website")}</a></p>{/if}
   </div>
@@ -285,6 +312,7 @@
 {#snippet waits(n: number | undefined, look: string)}
   {#if n}<button class={look} onclick={() => (putoff = true)}><Icon name="clock" size={14} />{t(`${n} für später`, `${n} for later`)}</button>{/if}
 {/snippet}
+{#if add}<NewCustomer onclose={() => (add = false)} />{/if}
 {#if moment}<MomentSheet id={moment} onclose={() => (moment = 0)} />{/if}
 {#if putoff}<PutOff onclose={() => (putoff = false)} />{/if}
 
@@ -296,13 +324,24 @@
     justify-content: space-between;
     gap: 8px 16px;
   }
+  .head .wish {
+    padding-top: var(--s2);
+  }
+  .group {
+    padding: 14px 12px 4px;
+    color: var(--mute);
+    font-size: var(--t-sm);
+  }
+  .group:first-child {
+    padding-top: 0;
+  }
   .did {
     display: flex;
     align-items: flex-start;
     gap: 12px;
     margin-top: 6px;
   }
-  .desk + .did {
+  .desk ~ .did {
     margin: var(--s4) 0;
   }
   .did .lead {
@@ -424,6 +463,9 @@
       padding: 0 var(--pad);
       overflow-x: auto;
       scrollbar-width: none;
+    }
+    .group {
+      display: none;
     }
     .pile .row {
       flex: none;
