@@ -227,7 +227,8 @@ func restCustomer(_ context.Context, r *form.Reading) error {
 
 func (c *CRM) readDeal(_ context.Context, r *form.Reading) error {
 	fresh := !strings.HasPrefix(r.About, "deal/")
-	if l := form.Euros(r.Words); len(l) > 0 {
+	// What an hour costs says nothing about what the deal is worth.
+	if l := slices.DeleteFunc(form.Euros(r.Words), func(x form.Sum) bool { return x.Per == "hour" }); len(l) > 0 {
 		x := l[0]
 		if x.Per == "quarter" {
 			x.Cents, x.Per = 4*x.Cents, string(Yearly)
@@ -269,7 +270,7 @@ func (c *CRM) restDeal(ctx context.Context, r *form.Reading) error {
 	if strings.HasPrefix(r.About, "deal/") || r.Get("amount") == nil {
 		return nil
 	}
-	if per, q := form.Often(r.Words); q != "" && per != "quarter" {
+	if per, q := form.Often(r.Words); q != "" && per != "quarter" && per != "hour" {
 		r.Assume("per", per, words.T{De: "ihr spracht von „" + q + "“", En: "you said “" + q + "”"})
 	}
 	if per, err := store.One[Per](ctx, c.DB, `SELECT per FROM deal WHERE amount>0 AND per<>'' GROUP BY per ORDER BY count(*) DESC, per LIMIT 1`); err == nil {
