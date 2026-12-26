@@ -60,3 +60,29 @@ func TestASentenceFillsEachForm(t *testing.T) {
 		}
 	}
 }
+
+// What somebody put in by hand stays, and its words in the sentence turn up in no other field.
+func TestAFieldByHandKeepsItsWords(t *testing.T) {
+	b := start(t, true)
+	for _, x := range []struct {
+		form, words string
+		has         map[string]any
+		want        string
+	}{
+		{"customer", "Hotel Astra in Hamburg, Frau Kessler", map[string]any{"city": "Kiel"}, "name=Hotel Astra person=Frau Kessler"},
+		{"customer", "Frau Kessler, Brandt GmbH, Hamburg", map[string]any{"city": "Kiel"}, "name=Brandt GmbH person=Frau Kessler"},
+		{"customer", "Brandt GmbH, Frau Kessler", map[string]any{"name": "Brandt & Partner"}, "person=Frau Kessler"},
+		{"person", "Jana Fiedler, leitet den Einkauf", map[string]any{"name": "Jana Fiedler-Voss"}, "role=Leitung Einkauf"},
+		{"person", "Karim Haddad, Küchenchef, bitte nicht vor zehn anrufen", map[string]any{"role": "Koch"}, "about=Bitte nicht vor zehn anrufen name=Karim Haddad"},
+		{"deal", "20 kg Espresso im Monat für 480 €", map[string]any{"title": "Espresso"}, "amount=48000 per~month"},
+	} {
+		r := do[form.Read](b, "readForm", form.In{Form: x.form, About: "company/1", Words: x.words, Has: x.has, Deep: true})
+		var l []string
+		for _, k := range slices.Sorted(maps.Keys(r.Fields)) {
+			l = append(l, fmt.Sprintf("%s%s%v", k, map[bool]string{true: "=", false: "~"}[r.Fields[k].Quote != ""], r.Fields[k].Value))
+		}
+		if got := strings.Join(l, " "); got != x.want {
+			t.Errorf("%s: %q\n got %s\nwant %s", x.form, x.words, got, x.want)
+		}
+	}
+}
