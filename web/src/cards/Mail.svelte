@@ -6,6 +6,7 @@
   import Avatar from "@cell/app/Avatar.svelte";
   import Files from "@cell/app/Files.svelte";
   import Menu from "@cell/app/Menu.svelte";
+  import { holds } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, type Moment } from "../api";
   import { mine } from "../mine.svelte";
@@ -60,7 +61,7 @@
   {/if}
 </div>
 {#if input.basis === "no-ad" && !answers && !done && firm.value && !firm.value.contact.basis}<p class="mute small">{t("Sie haben euch noch nie geschrieben. So eine erste Mail darf nichts anbieten und nichts verkaufen.", "They have never written to you. A first email like this must not offer or sell anything.")}</p>{/if}
-{#if said}
+{#if answers}<div class="was" {@attach holds(`mail/${answers}`, !!said || !!last.fault, 120)}>{#if said}
   <button class="said" class:ours={!theirs} onclick={() => (whole = true)}>
     <Avatar name={said.heads.from.name || said.heads.from.address} size={28} />
     <span>
@@ -71,10 +72,16 @@
   </button>
   {#if theirs && said.files.some((f) => f.id)}<div class="with"><Files ids={said.files.flatMap((f) => f.id || [])} /></div>{/if}
   {#if said.enquiryId && !done}<div class="acts noad"><NoAsk id={said.enquiryId} from={said.heads.from.address} /></div>{/if}
-{/if}
+{/if}</div>{/if}
 {#if whole && said}<MomentSheet id={said.id} onclose={() => (whole = false)} />{/if}
 
 <style>
+  .was {
+    display: grid;
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: inherit;
+  }
   .said {
     display: flex;
     gap: 12px;

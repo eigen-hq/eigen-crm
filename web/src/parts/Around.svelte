@@ -3,13 +3,20 @@
   // the last offers, open requests. A click leads there, to the very thing.
   // Whoever may not open those apps, or has none, never learns of a gap.
   import { list, money, t } from "@cell/app";
+  import { gives, holds, roomOf } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import type { Around } from "../api";
   import Calm from "./Calm.svelte";
-  let { v }: { v?: Around } = $props();
+  let { v, of, read }: { v?: Around; /** Whose it is, for its place next time. */ of: number; read: boolean } = $props();
+  const key = $derived(`around/${of}`);
+  // svelte-ignore state_referenced_locally
+  const kept = roomOf(key, 0) > 0;
   const icon: Record<string, IconName> = { invoice: "card", offer: "files", request: "chat" };
   const things = $derived(v?.things ?? []);
+  $effect(() => {
+    if (v && !things.length) gives(key);
+  });
   const kinds = $derived(new Set(things.map((x) => x.kind)));
   const words: [string, string][] = [["invoice", t("Rechnungen", "Invoices")], ["offer", t("Angebote", "Offers")], ["request", t("Anfragen", "Requests")]];
   const title = $derived(list(words.filter(([k]) => kinds.has(k)).map(([, w], i) => (i ? t(w, w.toLowerCase()) : w))));
@@ -21,7 +28,7 @@
   {#if x.amount}<span class="am">{money(x.amount)}</span>{/if}
 {/snippet}
 
-<Calm open={things.length > 0}>
+{#if things.length || (!read && kept)}<div {@attach holds(key, read)}><Calm open={things.length > 0} {kept}>
   <section class="card">
     <h2 class="ct"><Icon name={kinds.size === 1 && kinds.has("request") ? "chat" : "files"} />{title}</h2>
     {#if v?.owes}
@@ -34,7 +41,7 @@
     </ul>
     {#if v?.more}<p class="small more">{#if v.url}<a class="lk" href={v.url} target="_blank" rel="noreferrer">{t(`Und ${v.more} weitere`, `And ${v.more} more`)}</a>{:else}<span class="mute">{t(`Und ${v.more} weitere`, `And ${v.more} more`)}</span>{/if}</p>{/if}
   </section>
-</Calm>
+</Calm></div>{/if}
 
 <style>
   .sum {

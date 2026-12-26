@@ -9,6 +9,7 @@
   import Empty from "@cell/app/Empty.svelte";
   import Fault from "@cell/app/Fault.svelte";
   import Menu from "@cell/app/Menu.svelte";
+  import { holds } from "@cell/ui/holds";
   import Icon from "@cell/ui/Icon.svelte";
   import { api, Num, some, standing, type Company, type Person } from "../api";
   import { bringList } from "../bring";
@@ -161,7 +162,7 @@
       {#if v.total > 7}<button class="b l round" class:p={more} aria-expanded={more} aria-label={t("Eingrenzen", "Narrow down")} title={t("Eingrenzen", "Narrow down")} onclick={() => (more = !more)}><Icon name="sliders" size={16} /></button>{/if}
       <Menu class="b l round" label={t("Dazu", "Add")} items={[{ label: t("Neuer Kunde", "New customer"), press: () => (add = "") }, { label: t("Liste hereinholen", "Bring in a list"), hint: t("Excel, Kontakte, Exporte", "Excel, contacts, exports"), press: bringList }, { label: t("Visitenkarte oder Signatur", "Business card or signature"), hint: t("Ein Foto oder der Text", "A photo or the text"), press: () => void go("/list") }]}><Icon name="plus" size={16} /></Menu>
     </search>
-    <div class="ways">
+    <div class="ways" {@attach holds("companies/ways", !!team.value || !!team.fault)}>
       <div class="seg" role="radiogroup" aria-label={t("Wen zeigen?", "Show which ones?")}>
         {#each [[undefined, t("Alle", "All")], ["customers", t("Kunden", "Customers")], ["open", t("Offen", "Open")], ["quiet", t("Still", "Quiet")]] as const as [k, l] (l)}<button role="radio" aria-checked={now.only === k} onclick={() => set({ ...now, only: k })}>{l}</button>{/each}
       </div>
