@@ -7,7 +7,7 @@
 </script>
 
 {#if input.text}<p class="paper">{input.text}</p>{/if}
-{#if input.url}<a class="b" href={input.url} target="_blank" rel="noreferrer"><Icon name="open" size={14} />{t(`In ${input.app} ansehen`, `Look at it in ${input.app}`)}</a>{/if}
+{#if input.url}<a class="b" href={input.url} target="_blank" rel="noreferrer"><Icon name="out" size={14} />{t(`In ${input.app} ansehen`, `Look at it in ${input.app}`)}</a>{/if}
 
 <style>
   .paper {

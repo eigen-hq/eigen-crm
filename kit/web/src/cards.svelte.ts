@@ -67,7 +67,7 @@ const known: Record<string, Look> = {
   // Everything about somebody, deleted for good (App.Person).
   forgetPerson: { card: ForgetCard, yes: { de: "Für immer löschen", en: "Delete for good" }, did: { de: "Gelöscht.", en: "Deleted." }, lasting: true },
   // What another app wants a yes for. Its tools say by their names what they do.
-  doElsewhere: { card: There, did: { de: "Erledigt.", en: "Done." }, icon: "open", lasting: true, of: (x) => (/_send(?![a-z])/.test(x.tool) ? { yes: { de: "Senden", en: "Send" }, did: { de: "Ist raus.", en: "It is out." }, icon: "mail" } : {}) },
+  doElsewhere: { card: There, did: { de: "Erledigt.", en: "Done." }, icon: "out", lasting: true, of: (x) => (/_send(?![a-z])/.test(x.tool) ? { yes: { de: "Senden", en: "Send" }, did: { de: "Ist raus.", en: "It is out." }, icon: "mail" } : {}) },
 };
 export const cards = (all: Record<string, Look>) => void Object.assign(known, all);
 export const lookOf = (p: Proposal): Look => {
