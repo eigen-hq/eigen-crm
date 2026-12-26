@@ -177,6 +177,8 @@ func TestAnOfferNextDoor(t *testing.T) {
 	}
 	if i := slices.IndexFunc(d.asked, func(s string) bool { return strings.HasPrefix(s, "savePartner") }); i < 0 || !strings.Contains(d.asked[i], "Hauptdeich 14") || !strings.Contains(d.asked[i], ref("company", x.ID)) {
 		t.Errorf("their address did not come along: %v", d.asked)
+	} else if !strings.Contains(d.asked[i], `"lang":"de"`) {
+		t.Errorf("their language did not come along: %v", d.asked[i])
 	}
 	if code := refused(b, stepOffer, map[string]any{"companyId": x.ID, "title": "Kaffee", "lines": []Item{{Title: "Hafen", Qty: 1}}}); code != "offer-there" {
 		t.Error(code)
@@ -480,5 +482,21 @@ func TestAListIsLookedUpSlowly(t *testing.T) {
 	b.settle()
 	if n := count(b, `x_site s JOIN company c ON c.id=s.company_id AND c.name='F0'`); n != 1 {
 		t.Error("nobody looked when it was opened")
+	}
+}
+
+// An app set to English writes to a customer in Hamburg in German all the same, and to an English buyer there in English.
+func TestTheirLanguageIsNotOurs(t *testing.T) {
+	b := start(t, false)
+	if err := b.DB.SetSetting(t.Context(), "lang", "en"); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []struct{ country, person, want string }{
+		{"DE", "", "de"}, {"AT", "", "de"}, {"FR", "", "en"}, {"", "", "en"}, {"DE", "en", "en"}, {"FR", "de", "de"},
+	} {
+		p := Person{Name: "Pia Pavillon", Mails: []string{"pia@pavillon.example"}, Lang: x.person}
+		if got := b.langOf(t.Context(), Company{Name: "Pavillon", Country: x.country}, []Person{p}, "pia@pavillon.example"); got != x.want {
+			t.Errorf("%+v: %s", x, got)
+		}
 	}
 }
