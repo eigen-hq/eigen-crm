@@ -4,10 +4,10 @@
   import { Doing, forCard, t, talk, tell, when } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import { typed } from "@cell/app/voice";
+  import Tell from "@cell/app/Tell.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { api } from "../api";
   import { calls } from "../calls.svelte";
-  import Tell from "./Tell.svelte";
 
   const d = $derived(calls.now), whom = $derived(d?.who || d?.company || "");
   const reached = $derived(!!d?.reached), said = $derived(d?.said ?? ""), tapes = $derived(d?.tapes ?? []);
@@ -33,7 +33,7 @@
   <section class="ask" aria-label={t(`Anruf bei ${whom}`, `Call to ${whom}`)}>
     <p><Icon name="phone" size={16} /><span>{reached ? t(`Was habt ihr besprochen, du und ${whom}?`, `What did you and ${whom} talk about?`) : t(`${whom} erreicht?`, `Did you reach ${whom}?`)}</span><button class="b q round sm" aria-label={t("Kein Anruf, nichts notieren", "No call, do not note anything")} title={t("Kein Anruf, nichts notieren", "No call, do not note anything")} onclick={drop}><Icon name="x" size={12} /></button></p>
     {#if reached}
-      <Tell label={t("Was wurde besprochen?", "What was said?")} quiet focus={typed()} value={said} set={(said) => calls.tell({ said })} {tapes} keep={(tapes) => calls.tell({ tapes })} hint={t("Ein Satz reicht. Den Rest mache ich.", "One sentence is enough. I will do the rest.")} />
+      <Tell kind="company" label={t("Was wurde besprochen?", "What was said?")} quiet focus={typed()} value={said} set={(said) => calls.tell({ said })} {tapes} keep={(tapes) => calls.tell({ tapes })} hint={t("Ein Satz reicht. Den Rest mache ich.", "One sentence is enough. I will do the rest.")} />
       <div class="acts"><button class="b p" disabled={doing.now} onclick={() => done(true)}>{said.trim() || tapes.length ? t("Merken", "Keep it") : t("Nur notieren", "Just note it")}</button><button class="b q" onclick={() => calls.tell({ reached: false })}>{t("Zurück", "Back")}</button></div>
     {:else}
       <div class="acts"><button class="b" disabled={doing.now} onclick={() => calls.tell({ reached: true })}>{t("Ja, erreicht", "Yes, we spoke")}</button><button class="b" disabled={doing.now} onclick={() => done(false)}>{t("Niemand da", "Nobody there")}</button></div>

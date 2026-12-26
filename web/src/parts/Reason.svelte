@@ -4,8 +4,8 @@
   import { data, day, Doing, t, tell } from "@cell/app";
   import Fault from "@cell/app/Fault.svelte";
   import Sheet from "@cell/app/Sheet.svelte";
+  import Tell from "@cell/app/Tell.svelte";
   import { api, type Deal } from "../api";
-  import Tell from "./Tell.svelte";
   let { deal, leaves = false, onclose }: { deal: Deal; /** They were a customer and stop. */ leaves?: boolean; onclose: () => void } = $props();
   const o = data(() => api.getOutlook(), []);
   let own = $state("");
@@ -32,7 +32,7 @@
   <div class="r">
     {#if leaves}<label class="field"><span>{t("Der letzte Tag", "The last day")}</span><input type="date" bind:value={last} /></label>{/if}
     <div class="acts" role="group" aria-label={t("Woran lag es?", "What decided it?")}>{#each usual as r (r)}<button class="b" disabled={doing.now} onclick={() => keep(r)}>{r}</button>{/each}</div>
-    <Tell label={t("Oder in deinen Worten", "Or in your own words")} value={own} set={(x) => (own = x)} hint={leaves ? t("Sie schließen das Café.", "They close the café.") : t("Sie nehmen den Anbieter, der auch die Maschine stellt.", "They take the supplier who also provides the machine.")} />
+    <Tell kind="company" label={t("Oder in deinen Worten", "Or in your own words")} value={own} set={(x) => (own = x)} hint={leaves ? t("Sie schließen das Café.", "They close the café.") : t("Sie nehmen den Anbieter, der auch die Maschine stellt.", "They take the supplier who also provides the machine.")} />
     {#if doing.fault}<Fault fault={doing.fault} small />{/if}
   </div>
   {#snippet foot()}{#if own.trim()}<button class="b p l" disabled={doing.now} onclick={say}>{t("Merken", "Keep it")}</button>{/if}<button class="b l" disabled={doing.now} onclick={() => (leaves ? keep("") : onclose())}>{t("Weiß ich nicht", "I do not know")}</button>{/snippet}
