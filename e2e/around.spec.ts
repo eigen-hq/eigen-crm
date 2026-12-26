@@ -35,6 +35,9 @@ for (const phone of [true, false])
       await expect(page.getByText(says)).toBeVisible();
       await expect(page.getByText(sum)).toBeVisible();
       expect(await tops()).toEqual(before);
+      if (id !== 6) continue;
+      await page.getByRole("button", { name: "Alles, was du dazu wissen solltest" }).click(); // cut in its line, whole on a press
+      await expect(page.getByRole("button", { name: "Alles, was du dazu wissen solltest" })).toHaveAttribute("aria-expanded", "true");
     }
     await page.close();
   });

@@ -14,7 +14,8 @@
   let every = $state(false), width = $state(0), line = $state<HTMLElement>(), cut = $state(false);
   $effect(() => {
     void [width, says];
-    if (!every && line) cut = line.scrollWidth > line.clientWidth;
+    const e = line?.firstElementChild ?? line; // a link is cut by itself
+    if (!every && e) cut = e.scrollWidth > e.clientWidth;
   });
   const more = $derived(cut || says.length > 1 || (tip && !!says[0]?.tip));
   const calm = $derived.by(() => {
