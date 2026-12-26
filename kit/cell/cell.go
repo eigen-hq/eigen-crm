@@ -13,6 +13,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -23,6 +25,7 @@ import (
 	"github.com/eigen-hq/eigen-kit/fault"
 	"github.com/eigen-hq/eigen-kit/mail"
 	"github.com/eigen-hq/eigen-kit/who"
+	"github.com/eigen-hq/eigen-kit/words"
 )
 
 // Cell is the app's way to the platform.
@@ -74,15 +77,22 @@ var ErrOff = errors.New("the cell does not offer this here")
 
 // For exchanges the person's token for one with this audience and scope (RFC 8693).
 func (c *Cell) For(ctx context.Context, sub, audience, scope string) (string, error) {
-	key := sub + "\n" + audience + "\n" + scope
+	mine, session := "", ""
+	if p := who.From(ctx); p.Sub == sub {
+		mine, _ = ctx.Value(bearerKey{}).(string)
+		session = p.Session
+	}
+	// One for each sign-in: a token tells how long ago that was. What happens by itself a moment later comes
+	// with none, and goes on with the last one.
+	last := strings.Join([]string{sub, audience, scope, "", ""}, "\n")
+	key := strings.Join([]string{sub, audience, scope, session, mine}, "\n")
 	c.mu.Lock()
 	t := c.traded[key]
 	c.mu.Unlock()
 	if time.Now().Add(30 * time.Second).Before(t.until) {
 		return t.token, nil
 	}
-	mine, _ := ctx.Value(bearerKey{}).(string)
-	if mine == "" || who.From(ctx).Sub != sub {
+	if mine == "" {
 		if c.Token == nil {
 			return "", ErrOff
 		}
@@ -129,7 +139,8 @@ func (c *Cell) For(ctx context.Context, sub, audience, scope string) (string, er
 			delete(c.traded, k)
 		}
 	}
-	c.traded[key] = traded{a.Token, time.Now().Add(time.Duration(a.In) * time.Second)}
+	t = traded{a.Token, time.Now().Add(time.Duration(a.In) * time.Second)}
+	c.traded[key], c.traded[last] = t, t
 	c.mu.Unlock()
 	return a.Token, nil
 }
@@ -184,12 +195,39 @@ func (c *Cell) send(ctx context.Context, method, to, key string, in, out any) er
 			text := "HTTP " + res.Status
 			f = fault.New(res.StatusCode, "platform", text, text)
 		}
+		if f.Code == signInAgain {
+			f = again(ctx, f, res.Header.Get("WWW-Authenticate"))
+		}
 		return f.With(fmt.Errorf("%s %s: HTTP %d: %.500s", method, to, res.StatusCode, raw))
 	}
 	if out == nil || len(raw) == 0 {
 		return nil
 	}
 	return json.Unmarshal(raw, out)
+}
+
+// signInAgain is the code where the platform wants to know whether it is still them: they signed in too long
+// ago for what they asked (RFC 9470).
+const signInAgain = "sign-in-again"
+
+var maxAge = regexp.MustCompile(`max_age="?(\d+)`)
+
+// again has the person sign in once more. At the page a button does it, which comes back there; whoever is not
+// at it, such as somebody's assistant, passes on the way the platform names.
+func again(ctx context.Context, f *fault.Fault, asks string) *fault.Fault {
+	g := *f
+	g.Within = time.Hour
+	if m := maxAge.FindStringSubmatch(asks); m != nil {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			g.Within = time.Duration(n) * time.Second
+		}
+	}
+	if who.From(ctx).Via == who.Page {
+		s := f.Say("en") // both hold the language it was asked in
+		said := s.Error + " | " + s.Detail + " | "
+		g.Says = words.T{De: said + "Melde dich noch einmal an. Danach bist du wieder hier und machst es noch einmal.", En: said + "Sign in once more. Then you are back here and do it again."}
+	}
+	return &g
 }
 
 // refused reads why the platform or an app of the cell said no: what happened, why, and what now, in the

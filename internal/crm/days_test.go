@@ -627,7 +627,7 @@ func TestWhatRuns(t *testing.T) {
 	// They stop: read from their mail, with the sentence. The win stays in the past.
 	m := b.row("moment", store.Set{"company_id": x.ID, "kind": "mail", "dir": "them", "at": store.Now(), "title": "Kündigung", "text": "Wir kündigen zum Monatsende, es ist uns zu teuer.", "state": "here"})
 	var l learned
-	l.Terms.Leaves, l.Terms.Until, l.Terms.Why, l.Terms.Quote = true, b.day(-1), "Preis", "Wir kündigen zum Monatsende"
+	l.Terms.Leaves, l.Terms.Until, l.Terms.Why, l.Terms.Quote = true, b.day(-2), "Preis", "Wir kündigen zum Monatsende"
 	at, _ := b.moment(t.Context(), m)
 	k, _ := b.company(t.Context(), x.ID)
 	if err := b.termsFrom(b.rule(), k, &at, l); err != nil || count(b, `deal WHERE left_why<>''`) != 0 {
@@ -643,7 +643,7 @@ func TestWhatRuns(t *testing.T) {
 	if o.Pays.Year != 0 || len(o.Gone) != 1 || o.Gone[0].LeftWhy != "Preis" || o.Gone[0].Quote != "" || o.Months[6].Won != 210000-90000 || o.Sources[0].Won != 1 || o.Sources[0].Still != 0 {
 		t.Errorf("they left: %+v %+v %+v", o.Pays, o.Gone, o.Months[6])
 	}
-	if k, _ = b.company(t.Context(), x.ID); k.Stage != Offer || k.Left != b.day(-1) {
+	if k, _ = b.company(t.Context(), x.ID); k.Stage != Offer || k.Left != b.day(-2) {
 		t.Errorf("no customer any more, with an offer: %+v", k)
 	}
 }
