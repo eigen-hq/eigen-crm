@@ -153,6 +153,17 @@ link instead. Never ask for a password in the app. For what the app asks the
 platform on the page, pass the request's `ctx` on: the app acts with the sign-in
 of that browser, not with one somebody left open elsewhere.
 
+**One yes is enough.** What goes out comes as a card with the first answer, and a
+yes in words to the card just shown carries it out (`desk/yes.go`). Asked in
+words first ("Shall I send it?"), people would say yes twice, so a rule
+(`agent/offer.go`) has the model lay the card instead. An operation that only
+prepares something, such as a draft, says in its `About` which one sends it. A
+card that breaks shows its plain words and leaves the talk as it is.
+
+**The talk makes room.** Going to another page, following a link in an answer or
+pressing something on the page folds the talk into the line, which leads back
+to it (`talk.fold()`). A page needs to do nothing for that.
+
 **When the model says no.** Right after an app was added the gateway does not
 know its key yet. A job asks again after 15 seconds, and then after as long as
 it has been shut already, an hour at most; people read that something is wrong

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -432,6 +433,32 @@ var (
 	common    = map[string]bool{"Ich": true, "Wer": true, "Was": true, "Wie": true, "Hab": true, "Habe": true, "Schreib": true, "Frau": true, "Herr": true, "Herrn": true, "Mail": true, "Kaffee": true, "Such": true, "Suche": true, "Erinnere": true, "Heute": true, "Morgen": true, "Montag": true, "Dienstag": true, "Mittwoch": true, "Donnerstag": true, "Freitag": true, "Kilo": true, "Monat": true, "Bitte": true, "Danke": true, "Hotel": true, "Der": true, "Die": true, "Das": true, "Wann": true, "Angebot": true, "Sie": true, "Mit": true, "Gerade": true, "Woche": true, "Probepaket": true, "Just": true}
 )
 
+var yes = regexp.MustCompile(`(?i)^(?:ja|yes)\b[^?]{0,30}$`)
+
+// demoYes carries out the card they had before them.
+func demoYes(ask string, before []spoken, result func(string) (string, bool)) (ai.Msg, bool) {
+	if !yes.MatchString(ask) {
+		return ai.Msg{}, false
+	}
+	if _, ok := result("acceptProposal"); ok {
+		return say("Ist erledigt."), true
+	}
+	for _, m := range slices.Backward(before) {
+		var w struct {
+			Waits    bool   `json:"waits"`
+			Proposal int64  `json:"proposal"`
+			Title    string `json:"title"`
+		}
+		if m.Role == "tool" && json.Unmarshal([]byte(m.Content), &w) == nil && w.Waits {
+			return call("acceptProposal", map[string]any{"id": w.Proposal, "title": w.Title}), true
+		}
+		if m.Role == "user" {
+			break
+		}
+	}
+	return ai.Msg{}, false
+}
+
 // demoTalk holds a talk: it finds the company meant and does one thing.
 func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 	i := len(msgs) - 1
@@ -467,6 +494,9 @@ func demoTalk(msgs []spoken, has map[string]bool) ai.Msg {
 		}
 		_ = json.Unmarshal([]byte(ran[len(ran)-1].Content), &f)
 		return say("Das ging nicht: " + f.Error + " " + f.Next)
+	}
+	if m, ok := demoYes(ask, msgs[:i], result); ok {
+		return m
 	}
 	if m, ok := demoToMany(ask, result); ok {
 		return m
