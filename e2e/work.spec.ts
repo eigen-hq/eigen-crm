@@ -73,6 +73,7 @@ test("what one tells it is kept, read and followed up", async ({ page }) => {
   await expect(page.getByText("Ist festgehalten bei").first()).toBeVisible();
   await page.getByRole("link", { name: "Werft 9 Coworking" }).first().click();
   await expect(page).toHaveURL(/companies\/\d+/);
+  await expect(page.getByRole("region", { name: "Gespräch" })).toBeHidden(); // it led here, and does not lie over it
   await expect(page.getByText("40 kg im Monat").first()).toBeVisible();
   await expect(page.getByText("Ich schicke morgen das Angebot").first()).toBeVisible();
 });
@@ -83,7 +84,17 @@ test("a mail asked for in the talk waits for a yes", async ({ page }) => {
   await line.fill("Schreib Herrn Krüger vom Astra, dass die Schulung am Montag klappt");
   await line.press("Enter");
   await expect(page.getByText("Die Mail liegt bereit. Lies sie kurz, dann geht sie mit deinem Ja raus.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("article", { name: /Krüger/ }).getByRole("button", { name: "Senden" })).toBeVisible();
+  const send = page.getByRole("region", { name: "Gespräch" }).getByRole("article", { name: /Krüger/ }).getByRole("button", { name: "Senden" });
+  await expect(send).toBeVisible();
+  // Whoever looks something up meanwhile sees the page, and finds back.
+  await page.getByRole("navigation").getByRole("link", { name: "Kunden", exact: true }).click();
+  await expect(page).toHaveURL(/companies/);
+  await expect(send).toBeHidden();
+  await page.getByRole("button", { name: "Zum Gespräch" }).click();
+  await expect(send).toBeVisible();
+  await line.fill("Ja, bitte schicken");
+  await line.press("Enter");
+  await expect(page.getByRole("region", { name: "Gespräch" }).getByRole("article", { name: /Krüger/ }).getByText("Erledigt")).toBeVisible();
 });
 
 test("a found company that fits becomes a call, not a mail", async ({ page }) => {
