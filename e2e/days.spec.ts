@@ -39,8 +39,8 @@ test.describe("in the field", () => {
     await expect(page.getByRole("link", { name: "Kenji Sato anrufen" }).first()).toBeVisible();
     await context.setOffline(false);
     await expect(page.locator(".dock > [role=status]")).toBeEmpty({ timeout: 10_000 });
-    // Said here, once. After the way to Today it would lie over what is pressed there. What was understood of it takes its place, sometimes at once, and for a moment both stand there.
-    await expect(page.locator("[aria-live=polite]").getByText(/^Deine Eingabe ist angekommen\.$|Verstanden: \d Punkte\.$/).first()).toBeVisible();
+    // Said here, once. After the way to Today it would lie over what is pressed there. What was understood of it comes beside it, before or after; a phone shows the later one.
+    await expect(page.locator("[aria-live=polite]").getByText(/^Deine Eingabe ist angekommen\.$|Verstanden: \d Punkte\.$/).filter({ visible: true })).toBeVisible();
     await page.goto("/");
     await expect(brief).toBeVisible();
     await expect(page.getByRole("button", { name: /^.?Café Pontonblick Wie war/ })).toBeHidden();

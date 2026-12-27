@@ -14,6 +14,6 @@ export default defineConfig({
   // CHROMIUM names a browser that is there already, instead of Playwright's own.
   use: { launchOptions: { executablePath: process.env.CHROMIUM || undefined }, baseURL: `http://localhost:${port}`, locale: "de-DE", timezoneId: "Europe/Berlin", viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: "reduce" } },
   projects: houses.map(([name], i) => ({ name, testMatch: `${name}.spec.ts`, use: { baseURL: `http://localhost:${port + i}` } })),
-  // `npm run e2e` builds the program first. CRM names another one.
+  // `npm run e2e` builds the program first, and its PDF reader as the image does: the first paper would wait five seconds for it. CRM names another one.
   webServer: houses.map(([name, flag = ""], i) => ({ name, command: `${process.env.CRM ?? "node_modules/.cache/crm"} demo ${flag} -port ${port + i}`, url: `http://localhost:${port + i}/healthz`, reuseExistingServer: false })).filter((s) => !asked.length || asked.includes(s.name)),
 });
