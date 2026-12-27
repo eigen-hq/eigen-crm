@@ -179,8 +179,11 @@ test("how do we stand: the goal, the deals behind a number, one colleague's, and
   const goal = page.getByRole("region", { name: "Das Ziel" });
   await goal.getByRole("button", { name: /gewonnen$/ }).click();
   const sheet = page.getByRole("dialog", { name: "Gewonnen in diesem Quartal" });
-  await expect(sheet.getByRole("link", { name: /Nordlicht Filmproduktion/ })).toBeVisible();
-  await expect(sheet.getByText("Zusammen")).toBeVisible();
+  if (/-(01|04|07|10)-01$/.test(day())) await expect(sheet.getByText("Noch nichts.")).toBeVisible(); // they said yes yesterday, in the quarter before
+  else {
+    await expect(sheet.getByRole("link", { name: /Nordlicht Filmproduktion/ })).toBeVisible();
+    await expect(sheet.getByText("Zusammen")).toBeVisible();
+  }
   await sheet.getByRole("button", { name: "Schließen" }).click();
   // One tap, and all of it is one colleague's.
   const open = page.locator(".due");
@@ -213,7 +216,7 @@ test("a goal is set in one line, and a customer who stops says why", async ({ pa
   const parts = await goal.getByText(/^[\d.]+\s€\s*(gewonnen|wahrscheinlich|fehlen)$/).allInnerTexts();
   expect(parts.map((x) => Number(x.replace(/\D/g, ""))).reduce((a, b) => a + b)).toBe(125_500);
   await page.goto("/deals/past");
-  await expect(page.getByText(/mehr als im Jahr davor bis zum selben Tag\./)).toBeVisible();
+  await expect(page.getByText(/(mehr als|Genauso viel wie) im Jahr davor bis zum selben Tag\./)).toBeVisible(); // on 1 January nothing yet, in both years
   await page.getByRole("button", { name: "Mehr zu Weinhandlung Rebenreich" }).click();
   await page.getByRole("menuitem", { name: "Sie hören auf" }).click();
   await page.getByRole("dialog", { name: "Weinhandlung Rebenreich hört auf" }).getByRole("button", { name: "Preis", exact: true }).click();
