@@ -27,7 +27,7 @@ func (c *CRM) forms() {
 		form.Form{Name: "person", About: "Somebody who works at a company we sell to, and how to reach them.", Fields: []form.Field{
 			{Name: "name", About: "first and last name, without Mr or Ms"},
 			{Name: "role", About: "what they do there, as on a business card: Head of purchasing"},
-			{Name: "about", About: "what is good to know when dealing with them. Not what another field has"},
+			{Name: "about", About: "what is good to know when dealing with them. Not what another field has", Else: true},
 		}, Rules: c.readPerson, Rest: restPerson},
 		form.Form{Name: "customer", About: "A new customer: a company or a single person.", Fields: []form.Field{
 			{Name: "name", About: "the company's name, or the person's where there is no company"},
