@@ -1,5 +1,5 @@
 import { audit } from "@cell/ui/a11y";
-import { expect, test } from "./hands";
+import { day, expect, takeBack, test } from "./hands";
 
 const list = `Kundennummer;Firma;Ansprechpartner;Straße;PLZ;Ort;Telefon;E-Mail;Notiz;Keine Werbung
 10;Segelschule Alsterwind GmbH;Frau Dr. Silke Boysen;Schöne Aussicht 4;22085;Hamburg;040 5550 455-0;boysen@alsterwind.example;12.05.2025: will im Frühjahr neu bestellen;
@@ -47,17 +47,16 @@ test("a list comes in as a whole, is found by its numbers, and is taken back as 
   expect(table.suggestedFilename()).toMatch(/\.xlsx$/);
 
   await page.goto("/settings/log");
-  await page.locator(".row, li", { hasText: "Kunden.csv" }).getByRole("button", { name: "Rückgängig" }).first().click();
+  await takeBack(page, page.locator(".row, li", { hasText: "Kunden.csv" }).getByRole("button", { name: "Rückgängig" }).first());
   await page.goto("/companies");
   await page.getByRole("searchbox").fill("Alsterwind");
   await expect(page.getByText("Zu „Alsterwind“ habe ich niemanden.")).toBeVisible();
 });
 
 // A small export of Pipedrive, its files in no order. Whoever looked after one of them has left.
-const past = (days: number) => new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
 const old = (firm = "Werft Lührs GmbH", no = 1) => ({
-  "activities.csv": `Activity - Subject,Activity - Type,Activity - Due date,Activity - Done,Activity - Organization\nAnruf wegen Dach,Call,${past(12)},Done,${firm}`,
-  "deals.csv": `Deal - ID,Deal - Title,Deal - Owner,Deal - Value,Deal - Currency of Value,Deal - Organization,Deal - Stage,Deal - Status,Deal - Deal created,Deal - Won time,Deal - Lost time,Deal - Lost reason,Deal - Expected close date\n${no}1,Dach,Sabine Rothe,12000,EUR,${firm},Angebot,Won,${past(200)},${past(90)},,,\n${no}2,Tor,Sabine Rothe,3000,EUR,${firm},Angebot,Lost,${past(200)},,${past(60)},Zu teuer,\n${no}3,Halle,Ida Brandt,8000,EUR,Kranbau Quedens KG,Angebot,Open,${past(80)},,,,${past(20)}`,
+  "activities.csv": `Activity - Subject,Activity - Type,Activity - Due date,Activity - Done,Activity - Organization\nAnruf wegen Dach,Call,${day(-12)},Done,${firm}`,
+  "deals.csv": `Deal - ID,Deal - Title,Deal - Owner,Deal - Value,Deal - Currency of Value,Deal - Organization,Deal - Stage,Deal - Status,Deal - Deal created,Deal - Won time,Deal - Lost time,Deal - Lost reason,Deal - Expected close date\n${no}1,Dach,Sabine Rothe,12000,EUR,${firm},Angebot,Won,${day(-200)},${day(-90)},,,\n${no}2,Tor,Sabine Rothe,3000,EUR,${firm},Angebot,Lost,${day(-200)},,${day(-60)},Zu teuer,\n${no}3,Halle,Ida Brandt,8000,EUR,Kranbau Quedens KG,Angebot,Open,${day(-80)},,,,${day(-20)}`,
   "organizations.csv": `Organization - Name,Organization - Owner,Organization - Address\n${firm},Sabine Rothe,"Hafenstraße ${no}, 26384 Wilhelmshaven, Deutschland"\nKranbau Quedens KG,Ida Brandt,"Am Kai 9, 24103 Kiel, Deutschland"`,
 });
 const given = (files: Record<string, string>) => Object.entries(files).map(([name, text]) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) }));
@@ -75,7 +74,7 @@ test("the files of an old CRM come in at once, with sums to compare and what nee
   await page.getByRole("link", { name: /Kranbau Quedens KG/ }).click();
   await expect(page.getByText("Halle")).toBeVisible();
   await page.goto("/settings/log");
-  await page.locator(".row, li", { hasText: "Pipedrive" }).getByRole("button", { name: "Rückgängig" }).first().click();
+  await takeBack(page, page.locator(".row, li", { hasText: "Pipedrive" }).getByRole("button", { name: "Rückgängig" }).first());
   await page.goto("/companies");
   await page.getByRole("searchbox").fill("Quedens");
   await expect(page.getByText("Zu „Quedens“ habe ich niemanden.")).toBeVisible();

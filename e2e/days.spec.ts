@@ -1,7 +1,7 @@
 // The days of those who talk to customers: one in the field with a phone, one
 // who calls from the office, and the boss who asks how things stand.
 import { audit } from "@cell/ui/a11y";
-import { expect, type Page, test } from "./hands";
+import { day, expect, type Page, test } from "./hands";
 
 test.describe.configure({ mode: "serial" });
 const as = (page: Page, who: string) => page.request.post(`/auth/as/${who}`);
@@ -39,8 +39,8 @@ test.describe("in the field", () => {
     await expect(page.getByRole("link", { name: "Kenji Sato anrufen" }).first()).toBeVisible();
     await context.setOffline(false);
     await expect(page.locator(".dock > [role=status]")).toBeEmpty({ timeout: 10_000 });
-    // Said here, once. After the way to Today it would lie over what is pressed there. What was understood of it takes its place, sometimes at once.
-    await expect(page.locator("[aria-live=polite]").getByText(/^Deine Eingabe ist angekommen\.$|Verstanden: \d Punkte\.$/)).toBeVisible();
+    // Said here, once. After the way to Today it would lie over what is pressed there. What was understood of it takes its place, sometimes at once, and for a moment both stand there.
+    await expect(page.locator("[aria-live=polite]").getByText(/^Deine Eingabe ist angekommen\.$|Verstanden: \d Punkte\.$/).first()).toBeVisible();
     await page.goto("/");
     await expect(brief).toBeVisible();
     await expect(page.getByRole("button", { name: /^.?Café Pontonblick Wie war/ })).toBeHidden();
@@ -65,7 +65,7 @@ test.describe("in the field", () => {
     const sheet = page.getByRole("dialog", { name: "Tour und Liefertage klären" });
     await expect(sheet.getByText("Schlag einen Laden als Probe vor, nicht gleich alle drei.")).toBeVisible();
     await sheet.getByRole("button", { name: "Verschieben" }).click();
-    await sheet.getByLabel("Neue Zeit").fill(`${new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10)}T10:30`);
+    await sheet.getByLabel("Neue Zeit").fill(`${day(5)}T10:30`);
     await sheet.getByRole("button", { name: "Verschieben" }).click();
     await expect(page.getByText(/Die Mail an Derya Yıldırım liegt auf Heute und wartet auf dein Ja/)).toBeVisible();
     await page.getByRole("toolbar").getByRole("button", { name: /Backstube Flutlicht/ }).click();
@@ -158,7 +158,7 @@ test("a colleague's customers go to another while they are away, or for good to 
   // A holiday has a last day.
   await page.getByRole("button", { name: "Vertretung für Mara Wendt" }).click();
   await sheet.getByRole("radio", { name: "Bis zu einem Tag" }).click();
-  await sheet.getByLabel("Letzter Tag").fill(new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10));
+  await sheet.getByLabel("Letzter Tag").fill(day(9));
   await sheet.getByRole("button", { name: "Übergeben" }).click();
   await expect(page.getByText(/^Mara ist weg, \S+ vertritt bis/)).toBeVisible();
   await page.getByRole("button", { name: "Wieder da" }).click();

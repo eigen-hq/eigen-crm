@@ -338,6 +338,27 @@ func TestNothingToDoIsTrue(t *testing.T) {
 	}
 }
 
+// Late in the evening the first meeting of tomorrow is about to begin: it keeps its card and comes first, whatever the card of that day says.
+func TestAMeetingAfterMidnightStaysInSight(t *testing.T) {
+	b := start(t, false)
+	for in, want := range map[time.Duration]string{45 * time.Minute: "meeting, after, day", 5 * time.Hour: "after, day"} {
+		at := time.Now().Add(in)
+		cards := b.within([]Card{
+			{Proposal: desk.Proposal{Kind: stepTomorrow, Rank: 4, Title: "day", For: "mara", Input: input(map[string]string{"day": at.In(b.Config.Zone).Format(time.DateOnly)})}},
+			{Proposal: desk.Proposal{Kind: stepAfter, Rank: 5, Title: "after", For: "mara"}},
+			{Proposal: desk.Proposal{Kind: stepBrief, Rank: 4, Title: "meeting", For: "mara"}, Meeting: &Moment{At: store.Time(at), EndAt: store.Time(at.Add(time.Hour))}},
+		})
+		inOrder(cards)
+		var got []string
+		for _, k := range cards {
+			got = append(got, k.Proposal.Title)
+		}
+		if s := strings.Join(got, ", "); s != want {
+			t.Errorf("in %s: %s, want %s", in, s, want)
+		}
+	}
+}
+
 // The evening before there is one card for the day: its visits in order, what overlaps, and in a long gap somebody close by.
 func TestTomorrowOnOneCard(t *testing.T) {
 	b := start(t, false)

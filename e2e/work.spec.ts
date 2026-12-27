@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "./hands";
+import { expect, type Page, takeBack, test } from "./hands";
 
 // One example company, worked through in order, as a person would.
 test.describe.configure({ mode: "serial" });
@@ -134,7 +134,7 @@ test("two entries of one company become one, a person is forgotten for good", as
   await sheet.getByRole("button", { name: /Tagungshaus Moorhof/ }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByText("Tagungshaus Moorhof gehört jetzt hierher.")).toBeVisible();
-  await undo(page).click();
+  await takeBack(page, undo(page));
   await page.goto("/companies");
   await expect(page.getByRole("link", { name: /Tagungshaus Moorhof/ }).first()).toBeVisible();
 
@@ -196,6 +196,7 @@ test("a question to all is answered with proof", async ({ page }) => {
 });
 
 test("a file opens over the page, and the way back closes it", async ({ page }) => {
+  test.slow(); // the first PDF of all: its reader compiles itself, once per computer
   const pdf = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF";
   await page.goto("/companies");
   // Enter comes before the files have arrived: it goes once they are there.
@@ -209,7 +210,7 @@ test("a file opens over the page, and the way back closes it", async ({ page }) 
   const file = page.getByRole("button", { name: "Vertrag.pdf", exact: true });
   await file.click();
   const view = page.getByRole("dialog", { name: "Vertrag.pdf" });
-  await expect(view.getByRole("img", { name: "Seite 1 von 2" })).toBeVisible({ timeout: 15_000 }); // the first PDF of all
+  await expect(view.getByRole("img", { name: "Seite 1 von 2" })).toBeVisible({ timeout: 40_000 });
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("Bis Freitag.")).toBeVisible();
   await page.goBack();
