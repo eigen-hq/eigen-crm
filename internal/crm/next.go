@@ -274,6 +274,12 @@ func (c *CRM) next(ctx context.Context, in nextIn) error {
 	if d, open := c.openDeal(ctx, x.ID); open && d.Doc != was.Doc && in.Promise == 0 && !in.Asked {
 		return c.Jobs.Add(ctx, "next", ref("company", x.ID), in, time.Now()) // it thought of a time without that offer
 	}
+	if len(rs) > 0 && in.Promise == 0 && !in.Asked && in.Refused == 0 {
+		// Or somebody answered by hand, and an answer that leaves by itself would be their second.
+		if rs, err = c.stillDue(ctx, x.ID, a, rs); err != nil || len(rs) == 0 {
+			return err
+		}
+	}
 	newest := func() int64 {
 		n, _ := store.One[int64](ctx, c.DB, `SELECT coalesce(max(id),0) FROM proposal`)
 		m, _ := store.One[int64](ctx, c.DB, `SELECT coalesce(max(id),0) FROM moment`)
