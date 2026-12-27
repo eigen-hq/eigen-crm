@@ -74,6 +74,23 @@ func (c *CRM) due(ctx context.Context, x Company, rs []reason) (open []reason, n
 	return open, no, nil
 }
 
+// stillDue are those of the reasons that hold after the model has thought about them. What came in their place has lined
+// up a thought of its own.
+func (c *CRM) stillDue(ctx context.Context, id int64, a Around, rs []reason) ([]reason, error) {
+	x, err := c.company(ctx, id)
+	if err != nil {
+		return nil, nil //nolint:nilerr // gone meanwhile
+	}
+	w, err := c.whole(ctx, companyID{ID: id})
+	if err != nil {
+		return nil, err
+	}
+	now := c.reasons(ctx, x, w, a)
+	return slices.DeleteFunc(slices.Clone(rs), func(r reason) bool {
+		return !slices.ContainsFunc(now, func(n reason) bool { return n.key == r.key })
+	}), nil
+}
+
 // saidNo stands on the company's page while their no stands.
 var saidNo = words.T{De: "Dazu habt ihr Nein gesagt. Ich schlage es erst wieder vor, wenn sich etwas tut.", En: "You said no to this. I only bring it up again when something happens."}
 

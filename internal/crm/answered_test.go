@@ -3,6 +3,7 @@ package crm
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -123,6 +124,29 @@ func TestAloneOnlyAnswers(t *testing.T) {
 	b.day2()
 	if len(b.cards(z)) != 1 {
 		t.Error("the answer is nowhere")
+	}
+}
+
+// While the app thinks about the answer, somebody writes it by hand: they get one answer, not two.
+func TestNoSecondAnswerFromBehind(t *testing.T) {
+	for _, alone := range []string{"answers", "ask"} {
+		b, _, _ := withBox(t)
+		if err := b.DB.SetSetting(t.Context(), "alone", alone); err != nil {
+			t.Fatal(err)
+		}
+		x, _ := b.wrote("Kern", "them", 1)
+		b.AI.HTTP = &http.Client{Transport: &meanwhile{b.AI.HTTP.Transport, func() {
+			b.row("moment", store.Set{"company_id": x, "kind": "mail", "dir": "us", "at": store.Now(), "title": "Kaffee", "text": "Gern, am Montag.", "state": "sent", "source": "mail:selbst", "thread": "Kern"})
+		}}}
+		if err := b.next(t.Context(), nextIn{ID: x}); err != nil {
+			t.Fatal(err)
+		}
+		if b.AI.HTTP.Transport.(*meanwhile).do != nil {
+			t.Fatal("the model was not asked")
+		}
+		if n := count(b, `moment WHERE company_id=? AND dir='us' AND state IN ('leaving','sent')`, x); n != 1 || len(b.cards(x)) != 0 {
+			t.Errorf("%s: %d answers, prepared %+v", alone, n, b.cards(x))
+		}
 	}
 }
 
