@@ -71,6 +71,8 @@ test("what one tells it is kept, read and followed up", async ({ page }) => {
   await expect(line).toHaveValue(/^Gerade mit Jan von Werft 9 telefoniert/);
   await line.press("Enter");
   await expect(page.getByText("Ist festgehalten bei").first()).toBeVisible();
+  // Read out as it reads on the page, without the marks of its link (F92).
+  await expect(page.locator("[aria-live], [role=status]").filter({ hasText: "Ist festgehalten bei Werft 9 Coworking." })).toHaveCount(1);
   await page.getByRole("link", { name: "Werft 9 Coworking" }).first().click();
   await expect(page).toHaveURL(/companies\/\d+/);
   await expect(page.getByRole("region", { name: "Gespräch" })).toBeHidden(); // it led here, and does not lie over it
