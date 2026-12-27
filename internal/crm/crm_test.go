@@ -61,6 +61,10 @@ func start(t *testing.T, example bool) *bench {
 	ended := make(chan struct{})
 	go func() { _ = k.Jobs.Run(ctx); close(ended) }()
 	t.Cleanup(func() { stop(); <-ended; _ = k.DB.Close() })
+	// The clock's first look is over before the test changes anything.
+	if err := k.Jobs.Idle(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	return b
 }
 
