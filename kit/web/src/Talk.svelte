@@ -9,6 +9,7 @@
   import Prose from "./Prose.svelte";
   import { announce } from "./dialog.ts";
   import { onChange } from "./data.svelte.ts";
+  import { plain } from "./prose.ts";
   import { talk, type Head, type Step, type Turn } from "./talk.svelte.ts";
   import { view } from "./view.svelte.ts";
   import { ago, t } from "./words.ts";
@@ -39,7 +40,7 @@
   $effect(() => {
     const busy = talk.busy, last = talk.turns.at(-1);
     if (busy && !was) announce(t("Ich denke nach.", "Thinking."));
-    else if (!busy && was && last?.role === "agent") announce([last.text, last.cards?.length ? t("Dazu gibt es etwas zu entscheiden.", "There is something to decide.") : "", last.fault?.error].filter(Boolean).join(" "));
+    else if (!busy && was && last?.role === "agent") announce([plain(last.text ?? ""), last.cards?.length ? t("Dazu gibt es etwas zu entscheiden.", "There is something to decide.") : "", last.fault?.error].filter(Boolean).join(" "));
     was = busy;
   });
   const history = async () => (past = past ? undefined : (await call<{ talks: Head[] }>("listTalks")).talks);
