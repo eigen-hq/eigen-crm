@@ -1,6 +1,6 @@
 {
   "name": "crm",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -9,7 +9,7 @@
     "check": "svelte-check --fail-on-warnings",
     "build": "rm -rf dist/assets && vite build",
     "dev": "vite",
-    "e2e": "playwright test --trace off",
+    "e2e": "go build -o node_modules/.cache/crm . && playwright test --trace off",
     "icons": "node kit/web/icons.js"
   },
   "dependencies": {

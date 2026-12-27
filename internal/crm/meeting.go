@@ -373,12 +373,17 @@ func (c *CRM) keepTold(ctx context.Context, all []Meets) error {
 	return nil
 }
 
+// soon says that the card's meeting is about to begin.
+func (k Card) soon() bool {
+	return k.Meeting != nil && !k.Meeting.onlyDay() && time.Until(store.Parse(k.Meeting.At)) < 100*time.Minute
+}
+
 // inOrder puts first what the clock makes urgent: a meeting about to begin, one that just ended.
 func inOrder(cards []Card) {
 	at := func(k Card) int {
 		switch k.Proposal.Kind {
 		case stepBrief:
-			if k.Meeting != nil && !k.Meeting.onlyDay() && time.Until(store.Parse(k.Meeting.At)) < 100*time.Minute {
+			if k.soon() {
 				return 9
 			}
 		case stepAfter, stepEvening:

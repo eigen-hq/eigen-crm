@@ -250,7 +250,8 @@ func (c *CRM) past(ctx context.Context) error {
 	return err
 }
 
-// within leaves out the cards of single meetings that open from the card of their day.
+// within leaves out the cards of single meetings that open from the card of their day. One about to begin
+// stays: late in the evening it can be the first of tomorrow.
 func (c *CRM) within(cards []Card) []Card {
 	days := map[string]bool{}
 	for _, k := range cards {
@@ -260,6 +261,6 @@ func (c *CRM) within(cards []Card) []Card {
 		}
 	}
 	return slices.DeleteFunc(cards, func(k Card) bool {
-		return k.Proposal.Kind == stepBrief && k.Meeting != nil && days[k.Proposal.For+store.Parse(k.Meeting.At).In(c.Config.Zone).Format(time.DateOnly)]
+		return k.Proposal.Kind == stepBrief && k.Meeting != nil && !k.soon() && days[k.Proposal.For+store.Parse(k.Meeting.At).In(c.Config.Zone).Format(time.DateOnly)]
 	})
 }

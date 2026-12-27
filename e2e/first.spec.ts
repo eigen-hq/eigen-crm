@@ -24,7 +24,7 @@ test("the first day: the website, an enquiry of one's own, then the mailbox and 
   await page.waitForTimeout(2200); // faster than two seconds is a machine
   await ask.getByRole("button", { name: "Abschicken" }).click();
   await expect(title).toHaveText("Sie ist schon da.");
-  await expect(title).toHaveText("Probe von Ida Brandt wartet auf deine Antwort.");
+  await expect(title).toHaveText("Probe von Ida Brandt wartet auf deine Antwort.", { timeout: 15_000 }); // it is read, and answered
   await expect(page.getByRole("button", { name: "War nur eine Probe" })).toBeVisible();
 
   // The mailbox: the page shows who turns up while the mails are read, and then the day.
