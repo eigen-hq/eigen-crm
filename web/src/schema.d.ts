@@ -2628,6 +2628,518 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Accepted: {
+            proposal: components["schemas"]["Proposal"];
+            /** @description what the operation answered */
+            result?: {
+                [key: string]: unknown;
+            };
+        };
+        Action: {
+            title: string;
+            tool: string;
+            arguments: {
+                [key: string]: unknown;
+            };
+        };
+        Acts: {
+            acts: components["schemas"]["Entry"][];
+            /** @description there are older ones: ask again with before */
+            more?: boolean;
+        };
+        Agreed: {
+            momentId: number;
+            /** @enum {string} */
+            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+            at: string;
+            text: string;
+        };
+        Aim: {
+            quarter: string;
+            owner: string;
+            amount: number;
+            /** @enum {string} */
+            per: "once" | "month" | "year";
+        };
+        Aims: {
+            goals: components["schemas"]["Aim"][];
+        };
+        Around: {
+            /** @description what to know before one talks or writes to them, as sentences, the weightiest first; empty: nothing stands in the way */
+            says: components["schemas"]["Saying"][];
+            /** @description their open requests, unpaid invoices and last offers, first what needs care */
+            things: components["schemas"]["Thing"][];
+            /** @description how many there are beyond these */
+            more?: number;
+            /** @description what they still have to pay us, in cents */
+            owes?: number;
+            /** @description what of it is overdue, in cents */
+            late?: number;
+            /** @description what there is an app for that this person may open: invoice (with the offers), request; empty: none, so nothing is known */
+            asks: string[];
+            /** @description one of these apps did not answer just now: this is not all, so never say that nothing is open */
+            missed?: boolean;
+            /** @description since when a complaint of theirs is open: talk to them about it before you offer anything */
+            upset?: string;
+            /** @description where all their invoices and offers are */
+            url?: string;
+            /** @description the app this person can have an offer written in (writeOffer); left out: none */
+            writes?: string;
+            /** @description and have it sent from here, with one yes to the mail */
+            sends?: boolean;
+        };
+        Attached: {
+            /** @description to open it; 0: only its name is kept */
+            id?: number;
+            name: string;
+            mime: string;
+            /** @description what stands in it */
+            words?: string;
+            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
+            unread?: string;
+        };
+        Back: {
+            /** @description the addresses it did not reach */
+            to: string[];
+            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
+            why: string;
+        };
+        Because: {
+            reason: string;
+            won: boolean;
+            /** @description how many deals it decided */
+            count: number;
+            /** @description the latest of them */
+            deals: components["schemas"]["Deal"][];
+        };
+        Brought: {
+            file: components["schemas"]["files_File"];
+            says: string;
+        };
+        CalendarAddress: {
+            /** @description the person has an address, so their calendar can read along */
+            there: boolean;
+            /** @description since when it holds */
+            since?: string;
+            /** @description where in the app the person finds the address and adds it to their calendar */
+            page: string;
+            /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
+            address?: string;
+        };
+        Called: {
+            moment: components["schemas"]["Moment"];
+            /** @description how often nobody picked up since the last contact */
+            missed?: number;
+            /** @description when the call comes back by itself */
+            again?: string;
+            /** @description calling is over: something to write is being prepared instead */
+            mail?: boolean;
+        };
+        Card: {
+            proposal: components["schemas"]["Proposal"];
+            company?: components["schemas"]["Company"];
+            /** @description the meeting it is about */
+            meeting?: components["schemas"]["Moment"];
+            /** @description the colleague it waits for, by name */
+            whose?: string;
+            /** @description for a call: whom, and on which number */
+            dial?: string;
+        };
+        Chance: {
+            /** @enum {string} */
+            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            percent: number;
+            /** @description counted from their own closed deals; false: a usual value, until enough are closed */
+            learned: boolean;
+            /** @description how many closed deals had got this far */
+            of: number;
+            /** @description how long a deal usually stays at this stage */
+            days: number;
+            /** @description days is counted from their own deals; absent: what is usual elsewhere */
+            paced?: boolean;
+        };
+        Change: {
+            table: string;
+            row: number;
+            /** @description i: added, u: changed, d: removed */
+            kind: string;
+            before?: {
+                [key: string]: unknown;
+            };
+            after?: {
+                [key: string]: unknown;
+            };
+        };
+        Changes: {
+            changes: components["schemas"]["Change"][];
+        };
+        Choice: {
+            personId: number;
+            name: string;
+            role?: string;
+            lastAt?: string;
+            /** @description why they cannot get it, in words */
+            no?: string;
+        };
+        Circle: {
+            total: number;
+            customers: number;
+            /** @description with a deal under way */
+            open: number;
+            /** @description no contact for more than a month */
+            quiet: number;
+            /** @description nobody here knows of any contact, such as after a list came in */
+            never: number;
+            /** @description when it is only one: who */
+            quietest?: components["schemas"]["Company"];
+            /** @description without lost ones */
+            rings: components["schemas"]["Ring"][];
+        };
+        ColOut: {
+            n: number;
+            name: string;
+            /** @enum {string} */
+            is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "subject" | "activity" | "done" | "aboutDeal" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "privateOrFirm" | "deal" | "dealNumber" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "createdOn" | "stageSince" | "runsUntil" | "notice" | "currency" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
+            /** @description name: by its name. look: by its values. model: a model thinks so. said: a person said so. Empty: nobody knows, it is kept under its name */
+            how?: string;
+            examples: string[];
+        };
+        Colleague: {
+            sub: string;
+            name: string;
+            email: string;
+            admin: boolean;
+        };
+        Colleagues: {
+            people: components["schemas"]["Colleague"][];
+        };
+        Coming: {
+            /** @description 2026-12 */
+            month: string;
+            /** @description what customers they have pay in this month, in cents */
+            sure: number;
+            /** @description what was won in this month and comes one time */
+            sureOnce?: number;
+            /** @description on top from open deals, the careful number, in cents */
+            low: number;
+            /** @description on top, on average */
+            likely: number;
+            /** @description on top, if it goes well */
+            high: number;
+            /** @description on top, what would come one time in this month */
+            once: components["schemas"]["Range"];
+            /** @description the open deals that would be decided in this month, the weightiest first, at most twelve */
+            deals: components["schemas"]["Share"][];
+            /** @description further ones beyond those */
+            more?: number;
+        };
+        Companies: {
+            companies: components["schemas"]["Company"][];
+            /** @description how many there are, also beyond this list */
+            total: number;
+            /** @description you looked for a phone number and nobody has it, but it is an extension of these offices */
+            near?: boolean;
+            /** @description nobody fits; these names come closest. Ask whether one of them is meant */
+            like?: components["schemas"]["Company"][];
+            /** @description other companies, where the words were said or stand in a file they sent */
+            said?: components["schemas"]["Place"][];
+            /** @description text was a sentence and was read as this */
+            which?: components["schemas"]["Which"];
+            /** @description what counted, in words: tell the person */
+            conditions?: components["schemas"]["Condition"][];
+            /** @description so many fit too, but nobody knows when the last contact was */
+            unknown?: number;
+        };
+        Company: {
+            id: number;
+            name: string;
+            /** @description what follows the @ in their addresses */
+            domain?: string;
+            website?: string;
+            /** @description what they do, in one sentence */
+            about?: string;
+            industry?: string;
+            /** @description how many people work there, as said */
+            size?: string;
+            street?: string;
+            zip?: string;
+            city?: string;
+            /** @description two letters, such as DE */
+            country?: string;
+            phone?: string;
+            /** @description VAT id */
+            vat?: string;
+            /** @description where invoices go */
+            billingMail?: string;
+            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
+            sole?: boolean;
+            /** @description which colleague looks after them (sub from listPeople) */
+            owner?: string;
+            /** @description where things stand, in two or three sentences */
+            standing?: string;
+            standingAt?: string;
+            /** @description how they feel about us: good, fine, unsure or upset */
+            mood?: string;
+            moodWhy?: string;
+            /** @description how they came to us, such as: recommended, fair, website */
+            came?: string;
+            /** @description the sentence that says so */
+            cameQuote?: string;
+            /** @description how the entry got in here: mail, search, website or a list by its name */
+            source?: string;
+            at: string;
+            /**
+             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
+             * @enum {string}
+             */
+            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description for a customer what they pay in all, else of that deal; in cents */
+            amount?: null | number;
+            /** @enum {string} */
+            per?: "once" | "month" | "year";
+            /**
+             * @description a customer's further deal under way: its stage
+             * @enum {string}
+             */
+            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description they were a customer until this day */
+            left?: string;
+            /** @description the last contact */
+            lastAt?: string;
+            /** @description who spoke last: them, us or both */
+            lastDir?: string;
+            /** @description warm, fine, cooling or cold, by the last contact */
+            warmth?: string;
+            /** @description where the words you looked for stand, if not in the name or town */
+            hit?: string;
+            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
+            mail?: string;
+            /** @description opens them here */
+            url?: string;
+        };
+        Condition: {
+            /** @description the field it stands in; details/2 is the second detail */
+            field: string;
+            says: string;
+        };
+        Contact: {
+            /**
+             * @description why mailing them is fine; empty: it is not, for advertising
+             * @enum {string}
+             */
+            basis?: "answer" | "customer" | "consent" | "no-ad";
+            /** @description the recommended one first */
+            ways: components["schemas"]["Way"][];
+            note?: string;
+        };
+        Copy: {
+            file: components["schemas"]["files_File"];
+            /** @description where whoever asked for it downloads it, signed in */
+            url: string;
+            name: string;
+            /** @description what is in it */
+            parts: components["schemas"]["app_Portion"][];
+            /** @description the last day the file is here */
+            until: string;
+        };
+        Counted: {
+            name: string;
+            n: number;
+        };
+        Counts: {
+            value: string;
+            n: number;
+        };
+        Day: {
+            day: string;
+            stops: components["schemas"]["Stop"][];
+            /** @description for a gap of two hours or more: a customer of theirs close by who should hear from us. Propose to call and ask whether a short visit suits */
+            nearby?: components["schemas"]["Nearby"];
+        };
+        Deal: {
+            id: number;
+            companyId: number;
+            company: string;
+            /** @description their website, for the logo */
+            web?: string;
+            /** @description what it is about */
+            title: string;
+            /** @enum {string} */
+            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description in cents; absent: not known yet */
+            amount?: null | number;
+            /** @enum {string} */
+            per: "once" | "month" | "year";
+            /** @description the day a decision is expected */
+            closeOn?: string;
+            /** @description why it stands where it stands */
+            why?: string;
+            /** @description nothing to do before this day */
+            restUntil?: string;
+            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
+            stageAt: string;
+            /** @description since when it is in here */
+            at: string;
+            owner?: string;
+            /** @description how the company came to us */
+            came?: string;
+            /** @description won or lost: what decided it, in a word or two other deals share */
+            reason?: string;
+            /** @description the sentence that says so */
+            quote?: string;
+            /** @description where it stands */
+            momentId?: null | number;
+            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
+            doc?: string;
+            warmth?: string;
+            lastAt?: string;
+            lastDir?: string;
+            /** @description the next meeting with them */
+            ahead?: string;
+            /** @description the step that is prepared or planned */
+            next?: string;
+            /** @description its card: proposal/12 */
+            nextId?: number;
+            /** @description open: how likely it becomes a customer */
+            percent?: number;
+            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
+            on?: string;
+            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
+            less?: ("quiet" | "late")[];
+            /** @description open, and at its stage for clearly longer than usual: for so many days */
+            stuck?: number;
+            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
+            silent?: boolean;
+            /** @description won: they have it now. false: it has ended, and it was won all the same */
+            runs?: boolean;
+            /** @description its last day; empty: without an end */
+            runsUntil?: string;
+            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
+            notice?: string;
+            /** @description so this is the last day for it */
+            noticeBy?: string;
+            /** @description by how many months it goes on by itself without a notice; 0: it ends */
+            renews?: number;
+            /** @description the sentence that says how long it runs */
+            termsQuote?: string;
+            termsMoment?: null | number;
+            /** @description they stop, or have stopped: what decided it */
+            leftWhy?: string;
+            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
+            gone?: string[];
+            /** @description what this customer has already: is the new one really another? */
+            besides?: string[];
+        };
+        Detail: {
+            key: string;
+            /** @description left out: it is known at all */
+            value?: string;
+        };
+        Did: {
+            app: string;
+            answer?: unknown;
+        };
+        Done: {
+            ok: boolean;
+        };
+        Ended: {
+            /** @description how many deals */
+            ended: number;
+        };
+        Enquiries: {
+            enquiries: components["schemas"]["Enquiry"][];
+        };
+        Enquiry: {
+            id: number;
+            at: string;
+            /** @description new: just came. in: with a customer. other: no customer, such as an applicant. out: advertising, thrown out */
+            state: string;
+            /** @description why it was thrown out, or what it is */
+            why?: string;
+            name?: string;
+            mail?: string;
+            phone?: string;
+            text?: string;
+            companyId?: number;
+            company?: string;
+            momentId?: number;
+        };
+        EnquiryPage: {
+            on: boolean;
+            /** @description the page itself, for a link or a QR code */
+            url: string;
+            /** @description where a form our website already has can send to */
+            form: string;
+            /** @description HTML that shows the page inside our website */
+            frame: string;
+            /** @description an ordinary form for our website */
+            html: string;
+            /** @description who gets enquiries of people nobody looks after yet (sub from listPeople); empty: whoever comes first */
+            for: string;
+            website?: string;
+            /** @description our privacy notice, which the pages for visitors link */
+            privacy?: string;
+            imprint?: string;
+            /** @description our website is just being searched for the two */
+            looking: boolean;
+            /** @description enquiries of the last 30 days */
+            in: number;
+            /** @description how many were thrown out as advertising in the last 30 days */
+            out: number;
+        };
+        Entry: {
+            id: number;
+            at: string;
+            op: string;
+            title: string;
+            /** @description what it was about, by name */
+            note?: string;
+            /** @description the thing it was about, such as company/12 */
+            ref?: string;
+            bySub?: string;
+            byName?: string;
+            /** @description page: the person did it here; chat: the agent, for the person; assistant: the person's own assistant or another app; auto: the agent by itself; rule: a fixed rule */
+            via: string;
+            undoOf?: number;
+            /** @description the act that took it back */
+            undone?: number;
+            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
+            left?: boolean;
+            /** @description why it cannot be undone */
+            lasting?: string;
+            /** @description the operation that takes it back instead of undo */
+            counter?: string;
+        };
+        Expected: {
+            /** @description what would come every year */
+            year: components["schemas"]["Range"];
+            /** @description what would come one time */
+            once: components["schemas"]["Range"];
+        };
+        Fact: {
+            id: number;
+            companyId: number;
+            personId?: null | number;
+            person?: string;
+            questionId?: null | number;
+            /** @description what it is about, in one or two words */
+            key: string;
+            value: string;
+            /** @description the sentence that proves it */
+            quote?: string;
+            /** @description where that sentence stands */
+            momentId?: null | number;
+            /** @description when it stands in a file that came along: which */
+            fileId?: null | number;
+            /** @description that file's name */
+            file?: string;
+            url?: string;
+            /** @description the colleague who said it; empty: read by the AI */
+            by?: string;
+            at: string;
+            /** @description one of our own details, such as a segment: several companies have it, so one can filter by it */
+            own?: boolean;
+        };
         Fault: {
             code: string;
             detail?: string;
@@ -2635,6 +3147,1851 @@ export interface components {
             next?: string;
             operation?: string;
             raw?: string;
+        };
+        Feed: {
+            id: number;
+            /** @description what the calendar calls itself */
+            name: string;
+            /** @description where it is kept */
+            host: string;
+            /** @description when it was last read */
+            readAt: string;
+            triedAt: string;
+            /** @description meetings with customers to come that were taken over from it */
+            ahead: number;
+            /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
+            fault?: string;
+        };
+        FileOut: {
+            fileId?: number;
+            name: string;
+            /**
+             * @description what it tells of. Empty: nobody could read it
+             * @enum {string}
+             */
+            about?: "companies" | "people" | "deals" | "activities" | "notes";
+            /** @description why nobody could read it, in words. The others come in all the same */
+            fault?: string;
+            rows: number;
+            sheet?: string;
+            sheets?: string[];
+            columns: components["schemas"]["ColOut"][];
+        };
+        Filters: {
+            cities: components["schemas"]["Counted"][];
+            industries: components["schemas"]["Counted"][];
+            /** @description details that several companies have, those of most companies first */
+            details: components["schemas"]["OwnDetail"][];
+        };
+        FirstLook: {
+            /** @description mails are still being looked at; after that they are sorted and read */
+            looking: boolean;
+            /** @description looked at in it so far */
+            mails: number;
+            /** @description addresses not yet sorted into customer or not */
+            senders: number;
+            /** @description addresses that are no customers: their mail was not taken in */
+            out: number;
+            /** @description companies found in it so far */
+            found: number;
+            /** @description the companies found last, newest first */
+            newest: components["schemas"]["Newcomer"][];
+            /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
+            minutes?: number;
+            /** @description why it is not getting on right now; it tries again by itself */
+            fault?: string;
+        };
+        Forgetting: {
+            name?: string;
+            /** @description what is deleted for good */
+            goes: components["schemas"]["app_Portion"][];
+            /** @description what has to stay for now, with the reason and the day it goes by itself */
+            stays: components["schemas"]["app_Portion"][];
+            /** @description papers that go too, unless keep names them because they are needed for a claim */
+            loose: components["schemas"]["Loose"][];
+            /** @description what is better done before */
+            first: string[];
+            /** @description where the answer goes with tell; missing: this app cannot send it, so somebody sends the letter another way */
+            mail?: string;
+            /** @description the answer they get, word for word */
+            letter?: components["schemas"]["Letter"];
+            /** @description the answer is on its way to them */
+            told?: boolean;
+        };
+        From: {
+            field: string;
+            url: string;
+        };
+        Getter: {
+            companyId: number;
+            company: string;
+            /** @description their website, for the logo */
+            web?: string;
+            personId?: number;
+            name?: string;
+            mail?: string;
+            /** @description du, sie or en */
+            way?: string;
+            /** @description how their mail greets them */
+            hello?: string;
+            /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
+            learned?: string;
+            /** @description a person said how to speak to them */
+            fixed?: boolean;
+            /** @description the last contact with this person: they are the one there one last had to do with */
+            lastAt?: string;
+            /** @description why they do not get it: out, asked, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
+            no?: string;
+            /** @description the same in words */
+            why?: string;
+            /** @description they are left out for now, but may get it: a word of the person takes them in */
+            free?: boolean;
+            /** @description a sentence only for them */
+            more?: string;
+            /** @description what that sentence rests on */
+            quote?: string;
+            ownSubject?: string;
+            /** @description a mail only for them, with its greeting, instead of the common one */
+            ownText?: string;
+            /** @description empty: waits. sending, sent, unsure or refused */
+            state?: string;
+            sentAt?: string;
+            momentId?: number;
+            /** @description it did not reach them */
+            dead?: boolean;
+            /** @description they want no such mail any more since */
+            off?: boolean;
+            answer?: components["schemas"]["WroteBack"];
+            /** @description who else could get it there */
+            others?: components["schemas"]["Choice"][];
+        };
+        Given: {
+            /** @description the company's name; empty for someone who stands for themselves */
+            company?: string;
+            /** @description their name, with a title such as Dr. */
+            person?: string;
+            role?: string;
+            mails?: string[];
+            phone?: string;
+            mobile?: string;
+            website?: string;
+            street?: string;
+            zip?: string;
+            city?: string;
+            /** @description two letters, such as DE */
+            country?: string;
+            /** @description VAT id */
+            vat?: string;
+            /** @description what else is worth keeping, such as where one met */
+            note?: string;
+        };
+        Goal: {
+            /** @description 2027-Q1 */
+            quarter: string;
+            /** @description whose; absent: of all of them */
+            owner?: string;
+            /** @description in cents */
+            amount: number;
+            /**
+             * @description year: new business that comes every year. once: what comes one time
+             * @enum {string}
+             */
+            per: "once" | "month" | "year";
+            /** @description won in the quarter so far */
+            won: number;
+            /** @description on top of that, what is likely to be won until its end */
+            coming: components["schemas"]["Range"];
+            /** @description what is missing beyond what was won and what is likely */
+            missing: number;
+            /** @description the deals that would close the gap if they came, at most three */
+            close: components["schemas"]["Share"][];
+            /** @description what would be missing even then: it takes new customers */
+            short?: number;
+            /** @description the goals of single colleagues in the same quarter */
+            people?: components["schemas"]["Part"][];
+        };
+        GoneOut: {
+            name: string;
+            companies: number;
+            /** @description the list has only letters for them, such as JK, and to is who here has these. Ask whether that is right */
+            guess?: boolean;
+            /** @description a colleague's name, all or nobody */
+            to: string;
+            /** @description all: among whom */
+            over: string[];
+        };
+        Guest: {
+            id: number;
+            name: string;
+            role?: string;
+            phone?: string;
+            /** @description what we know of this person */
+            know?: string;
+            /** @description nobody here has met or written with them yet */
+            new?: boolean;
+        };
+        Halt: {
+            error: string;
+            code: string;
+            detail?: string;
+            next?: string;
+            operation?: string;
+            raw?: string;
+            /** @description when it goes on by itself; empty: it takes a person */
+            until?: string;
+        };
+        Handover: {
+            id: number;
+            from?: string;
+            fromName?: string;
+            to: string;
+            /** @description who took over; several share them: all their names */
+            toName: string;
+            /** @description one company; absent: all customers of the colleague */
+            companyId?: number;
+            company?: string;
+            /** @description the first day */
+            start: string;
+            /** @description the last day, when it is known */
+            until?: string;
+            /** @description they come back: after the last day, and where none is known when somebody says so. Absent: for good */
+            away?: boolean;
+            /** @description planned, on or over */
+            state: string;
+            /** @description how many went along */
+            customers: number;
+            /** @description how many prepared steps went along */
+            steps: number;
+            /** @description for good to several colleagues: who they are */
+            among?: string[];
+            /** @description who of them got how many */
+            shares?: components["schemas"]["crm_Portion"][];
+        };
+        Heads: {
+            from: components["schemas"]["Who"];
+            to: components["schemas"]["Who"][];
+            cc?: components["schemas"]["Who"][];
+        };
+        Holder: {
+            companyId: number;
+            company: string;
+            /** @description their website, for the logo */
+            web?: string;
+            /** @enum {string} */
+            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description when they got it */
+            at: string;
+            /** @description the version they got */
+            file: string;
+            /** @description it is not the one that counts now */
+            old: boolean;
+            /** @description the mail it went with */
+            momentId: number;
+            /** @description a mail that brings them the one that counts is prepared already, or on its way */
+            waits?: boolean;
+            /** @description who there got it */
+            people: components["schemas"]["Reached"][];
+        };
+        Holders: {
+            paper: components["schemas"]["Paper"];
+            /** @description whoever got it last stands first */
+            companies: components["schemas"]["Holder"][];
+            companyIds: number[];
+            /** @description the people there who got it, without those who objected */
+            personIds: number[];
+        };
+        InWords: {
+            file: components["schemas"]["files_File"];
+            /** @description where the person opens it */
+            url: string;
+            text: string;
+            /** @description it goes on: call again with after set to this */
+            more?: number;
+            says?: string;
+        };
+        Known: {
+            person: components["schemas"]["crm_Person"];
+            company: components["schemas"]["Company"];
+            deals: components["schemas"]["Deal"][];
+            /** @description the last ten */
+            moments: components["schemas"]["Moment"][];
+            /** @description open ones */
+            promises: components["schemas"]["Promise"][];
+            facts: components["schemas"]["Fact"][];
+        };
+        Lately: {
+            /** @description mails taken in */
+            mails: number;
+            /** @description things learned */
+            facts: number;
+            /** @description promises noted */
+            promises: number;
+            /** @description promises found to be kept */
+            kept: number;
+            /** @description companies added */
+            companies: string[];
+            /** @description deals that went on to another stage */
+            moved: components["schemas"]["Deal"][];
+        };
+        Learnt: {
+            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
+            what: string;
+            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
+            ref: number;
+            text: string;
+            /** @description of a fact: what it is about */
+            key?: string;
+            /** @description the day a promise is due or a deal decided, or when a meeting begins */
+            at?: string;
+            /** @description the meeting is called off */
+            off?: boolean;
+            /** @description we promised it */
+            ours?: boolean;
+            /** @description the colleague who does it or goes there */
+            who?: string;
+            /** @description in cents */
+            amount?: null | number;
+            /** @enum {string} */
+            per?: "once" | "month" | "year";
+            /** @enum {string} */
+            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description the words it was read from */
+            quote?: string;
+        };
+        LeftOut: {
+            why: string;
+            n: number;
+            /** @description the first of them */
+            names: string[];
+            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
+            free?: number[];
+        };
+        Letter: {
+            subject: string;
+            text: string;
+        };
+        Letters: {
+            subject: string;
+            /** @description without greeting, closing line and name: each mail gets its own */
+            text: string;
+        };
+        LongAgo: {
+            id: number;
+            name: string;
+            web?: string;
+            owner?: string;
+            /** @description when somebody was last in touch; empty: never */
+            lastAt?: string;
+            /** @description how many people we know there */
+            people: number;
+            /** @description they bought from us once */
+            bought?: boolean;
+        };
+        Loose: {
+            id: string;
+            title: string;
+            made?: string;
+        };
+        MailProvider: {
+            /** @description whose mailboxes these are; empty: another provider, where address and password usually do */
+            name?: string;
+            /** @description what the person has to do there first, or can do besides */
+            hint?: string;
+            /** @description where they do it */
+            link?: string;
+            /** @description no program gets in there with a password: why, and what works instead. Missing: it can be connected */
+            shut?: components["schemas"]["Said"];
+        };
+        Mailbox: {
+            id: number;
+            /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
+            kind: string;
+            address: string;
+            /** @description the name others see as the sender */
+            name?: string;
+            /** @description whose it is, or who connected it */
+            sub: string;
+            /** @description it belongs to the whole company, like info@: everybody here writes from it */
+            everyone: boolean;
+            /** @description mail from this day on was read */
+            since: string;
+            /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
+            state: string;
+            fault?: string;
+            /** @description mails looked at so far */
+            seen: number;
+            lookedAt?: string;
+        };
+        Mailboxes: {
+            mailboxes: components["schemas"]["Mailbox"][];
+            /** @description mailboxes of the cell that could be connected with one click */
+            offers: components["schemas"]["Offered"][];
+            reading: components["schemas"]["Reading"];
+        };
+        Many: {
+            id: number;
+            title: string;
+            /** @description what they asked for, in their words */
+            said: string;
+            /** @description whom they meant */
+            whom: string;
+            /**
+             * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
+             * @enum {string}
+             */
+            about: "news" | "offer" | "other";
+            /** @description why it counts as that */
+            why: string;
+            /** @description what differs from customer to customer, if they asked for it */
+            varies?: string;
+            /** @description by way of speaking: du, sie, en */
+            texts: {
+                [key: string]: components["schemas"]["Letters"];
+            };
+            /** @description what goes along with each of them */
+            files: components["schemas"]["Attached"][];
+            /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
+            state: string;
+            stuck?: components["schemas"]["Halt"];
+            /** @description goes up with each change; sendToMany wants the one the person saw */
+            version: number;
+            by: string;
+            at: string;
+            startedAt?: string;
+            doneAt?: string;
+            count: components["schemas"]["Tally"];
+        };
+        ManyWhole: {
+            id: number;
+            title: string;
+            /** @description what they asked for, in their words */
+            said: string;
+            /** @description whom they meant */
+            whom: string;
+            /**
+             * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
+             * @enum {string}
+             */
+            about: "news" | "offer" | "other";
+            /** @description why it counts as that */
+            why: string;
+            /** @description what differs from customer to customer, if they asked for it */
+            varies?: string;
+            /** @description by way of speaking: du, sie, en */
+            texts: {
+                [key: string]: components["schemas"]["Letters"];
+            };
+            /** @description what goes along with each of them */
+            files: components["schemas"]["Attached"][];
+            /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
+            state: string;
+            stuck?: components["schemas"]["Halt"];
+            /** @description goes up with each change; sendToMany wants the one the person saw */
+            version: number;
+            by: string;
+            at: string;
+            startedAt?: string;
+            doneAt?: string;
+            count: components["schemas"]["Tally"];
+            /** @description who gets it, one person at each company */
+            to: components["schemas"]["Getter"][];
+            /** @description who does not, and why */
+            not: components["schemas"]["Getter"][];
+            /** @description whether those who get it are all customers, as it goes on after their number */
+            gets: string;
+            /** @description what the law makes of it */
+            law: string;
+            /** @description what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person */
+            look: string[];
+            /** @description the line on the right to object that stands below each mail, by way of speaking. It cannot be taken out */
+            hints?: {
+                [key: string]: string;
+            };
+            /** @description the address it goes out from; empty: this person has no mailbox here yet */
+            from?: string;
+            /** @description below each way of speaking */
+            signature: {
+                [key: string]: string;
+            };
+            /** @description about how long it takes until the last one is out */
+            minutes: number;
+            /** @description over how many days it is spread; 1: all in one go */
+            days: number;
+            /** @description how many still get their own sentence written */
+            writing?: number;
+            /** @description the card that waits for a yes */
+            proposal?: number;
+        };
+        Mate: {
+            sub: string;
+            name: string;
+            /** @description companies they look after */
+            customers: number;
+            /** @description prepared steps that wait for them */
+            steps: number;
+            /** @description their account is locked or gone, so nobody looks after these */
+            gone?: boolean;
+            /** @description who looks after their customers right now, or soon */
+            away?: components["schemas"]["Handover"];
+        };
+        Me: {
+            person: components["schemas"]["who_Person"];
+            app: string;
+            /** @description the app's name for people */
+            title: string;
+            /** @description where the app is; <url>/to/company/12 opens the thing with this ref */
+            url: string;
+            version: string;
+            /** @description the company's name; empty: nobody said it yet */
+            company: string;
+            zone: string;
+            /** @description example data, no cell */
+            demo: boolean;
+            /** @description a model is connected, so the agent works */
+            model: boolean;
+            /** @description why the agent does nothing right now; missing while it works */
+            still?: components["schemas"]["Said"];
+            /** @description spoken words can be written down */
+            speech: boolean;
+            /** @description other apps of the cell can be used from here */
+            tools: boolean;
+            /** @description people see each other's prepared steps here and can hand them on */
+            team: boolean;
+            more: {
+                [key: string]: unknown;
+            };
+        };
+        MeetingLink: {
+            sub: string;
+            /** @description with whom one meets */
+            name: string;
+            /** @description the link to give to a customer */
+            url: string;
+            /** @description false: nobody can pick a time there now */
+            on: boolean;
+            /** @description when times are offered */
+            days: components["schemas"]["Stretch"][];
+            /** @description days off */
+            away: components["schemas"]["Off"][];
+            /** @description how long a talk is */
+            minutes: number;
+            /** @description minutes kept free before and after */
+            gap: number;
+            /** @description not sooner than in so many hours */
+            noticeHours: number;
+            /** @description how many days ahead one can book */
+            daysAhead: number;
+            /** @description where, in the person's words, or a link to a video call; empty: they call the customer */
+            place: string;
+            /** @description the next free times, in UTC */
+            next: string[];
+            /** @description calendars at Google, Outlook, Apple and the like whose times are not offered; empty: only meetings here and in the cell's apps count */
+            calendars: components["schemas"]["Feed"][];
+            /** @description an invitation goes to the customer's calendar; false: this person has no mailbox connected */
+            mail: boolean;
+        };
+        Moment: {
+            id: number;
+            companyId: number;
+            company: string;
+            /** @enum {string} */
+            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
+            dir: string;
+            at: string;
+            endAt?: string;
+            title?: string;
+            /** @description what it comes down to */
+            gist?: string;
+            text?: string;
+            /** @description what stands below their mail */
+            foot?: string;
+            place?: string;
+            heads: components["schemas"]["Heads"];
+            files: components["schemas"]["Attached"][];
+            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
+            state: string;
+            /** @description a mail of ours that did not arrive: nobody there has read it */
+            back?: components["schemas"]["Back"];
+            /** @description the AI has read it */
+            read: boolean;
+            /** @description the colleague it was with */
+            by?: string;
+            /** @description the enquiry of the website it came from */
+            enquiryId?: number;
+            /** @description the customer picked this time through a link */
+            booked?: boolean;
+            /** @description the message to many (getMany) this mail was part of */
+            many?: number;
+            /** @description only in getMoment: what was read out of it */
+            understood?: components["schemas"]["Learnt"][];
+            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
+            note?: string;
+        };
+        Moments: {
+            moments: components["schemas"]["Moment"][];
+        };
+        Moved: {
+            deal: components["schemas"]["Deal"];
+            /** @enum {string} */
+            what: "won" | "lost" | "on" | "slipped" | "amount" | "new";
+            /**
+             * @description where it stood a week ago; absent: new
+             * @enum {string}
+             */
+            from?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description slipped: the day it was to be decided before */
+            wasOn?: string;
+            /** @description amount: what it was before, in cents */
+            wasAmount?: null | number;
+            at: string;
+        };
+        Named: {
+            proposal: number;
+            title: string;
+        };
+        Nearby: {
+            /** @description when the time between two visits begins */
+            from: string;
+            to: string;
+            /** @description the company's number */
+            id: number;
+            name: string;
+            /** @description the visit it is close to, by postcode */
+            near: string;
+            address: string;
+            /** @description whom to call */
+            who?: string;
+            phone: string;
+            /** @description how long nobody has talked to them */
+            why: string;
+            /** @description what was said last */
+            last?: string;
+        };
+        Need: {
+            title: string;
+            why: string;
+            n: number;
+            /** @description the first of them, the most urgent first */
+            of: components["schemas"]["NeedOne"][];
+        };
+        NeedOne: {
+            companyId: number;
+            name: string;
+            note?: string;
+        };
+        Newcomer: {
+            id: number;
+            name: string;
+            domain: string;
+            /** @description what they do or where things stand; empty until its mails are read */
+            about: string;
+        };
+        Off: {
+            /** @description 2026-08-03 */
+            from: string;
+            /** @description 2026-08-14; the same day for a single one */
+            to: string;
+        };
+        Offered: {
+            kind: string;
+            address: string;
+        };
+        OnItsWay: {
+            id: number;
+            /** @description how many get it */
+            to: number;
+            /** @description when the first one goes out; undo reaches it until then, stopMany the rest */
+            leaves: string;
+            /** @description about how long it takes until the last one is out */
+            minutes: number;
+            days: number;
+        };
+        Out: {
+            /** @description in words */
+            why: string;
+            /** @description alone: people without a company, who come in with alone or take */
+            code: string;
+            n: number;
+            /** @description the first of them */
+            rows: components["schemas"]["Row"][];
+        };
+        Outlook: {
+            /** @description what they want to win in this quarter, or the next, and how it stands; absent: no goal was set */
+            goal?: components["schemas"]["Goal"];
+            /** @description what the open deals bring every year, the careful number, in cents */
+            low: number;
+            /** @description the same, on average */
+            likely: number;
+            /** @description the same, if it goes well */
+            high: number;
+            /** @description what the open deals bring one time: a number of its own, never add it to the yearly one */
+            once: components["schemas"]["Range"];
+            /** @description what customers pay now, every year; once: what came one time in the last twelve months */
+            pays: components["schemas"]["Worth"];
+            /** @description open deals without an amount: they are missing in the numbers */
+            without: number;
+            /** @description what was won in a month on average before this one */
+            before: components["schemas"]["Worth"];
+            chances: components["schemas"]["Chance"][];
+            /** @description this month and the next five */
+            coming: components["schemas"]["Coming"][];
+            /** @description the twelve that stand longest, longest first */
+            stuck: components["schemas"]["Stuck"][];
+            /** @description further ones that are stuck, beyond those */
+            stands?: number;
+            /** @description what moved in the last seven days: won, lost, went on, a later day, another amount, then new; at most forty */
+            moved: components["schemas"]["Moved"][];
+            /** @description further new ones beyond those */
+            fresh?: number;
+            /** @description this year beside the last one; absent: nothing was won in either */
+            years?: components["schemas"]["Years"];
+            /** @description this month and the six before, oldest first */
+            months: components["schemas"]["Past"][];
+            /** @description reasons to pick from for a lost deal: those used here first */
+            usual: string[];
+            /** @description what decided the deals of the last twelve months, the most frequent first */
+            why: components["schemas"]["Because"][];
+            /** @description lost lately and nobody has said why */
+            unsaid: components["schemas"]["Deal"][];
+            /** @description how those who bought came to us, and how many are still there: what they pay first */
+            sources: components["schemas"]["Source"][];
+            /** @description customers of the last twelve months who stopped, the latest first */
+            gone: components["schemas"]["Deal"][];
+        };
+        Outsider: {
+            /** @description their domain, or their whole address at a big mail provider */
+            address: string;
+            name?: string;
+            /** @description other (a supplier, an office), private, bulk (newsletters and machines) or taken-out (somebody here took them out) */
+            is: string;
+            why?: string;
+            at: string;
+        };
+        Outsiders: {
+            /** @description from the shared mailboxes and your own, the latest first */
+            senders: components["schemas"]["Outsider"][];
+            /** @description how many there are */
+            n: number;
+            /** @description more from colleagues' own mailboxes: only they see who */
+            hidden?: number;
+        };
+        OwnDetail: {
+            key: string;
+            /** @description how many companies have it */
+            n: number;
+            /** @description the most frequent ones; empty: nearly everyone has something else there */
+            values: components["schemas"]["Counted"][];
+        };
+        Paper: {
+            id: number;
+            /** @description what one calls it, such as: price list */
+            name: string;
+            /** @description what it is and what for, in one sentence */
+            about?: string;
+            /** @description the version that counts: to attach it, give this number in fileIds */
+            fileId: number;
+            /** @description that file's name */
+            file: string;
+            mime: string;
+            /** @description when this version came */
+            since: string;
+            /** @description it came here by itself, because it went to one customer after the other */
+            self: boolean;
+            versions: number;
+            /** @description companies that have this version from us */
+            got: number;
+            /** @description companies that still have an earlier one; whoHasPaper names them */
+            old: number;
+            /** @description an older paper of the same name: this may be its next version */
+            twin?: number;
+        };
+        Papers: {
+            papers: components["schemas"]["Paper"][];
+        };
+        Part: {
+            owner: string;
+            amount: number;
+            won: number;
+            /** @description on top, on average */
+            likely: number;
+        };
+        Past: {
+            month: string;
+            /** @description what comes every year since, in cents */
+            won: number;
+            /** @description what came one time, in cents */
+            once?: number;
+            wins: number;
+            lost: number;
+            /** @description those it was, the biggest first, at most twelve */
+            deals: components["schemas"]["Was"][];
+            /** @description what was expected to be won in it, kept when it began */
+            before?: components["schemas"]["Expected"];
+        };
+        People: {
+            people: components["schemas"]["crm_Person"][];
+            /** @description you looked for a phone number and nobody has it, but it is an extension of the office where these work */
+            near?: boolean;
+            /** @description nobody is called that; these names come closest. Ask whether one of them is meant */
+            like?: components["schemas"]["crm_Person"][];
+        };
+        PerOut: {
+            /**
+             * @description what they are taken to be
+             * @enum {string}
+             */
+            per: "once" | "month" | "year" | "name";
+            /** @description how many of them sound like something one pays for every year */
+            yearly: number;
+            /** @description how many do not */
+            once: number;
+            /** @description the words in their names that say so */
+            words: string[];
+        };
+        Periods: {
+            periods: {
+                what: string;
+                /** @description how long it stays */
+                until: string;
+                why: string;
+            }[];
+        };
+        Pipeline: {
+            deals: components["schemas"]["Deal"][];
+            /** @description what the open ones among them would bring if all of them came */
+            open: components["schemas"]["Worth"];
+            /** @description what the ones that run bring */
+            pays: components["schemas"]["Worth"];
+            /** @description what was won in the last 90 days */
+            won90: components["schemas"]["Worth"];
+            /** @description how many deals were lost in the last 90 days */
+            lost90: number;
+        };
+        Place: {
+            companyId: number;
+            company: string;
+            momentId: number;
+            at: string;
+            /** @description the words around them; a file's name stands before them when it is one */
+            text: string;
+        };
+        Prepared: {
+            id: number;
+            title: string;
+            /** @description what sendToMany wants as seen */
+            version: number;
+            /** @description how many get it */
+            to: number;
+            /** @description the same in words, and whether that is all customers. Tell the person */
+            gets: string;
+            /** @description who does not, by reason. Tell the person */
+            not: components["schemas"]["LeftOut"][];
+            /** @enum {string} */
+            about: "news" | "offer" | "other";
+            law: string;
+            why: string;
+            texts: {
+                [key: string]: components["schemas"]["Letters"];
+            };
+            look: string[];
+            /** @description the card that waits for the person's yes. Nothing has gone out */
+            proposal?: number;
+        };
+        Preview: {
+            name: string;
+            /** @description the program it was exported from */
+            from?: string;
+            /** @description it is a picture of a card */
+            picture?: boolean;
+            /** @description somebody single, not a list */
+            card?: boolean;
+            rows: number;
+            /** @description new customers: companies, and people who stand for themselves */
+            companies: number;
+            /** @description how many of the new ones are people who stand for themselves */
+            alone: number;
+            /** @description new ones, those who stand for themselves among them */
+            people: number;
+            /** @description customers of the list that are here already */
+            known: number;
+            /** @description how many of those get something that was missing */
+            filled: number;
+            /** @description new ones */
+            deals: number;
+            /** @description deals that are here and have gone on in the list. What somebody changed here stays */
+            moved: number;
+            notes: number;
+            /** @description calls, meetings and other things done with them, each on its day */
+            past: number;
+            /** @description things still to be done with them */
+            todo: number;
+            /** @description all deals of the list, to compare with the program it comes from */
+            sums?: components["schemas"]["Sums"];
+            /** @description people who do not want advertising */
+            objections: number;
+            /** @description people who agreed, with a proof */
+            consents: number;
+            /** @description a yes to advertising without when and how: it is kept as a remark and allows nothing */
+            unproven: number;
+            /** @description they come in as customers */
+            customers: boolean;
+            /** @description why they are taken for customers or not */
+            said?: string;
+            askCustomers?: boolean;
+            /** @description the list does not say what the amounts of its deals are per. Say what they are taken to be, and give per when that is wrong */
+            per?: components["schemas"]["PerOut"];
+            /** @description the list names somebody who is not here. Say who takes over, and give owners when it is to be somebody else */
+            owners: components["schemas"]["GoneOut"][];
+            /** @description what one should know about how it was read */
+            hints: string[];
+            /** @description what stays out and why */
+            out: components["schemas"]["Out"][];
+            unreadN: number;
+            /** @description values nobody could read, the first of them */
+            unread: components["schemas"]["Unread"][];
+            /** @description for a card: what was read, to put right and give back */
+            entries?: components["schemas"]["Given"][];
+            /** @description those that may be here already. Without a word they come in as companies of their own */
+            unsure: components["schemas"]["Shown"][];
+            /** @description each file, in the order they are read */
+            files: components["schemas"]["FileOut"][];
+            /** @description new ones as they will look, the fullest first */
+            examples: components["schemas"]["Shown"][];
+            /** @description those that are here already, first the ones that get something */
+            old: components["schemas"]["Shown"][];
+            /** @description people of an address book without a company, and who of them comes in. take and skip change it */
+            private: components["schemas"]["Tick"][];
+        };
+        Promise: {
+            id: number;
+            companyId: number;
+            company: string;
+            /** @description true: we promised it. false: they did */
+            ours: boolean;
+            text: string;
+            /** @description the day it is due */
+            due?: string;
+            quote?: string;
+            momentId?: null | number;
+            /** @description when it stands in a file that came along: which */
+            fileId?: null | number;
+            /** @description that file's name */
+            file?: string;
+            /** @description who on their side */
+            person?: string;
+            /** @description the colleague who takes care of it */
+            owner?: string;
+            /** @enum {string} */
+            state: "open" | "kept" | "dropped";
+            doneAt?: string;
+            at: string;
+        };
+        Promises: {
+            promises: components["schemas"]["Promise"][];
+            /** @description how many were kept so far */
+            kept: number;
+        };
+        Proposal: {
+            id: number;
+            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
+            op?: string;
+            /** @description what it runs with */
+            input: {
+                [key: string]: unknown;
+            };
+            /** @description what sort of step it is, for its card */
+            kind: string;
+            title: string;
+            /** @description why this, why now */
+            why?: string;
+            /** @description what happens without it */
+            without?: string;
+            /** @description the thing it is about, such as company/12 */
+            ref?: string;
+            /** @description whose decision it is; empty: anyone's */
+            for?: string;
+            talk?: number;
+            /** @description higher comes first */
+            rank: number;
+            /**
+             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
+             * @enum {string}
+             */
+            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
+            /** @description when it comes back, for later; when it is done, for timed */
+            until?: string;
+            /** @description what the person said to it */
+            answer?: string;
+            result?: string;
+            by?: string;
+            at: string;
+            decidedBy?: string;
+            decidedAt?: string;
+        };
+        Prospect: {
+            id: number;
+            name: string;
+            domain: string;
+            url: string;
+            about: string;
+            /** @description why they might fit */
+            why: string;
+            /** @description the sentence on their page it rests on */
+            quote?: string;
+            city?: string;
+            /** @description who runs it, or is responsible */
+            person?: string;
+            /** @description 3: fits very well. 2: fits. 1: perhaps */
+            fit: number;
+            /** @description new, yes or no */
+            state: string;
+            reason?: string;
+            companyId?: null | number;
+        };
+        PutOff: {
+            to: string;
+            /** @description prepared steps that come back on that day */
+            steps: string[];
+            /** @description promises of ours that are now due then */
+            promises: string[];
+            /** @description they stay, because somebody expects us: changeAppointment moves one and tells them */
+            meetings: components["schemas"]["Staying"][];
+            note: string;
+        };
+        Question: {
+            id: number;
+            text: string;
+            /** @description one or two words for it */
+            short: string;
+            answers: components["schemas"]["Reply"][];
+            /** @description the same answers counted */
+            groups: components["schemas"]["Counts"][];
+            /** @description companies still being looked at */
+            left: number;
+            /** @description companies that never said */
+            unknown: number;
+        };
+        Questions: {
+            questions: components["schemas"]["Question"][];
+        };
+        Ran: {
+            at: string;
+            /**
+             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
+             * @enum {string}
+             */
+            how: "said" | "nothing" | "failed";
+            /** @description the conversation it was done in */
+            talk: number;
+            /** @description the number of the card with what it found */
+            card?: number;
+        };
+        Range: {
+            /** @description the careful number */
+            low: number;
+            /** @description on average */
+            likely: number;
+            /** @description if it goes well */
+            high: number;
+        };
+        Reached: {
+            id: number;
+            name: string;
+            mail?: string;
+            /** @description they do not want to be approached with offers */
+            objected?: boolean;
+        };
+        Read: {
+            fields: {
+                [key: string]: components["schemas"]["Value"];
+            };
+            /** @description there are words no rule could read, and a model could: ask again with deep */
+            more?: boolean;
+            /** @description nobody reads more in it than this: no model could read along just now, or nothing was found at all */
+            alone?: boolean;
+        };
+        Readers: {
+            /** @description which AI reads, who runs it, and whether the texts leave the cell for it */
+            ai: string;
+            /** @description what is not taken in */
+            kept: string;
+            /** @description who here sees the mails with customers */
+            seen: string;
+            /** @description the models that read here, by their names; empty: none has answered yet */
+            models: string[];
+            /** @description the texts leave the cell for the AI */
+            outside: boolean;
+            /** @description everybody who may open the CRM */
+            people: string[];
+        };
+        Reading: {
+            /** @description something is being read right now */
+            now: boolean;
+            /** @description looked at */
+            mails: number;
+            companies: number;
+            people: number;
+            /** @description companies still to be read */
+            left: number;
+            /** @description companies whose notes from a list are still to be read */
+            list?: number;
+            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
+            first?: components["schemas"]["FirstLook"];
+        };
+        Ready: {
+            meeting: components["schemas"]["Moment"];
+            guests: components["schemas"]["Guest"][];
+            /** @description the invitation names them; false: these are the people we know there */
+            sure: boolean;
+            /** @description what was said last, in one line */
+            last?: components["schemas"]["Moment"];
+            /** @description what was agreed last, in the words that were written down. Say it when asked what a meeting is about */
+            agreed?: components["schemas"]["Agreed"];
+            /** @description what we owe them */
+            ours: components["schemas"]["Promise"][];
+            /** @description what they owe us */
+            theirs: components["schemas"]["Promise"][];
+            /** @description the address to go to, or the link to join */
+            way?: string;
+            /** @description whom to call when one is late */
+            phone?: string;
+            /** @description what to know and what to ask, as it was prepared */
+            points?: string[];
+            /** @description what the meeting should end with */
+            aim?: string;
+        };
+        Reply: {
+            companyId: number;
+            company: string;
+            value: string;
+            quote?: string;
+            momentId?: null | number;
+        };
+        Rhythm: {
+            /** @description the usual days between two contacts; absent: too few contacts to know */
+            every?: number;
+            /** @description days since the last contact */
+            since: number;
+            /** @description clearly longer than usual */
+            quiet: boolean;
+        };
+        Ring: {
+            /** @description the last contact is less than this many days ago; 0: longer */
+            days: number;
+            /** @description how many they are */
+            n: number;
+            /** @description those that matter most of them */
+            companies: components["schemas"]["Company"][];
+        };
+        Routine: {
+            id: number;
+            title: string;
+            /** @description what to do each time, in the person's words */
+            task: string;
+            /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
+            days: number[];
+            /** @description once a month on this day; a shorter month takes its last */
+            monthDay?: number;
+            /** @description the time of day where the company is */
+            time: string;
+            paused: boolean;
+            /** @description when it runs, in words, to say it back to them */
+            when: string;
+            /** @description when it runs next (UTC); missing while it is paused */
+            next?: string;
+            /** @description the agent is at it right now */
+            running: boolean;
+            /** @description it did not work just now and is tried once more at this time (UTC) */
+            again?: string;
+            /** @description what became of it the last time; missing before the first */
+            last?: components["schemas"]["Ran"];
+        };
+        Row: {
+            fileId?: number;
+            line: number;
+            name: string;
+        };
+        Said: {
+            error: string;
+            code: string;
+            detail?: string;
+            next?: string;
+            operation?: string;
+            raw?: string;
+        };
+        Saying: {
+            text: string;
+            /** @description invoice, offer or request */
+            kind: string;
+            /** @description what to do first; only where it goes before everything else */
+            tip?: string;
+            /** @description where to see it */
+            url?: string;
+        };
+        Search: {
+            id: number;
+            /** @description whom to look for, in the person's words */
+            text: string;
+            title: string;
+            /** @description looking: at work. waiting: for a yes or no to those found. paused */
+            state: string;
+            /** @description what it did last, or why it stopped */
+            note?: string;
+            found: components["schemas"]["Prospect"][];
+        };
+        Searches: {
+            searches: components["schemas"]["Search"][];
+        };
+        Sent: {
+            moment: components["schemas"]["Moment"];
+            /** @description when it goes out; undo reaches it until then */
+            leaves: string;
+        };
+        Settings: {
+            /** @description our company's name */
+            company: string;
+            website: string;
+            /** @description what we do, for whom, and what it costs: every draft and every search goes by this */
+            aboutUs: string;
+            /** @description de or en: what the AI writes for us in here */
+            lang: string;
+            /** @description what stands below this person's own mails */
+            signature: string;
+            /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
+            bye?: string;
+            /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
+            alone: string;
+            /** @description after so many days without an answer the AI prepares a friendly nudge */
+            quietDays: number;
+        };
+        Share: {
+            id: number;
+            companyId: number;
+            company: string;
+            /** @description their website, for the logo */
+            web?: string;
+            owner?: string;
+            /** @description in cents */
+            amount: number;
+            /** @enum {string} */
+            per: "once" | "month" | "year";
+            percent: number;
+            /** @description why its chance is less than usual at its stage */
+            less?: ("quiet" | "late")[];
+            /** @description when it is likely decided */
+            on: string;
+            /** @description they named that day; false: reckoned from how long deals usually take */
+            said: boolean;
+        };
+        Sheet: {
+            /** @description what the table holds */
+            name: string;
+            /** @description the names of the columns */
+            head: string[];
+            /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
+            rows: unknown[][];
+        };
+        Shelved: {
+            paper: components["schemas"]["Paper"];
+            /** @description it is the next version of a paper that was here; paper.old says how many customers still have the earlier one */
+            replaced: boolean;
+        };
+        Shown: {
+            /** @description in which file */
+            fileId?: number;
+            /** @description where it stands in it */
+            line: number;
+            /** @description the company here that this is; 0: a new one */
+            companyId?: number;
+            name: string;
+            /** @description what it is called here */
+            known?: string;
+            sole?: boolean;
+            website?: string;
+            street?: string;
+            zip?: string;
+            city?: string;
+            country?: string;
+            phone?: string;
+            industry?: string;
+            /** @description the colleague who looks after them */
+            owner?: string;
+            /** @enum {string} */
+            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description the last contact */
+            lastDay?: string;
+            people: components["schemas"]["ShownOne"][];
+            deals: components["schemas"]["ShownBid"][];
+            /** @description notes and what was done with them, the newest first */
+            notes: components["schemas"]["ShownJot"][];
+            /** @description what is still to be done, by its day */
+            todo: components["schemas"]["ShownJot"][];
+            /** @description how many more notes there are */
+            more?: number;
+            facts: components["schemas"]["ShownBit"][];
+            /** @description for one we know: what it gets that was missing, in words */
+            fills: string[];
+            /** @description where it is not sure: what speaks for it */
+            why?: string;
+        };
+        ShownBid: {
+            title: string;
+            /** @enum {string} */
+            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description in cents */
+            amount?: null | number;
+            /** @enum {string} */
+            per: "once" | "month" | "year";
+            closeOn?: string;
+            /** @description the day what they bought ends */
+            until?: string;
+            /** @description won or lost: what decided it */
+            reason?: string;
+        };
+        ShownBit: {
+            key: string;
+            value: string;
+        };
+        ShownJot: {
+            day?: string;
+            /** @enum {string} */
+            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+            text: string;
+        };
+        ShownOne: {
+            name: string;
+            role?: string;
+            mails: string[];
+            phone?: string;
+            mobile?: string;
+            new: boolean;
+            /** @description they do not want advertising */
+            objected?: boolean;
+            /** @description they agreed to it, with a proof */
+            agreed?: boolean;
+        };
+        Site: {
+            /** @description looking: it is being read right now. read. closed: the website asks programs to stay away. none: no website of theirs was found */
+            state: string;
+            at?: string;
+            /** @description what was taken from it, and from which page */
+            from: components["schemas"]["From"][];
+        };
+        Source: {
+            /** @description recommended, website, fair; empty: nobody has said */
+            came: string;
+            /** @description how many came this way and bought, ever */
+            won: number;
+            /** @description how many of them are customers now */
+            still: number;
+            /** @description what those pay */
+            pays: components["schemas"]["Worth"];
+        };
+        Split: {
+            /** @description how many there are */
+            customers: number;
+            /** @description who gets how many, most first */
+            shares: components["schemas"]["crm_Portion"][];
+        };
+        Staying: {
+            id: number;
+            at: string;
+            title: string;
+            company: string;
+        };
+        Step: {
+            op: string;
+            title: string;
+            ok: boolean;
+            /** @description kept although nobody had said it */
+            assumed?: string[];
+        };
+        Still: {
+            /** @description one is being prepared right now */
+            making?: boolean;
+            /** @description nothing can be prepared because nobody there can be reached: what is missing of mail, phone and address */
+            lacks?: string[];
+            /** @description what was found when somebody last looked for a step */
+            why?: string;
+            /** @description the day it is looked at again by itself */
+            again?: string;
+        };
+        Stop: {
+            momentId: number;
+            companyId: number;
+            company: string;
+            title?: string;
+            at: string;
+            endAt: string;
+            /** @description only the day is known, no time */
+            wholeDay?: boolean;
+            /** @description the address to go to, or the link to join */
+            way?: string;
+            /** @description the meeting before it that is not over yet when this one begins */
+            over?: string;
+        };
+        Stretch: {
+            /** @description 1 is Monday, 7 is Sunday */
+            day: number;
+            /** @description 09:00 */
+            from: string;
+            /** @description 17:00 */
+            to: string;
+        };
+        Stuck: {
+            deal: components["schemas"]["Deal"];
+            /** @description at this stage */
+            days: number;
+            usual: number;
+        };
+        Sum: {
+            n: number;
+            /** @description in cents */
+            amount: number;
+        };
+        Sums: {
+            won: components["schemas"]["Sum"];
+            lost: components["schemas"]["Sum"];
+            open: components["schemas"]["Sum"];
+        };
+        Taken: {
+            /** @description the year, such as 2026 */
+            in: number;
+            /** @description what comes every year, in cents; a monthly amount counted for a year */
+            year: number;
+            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+            once: number;
+            /** @description how many deals */
+            wins: number;
+        };
+        TakenIn: {
+            /** @description customers added: companies, and people who stand for themselves */
+            companies: number;
+            /** @description how many of them are people who stand for themselves */
+            alone: number;
+            /** @description added */
+            people: number;
+            /** @description added */
+            deals: number;
+            /** @description deals that were here and have gone on */
+            moved: number;
+            /** @description added */
+            notes: number;
+            /** @description calls, meetings and other things done with them, added on their day */
+            past: number;
+            /** @description things still to be done, added on their day */
+            todo: number;
+            /** @description companies that were here and got what was missing */
+            filled: number;
+            /** @description companies that were here already */
+            known: number;
+            /** @description people who do not want advertising */
+            objections: number;
+            /** @description when it was one: which */
+            companyId?: number;
+            personId?: number;
+            /** @description when it was one: its name */
+            name?: string;
+            /** @description a mailbox is connected: the mail of the last three months is looked through for them now. false: connecting one helps most now */
+            mail: boolean;
+            /** @description how many of them have notes that are being read now, for what is still open with them */
+            reading: number;
+            /** @description all deals of the list as they stand here now, to compare with the program they come from */
+            sums?: components["schemas"]["Sums"];
+            /** @description whether they are the same there, in words */
+            compared?: string;
+            /** @description why they lose most often, in words */
+            losing?: string;
+            /** @description what needs somebody now, the most urgent first */
+            needs: components["schemas"]["Need"][];
+        };
+        Talk: {
+            id: number;
+            title: string;
+            /** @description the page it was about, such as company/12 */
+            ref?: string;
+            at: string;
+            lastAt: string;
+        };
+        Tally: {
+            /** @description how many get it or got it */
+            to: number;
+            sent: number;
+            /** @description still to go out */
+            left: number;
+            /** @description companies that wrote back */
+            answered: number;
+            /** @description of those, how many want something: a step is prepared for them */
+            wants: number;
+            /** @description addresses it did not reach */
+            dead: number;
+            /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
+            unsure: number;
+            /** @description people who want no such mail any more since */
+            off: number;
+            /** @description how many of those who get it are customers today */
+            customers: number;
+            /** @description how many customers there are in all */
+            of: number;
+            /** @description how many companies there are in all */
+            known: number;
+        };
+        Team: {
+            people: components["schemas"]["Mate"][];
+            /** @description companies nobody looks after */
+            nobodys: number;
+        };
+        Thing: {
+            /** @description invoice, offer or request */
+            kind: string;
+            title: string;
+            /** @description what it is and how it stands, in words */
+            state: string;
+            /** @description overdue, or a complaint */
+            care?: boolean;
+            /** @description what is still to be paid, or was offered without tax, in cents */
+            amount?: number;
+            /** @description the deal this offer was written for */
+            dealId?: number;
+            /** @description where to see it */
+            url?: string;
+        };
+        Tick: {
+            fileId?: number;
+            line: number;
+            name: string;
+            /** @description what else the entry says */
+            note?: string;
+            /** @description whether they come in */
+            in: boolean;
+        };
+        Today: {
+            /** @description prepared steps that wait for a decision, most important first */
+            cards: components["schemas"]["Card"][];
+            /** @description how many were put off */
+            later: number;
+            /** @description meetings of the next seven days */
+            ahead: components["schemas"]["Moment"][];
+            /** @description what we promised, due within a week or overdue */
+            ours: components["schemas"]["Promise"][];
+            /** @description what they promised and is overdue */
+            theirs: components["schemas"]["Promise"][];
+            lately: components["schemas"]["Lately"];
+            reading: components["schemas"]["Reading"];
+            /** @description connected mailboxes */
+            boxes: number;
+            /** @description mailboxes that do not work */
+            troubles: components["schemas"]["Mailbox"][];
+            /** @description the CRM knows what we do */
+            settled: boolean;
+            /** @description more than one person works here */
+            team: boolean;
+            /** @description steps that wait for colleagues */
+            others: number;
+        };
+        Told: {
+            /** @description where it was kept; absent: they told nothing in the last quarter of an hour */
+            momentId?: number;
+            companyId?: number;
+            company?: string;
+            understood: components["schemas"]["Learnt"][];
+        };
+        Tried: {
+            to: string;
+        };
+        Turn: {
+            id: number;
+            /** @description user or agent */
+            role: string;
+            text?: string;
+            /** @description what the agent did for this answer */
+            steps?: components["schemas"]["Step"][];
+            /** @description proposals that came up, by number */
+            cards?: number[];
+            files?: components["schemas"]["ai_File"][];
+            fault?: components["schemas"]["Said"];
+            at: string;
+        };
+        Understood: {
+            which: components["schemas"]["Which"];
+            /** @description the same in words */
+            conditions: components["schemas"]["Condition"][];
+        };
+        Undone: {
+            /** @description the undo's own act; undo it to have everything back */
+            act: number;
+            /** @description rows brought back */
+            back: number;
+            /** @description rows someone changed again since, left as they are */
+            kept: number;
+            /** @description by name, at most 20: what the act added and is still here, because something new came to it since */
+            stays?: string[];
+            /** @description how many more of these there are */
+            more?: number;
+        };
+        Unread: {
+            /** @description whose it is */
+            name: string;
+            line: number;
+            column: string;
+            said: string;
+        };
+        VCard: {
+            /** @description a good name for the file */
+            file: string;
+            /** @description what is in it */
+            text: string;
+            /** @description the most important of it, short enough for a QR code (MECARD) */
+            code: string;
+        };
+        Value: {
+            /** @description as the form keeps it */
+            value: unknown;
+            /** @description the words it was read from */
+            quote?: string;
+            /** @description nobody said it, it was assumed: the reason, a few words for people */
+            why?: string;
+        };
+        Waiting: {
+            waits: boolean;
+            proposal: number;
+            title: string;
+            instead?: components["schemas"]["Named"][];
+            beside?: components["schemas"]["Named"][];
+            says: string;
+        };
+        Was: {
+            companyId: number;
+            company: string;
+            /** @description their website, for the logo */
+            web?: string;
+            won: boolean;
+            /** @description in cents, as agreed */
+            amount: number;
+            /** @enum {string} */
+            per: "once" | "month" | "year";
+        };
+        Way: {
+            /** @enum {string} */
+            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
+            /** @description yes, care (only as the reason says) or no */
+            may: string;
+            why: string;
+        };
+        Week: {
+            from: string;
+            them: number;
+            us: number;
+            /** @description calls and meetings */
+            both: number;
+        };
+        Which: {
+            /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
+            text?: string;
+            /**
+             * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
+             * @enum {string}
+             */
+            only?: "customers" | "open" | "quiet" | "never";
+            /**
+             * @description their most important deal is at this stage
+             * @enum {string}
+             */
+            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
+            /** @description a colleague's name or me: those they look after; nobody: those without anyone */
+            owner?: string;
+            /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
+            city?: string;
+            /** @description one of getFilters; with commas: any of these */
+            industry?: string;
+            /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
+            amountFrom?: number | string;
+            /** @description at most this much a year, in cents or with the currency */
+            amountTo?: number | string;
+            /** @description no contact from this day on */
+            lastBefore?: string;
+            /** @description some contact on or after this day */
+            lastAfter?: string;
+            /** @description details of our own, from getFilters */
+            details?: components["schemas"]["Detail"][];
+        };
+        Who: {
+            name?: string;
+            address: string;
+        };
+        Whole: {
+            company: components["schemas"]["Company"];
+            people: components["schemas"]["crm_Person"][];
+            deals: components["schemas"]["Deal"][];
+            /** @description meetings to come */
+            ahead: components["schemas"]["Moment"][];
+            /** @description what was said, newest first, each in one line; getMoment has the whole text, listMoments the older ones */
+            moments: components["schemas"]["Moment"][];
+            /** @description there are older moments */
+            more: boolean;
+            /** @description what we know, each with the sentence that proves it */
+            facts: components["schemas"]["Fact"][];
+            /** @description open ones first */
+            promises: components["schemas"]["Promise"][];
+            /** @description the last 26 weeks */
+            weeks: components["schemas"]["Week"][];
+            /** @description how often you usually talk, and whether it has gone quiet */
+            rhythm: components["schemas"]["Rhythm"];
+            /** @description new things are being read right now */
+            reading: boolean;
+            /** @description how one may approach them */
+            contact: components["schemas"]["Contact"];
+            /** @description what their website gave; left out: nobody looked yet */
+            site?: components["schemas"]["Site"];
+            /** @description prepared steps that wait for a decision, what comes first on top */
+            steps: components["schemas"]["Proposal"][];
+            /** @description only when no step waits: why */
+            still?: components["schemas"]["Still"];
+        };
+        Worth: {
+            /** @description what comes every year, in cents; a monthly amount counted for a year */
+            year: number;
+            /** @description what comes one time, in cents: a number of its own, never add it to the other */
+            once: number;
+        };
+        Written: {
+            /** @description the app it was written in, as people know it */
+            app: string;
+            /** @description where to look at it and change it */
+            url?: string;
+            dealId: number;
+            /** @description the card that sends it to them; left out: it is checked and sent in that app */
+            next?: components["schemas"]["Waiting"];
+            /** @description it is ready, and that app asks for the yes to send it: nothing went out yet. Say so and give them the link */
+            waitsThere?: boolean;
+        };
+        WroteBack: {
+            momentId: number;
+            at: string;
+            gist: string;
+            /** @description a step is prepared for them */
+            wants: boolean;
+            /** @description the prepared step, while it waits */
+            card?: number;
+        };
+        Years: {
+            /** @description won this year until today */
+            this: components["schemas"]["Taken"];
+            /** @description won last year until the same day: compare with this one */
+            same: components["schemas"]["Taken"];
+            /** @description won in the whole of last year */
+            last: components["schemas"]["Taken"];
+        };
+        agent_list: {
+            routines: components["schemas"]["Routine"][];
+        };
+        ai_File: {
+            id?: number;
+            name: string;
+            mime: string;
+        };
+        app_Portion: {
+            what: string;
+            count?: number;
+            /** @description the last day it stays; then it goes by itself */
+            until?: string;
+            /** @description why it stays */
+            why?: string;
+        };
+        app_list: {
+            tasks: components["schemas"]["task"][];
+        };
+        crm_Person: {
+            id: number;
+            companyId: number;
+            company: string;
+            name: string;
+            role?: string;
+            mails: string[];
+            phone?: string;
+            mobile?: string;
+            /** @description the number to call them on: their mobile, else the one at their desk */
+            call?: string;
+            about?: string;
+            /** @description the language they write in, two letters */
+            lang?: string;
+            /** @description since when they agree to being sent offers */
+            consentAt?: string;
+            /** @description how they gave it */
+            consentHow?: string;
+            /** @description since when they do not want to be approached */
+            objectedAt?: string;
+            /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
+            left?: string;
+            /** @description the last contact */
+            lastAt?: string;
+        };
+        crm_Portion: {
+            to: string;
+            toName: string;
+            /** @description how many they get */
+            customers: number;
+            /** @description how many of these they were in touch with in the last year */
+            known: number;
+            /** @description how many they look after already */
+            has: number;
+            /** @description some of those they get, the ones they know first */
+            names: string[];
+        };
+        desk_list: {
+            proposals: components["schemas"]["Proposal"][];
+        };
+        files_File: {
+            id: number;
+            sha256: string;
+            name: string;
+            mime: string;
+            size: number;
+            at: string;
+        };
+        link: {
+            "@type": string;
+            href: string;
+        };
+        talkOut: {
+            talk: components["schemas"]["Talk"];
+            turns: components["schemas"]["Turn"][];
+            running: boolean;
+        };
+        talks: {
+            talks: components["schemas"]["Talk"][];
+        };
+        task: {
+            "@type": string;
+            /** @description the same as long as it is the same matter */
+            uid: string;
+            title: string;
+            /** @description why, and what happens without it */
+            description?: string;
+            progress: string;
+            /** @description 1 is urgent, 9 can wait longest */
+            priority: number;
+            due?: string;
+            timeZone?: string;
+            updated: string;
+            links: {
+                [key: string]: components["schemas"]["link"];
+            };
+            /** @description the number of the card, for getProposal, acceptProposal and declineProposal */
+            "cell.internal:proposal"?: number;
+            /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
+            "cell.internal:actions"?: components["schemas"]["Action"][];
+        };
+        who_Person: {
+            sub: string;
+            name: string;
+            email: string;
+            username: string;
+            groups: string[];
+            admin: boolean;
+            lang: string;
+            home?: string;
         };
     };
     responses: never;
@@ -2675,49 +5032,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        proposal: {
-                            id: number;
-                            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                            op?: string;
-                            /** @description what it runs with */
-                            input: {
-                                [key: string]: unknown;
-                            };
-                            /** @description what sort of step it is, for its card */
-                            kind: string;
-                            title: string;
-                            /** @description why this, why now */
-                            why?: string;
-                            /** @description what happens without it */
-                            without?: string;
-                            /** @description the thing it is about, such as company/12 */
-                            ref?: string;
-                            /** @description whose decision it is; empty: anyone's */
-                            for?: string;
-                            talk?: number;
-                            /** @description higher comes first */
-                            rank: number;
-                            /**
-                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                             * @enum {string}
-                             */
-                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later; when it is done, for timed */
-                            until?: string;
-                            /** @description what the person said to it */
-                            answer?: string;
-                            result?: string;
-                            by?: string;
-                            at: string;
-                            decidedBy?: string;
-                            decidedAt?: string;
-                        };
-                        /** @description what the operation answered */
-                        result?: {
-                            [key: string]: unknown;
-                        };
-                    };
+                    "application/json": components["schemas"]["Accepted"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -2759,17 +5074,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        says: string;
-                    };
+                    "application/json": components["schemas"]["Brought"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -2822,95 +5127,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @enum {string} */
-                        kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                        /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                        dir: string;
-                        at: string;
-                        endAt?: string;
-                        title?: string;
-                        /** @description what it comes down to */
-                        gist?: string;
-                        text?: string;
-                        /** @description what stands below their mail */
-                        foot?: string;
-                        place?: string;
-                        heads: {
-                            from: {
-                                name?: string;
-                                address: string;
-                            };
-                            to: {
-                                name?: string;
-                                address: string;
-                            }[];
-                            cc?: {
-                                name?: string;
-                                address: string;
-                            }[];
-                        };
-                        files: {
-                            /** @description to open it; 0: only its name is kept */
-                            id?: number;
-                            name: string;
-                            mime: string;
-                            /** @description what stands in it */
-                            words?: string;
-                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                            unread?: string;
-                        }[];
-                        /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                        state: string;
-                        /** @description a mail of ours that did not arrive: nobody there has read it */
-                        back?: {
-                            /** @description the addresses it did not reach */
-                            to: string[];
-                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                            why: string;
-                        };
-                        /** @description the AI has read it */
-                        read: boolean;
-                        /** @description the colleague it was with */
-                        by?: string;
-                        /** @description the enquiry of the website it came from */
-                        enquiryId?: number;
-                        /** @description the customer picked this time through a link */
-                        booked?: boolean;
-                        /** @description the message to many (getMany) this mail was part of */
-                        many?: number;
-                        /** @description only in getMoment: what was read out of it */
-                        understood?: {
-                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                            what: string;
-                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                            ref: number;
-                            text: string;
-                            /** @description of a fact: what it is about */
-                            key?: string;
-                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                            at?: string;
-                            /** @description the meeting is called off */
-                            off?: boolean;
-                            /** @description we promised it */
-                            ours?: boolean;
-                            /** @description the colleague who does it or goes there */
-                            who?: string;
-                            /** @description in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the words it was read from */
-                            quote?: string;
-                        }[];
-                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                        note?: string;
-                    };
+                    "application/json": components["schemas"]["Moment"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -2954,30 +5171,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @description true: we promised it. false: they did */
-                        ours: boolean;
-                        text: string;
-                        /** @description the day it is due */
-                        due?: string;
-                        quote?: string;
-                        momentId?: null | number;
-                        /** @description when it stands in a file that came along: which */
-                        fileId?: null | number;
-                        /** @description that file's name */
-                        file?: string;
-                        /** @description who on their side */
-                        person?: string;
-                        /** @description the colleague who takes care of it */
-                        owner?: string;
-                        /** @enum {string} */
-                        state: "open" | "kept" | "dropped";
-                        doneAt?: string;
-                        at: string;
-                    };
+                    "application/json": components["schemas"]["Promise"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3021,40 +5215,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3087,23 +5248,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description our company's name */
-                        company: string;
-                        website: string;
-                        /** @description what we do, for whom, and what it costs: every draft and every search goes by this */
-                        aboutUs: string;
-                        /** @description de or en: what the AI writes for us in here */
-                        lang: string;
-                        /** @description what stands below this person's own mails */
-                        signature: string;
-                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
-                        bye?: string;
-                        /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
-                        alone: string;
-                        /** @description after so many days without an answer the AI prepares a friendly nudge */
-                        quietDays: number;
-                    };
+                    "application/json": components["schemas"]["Settings"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3139,28 +5284,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        text: string;
-                        /** @description one or two words for it */
-                        short: string;
-                        answers: {
-                            companyId: number;
-                            company: string;
-                            value: string;
-                            quote?: string;
-                            momentId?: null | number;
-                        }[];
-                        /** @description the same answers counted */
-                        groups: {
-                            value: string;
-                            n: number;
-                        }[];
-                        /** @description companies still being looked at */
-                        left: number;
-                        /** @description companies that never said */
-                        unknown: number;
-                    };
+                    "application/json": components["schemas"]["Question"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3204,95 +5328,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @enum {string} */
-                        kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                        /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                        dir: string;
-                        at: string;
-                        endAt?: string;
-                        title?: string;
-                        /** @description what it comes down to */
-                        gist?: string;
-                        text?: string;
-                        /** @description what stands below their mail */
-                        foot?: string;
-                        place?: string;
-                        heads: {
-                            from: {
-                                name?: string;
-                                address: string;
-                            };
-                            to: {
-                                name?: string;
-                                address: string;
-                            }[];
-                            cc?: {
-                                name?: string;
-                                address: string;
-                            }[];
-                        };
-                        files: {
-                            /** @description to open it; 0: only its name is kept */
-                            id?: number;
-                            name: string;
-                            mime: string;
-                            /** @description what stands in it */
-                            words?: string;
-                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                            unread?: string;
-                        }[];
-                        /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                        state: string;
-                        /** @description a mail of ours that did not arrive: nobody there has read it */
-                        back?: {
-                            /** @description the addresses it did not reach */
-                            to: string[];
-                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                            why: string;
-                        };
-                        /** @description the AI has read it */
-                        read: boolean;
-                        /** @description the colleague it was with */
-                        by?: string;
-                        /** @description the enquiry of the website it came from */
-                        enquiryId?: number;
-                        /** @description the customer picked this time through a link */
-                        booked?: boolean;
-                        /** @description the message to many (getMany) this mail was part of */
-                        many?: number;
-                        /** @description only in getMoment: what was read out of it */
-                        understood?: {
-                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                            what: string;
-                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                            ref: number;
-                            text: string;
-                            /** @description of a fact: what it is about */
-                            key?: string;
-                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                            at?: string;
-                            /** @description the meeting is called off */
-                            off?: boolean;
-                            /** @description we promised it */
-                            ours?: boolean;
-                            /** @description the colleague who does it or goes there */
-                            who?: string;
-                            /** @description in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the words it was read from */
-                            quote?: string;
-                        }[];
-                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                        note?: string;
-                    };
+                    "application/json": components["schemas"]["Moment"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3329,26 +5365,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
-                        kind: string;
-                        address: string;
-                        /** @description the name others see as the sender */
-                        name?: string;
-                        /** @description whose it is, or who connected it */
-                        sub: string;
-                        /** @description it belongs to the whole company, like info@: everybody here writes from it */
-                        everyone: boolean;
-                        /** @description mail from this day on was read */
-                        since: string;
-                        /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
-                        state: string;
-                        fault?: string;
-                        /** @description mails looked at so far */
-                        seen: number;
-                        lookedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Mailbox"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3395,39 +5412,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what sendToMany wants as seen */
-                        version: number;
-                        /** @description how many get it */
-                        to: number;
-                        /** @description the same in words, and whether that is all customers. Tell the person */
-                        gets: string;
-                        /** @description who does not, by reason. Tell the person */
-                        not: {
-                            why: string;
-                            n: number;
-                            /** @description the first of them */
-                            names: string[];
-                            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
-                            free?: number[];
-                        }[];
-                        /** @enum {string} */
-                        about: "news" | "offer" | "other";
-                        law: string;
-                        why: string;
-                        texts: {
-                            [key: string]: {
-                                subject: string;
-                                /** @description without greeting, closing line and name: each mail gets its own */
-                                text: string;
-                            };
-                        };
-                        look: string[];
-                        /** @description the card that waits for the person's yes. Nothing has gone out */
-                        proposal?: number;
-                    };
+                    "application/json": components["schemas"]["Prepared"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3475,39 +5460,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what sendToMany wants as seen */
-                        version: number;
-                        /** @description how many get it */
-                        to: number;
-                        /** @description the same in words, and whether that is all customers. Tell the person */
-                        gets: string;
-                        /** @description who does not, by reason. Tell the person */
-                        not: {
-                            why: string;
-                            n: number;
-                            /** @description the first of them */
-                            names: string[];
-                            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
-                            free?: number[];
-                        }[];
-                        /** @enum {string} */
-                        about: "news" | "offer" | "other";
-                        law: string;
-                        why: string;
-                        texts: {
-                            [key: string]: {
-                                subject: string;
-                                /** @description without greeting, closing line and name: each mail gets its own */
-                                text: string;
-                            };
-                        };
-                        look: string[];
-                        /** @description the card that waits for the person's yes. Nothing has gone out */
-                        proposal?: number;
-                    };
+                    "application/json": components["schemas"]["Prepared"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3545,10 +5498,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description how many deals */
-                        ended: number;
-                    };
+                    "application/json": components["schemas"]["Ended"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3584,20 +5534,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description what the calendar calls itself */
-                        name: string;
-                        /** @description where it is kept */
-                        host: string;
-                        /** @description when it was last read */
-                        readAt: string;
-                        triedAt: string;
-                        /** @description meetings with customers to come that were taken over from it */
-                        ahead: number;
-                        /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
-                        fault?: string;
-                    };
+                    "application/json": components["schemas"]["Feed"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3633,26 +5570,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
-                        kind: string;
-                        address: string;
-                        /** @description the name others see as the sender */
-                        name?: string;
-                        /** @description whose it is, or who connected it */
-                        sub: string;
-                        /** @description it belongs to the whole company, like info@: everybody here writes from it */
-                        everyone: boolean;
-                        /** @description mail from this day on was read */
-                        since: string;
-                        /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
-                        state: string;
-                        fault?: string;
-                        /** @description mails looked at so far */
-                        seen: number;
-                        lookedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Mailbox"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3700,26 +5618,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
-                        kind: string;
-                        address: string;
-                        /** @description the name others see as the sender */
-                        name?: string;
-                        /** @description whose it is, or who connected it */
-                        sub: string;
-                        /** @description it belongs to the whole company, like info@: everybody here writes from it */
-                        everyone: boolean;
-                        /** @description mail from this day on was read */
-                        since: string;
-                        /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
-                        state: string;
-                        fault?: string;
-                        /** @description mails looked at so far */
-                        seen: number;
-                        lookedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Mailbox"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3783,73 +5682,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        name: string;
-                        /** @description what follows the @ in their addresses */
-                        domain?: string;
-                        website?: string;
-                        /** @description what they do, in one sentence */
-                        about?: string;
-                        industry?: string;
-                        /** @description how many people work there, as said */
-                        size?: string;
-                        street?: string;
-                        zip?: string;
-                        city?: string;
-                        /** @description two letters, such as DE */
-                        country?: string;
-                        phone?: string;
-                        /** @description VAT id */
-                        vat?: string;
-                        /** @description where invoices go */
-                        billingMail?: string;
-                        /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                        sole?: boolean;
-                        /** @description which colleague looks after them (sub from listPeople) */
-                        owner?: string;
-                        /** @description where things stand, in two or three sentences */
-                        standing?: string;
-                        standingAt?: string;
-                        /** @description how they feel about us: good, fine, unsure or upset */
-                        mood?: string;
-                        moodWhy?: string;
-                        /** @description how they came to us, such as: recommended, fair, website */
-                        came?: string;
-                        /** @description the sentence that says so */
-                        cameQuote?: string;
-                        /** @description how the entry got in here: mail, search, website or a list by its name */
-                        source?: string;
-                        at: string;
-                        /**
-                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                         * @enum {string}
-                         */
-                        stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description for a customer what they pay in all, else of that deal; in cents */
-                        amount?: null | number;
-                        /** @enum {string} */
-                        per?: "once" | "month" | "year";
-                        /**
-                         * @description a customer's further deal under way: its stage
-                         * @enum {string}
-                         */
-                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description they were a customer until this day */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                        /** @description who spoke last: them, us or both */
-                        lastDir?: string;
-                        /** @description warm, fine, cooling or cold, by the last contact */
-                        warmth?: string;
-                        /** @description where the words you looked for stand, if not in the name or town */
-                        hit?: string;
-                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                        mail?: string;
-                        /** @description opens them here */
-                        url?: string;
-                    };
+                    "application/json": components["schemas"]["Company"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -3917,80 +5750,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @description their website, for the logo */
-                        web?: string;
-                        /** @description what it is about */
-                        title: string;
-                        /** @enum {string} */
-                        stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description in cents; absent: not known yet */
-                        amount?: null | number;
-                        /** @enum {string} */
-                        per: "once" | "month" | "year";
-                        /** @description the day a decision is expected */
-                        closeOn?: string;
-                        /** @description why it stands where it stands */
-                        why?: string;
-                        /** @description nothing to do before this day */
-                        restUntil?: string;
-                        /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                        stageAt: string;
-                        /** @description since when it is in here */
-                        at: string;
-                        owner?: string;
-                        /** @description how the company came to us */
-                        came?: string;
-                        /** @description won or lost: what decided it, in a word or two other deals share */
-                        reason?: string;
-                        /** @description the sentence that says so */
-                        quote?: string;
-                        /** @description where it stands */
-                        momentId?: null | number;
-                        /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                        doc?: string;
-                        warmth?: string;
-                        lastAt?: string;
-                        lastDir?: string;
-                        /** @description the next meeting with them */
-                        ahead?: string;
-                        /** @description the step that is prepared or planned */
-                        next?: string;
-                        /** @description its card: proposal/12 */
-                        nextId?: number;
-                        /** @description open: how likely it becomes a customer */
-                        percent?: number;
-                        /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                        on?: string;
-                        /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                        less?: ("quiet" | "late")[];
-                        /** @description open, and at its stage for clearly longer than usual: for so many days */
-                        stuck?: number;
-                        /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                        silent?: boolean;
-                        /** @description won: they have it now. false: it has ended, and it was won all the same */
-                        runs?: boolean;
-                        /** @description its last day; empty: without an end */
-                        runsUntil?: string;
-                        /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                        notice?: string;
-                        /** @description so this is the last day for it */
-                        noticeBy?: string;
-                        /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                        renews?: number;
-                        /** @description the sentence that says how long it runs */
-                        termsQuote?: string;
-                        termsMoment?: null | number;
-                        /** @description they stop, or have stopped: what decided it */
-                        leftWhy?: string;
-                        /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                        gone?: string[];
-                        /** @description what this customer has already: is the new one really another? */
-                        besides?: string[];
-                    };
+                    "application/json": components["schemas"]["Deal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4037,31 +5797,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        name: string;
-                        role?: string;
-                        mails: string[];
-                        phone?: string;
-                        mobile?: string;
-                        /** @description the number to call them on: their mobile, else the one at their desk */
-                        call?: string;
-                        about?: string;
-                        /** @description the language they write in, two letters */
-                        lang?: string;
-                        /** @description since when they agree to being sent offers */
-                        consentAt?: string;
-                        /** @description how they gave it */
-                        consentHow?: string;
-                        /** @description since when they do not want to be approached */
-                        objectedAt?: string;
-                        /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                    };
+                    "application/json": components["schemas"]["crm_Person"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4099,43 +5835,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4170,9 +5870,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4207,9 +5905,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4265,10 +5961,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        app: string;
-                        answer?: unknown;
-                    };
+                    "application/json": components["schemas"]["Did"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4301,16 +5994,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the person has an address, so their calendar can read along */
-                        there: boolean;
-                        /** @description since when it holds */
-                        since?: string;
-                        /** @description where in the app the person finds the address and adds it to their calendar */
-                        page: string;
-                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
-                        address?: string;
-                    };
+                    "application/json": components["schemas"]["CalendarAddress"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4345,9 +6029,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4382,9 +6064,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4420,40 +6100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4488,9 +6135,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4525,44 +6170,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        from?: string;
-                        fromName?: string;
-                        to: string;
-                        /** @description who took over; several share them: all their names */
-                        toName: string;
-                        /** @description one company; absent: all customers of the colleague */
-                        companyId?: number;
-                        company?: string;
-                        /** @description the first day */
-                        start: string;
-                        /** @description the last day, when it is known */
-                        until?: string;
-                        /** @description they come back: after the last day, and where none is known when somebody says so. Absent: for good */
-                        away?: boolean;
-                        /** @description planned, on or over */
-                        state: string;
-                        /** @description how many went along */
-                        customers: number;
-                        /** @description how many prepared steps went along */
-                        steps: number;
-                        /** @description for good to several colleagues: who they are */
-                        among?: string[];
-                        /** @description who of them got how many */
-                        shares?: {
-                            to: string;
-                            toName: string;
-                            /** @description how many they get */
-                            customers: number;
-                            /** @description how many of these they were in touch with in the last year */
-                            known: number;
-                            /** @description how many they look after already */
-                            has: number;
-                            /** @description some of those they get, the ones they know first */
-                            names: string[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Handover"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4635,14 +6243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description what the table holds */
-                        name: string;
-                        /** @description the names of the columns */
-                        head: string[];
-                        /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
-                        rows: unknown[][];
-                    };
+                    "application/json": components["schemas"]["Sheet"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4675,14 +6276,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description what the table holds */
-                        name: string;
-                        /** @description the names of the columns */
-                        head: string[];
-                        /** @description the rows, each with its cells in the order of the columns. A day is 2026-03-31, an amount is in whole units such as 1234.50, null is an empty cell */
-                        rows: unknown[][];
-                    };
+                    "application/json": components["schemas"]["Sheet"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4715,30 +6309,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        /** @description where whoever asked for it downloads it, signed in */
-                        url: string;
-                        name: string;
-                        /** @description what is in it */
-                        parts: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description the last day the file is here */
-                        until: string;
-                    };
+                    "application/json": components["schemas"]["Copy"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4774,30 +6345,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        /** @description where whoever asked for it downloads it, signed in */
-                        url: string;
-                        name: string;
-                        /** @description what is in it */
-                        parts: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description the last day the file is here */
-                        until: string;
-                    };
+                    "application/json": components["schemas"]["Copy"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4832,16 +6380,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description looking: it is being read right now. read. closed: the website asks programs to stay away. none: no website of theirs was found */
-                        state: string;
-                        at?: string;
-                        /** @description what was taken from it, and from which page */
-                        from: {
-                            field: string;
-                            url: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Site"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -4909,199 +6448,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        companies: {
-                            id: number;
-                            name: string;
-                            /** @description what follows the @ in their addresses */
-                            domain?: string;
-                            website?: string;
-                            /** @description what they do, in one sentence */
-                            about?: string;
-                            industry?: string;
-                            /** @description how many people work there, as said */
-                            size?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            phone?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description where invoices go */
-                            billingMail?: string;
-                            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                            sole?: boolean;
-                            /** @description which colleague looks after them (sub from listPeople) */
-                            owner?: string;
-                            /** @description where things stand, in two or three sentences */
-                            standing?: string;
-                            standingAt?: string;
-                            /** @description how they feel about us: good, fine, unsure or upset */
-                            mood?: string;
-                            moodWhy?: string;
-                            /** @description how they came to us, such as: recommended, fair, website */
-                            came?: string;
-                            /** @description the sentence that says so */
-                            cameQuote?: string;
-                            /** @description how the entry got in here: mail, search, website or a list by its name */
-                            source?: string;
-                            at: string;
-                            /**
-                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description for a customer what they pay in all, else of that deal; in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /**
-                             * @description a customer's further deal under way: its stage
-                             * @enum {string}
-                             */
-                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description they were a customer until this day */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                            /** @description who spoke last: them, us or both */
-                            lastDir?: string;
-                            /** @description warm, fine, cooling or cold, by the last contact */
-                            warmth?: string;
-                            /** @description where the words you looked for stand, if not in the name or town */
-                            hit?: string;
-                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                            mail?: string;
-                            /** @description opens them here */
-                            url?: string;
-                        }[];
-                        /** @description how many there are, also beyond this list */
-                        total: number;
-                        /** @description you looked for a phone number and nobody has it, but it is an extension of these offices */
-                        near?: boolean;
-                        /** @description nobody fits; these names come closest. Ask whether one of them is meant */
-                        like?: {
-                            id: number;
-                            name: string;
-                            /** @description what follows the @ in their addresses */
-                            domain?: string;
-                            website?: string;
-                            /** @description what they do, in one sentence */
-                            about?: string;
-                            industry?: string;
-                            /** @description how many people work there, as said */
-                            size?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            phone?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description where invoices go */
-                            billingMail?: string;
-                            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                            sole?: boolean;
-                            /** @description which colleague looks after them (sub from listPeople) */
-                            owner?: string;
-                            /** @description where things stand, in two or three sentences */
-                            standing?: string;
-                            standingAt?: string;
-                            /** @description how they feel about us: good, fine, unsure or upset */
-                            mood?: string;
-                            moodWhy?: string;
-                            /** @description how they came to us, such as: recommended, fair, website */
-                            came?: string;
-                            /** @description the sentence that says so */
-                            cameQuote?: string;
-                            /** @description how the entry got in here: mail, search, website or a list by its name */
-                            source?: string;
-                            at: string;
-                            /**
-                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description for a customer what they pay in all, else of that deal; in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /**
-                             * @description a customer's further deal under way: its stage
-                             * @enum {string}
-                             */
-                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description they were a customer until this day */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                            /** @description who spoke last: them, us or both */
-                            lastDir?: string;
-                            /** @description warm, fine, cooling or cold, by the last contact */
-                            warmth?: string;
-                            /** @description where the words you looked for stand, if not in the name or town */
-                            hit?: string;
-                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                            mail?: string;
-                            /** @description opens them here */
-                            url?: string;
-                        }[];
-                        /** @description other companies, where the words were said or stand in a file they sent */
-                        said?: {
-                            companyId: number;
-                            company: string;
-                            momentId: number;
-                            at: string;
-                            /** @description the words around them; a file's name stands before them when it is one */
-                            text: string;
-                        }[];
-                        /** @description text was a sentence and was read as this */
-                        which?: {
-                            /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                            text?: string;
-                            /**
-                             * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
-                             * @enum {string}
-                             */
-                            only?: "customers" | "open" | "quiet" | "never";
-                            /**
-                             * @description their most important deal is at this stage
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description a colleague's name or me: those they look after; nobody: those without anyone */
-                            owner?: string;
-                            /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
-                            city?: string;
-                            /** @description one of getFilters; with commas: any of these */
-                            industry?: string;
-                            /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
-                            amountFrom?: number | string;
-                            /** @description at most this much a year, in cents or with the currency */
-                            amountTo?: number | string;
-                            /** @description no contact from this day on */
-                            lastBefore?: string;
-                            /** @description some contact on or after this day */
-                            lastAfter?: string;
-                            /** @description details of our own, from getFilters */
-                            details?: {
-                                key: string;
-                                /** @description left out: it is known at all */
-                                value?: string;
-                            }[];
-                        };
-                        /** @description what counted, in words: tell the person */
-                        conditions?: {
-                            /** @description the field it stands in; details/2 is the second detail */
-                            field: string;
-                            says: string;
-                        }[];
-                        /** @description so many fit too, but nobody knows when the last contact was */
-                        unknown?: number;
-                    };
+                    "application/json": components["schemas"]["Companies"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5137,61 +6484,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            name: string;
-                            role?: string;
-                            mails: string[];
-                            phone?: string;
-                            mobile?: string;
-                            /** @description the number to call them on: their mobile, else the one at their desk */
-                            call?: string;
-                            about?: string;
-                            /** @description the language they write in, two letters */
-                            lang?: string;
-                            /** @description since when they agree to being sent offers */
-                            consentAt?: string;
-                            /** @description how they gave it */
-                            consentHow?: string;
-                            /** @description since when they do not want to be approached */
-                            objectedAt?: string;
-                            /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                        }[];
-                        /** @description you looked for a phone number and nobody has it, but it is an extension of the office where these work */
-                        near?: boolean;
-                        /** @description nobody is called that; these names come closest. Ask whether one of them is meant */
-                        like?: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            name: string;
-                            role?: string;
-                            mails: string[];
-                            phone?: string;
-                            mobile?: string;
-                            /** @description the number to call them on: their mobile, else the one at their desk */
-                            call?: string;
-                            about?: string;
-                            /** @description the language they write in, two letters */
-                            lang?: string;
-                            /** @description since when they agree to being sent offers */
-                            consentAt?: string;
-                            /** @description how they gave it */
-                            consentHow?: string;
-                            /** @description since when they do not want to be approached */
-                            objectedAt?: string;
-                            /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["People"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5227,9 +6520,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5264,9 +6555,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5306,44 +6595,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name?: string;
-                        /** @description what is deleted for good */
-                        goes: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description what has to stay for now, with the reason and the day it goes by itself */
-                        stays: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description papers that go too, unless keep names them because they are needed for a claim */
-                        loose: {
-                            id: string;
-                            title: string;
-                            made?: string;
-                        }[];
-                        /** @description what is better done before */
-                        first: string[];
-                        /** @description where the answer goes with tell; missing: this app cannot send it, so somebody sends the letter another way */
-                        mail?: string;
-                        /** @description the answer they get, word for word */
-                        letter?: {
-                            subject: string;
-                            text: string;
-                        };
-                        /** @description the answer is on its way to them */
-                        told?: boolean;
-                    };
+                    "application/json": components["schemas"]["Forgetting"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5379,20 +6631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        changes: {
-                            table: string;
-                            row: number;
-                            /** @description i: added, u: changed, d: removed */
-                            kind: string;
-                            before?: {
-                                [key: string]: unknown;
-                            };
-                            after?: {
-                                [key: string]: unknown;
-                            };
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Changes"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5430,52 +6669,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description what to know before one talks or writes to them, as sentences, the weightiest first; empty: nothing stands in the way */
-                        says: {
-                            text: string;
-                            /** @description invoice, offer or request */
-                            kind: string;
-                            /** @description what to do first; only where it goes before everything else */
-                            tip?: string;
-                            /** @description where to see it */
-                            url?: string;
-                        }[];
-                        /** @description their open requests, unpaid invoices and last offers, first what needs care */
-                        things: {
-                            /** @description invoice, offer or request */
-                            kind: string;
-                            title: string;
-                            /** @description what it is and how it stands, in words */
-                            state: string;
-                            /** @description overdue, or a complaint */
-                            care?: boolean;
-                            /** @description what is still to be paid, or was offered without tax, in cents */
-                            amount?: number;
-                            /** @description the deal this offer was written for */
-                            dealId?: number;
-                            /** @description where to see it */
-                            url?: string;
-                        }[];
-                        /** @description how many there are beyond these */
-                        more?: number;
-                        /** @description what they still have to pay us, in cents */
-                        owes?: number;
-                        /** @description what of it is overdue, in cents */
-                        late?: number;
-                        /** @description what there is an app for that this person may open: invoice (with the offers), request; empty: none, so nothing is known */
-                        asks: string[];
-                        /** @description one of these apps did not answer just now: this is not all, so never say that nothing is open */
-                        missed?: boolean;
-                        /** @description since when a complaint of theirs is open: talk to them about it before you offer anything */
-                        upset?: string;
-                        /** @description where all their invoices and offers are */
-                        url?: string;
-                        /** @description the app this person can have an offer written in (writeOffer); left out: none */
-                        writes?: string;
-                        /** @description and have it sent from here, with one yes to the mail */
-                        sends?: boolean;
-                    };
+                    "application/json": components["schemas"]["Around"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5511,16 +6705,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the person has an address, so their calendar can read along */
-                        there: boolean;
-                        /** @description since when it holds */
-                        since?: string;
-                        /** @description where in the app the person finds the address and adds it to their calendar */
-                        page: string;
-                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
-                        address?: string;
-                    };
+                    "application/json": components["schemas"]["CalendarAddress"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5553,159 +6738,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        total: number;
-                        customers: number;
-                        /** @description with a deal under way */
-                        open: number;
-                        /** @description no contact for more than a month */
-                        quiet: number;
-                        /** @description nobody here knows of any contact, such as after a list came in */
-                        never: number;
-                        /** @description when it is only one: who */
-                        quietest?: {
-                            id: number;
-                            name: string;
-                            /** @description what follows the @ in their addresses */
-                            domain?: string;
-                            website?: string;
-                            /** @description what they do, in one sentence */
-                            about?: string;
-                            industry?: string;
-                            /** @description how many people work there, as said */
-                            size?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            phone?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description where invoices go */
-                            billingMail?: string;
-                            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                            sole?: boolean;
-                            /** @description which colleague looks after them (sub from listPeople) */
-                            owner?: string;
-                            /** @description where things stand, in two or three sentences */
-                            standing?: string;
-                            standingAt?: string;
-                            /** @description how they feel about us: good, fine, unsure or upset */
-                            mood?: string;
-                            moodWhy?: string;
-                            /** @description how they came to us, such as: recommended, fair, website */
-                            came?: string;
-                            /** @description the sentence that says so */
-                            cameQuote?: string;
-                            /** @description how the entry got in here: mail, search, website or a list by its name */
-                            source?: string;
-                            at: string;
-                            /**
-                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description for a customer what they pay in all, else of that deal; in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /**
-                             * @description a customer's further deal under way: its stage
-                             * @enum {string}
-                             */
-                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description they were a customer until this day */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                            /** @description who spoke last: them, us or both */
-                            lastDir?: string;
-                            /** @description warm, fine, cooling or cold, by the last contact */
-                            warmth?: string;
-                            /** @description where the words you looked for stand, if not in the name or town */
-                            hit?: string;
-                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                            mail?: string;
-                            /** @description opens them here */
-                            url?: string;
-                        };
-                        /** @description without lost ones */
-                        rings: {
-                            /** @description the last contact is less than this many days ago; 0: longer */
-                            days: number;
-                            /** @description how many they are */
-                            n: number;
-                            /** @description those that matter most of them */
-                            companies: {
-                                id: number;
-                                name: string;
-                                /** @description what follows the @ in their addresses */
-                                domain?: string;
-                                website?: string;
-                                /** @description what they do, in one sentence */
-                                about?: string;
-                                industry?: string;
-                                /** @description how many people work there, as said */
-                                size?: string;
-                                street?: string;
-                                zip?: string;
-                                city?: string;
-                                /** @description two letters, such as DE */
-                                country?: string;
-                                phone?: string;
-                                /** @description VAT id */
-                                vat?: string;
-                                /** @description where invoices go */
-                                billingMail?: string;
-                                /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                                sole?: boolean;
-                                /** @description which colleague looks after them (sub from listPeople) */
-                                owner?: string;
-                                /** @description where things stand, in two or three sentences */
-                                standing?: string;
-                                standingAt?: string;
-                                /** @description how they feel about us: good, fine, unsure or upset */
-                                mood?: string;
-                                moodWhy?: string;
-                                /** @description how they came to us, such as: recommended, fair, website */
-                                came?: string;
-                                /** @description the sentence that says so */
-                                cameQuote?: string;
-                                /** @description how the entry got in here: mail, search, website or a list by its name */
-                                source?: string;
-                                at: string;
-                                /**
-                                 * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                                 * @enum {string}
-                                 */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description for a customer what they pay in all, else of that deal; in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /**
-                                 * @description a customer's further deal under way: its stage
-                                 * @enum {string}
-                                 */
-                                beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description they were a customer until this day */
-                                left?: string;
-                                /** @description the last contact */
-                                lastAt?: string;
-                                /** @description who spoke last: them, us or both */
-                                lastDir?: string;
-                                /** @description warm, fine, cooling or cold, by the last contact */
-                                warmth?: string;
-                                /** @description where the words you looked for stand, if not in the name or town */
-                                hit?: string;
-                                /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                                mail?: string;
-                                /** @description opens them here */
-                                url?: string;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Circle"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -5743,502 +6776,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        company: {
-                            id: number;
-                            name: string;
-                            /** @description what follows the @ in their addresses */
-                            domain?: string;
-                            website?: string;
-                            /** @description what they do, in one sentence */
-                            about?: string;
-                            industry?: string;
-                            /** @description how many people work there, as said */
-                            size?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            phone?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description where invoices go */
-                            billingMail?: string;
-                            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                            sole?: boolean;
-                            /** @description which colleague looks after them (sub from listPeople) */
-                            owner?: string;
-                            /** @description where things stand, in two or three sentences */
-                            standing?: string;
-                            standingAt?: string;
-                            /** @description how they feel about us: good, fine, unsure or upset */
-                            mood?: string;
-                            moodWhy?: string;
-                            /** @description how they came to us, such as: recommended, fair, website */
-                            came?: string;
-                            /** @description the sentence that says so */
-                            cameQuote?: string;
-                            /** @description how the entry got in here: mail, search, website or a list by its name */
-                            source?: string;
-                            at: string;
-                            /**
-                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description for a customer what they pay in all, else of that deal; in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /**
-                             * @description a customer's further deal under way: its stage
-                             * @enum {string}
-                             */
-                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description they were a customer until this day */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                            /** @description who spoke last: them, us or both */
-                            lastDir?: string;
-                            /** @description warm, fine, cooling or cold, by the last contact */
-                            warmth?: string;
-                            /** @description where the words you looked for stand, if not in the name or town */
-                            hit?: string;
-                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                            mail?: string;
-                            /** @description opens them here */
-                            url?: string;
-                        };
-                        people: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            name: string;
-                            role?: string;
-                            mails: string[];
-                            phone?: string;
-                            mobile?: string;
-                            /** @description the number to call them on: their mobile, else the one at their desk */
-                            call?: string;
-                            about?: string;
-                            /** @description the language they write in, two letters */
-                            lang?: string;
-                            /** @description since when they agree to being sent offers */
-                            consentAt?: string;
-                            /** @description how they gave it */
-                            consentHow?: string;
-                            /** @description since when they do not want to be approached */
-                            objectedAt?: string;
-                            /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                        }[];
-                        deals: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            /** @description what it is about */
-                            title: string;
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description in cents; absent: not known yet */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per: "once" | "month" | "year";
-                            /** @description the day a decision is expected */
-                            closeOn?: string;
-                            /** @description why it stands where it stands */
-                            why?: string;
-                            /** @description nothing to do before this day */
-                            restUntil?: string;
-                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                            stageAt: string;
-                            /** @description since when it is in here */
-                            at: string;
-                            owner?: string;
-                            /** @description how the company came to us */
-                            came?: string;
-                            /** @description won or lost: what decided it, in a word or two other deals share */
-                            reason?: string;
-                            /** @description the sentence that says so */
-                            quote?: string;
-                            /** @description where it stands */
-                            momentId?: null | number;
-                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                            doc?: string;
-                            warmth?: string;
-                            lastAt?: string;
-                            lastDir?: string;
-                            /** @description the next meeting with them */
-                            ahead?: string;
-                            /** @description the step that is prepared or planned */
-                            next?: string;
-                            /** @description its card: proposal/12 */
-                            nextId?: number;
-                            /** @description open: how likely it becomes a customer */
-                            percent?: number;
-                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                            on?: string;
-                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                            less?: ("quiet" | "late")[];
-                            /** @description open, and at its stage for clearly longer than usual: for so many days */
-                            stuck?: number;
-                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                            silent?: boolean;
-                            /** @description won: they have it now. false: it has ended, and it was won all the same */
-                            runs?: boolean;
-                            /** @description its last day; empty: without an end */
-                            runsUntil?: string;
-                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                            notice?: string;
-                            /** @description so this is the last day for it */
-                            noticeBy?: string;
-                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                            renews?: number;
-                            /** @description the sentence that says how long it runs */
-                            termsQuote?: string;
-                            termsMoment?: null | number;
-                            /** @description they stop, or have stopped: what decided it */
-                            leftWhy?: string;
-                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                            gone?: string[];
-                            /** @description what this customer has already: is the new one really another? */
-                            besides?: string[];
-                        }[];
-                        /** @description meetings to come */
-                        ahead: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        }[];
-                        /** @description what was said, newest first, each in one line; getMoment has the whole text, listMoments the older ones */
-                        moments: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        }[];
-                        /** @description there are older moments */
-                        more: boolean;
-                        /** @description what we know, each with the sentence that proves it */
-                        facts: {
-                            id: number;
-                            companyId: number;
-                            personId?: null | number;
-                            person?: string;
-                            questionId?: null | number;
-                            /** @description what it is about, in one or two words */
-                            key: string;
-                            value: string;
-                            /** @description the sentence that proves it */
-                            quote?: string;
-                            /** @description where that sentence stands */
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            url?: string;
-                            /** @description the colleague who said it; empty: read by the AI */
-                            by?: string;
-                            at: string;
-                            /** @description one of our own details, such as a segment: several companies have it, so one can filter by it */
-                            own?: boolean;
-                        }[];
-                        /** @description open ones first */
-                        promises: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        /** @description the last 26 weeks */
-                        weeks: {
-                            from: string;
-                            them: number;
-                            us: number;
-                            /** @description calls and meetings */
-                            both: number;
-                        }[];
-                        /** @description how often you usually talk, and whether it has gone quiet */
-                        rhythm: {
-                            /** @description the usual days between two contacts; absent: too few contacts to know */
-                            every?: number;
-                            /** @description days since the last contact */
-                            since: number;
-                            /** @description clearly longer than usual */
-                            quiet: boolean;
-                        };
-                        /** @description new things are being read right now */
-                        reading: boolean;
-                        /** @description how one may approach them */
-                        contact: {
-                            /**
-                             * @description why mailing them is fine; empty: it is not, for advertising
-                             * @enum {string}
-                             */
-                            basis?: "answer" | "customer" | "consent" | "no-ad";
-                            /** @description the recommended one first */
-                            ways: {
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                /** @description yes, care (only as the reason says) or no */
-                                may: string;
-                                why: string;
-                            }[];
-                            note?: string;
-                        };
-                        /** @description what their website gave; left out: nobody looked yet */
-                        site?: {
-                            /** @description looking: it is being read right now. read. closed: the website asks programs to stay away. none: no website of theirs was found */
-                            state: string;
-                            at?: string;
-                            /** @description what was taken from it, and from which page */
-                            from: {
-                                field: string;
-                                url: string;
-                            }[];
-                        };
-                        /** @description prepared steps that wait for a decision, what comes first on top */
-                        steps: {
-                            id: number;
-                            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                            op?: string;
-                            /** @description what it runs with */
-                            input: {
-                                [key: string]: unknown;
-                            };
-                            /** @description what sort of step it is, for its card */
-                            kind: string;
-                            title: string;
-                            /** @description why this, why now */
-                            why?: string;
-                            /** @description what happens without it */
-                            without?: string;
-                            /** @description the thing it is about, such as company/12 */
-                            ref?: string;
-                            /** @description whose decision it is; empty: anyone's */
-                            for?: string;
-                            talk?: number;
-                            /** @description higher comes first */
-                            rank: number;
-                            /**
-                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                             * @enum {string}
-                             */
-                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later; when it is done, for timed */
-                            until?: string;
-                            /** @description what the person said to it */
-                            answer?: string;
-                            result?: string;
-                            by?: string;
-                            at: string;
-                            decidedBy?: string;
-                            decidedAt?: string;
-                        }[];
-                        /** @description only when no step waits: why */
-                        still?: {
-                            /** @description one is being prepared right now */
-                            making?: boolean;
-                            /** @description nothing can be prepared because nobody there can be reached: what is missing of mail, phone and address */
-                            lacks?: string[];
-                            /** @description what was found when somebody last looked for a step */
-                            why?: string;
-                            /** @description the day it is looked at again by itself */
-                            again?: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Whole"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6274,42 +6812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        day: string;
-                        stops: {
-                            momentId: number;
-                            companyId: number;
-                            company: string;
-                            title?: string;
-                            at: string;
-                            endAt: string;
-                            /** @description only the day is known, no time */
-                            wholeDay?: boolean;
-                            /** @description the address to go to, or the link to join */
-                            way?: string;
-                            /** @description the meeting before it that is not over yet when this one begins */
-                            over?: string;
-                        }[];
-                        /** @description for a gap of two hours or more: a customer of theirs close by who should hear from us. Propose to call and ask whether a short visit suits */
-                        nearby?: {
-                            /** @description when the time between two visits begins */
-                            from: string;
-                            to: string;
-                            /** @description the company's number */
-                            id: number;
-                            name: string;
-                            /** @description the visit it is close to, by postcode */
-                            near: string;
-                            address: string;
-                            /** @description whom to call */
-                            who?: string;
-                            phone: string;
-                            /** @description how long nobody has talked to them */
-                            why: string;
-                            /** @description what was said last */
-                            last?: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["Day"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6342,29 +6845,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        on: boolean;
-                        /** @description the page itself, for a link or a QR code */
-                        url: string;
-                        /** @description where a form our website already has can send to */
-                        form: string;
-                        /** @description HTML that shows the page inside our website */
-                        frame: string;
-                        /** @description an ordinary form for our website */
-                        html: string;
-                        /** @description who gets enquiries of people nobody looks after yet (sub from listPeople); empty: whoever comes first */
-                        for: string;
-                        website?: string;
-                        /** @description our privacy notice, which the pages for visitors link */
-                        privacy?: string;
-                        imprint?: string;
-                        /** @description our website is just being searched for the two */
-                        looking: boolean;
-                        /** @description enquiries of the last 30 days */
-                        in: number;
-                        /** @description how many were thrown out as advertising in the last 30 days */
-                        out: number;
-                    };
+                    "application/json": components["schemas"]["EnquiryPage"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6402,22 +6883,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        file: {
-                            id: number;
-                            sha256: string;
-                            name: string;
-                            mime: string;
-                            size: number;
-                            at: string;
-                        };
-                        /** @description where the person opens it */
-                        url: string;
-                        text: string;
-                        /** @description it goes on: call again with after set to this */
-                        more?: number;
-                        says?: string;
-                    };
+                    "application/json": components["schemas"]["InWords"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6450,27 +6916,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        cities: {
-                            name: string;
-                            n: number;
-                        }[];
-                        industries: {
-                            name: string;
-                            n: number;
-                        }[];
-                        /** @description details that several companies have, those of most companies first */
-                        details: {
-                            key: string;
-                            /** @description how many companies have it */
-                            n: number;
-                            /** @description the most frequent ones; empty: nearly everyone has something else there */
-                            values: {
-                                name: string;
-                                n: number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Filters"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6506,23 +6952,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description whose mailboxes these are; empty: another provider, where address and password usually do */
-                        name?: string;
-                        /** @description what the person has to do there first, or can do besides */
-                        hint?: string;
-                        /** @description where they do it */
-                        link?: string;
-                        /** @description no program gets in there with a password: why, and what works instead. Missing: it can be connected */
-                        shut?: {
-                            error: string;
-                            code: string;
-                            detail?: string;
-                            next?: string;
-                            operation?: string;
-                            raw?: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["MailProvider"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6558,225 +6988,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what they asked for, in their words */
-                        said: string;
-                        /** @description whom they meant */
-                        whom: string;
-                        /**
-                         * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
-                         * @enum {string}
-                         */
-                        about: "news" | "offer" | "other";
-                        /** @description why it counts as that */
-                        why: string;
-                        /** @description what differs from customer to customer, if they asked for it */
-                        varies?: string;
-                        /** @description by way of speaking: du, sie, en */
-                        texts: {
-                            [key: string]: {
-                                subject: string;
-                                /** @description without greeting, closing line and name: each mail gets its own */
-                                text: string;
-                            };
-                        };
-                        /** @description what goes along with each of them */
-                        files: {
-                            /** @description to open it; 0: only its name is kept */
-                            id?: number;
-                            name: string;
-                            mime: string;
-                            /** @description what stands in it */
-                            words?: string;
-                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                            unread?: string;
-                        }[];
-                        /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
-                        state: string;
-                        stuck?: {
-                            error: string;
-                            code: string;
-                            detail?: string;
-                            next?: string;
-                            operation?: string;
-                            raw?: string;
-                            /** @description when it goes on by itself; empty: it takes a person */
-                            until?: string;
-                        };
-                        /** @description goes up with each change; sendToMany wants the one the person saw */
-                        version: number;
-                        by: string;
-                        at: string;
-                        startedAt?: string;
-                        doneAt?: string;
-                        count: {
-                            /** @description how many get it or got it */
-                            to: number;
-                            sent: number;
-                            /** @description still to go out */
-                            left: number;
-                            /** @description companies that wrote back */
-                            answered: number;
-                            /** @description of those, how many want something: a step is prepared for them */
-                            wants: number;
-                            /** @description addresses it did not reach */
-                            dead: number;
-                            /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
-                            unsure: number;
-                            /** @description people who want no such mail any more since */
-                            off: number;
-                            /** @description how many of those who get it are customers today */
-                            customers: number;
-                            /** @description how many customers there are in all */
-                            of: number;
-                            /** @description how many companies there are in all */
-                            known: number;
-                        };
-                        /** @description who gets it, one person at each company */
-                        to: {
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            personId?: number;
-                            name?: string;
-                            mail?: string;
-                            /** @description du, sie or en */
-                            way?: string;
-                            /** @description how their mail greets them */
-                            hello?: string;
-                            /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
-                            learned?: string;
-                            /** @description a person said how to speak to them */
-                            fixed?: boolean;
-                            /** @description the last contact with this person: they are the one there one last had to do with */
-                            lastAt?: string;
-                            /** @description why they do not get it: out, asked, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
-                            no?: string;
-                            /** @description the same in words */
-                            why?: string;
-                            /** @description they are left out for now, but may get it: a word of the person takes them in */
-                            free?: boolean;
-                            /** @description a sentence only for them */
-                            more?: string;
-                            /** @description what that sentence rests on */
-                            quote?: string;
-                            ownSubject?: string;
-                            /** @description a mail only for them, with its greeting, instead of the common one */
-                            ownText?: string;
-                            /** @description empty: waits. sending, sent, unsure or refused */
-                            state?: string;
-                            sentAt?: string;
-                            momentId?: number;
-                            /** @description it did not reach them */
-                            dead?: boolean;
-                            /** @description they want no such mail any more since */
-                            off?: boolean;
-                            answer?: {
-                                momentId: number;
-                                at: string;
-                                gist: string;
-                                /** @description a step is prepared for them */
-                                wants: boolean;
-                                /** @description the prepared step, while it waits */
-                                card?: number;
-                            };
-                            /** @description who else could get it there */
-                            others?: {
-                                personId: number;
-                                name: string;
-                                role?: string;
-                                lastAt?: string;
-                                /** @description why they cannot get it, in words */
-                                no?: string;
-                            }[];
-                        }[];
-                        /** @description who does not, and why */
-                        not: {
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            personId?: number;
-                            name?: string;
-                            mail?: string;
-                            /** @description du, sie or en */
-                            way?: string;
-                            /** @description how their mail greets them */
-                            hello?: string;
-                            /** @description the day of the mail that shows how one writes to them; empty: nothing shows it, so it is the safe way */
-                            learned?: string;
-                            /** @description a person said how to speak to them */
-                            fixed?: boolean;
-                            /** @description the last contact with this person: they are the one there one last had to do with */
-                            lastAt?: string;
-                            /** @description why they do not get it: out, asked, objected, consent, austria, asleep, nothing, address, dead, twice, most or stopped */
-                            no?: string;
-                            /** @description the same in words */
-                            why?: string;
-                            /** @description they are left out for now, but may get it: a word of the person takes them in */
-                            free?: boolean;
-                            /** @description a sentence only for them */
-                            more?: string;
-                            /** @description what that sentence rests on */
-                            quote?: string;
-                            ownSubject?: string;
-                            /** @description a mail only for them, with its greeting, instead of the common one */
-                            ownText?: string;
-                            /** @description empty: waits. sending, sent, unsure or refused */
-                            state?: string;
-                            sentAt?: string;
-                            momentId?: number;
-                            /** @description it did not reach them */
-                            dead?: boolean;
-                            /** @description they want no such mail any more since */
-                            off?: boolean;
-                            answer?: {
-                                momentId: number;
-                                at: string;
-                                gist: string;
-                                /** @description a step is prepared for them */
-                                wants: boolean;
-                                /** @description the prepared step, while it waits */
-                                card?: number;
-                            };
-                            /** @description who else could get it there */
-                            others?: {
-                                personId: number;
-                                name: string;
-                                role?: string;
-                                lastAt?: string;
-                                /** @description why they cannot get it, in words */
-                                no?: string;
-                            }[];
-                        }[];
-                        /** @description whether those who get it are all customers, as it goes on after their number */
-                        gets: string;
-                        /** @description what the law makes of it */
-                        law: string;
-                        /** @description what is unusual in the text and worth a second look: bank details, links and addresses that are not ours, numbers nobody said. Tell the person */
-                        look: string[];
-                        /** @description the line on the right to object that stands below each mail, by way of speaking. It cannot be taken out */
-                        hints?: {
-                            [key: string]: string;
-                        };
-                        /** @description the address it goes out from; empty: this person has no mailbox here yet */
-                        from?: string;
-                        /** @description below each way of speaking */
-                        signature: {
-                            [key: string]: string;
-                        };
-                        /** @description about how long it takes until the last one is out */
-                        minutes: number;
-                        /** @description over how many days it is spread; 1: all in one go */
-                        days: number;
-                        /** @description how many still get their own sentence written */
-                        writing?: number;
-                        /** @description the card that waits for a yes */
-                        proposal?: number;
-                    };
+                    "application/json": components["schemas"]["ManyWhole"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6809,49 +7021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            sub: string;
-                            name: string;
-                            email: string;
-                            username: string;
-                            groups: string[];
-                            admin: boolean;
-                            lang: string;
-                            home?: string;
-                        };
-                        app: string;
-                        /** @description the app's name for people */
-                        title: string;
-                        /** @description where the app is; <url>/to/company/12 opens the thing with this ref */
-                        url: string;
-                        version: string;
-                        /** @description the company's name; empty: nobody said it yet */
-                        company: string;
-                        zone: string;
-                        /** @description example data, no cell */
-                        demo: boolean;
-                        /** @description a model is connected, so the agent works */
-                        model: boolean;
-                        /** @description why the agent does nothing right now; missing while it works */
-                        still?: {
-                            error: string;
-                            code: string;
-                            detail?: string;
-                            next?: string;
-                            operation?: string;
-                            raw?: string;
-                        };
-                        /** @description spoken words can be written down */
-                        speech: boolean;
-                        /** @description other apps of the cell can be used from here */
-                        tools: boolean;
-                        /** @description people see each other's prepared steps here and can hand them on */
-                        team: boolean;
-                        more: {
-                            [key: string]: unknown;
-                        };
-                    };
+                    "application/json": components["schemas"]["Me"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -6886,265 +7056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        meeting: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        };
-                        guests: {
-                            id: number;
-                            name: string;
-                            role?: string;
-                            phone?: string;
-                            /** @description what we know of this person */
-                            know?: string;
-                            /** @description nobody here has met or written with them yet */
-                            new?: boolean;
-                        }[];
-                        /** @description the invitation names them; false: these are the people we know there */
-                        sure: boolean;
-                        /** @description what was said last, in one line */
-                        last?: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        };
-                        /** @description what was agreed last, in the words that were written down. Say it when asked what a meeting is about */
-                        agreed?: {
-                            momentId: number;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            at: string;
-                            text: string;
-                        };
-                        /** @description what we owe them */
-                        ours: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        /** @description what they owe us */
-                        theirs: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        /** @description the address to go to, or the link to join */
-                        way?: string;
-                        /** @description whom to call when one is late */
-                        phone?: string;
-                        /** @description what to know and what to ask, as it was prepared */
-                        points?: string[];
-                        /** @description what the meeting should end with */
-                        aim?: string;
-                    };
+                    "application/json": components["schemas"]["Ready"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7180,60 +7092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        sub: string;
-                        /** @description with whom one meets */
-                        name: string;
-                        /** @description the link to give to a customer */
-                        url: string;
-                        /** @description false: nobody can pick a time there now */
-                        on: boolean;
-                        /** @description when times are offered */
-                        days: {
-                            /** @description 1 is Monday, 7 is Sunday */
-                            day: number;
-                            /** @description 09:00 */
-                            from: string;
-                            /** @description 17:00 */
-                            to: string;
-                        }[];
-                        /** @description days off */
-                        away: {
-                            /** @description 2026-08-03 */
-                            from: string;
-                            /** @description 2026-08-14; the same day for a single one */
-                            to: string;
-                        }[];
-                        /** @description how long a talk is */
-                        minutes: number;
-                        /** @description minutes kept free before and after */
-                        gap: number;
-                        /** @description not sooner than in so many hours */
-                        noticeHours: number;
-                        /** @description how many days ahead one can book */
-                        daysAhead: number;
-                        /** @description where, in the person's words, or a link to a video call; empty: they call the customer */
-                        place: string;
-                        /** @description the next free times, in UTC */
-                        next: string[];
-                        /** @description calendars at Google, Outlook, Apple and the like whose times are not offered; empty: only meetings here and in the cell's apps count */
-                        calendars: {
-                            id: number;
-                            /** @description what the calendar calls itself */
-                            name: string;
-                            /** @description where it is kept */
-                            host: string;
-                            /** @description when it was last read */
-                            readAt: string;
-                            triedAt: string;
-                            /** @description meetings with customers to come that were taken over from it */
-                            ahead: number;
-                            /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
-                            fault?: string;
-                        }[];
-                        /** @description an invitation goes to the customer's calendar; false: this person has no mailbox connected */
-                        mail: boolean;
-                    };
+                    "application/json": components["schemas"]["MeetingLink"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7269,95 +7128,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @enum {string} */
-                        kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                        /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                        dir: string;
-                        at: string;
-                        endAt?: string;
-                        title?: string;
-                        /** @description what it comes down to */
-                        gist?: string;
-                        text?: string;
-                        /** @description what stands below their mail */
-                        foot?: string;
-                        place?: string;
-                        heads: {
-                            from: {
-                                name?: string;
-                                address: string;
-                            };
-                            to: {
-                                name?: string;
-                                address: string;
-                            }[];
-                            cc?: {
-                                name?: string;
-                                address: string;
-                            }[];
-                        };
-                        files: {
-                            /** @description to open it; 0: only its name is kept */
-                            id?: number;
-                            name: string;
-                            mime: string;
-                            /** @description what stands in it */
-                            words?: string;
-                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                            unread?: string;
-                        }[];
-                        /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                        state: string;
-                        /** @description a mail of ours that did not arrive: nobody there has read it */
-                        back?: {
-                            /** @description the addresses it did not reach */
-                            to: string[];
-                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                            why: string;
-                        };
-                        /** @description the AI has read it */
-                        read: boolean;
-                        /** @description the colleague it was with */
-                        by?: string;
-                        /** @description the enquiry of the website it came from */
-                        enquiryId?: number;
-                        /** @description the customer picked this time through a link */
-                        booked?: boolean;
-                        /** @description the message to many (getMany) this mail was part of */
-                        many?: number;
-                        /** @description only in getMoment: what was read out of it */
-                        understood?: {
-                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                            what: string;
-                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                            ref: number;
-                            text: string;
-                            /** @description of a fact: what it is about */
-                            key?: string;
-                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                            at?: string;
-                            /** @description the meeting is called off */
-                            off?: boolean;
-                            /** @description we promised it */
-                            ours?: boolean;
-                            /** @description the colleague who does it or goes there */
-                            who?: string;
-                            /** @description in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the words it was read from */
-                            quote?: string;
-                        }[];
-                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                        note?: string;
-                    };
+                    "application/json": components["schemas"]["Moment"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -7393,657 +7164,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description what they want to win in this quarter, or the next, and how it stands; absent: no goal was set */
-                        goal?: {
-                            /** @description 2027-Q1 */
-                            quarter: string;
-                            /** @description whose; absent: of all of them */
-                            owner?: string;
-                            /** @description in cents */
-                            amount: number;
-                            /**
-                             * @description year: new business that comes every year. once: what comes one time
-                             * @enum {string}
-                             */
-                            per: "once" | "month" | "year";
-                            /** @description won in the quarter so far */
-                            won: number;
-                            /** @description on top of that, what is likely to be won until its end */
-                            coming: {
-                                /** @description the careful number */
-                                low: number;
-                                /** @description on average */
-                                likely: number;
-                                /** @description if it goes well */
-                                high: number;
-                            };
-                            /** @description what is missing beyond what was won and what is likely */
-                            missing: number;
-                            /** @description the deals that would close the gap if they came, at most three */
-                            close: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                owner?: string;
-                                /** @description in cents */
-                                amount: number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                percent: number;
-                                /** @description why its chance is less than usual at its stage */
-                                less?: ("quiet" | "late")[];
-                                /** @description when it is likely decided */
-                                on: string;
-                                /** @description they named that day; false: reckoned from how long deals usually take */
-                                said: boolean;
-                            }[];
-                            /** @description what would be missing even then: it takes new customers */
-                            short?: number;
-                            /** @description the goals of single colleagues in the same quarter */
-                            people?: {
-                                owner: string;
-                                amount: number;
-                                won: number;
-                                /** @description on top, on average */
-                                likely: number;
-                            }[];
-                        };
-                        /** @description what the open deals bring every year, the careful number, in cents */
-                        low: number;
-                        /** @description the same, on average */
-                        likely: number;
-                        /** @description the same, if it goes well */
-                        high: number;
-                        /** @description what the open deals bring one time: a number of its own, never add it to the yearly one */
-                        once: {
-                            /** @description the careful number */
-                            low: number;
-                            /** @description on average */
-                            likely: number;
-                            /** @description if it goes well */
-                            high: number;
-                        };
-                        /** @description what customers pay now, every year; once: what came one time in the last twelve months */
-                        pays: {
-                            /** @description what comes every year, in cents; a monthly amount counted for a year */
-                            year: number;
-                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                            once: number;
-                        };
-                        /** @description open deals without an amount: they are missing in the numbers */
-                        without: number;
-                        /** @description what was won in a month on average before this one */
-                        before: {
-                            /** @description what comes every year, in cents; a monthly amount counted for a year */
-                            year: number;
-                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                            once: number;
-                        };
-                        chances: {
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            percent: number;
-                            /** @description counted from their own closed deals; false: a usual value, until enough are closed */
-                            learned: boolean;
-                            /** @description how many closed deals had got this far */
-                            of: number;
-                            /** @description how long a deal usually stays at this stage */
-                            days: number;
-                            /** @description days is counted from their own deals; absent: what is usual elsewhere */
-                            paced?: boolean;
-                        }[];
-                        /** @description this month and the next five */
-                        coming: {
-                            /** @description 2026-12 */
-                            month: string;
-                            /** @description what customers they have pay in this month, in cents */
-                            sure: number;
-                            /** @description what was won in this month and comes one time */
-                            sureOnce?: number;
-                            /** @description on top from open deals, the careful number, in cents */
-                            low: number;
-                            /** @description on top, on average */
-                            likely: number;
-                            /** @description on top, if it goes well */
-                            high: number;
-                            /** @description on top, what would come one time in this month */
-                            once: {
-                                /** @description the careful number */
-                                low: number;
-                                /** @description on average */
-                                likely: number;
-                                /** @description if it goes well */
-                                high: number;
-                            };
-                            /** @description the open deals that would be decided in this month, the weightiest first, at most twelve */
-                            deals: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                owner?: string;
-                                /** @description in cents */
-                                amount: number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                percent: number;
-                                /** @description why its chance is less than usual at its stage */
-                                less?: ("quiet" | "late")[];
-                                /** @description when it is likely decided */
-                                on: string;
-                                /** @description they named that day; false: reckoned from how long deals usually take */
-                                said: boolean;
-                            }[];
-                            /** @description further ones beyond those */
-                            more?: number;
-                        }[];
-                        /** @description the twelve that stand longest, longest first */
-                        stuck: {
-                            deal: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                /** @description what it is about */
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents; absent: not known yet */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                /** @description the day a decision is expected */
-                                closeOn?: string;
-                                /** @description why it stands where it stands */
-                                why?: string;
-                                /** @description nothing to do before this day */
-                                restUntil?: string;
-                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                                stageAt: string;
-                                /** @description since when it is in here */
-                                at: string;
-                                owner?: string;
-                                /** @description how the company came to us */
-                                came?: string;
-                                /** @description won or lost: what decided it, in a word or two other deals share */
-                                reason?: string;
-                                /** @description the sentence that says so */
-                                quote?: string;
-                                /** @description where it stands */
-                                momentId?: null | number;
-                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                                doc?: string;
-                                warmth?: string;
-                                lastAt?: string;
-                                lastDir?: string;
-                                /** @description the next meeting with them */
-                                ahead?: string;
-                                /** @description the step that is prepared or planned */
-                                next?: string;
-                                /** @description its card: proposal/12 */
-                                nextId?: number;
-                                /** @description open: how likely it becomes a customer */
-                                percent?: number;
-                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                                on?: string;
-                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                                less?: ("quiet" | "late")[];
-                                /** @description open, and at its stage for clearly longer than usual: for so many days */
-                                stuck?: number;
-                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                                silent?: boolean;
-                                /** @description won: they have it now. false: it has ended, and it was won all the same */
-                                runs?: boolean;
-                                /** @description its last day; empty: without an end */
-                                runsUntil?: string;
-                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                                notice?: string;
-                                /** @description so this is the last day for it */
-                                noticeBy?: string;
-                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                                renews?: number;
-                                /** @description the sentence that says how long it runs */
-                                termsQuote?: string;
-                                termsMoment?: null | number;
-                                /** @description they stop, or have stopped: what decided it */
-                                leftWhy?: string;
-                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                                gone?: string[];
-                                /** @description what this customer has already: is the new one really another? */
-                                besides?: string[];
-                            };
-                            /** @description at this stage */
-                            days: number;
-                            usual: number;
-                        }[];
-                        /** @description further ones that are stuck, beyond those */
-                        stands?: number;
-                        /** @description what moved in the last seven days: won, lost, went on, a later day, another amount, then new; at most forty */
-                        moved: {
-                            deal: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                /** @description what it is about */
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents; absent: not known yet */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                /** @description the day a decision is expected */
-                                closeOn?: string;
-                                /** @description why it stands where it stands */
-                                why?: string;
-                                /** @description nothing to do before this day */
-                                restUntil?: string;
-                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                                stageAt: string;
-                                /** @description since when it is in here */
-                                at: string;
-                                owner?: string;
-                                /** @description how the company came to us */
-                                came?: string;
-                                /** @description won or lost: what decided it, in a word or two other deals share */
-                                reason?: string;
-                                /** @description the sentence that says so */
-                                quote?: string;
-                                /** @description where it stands */
-                                momentId?: null | number;
-                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                                doc?: string;
-                                warmth?: string;
-                                lastAt?: string;
-                                lastDir?: string;
-                                /** @description the next meeting with them */
-                                ahead?: string;
-                                /** @description the step that is prepared or planned */
-                                next?: string;
-                                /** @description its card: proposal/12 */
-                                nextId?: number;
-                                /** @description open: how likely it becomes a customer */
-                                percent?: number;
-                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                                on?: string;
-                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                                less?: ("quiet" | "late")[];
-                                /** @description open, and at its stage for clearly longer than usual: for so many days */
-                                stuck?: number;
-                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                                silent?: boolean;
-                                /** @description won: they have it now. false: it has ended, and it was won all the same */
-                                runs?: boolean;
-                                /** @description its last day; empty: without an end */
-                                runsUntil?: string;
-                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                                notice?: string;
-                                /** @description so this is the last day for it */
-                                noticeBy?: string;
-                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                                renews?: number;
-                                /** @description the sentence that says how long it runs */
-                                termsQuote?: string;
-                                termsMoment?: null | number;
-                                /** @description they stop, or have stopped: what decided it */
-                                leftWhy?: string;
-                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                                gone?: string[];
-                                /** @description what this customer has already: is the new one really another? */
-                                besides?: string[];
-                            };
-                            /** @enum {string} */
-                            what: "won" | "lost" | "on" | "slipped" | "amount" | "new";
-                            /**
-                             * @description where it stood a week ago; absent: new
-                             * @enum {string}
-                             */
-                            from?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description slipped: the day it was to be decided before */
-                            wasOn?: string;
-                            /** @description amount: what it was before, in cents */
-                            wasAmount?: null | number;
-                            at: string;
-                        }[];
-                        /** @description further new ones beyond those */
-                        fresh?: number;
-                        /** @description this year beside the last one; absent: nothing was won in either */
-                        years?: {
-                            /** @description won this year until today */
-                            this: {
-                                /** @description the year, such as 2026 */
-                                in: number;
-                                /** @description what comes every year, in cents; a monthly amount counted for a year */
-                                year: number;
-                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                                once: number;
-                                /** @description how many deals */
-                                wins: number;
-                            };
-                            /** @description won last year until the same day: compare with this one */
-                            same: {
-                                /** @description the year, such as 2026 */
-                                in: number;
-                                /** @description what comes every year, in cents; a monthly amount counted for a year */
-                                year: number;
-                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                                once: number;
-                                /** @description how many deals */
-                                wins: number;
-                            };
-                            /** @description won in the whole of last year */
-                            last: {
-                                /** @description the year, such as 2026 */
-                                in: number;
-                                /** @description what comes every year, in cents; a monthly amount counted for a year */
-                                year: number;
-                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                                once: number;
-                                /** @description how many deals */
-                                wins: number;
-                            };
-                        };
-                        /** @description this month and the six before, oldest first */
-                        months: {
-                            month: string;
-                            /** @description what comes every year since, in cents */
-                            won: number;
-                            /** @description what came one time, in cents */
-                            once?: number;
-                            wins: number;
-                            lost: number;
-                            /** @description those it was, the biggest first, at most twelve */
-                            deals: {
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                won: boolean;
-                                /** @description in cents, as agreed */
-                                amount: number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                            }[];
-                            /** @description what was expected to be won in it, kept when it began */
-                            before?: {
-                                /** @description what would come every year */
-                                year: {
-                                    /** @description the careful number */
-                                    low: number;
-                                    /** @description on average */
-                                    likely: number;
-                                    /** @description if it goes well */
-                                    high: number;
-                                };
-                                /** @description what would come one time */
-                                once: {
-                                    /** @description the careful number */
-                                    low: number;
-                                    /** @description on average */
-                                    likely: number;
-                                    /** @description if it goes well */
-                                    high: number;
-                                };
-                            };
-                        }[];
-                        /** @description reasons to pick from for a lost deal: those used here first */
-                        usual: string[];
-                        /** @description what decided the deals of the last twelve months, the most frequent first */
-                        why: {
-                            reason: string;
-                            won: boolean;
-                            /** @description how many deals it decided */
-                            count: number;
-                            /** @description the latest of them */
-                            deals: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                /** @description what it is about */
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents; absent: not known yet */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                /** @description the day a decision is expected */
-                                closeOn?: string;
-                                /** @description why it stands where it stands */
-                                why?: string;
-                                /** @description nothing to do before this day */
-                                restUntil?: string;
-                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                                stageAt: string;
-                                /** @description since when it is in here */
-                                at: string;
-                                owner?: string;
-                                /** @description how the company came to us */
-                                came?: string;
-                                /** @description won or lost: what decided it, in a word or two other deals share */
-                                reason?: string;
-                                /** @description the sentence that says so */
-                                quote?: string;
-                                /** @description where it stands */
-                                momentId?: null | number;
-                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                                doc?: string;
-                                warmth?: string;
-                                lastAt?: string;
-                                lastDir?: string;
-                                /** @description the next meeting with them */
-                                ahead?: string;
-                                /** @description the step that is prepared or planned */
-                                next?: string;
-                                /** @description its card: proposal/12 */
-                                nextId?: number;
-                                /** @description open: how likely it becomes a customer */
-                                percent?: number;
-                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                                on?: string;
-                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                                less?: ("quiet" | "late")[];
-                                /** @description open, and at its stage for clearly longer than usual: for so many days */
-                                stuck?: number;
-                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                                silent?: boolean;
-                                /** @description won: they have it now. false: it has ended, and it was won all the same */
-                                runs?: boolean;
-                                /** @description its last day; empty: without an end */
-                                runsUntil?: string;
-                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                                notice?: string;
-                                /** @description so this is the last day for it */
-                                noticeBy?: string;
-                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                                renews?: number;
-                                /** @description the sentence that says how long it runs */
-                                termsQuote?: string;
-                                termsMoment?: null | number;
-                                /** @description they stop, or have stopped: what decided it */
-                                leftWhy?: string;
-                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                                gone?: string[];
-                                /** @description what this customer has already: is the new one really another? */
-                                besides?: string[];
-                            }[];
-                        }[];
-                        /** @description lost lately and nobody has said why */
-                        unsaid: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            /** @description what it is about */
-                            title: string;
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description in cents; absent: not known yet */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per: "once" | "month" | "year";
-                            /** @description the day a decision is expected */
-                            closeOn?: string;
-                            /** @description why it stands where it stands */
-                            why?: string;
-                            /** @description nothing to do before this day */
-                            restUntil?: string;
-                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                            stageAt: string;
-                            /** @description since when it is in here */
-                            at: string;
-                            owner?: string;
-                            /** @description how the company came to us */
-                            came?: string;
-                            /** @description won or lost: what decided it, in a word or two other deals share */
-                            reason?: string;
-                            /** @description the sentence that says so */
-                            quote?: string;
-                            /** @description where it stands */
-                            momentId?: null | number;
-                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                            doc?: string;
-                            warmth?: string;
-                            lastAt?: string;
-                            lastDir?: string;
-                            /** @description the next meeting with them */
-                            ahead?: string;
-                            /** @description the step that is prepared or planned */
-                            next?: string;
-                            /** @description its card: proposal/12 */
-                            nextId?: number;
-                            /** @description open: how likely it becomes a customer */
-                            percent?: number;
-                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                            on?: string;
-                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                            less?: ("quiet" | "late")[];
-                            /** @description open, and at its stage for clearly longer than usual: for so many days */
-                            stuck?: number;
-                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                            silent?: boolean;
-                            /** @description won: they have it now. false: it has ended, and it was won all the same */
-                            runs?: boolean;
-                            /** @description its last day; empty: without an end */
-                            runsUntil?: string;
-                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                            notice?: string;
-                            /** @description so this is the last day for it */
-                            noticeBy?: string;
-                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                            renews?: number;
-                            /** @description the sentence that says how long it runs */
-                            termsQuote?: string;
-                            termsMoment?: null | number;
-                            /** @description they stop, or have stopped: what decided it */
-                            leftWhy?: string;
-                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                            gone?: string[];
-                            /** @description what this customer has already: is the new one really another? */
-                            besides?: string[];
-                        }[];
-                        /** @description how those who bought came to us, and how many are still there: what they pay first */
-                        sources: {
-                            /** @description recommended, website, fair; empty: nobody has said */
-                            came: string;
-                            /** @description how many came this way and bought, ever */
-                            won: number;
-                            /** @description how many of them are customers now */
-                            still: number;
-                            /** @description what those pay */
-                            pays: {
-                                /** @description what comes every year, in cents; a monthly amount counted for a year */
-                                year: number;
-                                /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                                once: number;
-                            };
-                        }[];
-                        /** @description customers of the last twelve months who stopped, the latest first */
-                        gone: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            /** @description what it is about */
-                            title: string;
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description in cents; absent: not known yet */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per: "once" | "month" | "year";
-                            /** @description the day a decision is expected */
-                            closeOn?: string;
-                            /** @description why it stands where it stands */
-                            why?: string;
-                            /** @description nothing to do before this day */
-                            restUntil?: string;
-                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                            stageAt: string;
-                            /** @description since when it is in here */
-                            at: string;
-                            owner?: string;
-                            /** @description how the company came to us */
-                            came?: string;
-                            /** @description won or lost: what decided it, in a word or two other deals share */
-                            reason?: string;
-                            /** @description the sentence that says so */
-                            quote?: string;
-                            /** @description where it stands */
-                            momentId?: null | number;
-                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                            doc?: string;
-                            warmth?: string;
-                            lastAt?: string;
-                            lastDir?: string;
-                            /** @description the next meeting with them */
-                            ahead?: string;
-                            /** @description the step that is prepared or planned */
-                            next?: string;
-                            /** @description its card: proposal/12 */
-                            nextId?: number;
-                            /** @description open: how likely it becomes a customer */
-                            percent?: number;
-                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                            on?: string;
-                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                            less?: ("quiet" | "late")[];
-                            /** @description open, and at its stage for clearly longer than usual: for so many days */
-                            stuck?: number;
-                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                            silent?: boolean;
-                            /** @description won: they have it now. false: it has ended, and it was won all the same */
-                            runs?: boolean;
-                            /** @description its last day; empty: without an end */
-                            runsUntil?: string;
-                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                            notice?: string;
-                            /** @description so this is the last day for it */
-                            noticeBy?: string;
-                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                            renews?: number;
-                            /** @description the sentence that says how long it runs */
-                            termsQuote?: string;
-                            termsMoment?: null | number;
-                            /** @description they stop, or have stopped: what decided it */
-                            leftWhy?: string;
-                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                            gone?: string[];
-                            /** @description what this customer has already: is the new one really another? */
-                            besides?: string[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Outlook"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8081,313 +7202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        person: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            name: string;
-                            role?: string;
-                            mails: string[];
-                            phone?: string;
-                            mobile?: string;
-                            /** @description the number to call them on: their mobile, else the one at their desk */
-                            call?: string;
-                            about?: string;
-                            /** @description the language they write in, two letters */
-                            lang?: string;
-                            /** @description since when they agree to being sent offers */
-                            consentAt?: string;
-                            /** @description how they gave it */
-                            consentHow?: string;
-                            /** @description since when they do not want to be approached */
-                            objectedAt?: string;
-                            /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                        };
-                        company: {
-                            id: number;
-                            name: string;
-                            /** @description what follows the @ in their addresses */
-                            domain?: string;
-                            website?: string;
-                            /** @description what they do, in one sentence */
-                            about?: string;
-                            industry?: string;
-                            /** @description how many people work there, as said */
-                            size?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            phone?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description where invoices go */
-                            billingMail?: string;
-                            /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                            sole?: boolean;
-                            /** @description which colleague looks after them (sub from listPeople) */
-                            owner?: string;
-                            /** @description where things stand, in two or three sentences */
-                            standing?: string;
-                            standingAt?: string;
-                            /** @description how they feel about us: good, fine, unsure or upset */
-                            mood?: string;
-                            moodWhy?: string;
-                            /** @description how they came to us, such as: recommended, fair, website */
-                            came?: string;
-                            /** @description the sentence that says so */
-                            cameQuote?: string;
-                            /** @description how the entry got in here: mail, search, website or a list by its name */
-                            source?: string;
-                            at: string;
-                            /**
-                             * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description for a customer what they pay in all, else of that deal; in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /**
-                             * @description a customer's further deal under way: its stage
-                             * @enum {string}
-                             */
-                            beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description they were a customer until this day */
-                            left?: string;
-                            /** @description the last contact */
-                            lastAt?: string;
-                            /** @description who spoke last: them, us or both */
-                            lastDir?: string;
-                            /** @description warm, fine, cooling or cold, by the last contact */
-                            warmth?: string;
-                            /** @description where the words you looked for stand, if not in the name or town */
-                            hit?: string;
-                            /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                            mail?: string;
-                            /** @description opens them here */
-                            url?: string;
-                        };
-                        deals: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            /** @description what it is about */
-                            title: string;
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description in cents; absent: not known yet */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per: "once" | "month" | "year";
-                            /** @description the day a decision is expected */
-                            closeOn?: string;
-                            /** @description why it stands where it stands */
-                            why?: string;
-                            /** @description nothing to do before this day */
-                            restUntil?: string;
-                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                            stageAt: string;
-                            /** @description since when it is in here */
-                            at: string;
-                            owner?: string;
-                            /** @description how the company came to us */
-                            came?: string;
-                            /** @description won or lost: what decided it, in a word or two other deals share */
-                            reason?: string;
-                            /** @description the sentence that says so */
-                            quote?: string;
-                            /** @description where it stands */
-                            momentId?: null | number;
-                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                            doc?: string;
-                            warmth?: string;
-                            lastAt?: string;
-                            lastDir?: string;
-                            /** @description the next meeting with them */
-                            ahead?: string;
-                            /** @description the step that is prepared or planned */
-                            next?: string;
-                            /** @description its card: proposal/12 */
-                            nextId?: number;
-                            /** @description open: how likely it becomes a customer */
-                            percent?: number;
-                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                            on?: string;
-                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                            less?: ("quiet" | "late")[];
-                            /** @description open, and at its stage for clearly longer than usual: for so many days */
-                            stuck?: number;
-                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                            silent?: boolean;
-                            /** @description won: they have it now. false: it has ended, and it was won all the same */
-                            runs?: boolean;
-                            /** @description its last day; empty: without an end */
-                            runsUntil?: string;
-                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                            notice?: string;
-                            /** @description so this is the last day for it */
-                            noticeBy?: string;
-                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                            renews?: number;
-                            /** @description the sentence that says how long it runs */
-                            termsQuote?: string;
-                            termsMoment?: null | number;
-                            /** @description they stop, or have stopped: what decided it */
-                            leftWhy?: string;
-                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                            gone?: string[];
-                            /** @description what this customer has already: is the new one really another? */
-                            besides?: string[];
-                        }[];
-                        /** @description the last ten */
-                        moments: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        }[];
-                        /** @description open ones */
-                        promises: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        facts: {
-                            id: number;
-                            companyId: number;
-                            personId?: null | number;
-                            person?: string;
-                            questionId?: null | number;
-                            /** @description what it is about, in one or two words */
-                            key: string;
-                            value: string;
-                            /** @description the sentence that proves it */
-                            quote?: string;
-                            /** @description where that sentence stands */
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            url?: string;
-                            /** @description the colleague who said it; empty: read by the AI */
-                            by?: string;
-                            at: string;
-                            /** @description one of our own details, such as a segment: several companies have it, so one can filter by it */
-                            own?: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Known"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8423,43 +7238,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8492,20 +7271,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description which AI reads, who runs it, and whether the texts leave the cell for it */
-                        ai: string;
-                        /** @description what is not taken in */
-                        kept: string;
-                        /** @description who here sees the mails with customers */
-                        seen: string;
-                        /** @description the models that read here, by their names; empty: none has answered yet */
-                        models: string[];
-                        /** @description the texts leave the cell for the AI */
-                        outside: boolean;
-                        /** @description everybody who may open the CRM */
-                        people: string[];
-                    };
+                    "application/json": components["schemas"]["Readers"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8538,23 +7304,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description our company's name */
-                        company: string;
-                        website: string;
-                        /** @description what we do, for whom, and what it costs: every draft and every search goes by this */
-                        aboutUs: string;
-                        /** @description de or en: what the AI writes for us in here */
-                        lang: string;
-                        /** @description what stands below this person's own mails */
-                        signature: string;
-                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
-                        bye?: string;
-                        /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
-                        alone: string;
-                        /** @description after so many days without an answer the AI prepares a friendly nudge */
-                        quietDays: number;
-                    };
+                    "application/json": components["schemas"]["Settings"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8592,23 +7342,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description how many there are */
-                        customers: number;
-                        /** @description who gets how many, most first */
-                        shares: {
-                            to: string;
-                            toName: string;
-                            /** @description how many they get */
-                            customers: number;
-                            /** @description how many of these they were in touch with in the last year */
-                            known: number;
-                            /** @description how many they look after already */
-                            has: number;
-                            /** @description some of those they get, the ones they know first */
-                            names: string[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Split"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8643,47 +7377,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        talk: {
-                            id: number;
-                            title: string;
-                            /** @description the page it was about, such as company/12 */
-                            ref?: string;
-                            at: string;
-                            lastAt: string;
-                        };
-                        turns: {
-                            id: number;
-                            /** @description user or agent */
-                            role: string;
-                            text?: string;
-                            /** @description what the agent did for this answer */
-                            steps?: {
-                                op: string;
-                                title: string;
-                                ok: boolean;
-                                /** @description kept although nobody had said it */
-                                assumed?: string[];
-                            }[];
-                            /** @description proposals that came up, by number */
-                            cards?: number[];
-                            files?: {
-                                id?: number;
-                                name: string;
-                                mime: string;
-                            }[];
-                            fault?: {
-                                error: string;
-                                code: string;
-                                detail?: string;
-                                next?: string;
-                                operation?: string;
-                                raw?: string;
-                            };
-                            at: string;
-                        }[];
-                        running: boolean;
-                    };
+                    "application/json": components["schemas"]["talkOut"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8716,59 +7410,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            sub: string;
-                            name: string;
-                            /** @description companies they look after */
-                            customers: number;
-                            /** @description prepared steps that wait for them */
-                            steps: number;
-                            /** @description their account is locked or gone, so nobody looks after these */
-                            gone?: boolean;
-                            /** @description who looks after their customers right now, or soon */
-                            away?: {
-                                id: number;
-                                from?: string;
-                                fromName?: string;
-                                to: string;
-                                /** @description who took over; several share them: all their names */
-                                toName: string;
-                                /** @description one company; absent: all customers of the colleague */
-                                companyId?: number;
-                                company?: string;
-                                /** @description the first day */
-                                start: string;
-                                /** @description the last day, when it is known */
-                                until?: string;
-                                /** @description they come back: after the last day, and where none is known when somebody says so. Absent: for good */
-                                away?: boolean;
-                                /** @description planned, on or over */
-                                state: string;
-                                /** @description how many went along */
-                                customers: number;
-                                /** @description how many prepared steps went along */
-                                steps: number;
-                                /** @description for good to several colleagues: who they are */
-                                among?: string[];
-                                /** @description who of them got how many */
-                                shares?: {
-                                    to: string;
-                                    toName: string;
-                                    /** @description how many they get */
-                                    customers: number;
-                                    /** @description how many of these they were in touch with in the last year */
-                                    known: number;
-                                    /** @description how many they look after already */
-                                    has: number;
-                                    /** @description some of those they get, the ones they know first */
-                                    names: string[];
-                                }[];
-                            };
-                        }[];
-                        /** @description companies nobody looks after */
-                        nobodys: number;
-                    };
+                    "application/json": components["schemas"]["Team"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -8804,504 +7446,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description prepared steps that wait for a decision, most important first */
-                        cards: {
-                            proposal: {
-                                id: number;
-                                /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                                op?: string;
-                                /** @description what it runs with */
-                                input: {
-                                    [key: string]: unknown;
-                                };
-                                /** @description what sort of step it is, for its card */
-                                kind: string;
-                                title: string;
-                                /** @description why this, why now */
-                                why?: string;
-                                /** @description what happens without it */
-                                without?: string;
-                                /** @description the thing it is about, such as company/12 */
-                                ref?: string;
-                                /** @description whose decision it is; empty: anyone's */
-                                for?: string;
-                                talk?: number;
-                                /** @description higher comes first */
-                                rank: number;
-                                /**
-                                 * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                                 * @enum {string}
-                                 */
-                                state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                                /** @description when it comes back, for later; when it is done, for timed */
-                                until?: string;
-                                /** @description what the person said to it */
-                                answer?: string;
-                                result?: string;
-                                by?: string;
-                                at: string;
-                                decidedBy?: string;
-                                decidedAt?: string;
-                            };
-                            company?: {
-                                id: number;
-                                name: string;
-                                /** @description what follows the @ in their addresses */
-                                domain?: string;
-                                website?: string;
-                                /** @description what they do, in one sentence */
-                                about?: string;
-                                industry?: string;
-                                /** @description how many people work there, as said */
-                                size?: string;
-                                street?: string;
-                                zip?: string;
-                                city?: string;
-                                /** @description two letters, such as DE */
-                                country?: string;
-                                phone?: string;
-                                /** @description VAT id */
-                                vat?: string;
-                                /** @description where invoices go */
-                                billingMail?: string;
-                                /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                                sole?: boolean;
-                                /** @description which colleague looks after them (sub from listPeople) */
-                                owner?: string;
-                                /** @description where things stand, in two or three sentences */
-                                standing?: string;
-                                standingAt?: string;
-                                /** @description how they feel about us: good, fine, unsure or upset */
-                                mood?: string;
-                                moodWhy?: string;
-                                /** @description how they came to us, such as: recommended, fair, website */
-                                came?: string;
-                                /** @description the sentence that says so */
-                                cameQuote?: string;
-                                /** @description how the entry got in here: mail, search, website or a list by its name */
-                                source?: string;
-                                at: string;
-                                /**
-                                 * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                                 * @enum {string}
-                                 */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description for a customer what they pay in all, else of that deal; in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /**
-                                 * @description a customer's further deal under way: its stage
-                                 * @enum {string}
-                                 */
-                                beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description they were a customer until this day */
-                                left?: string;
-                                /** @description the last contact */
-                                lastAt?: string;
-                                /** @description who spoke last: them, us or both */
-                                lastDir?: string;
-                                /** @description warm, fine, cooling or cold, by the last contact */
-                                warmth?: string;
-                                /** @description where the words you looked for stand, if not in the name or town */
-                                hit?: string;
-                                /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                                mail?: string;
-                                /** @description opens them here */
-                                url?: string;
-                            };
-                            /** @description the meeting it is about */
-                            meeting?: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                                dir: string;
-                                at: string;
-                                endAt?: string;
-                                title?: string;
-                                /** @description what it comes down to */
-                                gist?: string;
-                                text?: string;
-                                /** @description what stands below their mail */
-                                foot?: string;
-                                place?: string;
-                                heads: {
-                                    from: {
-                                        name?: string;
-                                        address: string;
-                                    };
-                                    to: {
-                                        name?: string;
-                                        address: string;
-                                    }[];
-                                    cc?: {
-                                        name?: string;
-                                        address: string;
-                                    }[];
-                                };
-                                files: {
-                                    /** @description to open it; 0: only its name is kept */
-                                    id?: number;
-                                    name: string;
-                                    mime: string;
-                                    /** @description what stands in it */
-                                    words?: string;
-                                    /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                    unread?: string;
-                                }[];
-                                /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                                state: string;
-                                /** @description a mail of ours that did not arrive: nobody there has read it */
-                                back?: {
-                                    /** @description the addresses it did not reach */
-                                    to: string[];
-                                    /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                    why: string;
-                                };
-                                /** @description the AI has read it */
-                                read: boolean;
-                                /** @description the colleague it was with */
-                                by?: string;
-                                /** @description the enquiry of the website it came from */
-                                enquiryId?: number;
-                                /** @description the customer picked this time through a link */
-                                booked?: boolean;
-                                /** @description the message to many (getMany) this mail was part of */
-                                many?: number;
-                                /** @description only in getMoment: what was read out of it */
-                                understood?: {
-                                    /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                    what: string;
-                                    /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                    ref: number;
-                                    text: string;
-                                    /** @description of a fact: what it is about */
-                                    key?: string;
-                                    /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                    at?: string;
-                                    /** @description the meeting is called off */
-                                    off?: boolean;
-                                    /** @description we promised it */
-                                    ours?: boolean;
-                                    /** @description the colleague who does it or goes there */
-                                    who?: string;
-                                    /** @description in cents */
-                                    amount?: null | number;
-                                    /** @enum {string} */
-                                    per?: "once" | "month" | "year";
-                                    /** @enum {string} */
-                                    stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                    /** @description the words it was read from */
-                                    quote?: string;
-                                }[];
-                                /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                                note?: string;
-                            };
-                            /** @description the colleague it waits for, by name */
-                            whose?: string;
-                            /** @description for a call: whom, and on which number */
-                            dial?: string;
-                        }[];
-                        /** @description how many were put off */
-                        later: number;
-                        /** @description meetings of the next seven days */
-                        ahead: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        }[];
-                        /** @description what we promised, due within a week or overdue */
-                        ours: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        /** @description what they promised and is overdue */
-                        theirs: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        lately: {
-                            /** @description mails taken in */
-                            mails: number;
-                            /** @description things learned */
-                            facts: number;
-                            /** @description promises noted */
-                            promises: number;
-                            /** @description promises found to be kept */
-                            kept: number;
-                            /** @description companies added */
-                            companies: string[];
-                            /** @description deals that went on to another stage */
-                            moved: {
-                                id: number;
-                                companyId: number;
-                                company: string;
-                                /** @description their website, for the logo */
-                                web?: string;
-                                /** @description what it is about */
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents; absent: not known yet */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                /** @description the day a decision is expected */
-                                closeOn?: string;
-                                /** @description why it stands where it stands */
-                                why?: string;
-                                /** @description nothing to do before this day */
-                                restUntil?: string;
-                                /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                                stageAt: string;
-                                /** @description since when it is in here */
-                                at: string;
-                                owner?: string;
-                                /** @description how the company came to us */
-                                came?: string;
-                                /** @description won or lost: what decided it, in a word or two other deals share */
-                                reason?: string;
-                                /** @description the sentence that says so */
-                                quote?: string;
-                                /** @description where it stands */
-                                momentId?: null | number;
-                                /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                                doc?: string;
-                                warmth?: string;
-                                lastAt?: string;
-                                lastDir?: string;
-                                /** @description the next meeting with them */
-                                ahead?: string;
-                                /** @description the step that is prepared or planned */
-                                next?: string;
-                                /** @description its card: proposal/12 */
-                                nextId?: number;
-                                /** @description open: how likely it becomes a customer */
-                                percent?: number;
-                                /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                                on?: string;
-                                /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                                less?: ("quiet" | "late")[];
-                                /** @description open, and at its stage for clearly longer than usual: for so many days */
-                                stuck?: number;
-                                /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                                silent?: boolean;
-                                /** @description won: they have it now. false: it has ended, and it was won all the same */
-                                runs?: boolean;
-                                /** @description its last day; empty: without an end */
-                                runsUntil?: string;
-                                /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                                notice?: string;
-                                /** @description so this is the last day for it */
-                                noticeBy?: string;
-                                /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                                renews?: number;
-                                /** @description the sentence that says how long it runs */
-                                termsQuote?: string;
-                                termsMoment?: null | number;
-                                /** @description they stop, or have stopped: what decided it */
-                                leftWhy?: string;
-                                /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                                gone?: string[];
-                                /** @description what this customer has already: is the new one really another? */
-                                besides?: string[];
-                            }[];
-                        };
-                        reading: {
-                            /** @description something is being read right now */
-                            now: boolean;
-                            /** @description looked at */
-                            mails: number;
-                            companies: number;
-                            people: number;
-                            /** @description companies still to be read */
-                            left: number;
-                            /** @description companies whose notes from a list are still to be read */
-                            list?: number;
-                            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
-                            first?: {
-                                /** @description mails are still being looked at; after that they are sorted and read */
-                                looking: boolean;
-                                /** @description looked at in it so far */
-                                mails: number;
-                                /** @description addresses not yet sorted into customer or not */
-                                senders: number;
-                                /** @description addresses that are no customers: their mail was not taken in */
-                                out: number;
-                                /** @description companies found in it so far */
-                                found: number;
-                                /** @description the companies found last, newest first */
-                                newest: {
-                                    id: number;
-                                    name: string;
-                                    domain: string;
-                                    /** @description what they do or where things stand; empty until its mails are read */
-                                    about: string;
-                                }[];
-                                /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
-                                minutes?: number;
-                                /** @description why it is not getting on right now; it tries again by itself */
-                                fault?: string;
-                            };
-                        };
-                        /** @description connected mailboxes */
-                        boxes: number;
-                        /** @description mailboxes that do not work */
-                        troubles: {
-                            id: number;
-                            /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
-                            kind: string;
-                            address: string;
-                            /** @description the name others see as the sender */
-                            name?: string;
-                            /** @description whose it is, or who connected it */
-                            sub: string;
-                            /** @description it belongs to the whole company, like info@: everybody here writes from it */
-                            everyone: boolean;
-                            /** @description mail from this day on was read */
-                            since: string;
-                            /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
-                            state: string;
-                            fault?: string;
-                            /** @description mails looked at so far */
-                            seen: number;
-                            lookedAt?: string;
-                        }[];
-                        /** @description the CRM knows what we do */
-                        settled: boolean;
-                        /** @description more than one person works here */
-                        team: boolean;
-                        /** @description steps that wait for colleagues */
-                        others: number;
-                    };
+                    "application/json": components["schemas"]["Today"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9334,37 +7479,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description where it was kept; absent: they told nothing in the last quarter of an hour */
-                        momentId?: number;
-                        companyId?: number;
-                        company?: string;
-                        understood: {
-                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                            what: string;
-                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                            ref: number;
-                            text: string;
-                            /** @description of a fact: what it is about */
-                            key?: string;
-                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                            at?: string;
-                            /** @description the meeting is called off */
-                            off?: boolean;
-                            /** @description we promised it */
-                            ours?: boolean;
-                            /** @description the colleague who does it or goes there */
-                            who?: string;
-                            /** @description in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the words it was read from */
-                            quote?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Told"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9399,14 +7514,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description a good name for the file */
-                        file: string;
-                        /** @description what is in it */
-                        text: string;
-                        /** @description the most important of it, short enough for a QR code (MECARD) */
-                        code: string;
-                    };
+                    "application/json": components["schemas"]["VCard"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9454,44 +7562,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        from?: string;
-                        fromName?: string;
-                        to: string;
-                        /** @description who took over; several share them: all their names */
-                        toName: string;
-                        /** @description one company; absent: all customers of the colleague */
-                        companyId?: number;
-                        company?: string;
-                        /** @description the first day */
-                        start: string;
-                        /** @description the last day, when it is known */
-                        until?: string;
-                        /** @description they come back: after the last day, and where none is known when somebody says so. Absent: for good */
-                        away?: boolean;
-                        /** @description planned, on or over */
-                        state: string;
-                        /** @description how many went along */
-                        customers: number;
-                        /** @description how many prepared steps went along */
-                        steps: number;
-                        /** @description for good to several colleagues: who they are */
-                        among?: string[];
-                        /** @description who of them got how many */
-                        shares?: {
-                            to: string;
-                            toName: string;
-                            /** @description how many they get */
-                            customers: number;
-                            /** @description how many of these they were in touch with in the last year */
-                            known: number;
-                            /** @description how many they look after already */
-                            has: number;
-                            /** @description some of those they get, the ones they know first */
-                            names: string[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Handover"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9529,43 +7600,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9605,26 +7640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        name: string;
-                        domain: string;
-                        url: string;
-                        about: string;
-                        /** @description why they might fit */
-                        why: string;
-                        /** @description the sentence on their page it rests on */
-                        quote?: string;
-                        city?: string;
-                        /** @description who runs it, or is responsible */
-                        person?: string;
-                        /** @description 3: fits very well. 2: fits. 1: perhaps */
-                        fit: number;
-                        /** @description new, yes or no */
-                        state: string;
-                        reason?: string;
-                        companyId?: null | number;
-                    };
+                    "application/json": components["schemas"]["Prospect"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9663,33 +7679,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        paper: {
-                            id: number;
-                            /** @description what one calls it, such as: price list */
-                            name: string;
-                            /** @description what it is and what for, in one sentence */
-                            about?: string;
-                            /** @description the version that counts: to attach it, give this number in fileIds */
-                            fileId: number;
-                            /** @description that file's name */
-                            file: string;
-                            mime: string;
-                            /** @description when this version came */
-                            since: string;
-                            /** @description it came here by itself, because it went to one customer after the other */
-                            self: boolean;
-                            versions: number;
-                            /** @description companies that have this version from us */
-                            got: number;
-                            /** @description companies that still have an earlier one; whoHasPaper names them */
-                            old: number;
-                            /** @description an older paper of the same name: this may be its next version */
-                            twin?: number;
-                        };
-                        /** @description it is the next version of a paper that was here; paper.old says how many customers still have the earlier one */
-                        replaced: boolean;
-                    };
+                    "application/json": components["schemas"]["Shelved"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9724,23 +7714,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description our company's name */
-                        company: string;
-                        website: string;
-                        /** @description what we do, for whom, and what it costs: every draft and every search goes by this */
-                        aboutUs: string;
-                        /** @description de or en: what the AI writes for us in here */
-                        lang: string;
-                        /** @description what stands below this person's own mails */
-                        signature: string;
-                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
-                        bye?: string;
-                        /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
-                        alone: string;
-                        /** @description after so many days without an answer the AI prepares a friendly nudge */
-                        quietDays: number;
-                    };
+                    "application/json": components["schemas"]["Settings"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9780,9 +7754,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9820,105 +7792,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        deals: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            /** @description what it is about */
-                            title: string;
-                            /** @enum {string} */
-                            stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description in cents; absent: not known yet */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per: "once" | "month" | "year";
-                            /** @description the day a decision is expected */
-                            closeOn?: string;
-                            /** @description why it stands where it stands */
-                            why?: string;
-                            /** @description nothing to do before this day */
-                            restUntil?: string;
-                            /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                            stageAt: string;
-                            /** @description since when it is in here */
-                            at: string;
-                            owner?: string;
-                            /** @description how the company came to us */
-                            came?: string;
-                            /** @description won or lost: what decided it, in a word or two other deals share */
-                            reason?: string;
-                            /** @description the sentence that says so */
-                            quote?: string;
-                            /** @description where it stands */
-                            momentId?: null | number;
-                            /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                            doc?: string;
-                            warmth?: string;
-                            lastAt?: string;
-                            lastDir?: string;
-                            /** @description the next meeting with them */
-                            ahead?: string;
-                            /** @description the step that is prepared or planned */
-                            next?: string;
-                            /** @description its card: proposal/12 */
-                            nextId?: number;
-                            /** @description open: how likely it becomes a customer */
-                            percent?: number;
-                            /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                            on?: string;
-                            /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                            less?: ("quiet" | "late")[];
-                            /** @description open, and at its stage for clearly longer than usual: for so many days */
-                            stuck?: number;
-                            /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                            silent?: boolean;
-                            /** @description won: they have it now. false: it has ended, and it was won all the same */
-                            runs?: boolean;
-                            /** @description its last day; empty: without an end */
-                            runsUntil?: string;
-                            /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                            notice?: string;
-                            /** @description so this is the last day for it */
-                            noticeBy?: string;
-                            /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                            renews?: number;
-                            /** @description the sentence that says how long it runs */
-                            termsQuote?: string;
-                            termsMoment?: null | number;
-                            /** @description they stop, or have stopped: what decided it */
-                            leftWhy?: string;
-                            /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                            gone?: string[];
-                            /** @description what this customer has already: is the new one really another? */
-                            besides?: string[];
-                        }[];
-                        /** @description what the open ones among them would bring if all of them came */
-                        open: {
-                            /** @description what comes every year, in cents; a monthly amount counted for a year */
-                            year: number;
-                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                            once: number;
-                        };
-                        /** @description what the ones that run bring */
-                        pays: {
-                            /** @description what comes every year, in cents; a monthly amount counted for a year */
-                            year: number;
-                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                            once: number;
-                        };
-                        /** @description what was won in the last 90 days */
-                        won90: {
-                            /** @description what comes every year, in cents; a monthly amount counted for a year */
-                            year: number;
-                            /** @description what comes one time, in cents: a number of its own, never add it to the other */
-                            once: number;
-                        };
-                        /** @description how many deals were lost in the last 90 days */
-                        lost90: number;
-                    };
+                    "application/json": components["schemas"]["Pipeline"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -9956,23 +7830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        enquiries: {
-                            id: number;
-                            at: string;
-                            /** @description new: just came. in: with a customer. other: no customer, such as an applicant. out: advertising, thrown out */
-                            state: string;
-                            /** @description why it was thrown out, or what it is */
-                            why?: string;
-                            name?: string;
-                            mail?: string;
-                            phone?: string;
-                            text?: string;
-                            companyId?: number;
-                            company?: string;
-                            momentId?: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Enquiries"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10008,22 +7866,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description from the shared mailboxes and your own, the latest first */
-                        senders: {
-                            /** @description their domain, or their whole address at a big mail provider */
-                            address: string;
-                            name?: string;
-                            /** @description other (a supplier, an office), private, bulk (newsletters and machines) or taken-out (somebody here took them out) */
-                            is: string;
-                            why?: string;
-                            at: string;
-                        }[];
-                        /** @description how many there are */
-                        n: number;
-                        /** @description more from colleagues' own mailboxes: only they see who */
-                        hidden?: number;
-                    };
+                    "application/json": components["schemas"]["Outsiders"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10071,33 +7914,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        acts: {
-                            id: number;
-                            at: string;
-                            op: string;
-                            title: string;
-                            /** @description what it was about, by name */
-                            note?: string;
-                            /** @description the thing it was about, such as company/12 */
-                            ref?: string;
-                            bySub?: string;
-                            byName?: string;
-                            /** @description page: the person did it here; chat: the agent, for the person; assistant: the person's own assistant or another app; auto: the agent by itself; rule: a fixed rule */
-                            via: string;
-                            undoOf?: number;
-                            /** @description the act that took it back */
-                            undone?: number;
-                            /** @description it was taken back in part: some of what it added had to stay. Undo it again once what came to that is gone */
-                            left?: boolean;
-                            /** @description why it cannot be undone */
-                            lasting?: string;
-                            /** @description the operation that takes it back instead of undo */
-                            counter?: string;
-                        }[];
-                        /** @description there are older ones: ask again with before */
-                        more?: boolean;
-                    };
+                    "application/json": components["schemas"]["Acts"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10131,18 +7948,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        companies: {
-                            id: number;
-                            name: string;
-                            web?: string;
-                            owner?: string;
-                            /** @description when somebody was last in touch; empty: never */
-                            lastAt?: string;
-                            /** @description how many people we know there */
-                            people: number;
-                            /** @description they bought from us once */
-                            bought?: boolean;
-                        }[];
+                        companies: components["schemas"]["LongAgo"][];
                     };
                 };
             };
@@ -10176,70 +7982,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        mailboxes: {
-                            id: number;
-                            /** @description cell: a person's own in the cell. shared: one of the cell's shared ones. other: any other provider */
-                            kind: string;
-                            address: string;
-                            /** @description the name others see as the sender */
-                            name?: string;
-                            /** @description whose it is, or who connected it */
-                            sub: string;
-                            /** @description it belongs to the whole company, like info@: everybody here writes from it */
-                            everyone: boolean;
-                            /** @description mail from this day on was read */
-                            since: string;
-                            /** @description first: reading what is there. on: works. trouble: see fault. rests: its person's account is locked, so nothing is read */
-                            state: string;
-                            fault?: string;
-                            /** @description mails looked at so far */
-                            seen: number;
-                            lookedAt?: string;
-                        }[];
-                        /** @description mailboxes of the cell that could be connected with one click */
-                        offers: {
-                            kind: string;
-                            address: string;
-                        }[];
-                        reading: {
-                            /** @description something is being read right now */
-                            now: boolean;
-                            /** @description looked at */
-                            mails: number;
-                            companies: number;
-                            people: number;
-                            /** @description companies still to be read */
-                            left: number;
-                            /** @description companies whose notes from a list are still to be read */
-                            list?: number;
-                            /** @description the first look through a mailbox of theirs is still under way, so what is not here may still come. Missing: it is over */
-                            first?: {
-                                /** @description mails are still being looked at; after that they are sorted and read */
-                                looking: boolean;
-                                /** @description looked at in it so far */
-                                mails: number;
-                                /** @description addresses not yet sorted into customer or not */
-                                senders: number;
-                                /** @description addresses that are no customers: their mail was not taken in */
-                                out: number;
-                                /** @description companies found in it so far */
-                                found: number;
-                                /** @description the companies found last, newest first */
-                                newest: {
-                                    id: number;
-                                    name: string;
-                                    domain: string;
-                                    /** @description what they do or where things stand; empty until its mails are read */
-                                    about: string;
-                                }[];
-                                /** @description about how long it still takes, by the pace so far; missing while that cannot be known */
-                                minutes?: number;
-                                /** @description why it is not getting on right now; it tries again by itself */
-                                fault?: string;
-                            };
-                        };
-                    };
+                    "application/json": components["schemas"]["Mailboxes"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10273,83 +8016,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        many: {
-                            id: number;
-                            title: string;
-                            /** @description what they asked for, in their words */
-                            said: string;
-                            /** @description whom they meant */
-                            whom: string;
-                            /**
-                             * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
-                             * @enum {string}
-                             */
-                            about: "news" | "offer" | "other";
-                            /** @description why it counts as that */
-                            why: string;
-                            /** @description what differs from customer to customer, if they asked for it */
-                            varies?: string;
-                            /** @description by way of speaking: du, sie, en */
-                            texts: {
-                                [key: string]: {
-                                    subject: string;
-                                    /** @description without greeting, closing line and name: each mail gets its own */
-                                    text: string;
-                                };
-                            };
-                            /** @description what goes along with each of them */
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
-                            state: string;
-                            stuck?: {
-                                error: string;
-                                code: string;
-                                detail?: string;
-                                next?: string;
-                                operation?: string;
-                                raw?: string;
-                                /** @description when it goes on by itself; empty: it takes a person */
-                                until?: string;
-                            };
-                            /** @description goes up with each change; sendToMany wants the one the person saw */
-                            version: number;
-                            by: string;
-                            at: string;
-                            startedAt?: string;
-                            doneAt?: string;
-                            count: {
-                                /** @description how many get it or got it */
-                                to: number;
-                                sent: number;
-                                /** @description still to go out */
-                                left: number;
-                                /** @description companies that wrote back */
-                                answered: number;
-                                /** @description of those, how many want something: a step is prepared for them */
-                                wants: number;
-                                /** @description addresses it did not reach */
-                                dead: number;
-                                /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
-                                unsure: number;
-                                /** @description people who want no such mail any more since */
-                                off: number;
-                                /** @description how many of those who get it are customers today */
-                                customers: number;
-                                /** @description how many customers there are in all */
-                                of: number;
-                                /** @description how many companies there are in all */
-                                known: number;
-                            };
-                        }[];
+                        many: components["schemas"]["Many"][];
                     };
                 };
             };
@@ -10392,97 +8059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        moments: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Moments"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10515,31 +8092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        papers: {
-                            id: number;
-                            /** @description what one calls it, such as: price list */
-                            name: string;
-                            /** @description what it is and what for, in one sentence */
-                            about?: string;
-                            /** @description the version that counts: to attach it, give this number in fileIds */
-                            fileId: number;
-                            /** @description that file's name */
-                            file: string;
-                            mime: string;
-                            /** @description when this version came */
-                            since: string;
-                            /** @description it came here by itself, because it went to one customer after the other */
-                            self: boolean;
-                            versions: number;
-                            /** @description companies that have this version from us */
-                            got: number;
-                            /** @description companies that still have an earlier one; whoHasPaper names them */
-                            old: number;
-                            /** @description an older paper of the same name: this may be its next version */
-                            twin?: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Papers"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10572,14 +8125,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        people: {
-                            sub: string;
-                            name: string;
-                            email: string;
-                            admin: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Colleagues"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10612,14 +8158,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        periods: {
-                            what: string;
-                            /** @description how long it stays */
-                            until: string;
-                            why: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Periods"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10652,34 +8191,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        promises: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @description true: we promised it. false: they did */
-                            ours: boolean;
-                            text: string;
-                            /** @description the day it is due */
-                            due?: string;
-                            quote?: string;
-                            momentId?: null | number;
-                            /** @description when it stands in a file that came along: which */
-                            fileId?: null | number;
-                            /** @description that file's name */
-                            file?: string;
-                            /** @description who on their side */
-                            person?: string;
-                            /** @description the colleague who takes care of it */
-                            owner?: string;
-                            /** @enum {string} */
-                            state: "open" | "kept" | "dropped";
-                            doneAt?: string;
-                            at: string;
-                        }[];
-                        /** @description how many were kept so far */
-                        kept: number;
-                    };
+                    "application/json": components["schemas"]["Promises"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10719,45 +8231,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        proposals: {
-                            id: number;
-                            /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                            op?: string;
-                            /** @description what it runs with */
-                            input: {
-                                [key: string]: unknown;
-                            };
-                            /** @description what sort of step it is, for its card */
-                            kind: string;
-                            title: string;
-                            /** @description why this, why now */
-                            why?: string;
-                            /** @description what happens without it */
-                            without?: string;
-                            /** @description the thing it is about, such as company/12 */
-                            ref?: string;
-                            /** @description whose decision it is; empty: anyone's */
-                            for?: string;
-                            talk?: number;
-                            /** @description higher comes first */
-                            rank: number;
-                            /**
-                             * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                             * @enum {string}
-                             */
-                            state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                            /** @description when it comes back, for later; when it is done, for timed */
-                            until?: string;
-                            /** @description what the person said to it */
-                            answer?: string;
-                            result?: string;
-                            by?: string;
-                            at: string;
-                            decidedBy?: string;
-                            decidedAt?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["desk_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10790,30 +8264,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        questions: {
-                            id: number;
-                            text: string;
-                            /** @description one or two words for it */
-                            short: string;
-                            answers: {
-                                companyId: number;
-                                company: string;
-                                value: string;
-                                quote?: string;
-                                momentId?: null | number;
-                            }[];
-                            /** @description the same answers counted */
-                            groups: {
-                                value: string;
-                                n: number;
-                            }[];
-                            /** @description companies still being looked at */
-                            left: number;
-                            /** @description companies that never said */
-                            unknown: number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Questions"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10846,42 +8297,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        routines: {
-                            id: number;
-                            title: string;
-                            /** @description what to do each time, in the person's words */
-                            task: string;
-                            /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                            days: number[];
-                            /** @description once a month on this day; a shorter month takes its last */
-                            monthDay?: number;
-                            /** @description the time of day where the company is */
-                            time: string;
-                            paused: boolean;
-                            /** @description when it runs, in words, to say it back to them */
-                            when: string;
-                            /** @description when it runs next (UTC); missing while it is paused */
-                            next?: string;
-                            /** @description the agent is at it right now */
-                            running: boolean;
-                            /** @description it did not work just now and is tried once more at this time (UTC) */
-                            again?: string;
-                            /** @description what became of it the last time; missing before the first */
-                            last?: {
-                                at: string;
-                                /**
-                                 * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                                 * @enum {string}
-                                 */
-                                how: "said" | "nothing" | "failed";
-                                /** @description the conversation it was done in */
-                                talk: number;
-                                /** @description the number of the card with what it found */
-                                card?: number;
-                            };
-                        }[];
-                    };
+                    "application/json": components["schemas"]["agent_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10914,38 +8330,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        searches: {
-                            id: number;
-                            /** @description whom to look for, in the person's words */
-                            text: string;
-                            title: string;
-                            /** @description looking: at work. waiting: for a yes or no to those found. paused */
-                            state: string;
-                            /** @description what it did last, or why it stopped */
-                            note?: string;
-                            found: {
-                                id: number;
-                                name: string;
-                                domain: string;
-                                url: string;
-                                about: string;
-                                /** @description why they might fit */
-                                why: string;
-                                /** @description the sentence on their page it rests on */
-                                quote?: string;
-                                city?: string;
-                                /** @description who runs it, or is responsible */
-                                person?: string;
-                                /** @description 3: fits very well. 2: fits. 1: perhaps */
-                                fit: number;
-                                /** @description new, yes or no */
-                                state: string;
-                                reason?: string;
-                                companyId?: null | number;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Searches"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -10978,16 +8363,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        talks: {
-                            id: number;
-                            title: string;
-                            /** @description the page it was about, such as company/12 */
-                            ref?: string;
-                            at: string;
-                            lastAt: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["talks"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11020,38 +8396,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        tasks: {
-                            "@type": string;
-                            /** @description the same as long as it is the same matter */
-                            uid: string;
-                            title: string;
-                            /** @description why, and what happens without it */
-                            description?: string;
-                            progress: string;
-                            /** @description 1 is urgent, 9 can wait longest */
-                            priority: number;
-                            due?: string;
-                            timeZone?: string;
-                            updated: string;
-                            links: {
-                                [key: string]: {
-                                    "@type": string;
-                                    href: string;
-                                };
-                            };
-                            /** @description the number of the card, for getProposal, acceptProposal and declineProposal */
-                            "cell.internal:proposal"?: number;
-                            /** @description buttons: a tool of this app and what to call it with once the person pressed it; the first is what we recommend */
-                            "cell.internal:actions"?: {
-                                title: string;
-                                tool: string;
-                                arguments: {
-                                    [key: string]: unknown;
-                                };
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["app_list"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11099,103 +8444,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        moment: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        };
-                        /** @description how often nobody picked up since the last contact */
-                        missed?: number;
-                        /** @description when the call comes back by itself */
-                        again?: string;
-                        /** @description calling is over: something to write is being prepared instead */
-                        mail?: boolean;
-                    };
+                    "application/json": components["schemas"]["Called"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -11251,97 +8500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        moments: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Moments"];
                 };
             };
             /** @description This key was here before, so nothing was done again. */
@@ -11388,44 +8547,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name?: string;
-                        /** @description what is deleted for good */
-                        goes: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description what has to stay for now, with the reason and the day it goes by itself */
-                        stays: {
-                            what: string;
-                            count?: number;
-                            /** @description the last day it stays; then it goes by itself */
-                            until?: string;
-                            /** @description why it stays */
-                            why?: string;
-                        }[];
-                        /** @description papers that go too, unless keep names them because they are needed for a claim */
-                        loose: {
-                            id: string;
-                            title: string;
-                            made?: string;
-                        }[];
-                        /** @description what is better done before */
-                        first: string[];
-                        /** @description where the answer goes with tell; missing: this app cannot send it, so somebody sends the letter another way */
-                        mail?: string;
-                        /** @description the answer they get, word for word */
-                        letter?: {
-                            subject: string;
-                            text: string;
-                        };
-                        /** @description the answer is on its way to them */
-                        told?: boolean;
-                    };
+                    "application/json": components["schemas"]["Forgetting"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11463,73 +8585,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        name: string;
-                        /** @description what follows the @ in their addresses */
-                        domain?: string;
-                        website?: string;
-                        /** @description what they do, in one sentence */
-                        about?: string;
-                        industry?: string;
-                        /** @description how many people work there, as said */
-                        size?: string;
-                        street?: string;
-                        zip?: string;
-                        city?: string;
-                        /** @description two letters, such as DE */
-                        country?: string;
-                        phone?: string;
-                        /** @description VAT id */
-                        vat?: string;
-                        /** @description where invoices go */
-                        billingMail?: string;
-                        /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                        sole?: boolean;
-                        /** @description which colleague looks after them (sub from listPeople) */
-                        owner?: string;
-                        /** @description where things stand, in two or three sentences */
-                        standing?: string;
-                        standingAt?: string;
-                        /** @description how they feel about us: good, fine, unsure or upset */
-                        mood?: string;
-                        moodWhy?: string;
-                        /** @description how they came to us, such as: recommended, fair, website */
-                        came?: string;
-                        /** @description the sentence that says so */
-                        cameQuote?: string;
-                        /** @description how the entry got in here: mail, search, website or a list by its name */
-                        source?: string;
-                        at: string;
-                        /**
-                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                         * @enum {string}
-                         */
-                        stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description for a customer what they pay in all, else of that deal; in cents */
-                        amount?: null | number;
-                        /** @enum {string} */
-                        per?: "once" | "month" | "year";
-                        /**
-                         * @description a customer's further deal under way: its stage
-                         * @enum {string}
-                         */
-                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description they were a customer until this day */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                        /** @description who spoke last: them, us or both */
-                        lastDir?: string;
-                        /** @description warm, fine, cooling or cold, by the last contact */
-                        warmth?: string;
-                        /** @description where the words you looked for stand, if not in the name or town */
-                        hit?: string;
-                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                        mail?: string;
-                        /** @description opens them here */
-                        url?: string;
-                    };
+                    "application/json": components["schemas"]["Company"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11567,31 +8623,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        name: string;
-                        role?: string;
-                        mails: string[];
-                        phone?: string;
-                        mobile?: string;
-                        /** @description the number to call them on: their mobile, else the one at their desk */
-                        call?: string;
-                        about?: string;
-                        /** @description the language they write in, two letters */
-                        lang?: string;
-                        /** @description since when they agree to being sent offers */
-                        consentAt?: string;
-                        /** @description how they gave it */
-                        consentHow?: string;
-                        /** @description since when they do not want to be approached */
-                        objectedAt?: string;
-                        /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                    };
+                    "application/json": components["schemas"]["crm_Person"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11631,31 +8663,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        name: string;
-                        role?: string;
-                        mails: string[];
-                        phone?: string;
-                        mobile?: string;
-                        /** @description the number to call them on: their mobile, else the one at their desk */
-                        call?: string;
-                        about?: string;
-                        /** @description the language they write in, two letters */
-                        lang?: string;
-                        /** @description since when they agree to being sent offers */
-                        consentAt?: string;
-                        /** @description how they gave it */
-                        consentHow?: string;
-                        /** @description since when they do not want to be approached */
-                        objectedAt?: string;
-                        /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                    };
+                    "application/json": components["schemas"]["crm_Person"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11695,21 +8703,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        to: string;
-                        /** @description prepared steps that come back on that day */
-                        steps: string[];
-                        /** @description promises of ours that are now due then */
-                        promises: string[];
-                        /** @description they stay, because somebody expects us: changeAppointment moves one and tells them */
-                        meetings: {
-                            id: number;
-                            at: string;
-                            title: string;
-                            company: string;
-                        }[];
-                        note: string;
-                    };
+                    "application/json": components["schemas"]["PutOff"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11747,43 +8741,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description the operation a yes runs; empty when the step is the person's own, such as a call */
-                        op?: string;
-                        /** @description what it runs with */
-                        input: {
-                            [key: string]: unknown;
-                        };
-                        /** @description what sort of step it is, for its card */
-                        kind: string;
-                        title: string;
-                        /** @description why this, why now */
-                        why?: string;
-                        /** @description what happens without it */
-                        without?: string;
-                        /** @description the thing it is about, such as company/12 */
-                        ref?: string;
-                        /** @description whose decision it is; empty: anyone's */
-                        for?: string;
-                        talk?: number;
-                        /** @description higher comes first */
-                        rank: number;
-                        /**
-                         * @description open, later, timed (said yes to, done at until), done, no, gone (no longer needed) or failed
-                         * @enum {string}
-                         */
-                        state: "open" | "later" | "timed" | "done" | "no" | "gone" | "failed";
-                        /** @description when it comes back, for later; when it is done, for timed */
-                        until?: string;
-                        /** @description what the person said to it */
-                        answer?: string;
-                        result?: string;
-                        by?: string;
-                        at: string;
-                        decidedBy?: string;
-                        decidedAt?: string;
-                    };
+                    "application/json": components["schemas"]["Proposal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11821,9 +8779,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -11897,39 +8853,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what sendToMany wants as seen */
-                        version: number;
-                        /** @description how many get it */
-                        to: number;
-                        /** @description the same in words, and whether that is all customers. Tell the person */
-                        gets: string;
-                        /** @description who does not, by reason. Tell the person */
-                        not: {
-                            why: string;
-                            n: number;
-                            /** @description the first of them */
-                            names: string[];
-                            /** @description the companies of these that may get it too: offer that to the person, and take them in with addCompanyIds of changeMany */
-                            free?: number[];
-                        }[];
-                        /** @enum {string} */
-                        about: "news" | "offer" | "other";
-                        law: string;
-                        why: string;
-                        texts: {
-                            [key: string]: {
-                                subject: string;
-                                /** @description without greeting, closing line and name: each mail gets its own */
-                                text: string;
-                            };
-                        };
-                        look: string[];
-                        /** @description the card that waits for the person's yes. Nothing has gone out */
-                        proposal?: number;
-                    };
+                    "application/json": components["schemas"]["Prepared"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12053,397 +8977,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        name: string;
-                        /** @description the program it was exported from */
-                        from?: string;
-                        /** @description it is a picture of a card */
-                        picture?: boolean;
-                        /** @description somebody single, not a list */
-                        card?: boolean;
-                        rows: number;
-                        /** @description new customers: companies, and people who stand for themselves */
-                        companies: number;
-                        /** @description how many of the new ones are people who stand for themselves */
-                        alone: number;
-                        /** @description new ones, those who stand for themselves among them */
-                        people: number;
-                        /** @description customers of the list that are here already */
-                        known: number;
-                        /** @description how many of those get something that was missing */
-                        filled: number;
-                        /** @description new ones */
-                        deals: number;
-                        /** @description deals that are here and have gone on in the list. What somebody changed here stays */
-                        moved: number;
-                        notes: number;
-                        /** @description calls, meetings and other things done with them, each on its day */
-                        past: number;
-                        /** @description things still to be done with them */
-                        todo: number;
-                        /** @description all deals of the list, to compare with the program it comes from */
-                        sums?: {
-                            won: {
-                                n: number;
-                                /** @description in cents */
-                                amount: number;
-                            };
-                            lost: {
-                                n: number;
-                                /** @description in cents */
-                                amount: number;
-                            };
-                            open: {
-                                n: number;
-                                /** @description in cents */
-                                amount: number;
-                            };
-                        };
-                        /** @description people who do not want advertising */
-                        objections: number;
-                        /** @description people who agreed, with a proof */
-                        consents: number;
-                        /** @description a yes to advertising without when and how: it is kept as a remark and allows nothing */
-                        unproven: number;
-                        /** @description they come in as customers */
-                        customers: boolean;
-                        /** @description why they are taken for customers or not */
-                        said?: string;
-                        askCustomers?: boolean;
-                        /** @description the list does not say what the amounts of its deals are per. Say what they are taken to be, and give per when that is wrong */
-                        per?: {
-                            /**
-                             * @description what they are taken to be
-                             * @enum {string}
-                             */
-                            per: "once" | "month" | "year" | "name";
-                            /** @description how many of them sound like something one pays for every year */
-                            yearly: number;
-                            /** @description how many do not */
-                            once: number;
-                            /** @description the words in their names that say so */
-                            words: string[];
-                        };
-                        /** @description the list names somebody who is not here. Say who takes over, and give owners when it is to be somebody else */
-                        owners: {
-                            name: string;
-                            companies: number;
-                            /** @description the list has only letters for them, such as JK, and to is who here has these. Ask whether that is right */
-                            guess?: boolean;
-                            /** @description a colleague's name, all or nobody */
-                            to: string;
-                            /** @description all: among whom */
-                            over: string[];
-                        }[];
-                        /** @description what one should know about how it was read */
-                        hints: string[];
-                        /** @description what stays out and why */
-                        out: {
-                            /** @description in words */
-                            why: string;
-                            /** @description alone: people without a company, who come in with alone or take */
-                            code: string;
-                            n: number;
-                            /** @description the first of them */
-                            rows: {
-                                fileId?: number;
-                                line: number;
-                                name: string;
-                            }[];
-                        }[];
-                        unreadN: number;
-                        /** @description values nobody could read, the first of them */
-                        unread: {
-                            /** @description whose it is */
-                            name: string;
-                            line: number;
-                            column: string;
-                            said: string;
-                        }[];
-                        /** @description for a card: what was read, to put right and give back */
-                        entries?: {
-                            /** @description the company's name; empty for someone who stands for themselves */
-                            company?: string;
-                            /** @description their name, with a title such as Dr. */
-                            person?: string;
-                            role?: string;
-                            mails?: string[];
-                            phone?: string;
-                            mobile?: string;
-                            website?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            /** @description two letters, such as DE */
-                            country?: string;
-                            /** @description VAT id */
-                            vat?: string;
-                            /** @description what else is worth keeping, such as where one met */
-                            note?: string;
-                        }[];
-                        /** @description those that may be here already. Without a word they come in as companies of their own */
-                        unsure: {
-                            /** @description in which file */
-                            fileId?: number;
-                            /** @description where it stands in it */
-                            line: number;
-                            /** @description the company here that this is; 0: a new one */
-                            companyId?: number;
-                            name: string;
-                            /** @description what it is called here */
-                            known?: string;
-                            sole?: boolean;
-                            website?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            country?: string;
-                            phone?: string;
-                            industry?: string;
-                            /** @description the colleague who looks after them */
-                            owner?: string;
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the last contact */
-                            lastDay?: string;
-                            people: {
-                                name: string;
-                                role?: string;
-                                mails: string[];
-                                phone?: string;
-                                mobile?: string;
-                                new: boolean;
-                                /** @description they do not want advertising */
-                                objected?: boolean;
-                                /** @description they agreed to it, with a proof */
-                                agreed?: boolean;
-                            }[];
-                            deals: {
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                closeOn?: string;
-                                /** @description the day what they bought ends */
-                                until?: string;
-                                /** @description won or lost: what decided it */
-                                reason?: string;
-                            }[];
-                            /** @description notes and what was done with them, the newest first */
-                            notes: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description what is still to be done, by its day */
-                            todo: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description how many more notes there are */
-                            more?: number;
-                            facts: {
-                                key: string;
-                                value: string;
-                            }[];
-                            /** @description for one we know: what it gets that was missing, in words */
-                            fills: string[];
-                            /** @description where it is not sure: what speaks for it */
-                            why?: string;
-                        }[];
-                        /** @description each file, in the order they are read */
-                        files: {
-                            fileId?: number;
-                            name: string;
-                            /**
-                             * @description what it tells of. Empty: nobody could read it
-                             * @enum {string}
-                             */
-                            about?: "companies" | "people" | "deals" | "activities" | "notes";
-                            /** @description why nobody could read it, in words. The others come in all the same */
-                            fault?: string;
-                            rows: number;
-                            sheet?: string;
-                            sheets?: string[];
-                            columns: {
-                                n: number;
-                                name: string;
-                                /** @enum {string} */
-                                is: "company" | "contact" | "name" | "first" | "middle" | "last" | "salutation" | "title" | "role" | "department" | "mail" | "phone" | "companyPhone" | "mobile" | "website" | "street" | "house" | "zip" | "city" | "address" | "country" | "industry" | "size" | "about" | "vat" | "billingMail" | "number" | "note" | "noteDay" | "subject" | "activity" | "done" | "aboutDeal" | "owner" | "lastContact" | "since" | "status" | "source" | "language" | "consent" | "mayAd" | "objection" | "consentDay" | "consentHow" | "privateOrFirm" | "deal" | "dealNumber" | "amount" | "per" | "stage" | "outcome" | "closeOn" | "wonOn" | "whyLost" | "createdOn" | "stageSince" | "runsUntil" | "notice" | "currency" | "homePhone" | "homeMail" | "homeStreet" | "homeZip" | "homeCity" | "private" | "nothing" | "keep";
-                                /** @description name: by its name. look: by its values. model: a model thinks so. said: a person said so. Empty: nobody knows, it is kept under its name */
-                                how?: string;
-                                examples: string[];
-                            }[];
-                        }[];
-                        /** @description new ones as they will look, the fullest first */
-                        examples: {
-                            /** @description in which file */
-                            fileId?: number;
-                            /** @description where it stands in it */
-                            line: number;
-                            /** @description the company here that this is; 0: a new one */
-                            companyId?: number;
-                            name: string;
-                            /** @description what it is called here */
-                            known?: string;
-                            sole?: boolean;
-                            website?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            country?: string;
-                            phone?: string;
-                            industry?: string;
-                            /** @description the colleague who looks after them */
-                            owner?: string;
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the last contact */
-                            lastDay?: string;
-                            people: {
-                                name: string;
-                                role?: string;
-                                mails: string[];
-                                phone?: string;
-                                mobile?: string;
-                                new: boolean;
-                                /** @description they do not want advertising */
-                                objected?: boolean;
-                                /** @description they agreed to it, with a proof */
-                                agreed?: boolean;
-                            }[];
-                            deals: {
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                closeOn?: string;
-                                /** @description the day what they bought ends */
-                                until?: string;
-                                /** @description won or lost: what decided it */
-                                reason?: string;
-                            }[];
-                            /** @description notes and what was done with them, the newest first */
-                            notes: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description what is still to be done, by its day */
-                            todo: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description how many more notes there are */
-                            more?: number;
-                            facts: {
-                                key: string;
-                                value: string;
-                            }[];
-                            /** @description for one we know: what it gets that was missing, in words */
-                            fills: string[];
-                            /** @description where it is not sure: what speaks for it */
-                            why?: string;
-                        }[];
-                        /** @description those that are here already, first the ones that get something */
-                        old: {
-                            /** @description in which file */
-                            fileId?: number;
-                            /** @description where it stands in it */
-                            line: number;
-                            /** @description the company here that this is; 0: a new one */
-                            companyId?: number;
-                            name: string;
-                            /** @description what it is called here */
-                            known?: string;
-                            sole?: boolean;
-                            website?: string;
-                            street?: string;
-                            zip?: string;
-                            city?: string;
-                            country?: string;
-                            phone?: string;
-                            industry?: string;
-                            /** @description the colleague who looks after them */
-                            owner?: string;
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the last contact */
-                            lastDay?: string;
-                            people: {
-                                name: string;
-                                role?: string;
-                                mails: string[];
-                                phone?: string;
-                                mobile?: string;
-                                new: boolean;
-                                /** @description they do not want advertising */
-                                objected?: boolean;
-                                /** @description they agreed to it, with a proof */
-                                agreed?: boolean;
-                            }[];
-                            deals: {
-                                title: string;
-                                /** @enum {string} */
-                                stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per: "once" | "month" | "year";
-                                closeOn?: string;
-                                /** @description the day what they bought ends */
-                                until?: string;
-                                /** @description won or lost: what decided it */
-                                reason?: string;
-                            }[];
-                            /** @description notes and what was done with them, the newest first */
-                            notes: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description what is still to be done, by its day */
-                            todo: {
-                                day?: string;
-                                /** @enum {string} */
-                                kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                                text: string;
-                            }[];
-                            /** @description how many more notes there are */
-                            more?: number;
-                            facts: {
-                                key: string;
-                                value: string;
-                            }[];
-                            /** @description for one we know: what it gets that was missing, in words */
-                            fills: string[];
-                            /** @description where it is not sure: what speaks for it */
-                            why?: string;
-                        }[];
-                        /** @description people of an address book without a company, and who of them comes in. take and skip change it */
-                        private: {
-                            fileId?: number;
-                            line: number;
-                            name: string;
-                            /** @description what else the entry says */
-                            note?: string;
-                            /** @description whether they come in */
-                            in: boolean;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Preview"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12489,22 +9023,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        fields: {
-                            [key: string]: {
-                                /** @description as the form keeps it */
-                                value: unknown;
-                                /** @description the words it was read from */
-                                quote?: string;
-                                /** @description nobody said it, it was assumed: the reason, a few words for people */
-                                why?: string;
-                            };
-                        };
-                        /** @description there are words no rule could read, and a model could: ask again with deep */
-                        more?: boolean;
-                        /** @description nobody reads more in it than this: no model could read along just now, or nothing was found at all */
-                        alone?: boolean;
-                    };
+                    "application/json": components["schemas"]["Read"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12537,16 +9056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the person has an address, so their calendar can read along */
-                        there: boolean;
-                        /** @description since when it holds */
-                        since?: string;
-                        /** @description where in the app the person finds the address and adds it to their calendar */
-                        page: string;
-                        /** @description the address itself. It opens the calendar like a password, so only the page gets it. Never ask the person for it: send them to page */
-                        address?: string;
-                    };
+                    "application/json": components["schemas"]["CalendarAddress"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12582,40 +9092,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12656,29 +9133,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        on: boolean;
-                        /** @description the page itself, for a link or a QR code */
-                        url: string;
-                        /** @description where a form our website already has can send to */
-                        form: string;
-                        /** @description HTML that shows the page inside our website */
-                        frame: string;
-                        /** @description an ordinary form for our website */
-                        html: string;
-                        /** @description who gets enquiries of people nobody looks after yet (sub from listPeople); empty: whoever comes first */
-                        for: string;
-                        website?: string;
-                        /** @description our privacy notice, which the pages for visitors link */
-                        privacy?: string;
-                        imprint?: string;
-                        /** @description our website is just being searched for the two */
-                        looking: boolean;
-                        /** @description enquiries of the last 30 days */
-                        in: number;
-                        /** @description how many were thrown out as advertising in the last 30 days */
-                        out: number;
-                    };
+                    "application/json": components["schemas"]["EnquiryPage"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12737,60 +9192,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        sub: string;
-                        /** @description with whom one meets */
-                        name: string;
-                        /** @description the link to give to a customer */
-                        url: string;
-                        /** @description false: nobody can pick a time there now */
-                        on: boolean;
-                        /** @description when times are offered */
-                        days: {
-                            /** @description 1 is Monday, 7 is Sunday */
-                            day: number;
-                            /** @description 09:00 */
-                            from: string;
-                            /** @description 17:00 */
-                            to: string;
-                        }[];
-                        /** @description days off */
-                        away: {
-                            /** @description 2026-08-03 */
-                            from: string;
-                            /** @description 2026-08-14; the same day for a single one */
-                            to: string;
-                        }[];
-                        /** @description how long a talk is */
-                        minutes: number;
-                        /** @description minutes kept free before and after */
-                        gap: number;
-                        /** @description not sooner than in so many hours */
-                        noticeHours: number;
-                        /** @description how many days ahead one can book */
-                        daysAhead: number;
-                        /** @description where, in the person's words, or a link to a video call; empty: they call the customer */
-                        place: string;
-                        /** @description the next free times, in UTC */
-                        next: string[];
-                        /** @description calendars at Google, Outlook, Apple and the like whose times are not offered; empty: only meetings here and in the cell's apps count */
-                        calendars: {
-                            id: number;
-                            /** @description what the calendar calls itself */
-                            name: string;
-                            /** @description where it is kept */
-                            host: string;
-                            /** @description when it was last read */
-                            readAt: string;
-                            triedAt: string;
-                            /** @description meetings with customers to come that were taken over from it */
-                            ahead: number;
-                            /** @description why it cannot be read right now; until it can, its times as they were last known are kept free */
-                            fault?: string;
-                        }[];
-                        /** @description an invitation goes to the customer's calendar; false: this person has no mailbox connected */
-                        mail: boolean;
-                    };
+                    "application/json": components["schemas"]["MeetingLink"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12834,23 +9236,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description our company's name */
-                        company: string;
-                        website: string;
-                        /** @description what we do, for whom, and what it costs: every draft and every search goes by this */
-                        aboutUs: string;
-                        /** @description de or en: what the AI writes for us in here */
-                        lang: string;
-                        /** @description what stands below this person's own mails */
-                        signature: string;
-                        /** @description the closing line it begins with: a mail with another one (bye) has that in its place */
-                        bye?: string;
-                        /** @description ask: every mail waits for a yes. answers: the AI answers by itself people who wrote first, half an hour later, so one can still stop it */
-                        alone: string;
-                        /** @description after so many days without an answer the AI prepares a friendly nudge */
-                        quietDays: number;
-                    };
+                    "application/json": components["schemas"]["Settings"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -12895,47 +9281,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        talk: {
-                            id: number;
-                            title: string;
-                            /** @description the page it was about, such as company/12 */
-                            ref?: string;
-                            at: string;
-                            lastAt: string;
-                        };
-                        turns: {
-                            id: number;
-                            /** @description user or agent */
-                            role: string;
-                            text?: string;
-                            /** @description what the agent did for this answer */
-                            steps?: {
-                                op: string;
-                                title: string;
-                                ok: boolean;
-                                /** @description kept although nobody had said it */
-                                assumed?: string[];
-                            }[];
-                            /** @description proposals that came up, by number */
-                            cards?: number[];
-                            files?: {
-                                id?: number;
-                                name: string;
-                                mime: string;
-                            }[];
-                            fault?: {
-                                error: string;
-                                code: string;
-                                detail?: string;
-                                next?: string;
-                                operation?: string;
-                                raw?: string;
-                            };
-                            at: string;
-                        }[];
-                        running: boolean;
-                    };
+                    "application/json": components["schemas"]["talkOut"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13067,99 +9413,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        moment: {
-                            id: number;
-                            companyId: number;
-                            company: string;
-                            /** @enum {string} */
-                            kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                            /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                            dir: string;
-                            at: string;
-                            endAt?: string;
-                            title?: string;
-                            /** @description what it comes down to */
-                            gist?: string;
-                            text?: string;
-                            /** @description what stands below their mail */
-                            foot?: string;
-                            place?: string;
-                            heads: {
-                                from: {
-                                    name?: string;
-                                    address: string;
-                                };
-                                to: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                                cc?: {
-                                    name?: string;
-                                    address: string;
-                                }[];
-                            };
-                            files: {
-                                /** @description to open it; 0: only its name is kept */
-                                id?: number;
-                                name: string;
-                                mime: string;
-                                /** @description what stands in it */
-                                words?: string;
-                                /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                                unread?: string;
-                            }[];
-                            /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                            state: string;
-                            /** @description a mail of ours that did not arrive: nobody there has read it */
-                            back?: {
-                                /** @description the addresses it did not reach */
-                                to: string[];
-                                /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                                why: string;
-                            };
-                            /** @description the AI has read it */
-                            read: boolean;
-                            /** @description the colleague it was with */
-                            by?: string;
-                            /** @description the enquiry of the website it came from */
-                            enquiryId?: number;
-                            /** @description the customer picked this time through a link */
-                            booked?: boolean;
-                            /** @description the message to many (getMany) this mail was part of */
-                            many?: number;
-                            /** @description only in getMoment: what was read out of it */
-                            understood?: {
-                                /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                                what: string;
-                                /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                                ref: number;
-                                text: string;
-                                /** @description of a fact: what it is about */
-                                key?: string;
-                                /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                                at?: string;
-                                /** @description the meeting is called off */
-                                off?: boolean;
-                                /** @description we promised it */
-                                ours?: boolean;
-                                /** @description the colleague who does it or goes there */
-                                who?: string;
-                                /** @description in cents */
-                                amount?: null | number;
-                                /** @enum {string} */
-                                per?: "once" | "month" | "year";
-                                /** @enum {string} */
-                                stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                                /** @description the words it was read from */
-                                quote?: string;
-                            }[];
-                            /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                            note?: string;
-                        };
-                        /** @description when it goes out; undo reaches it until then */
-                        leaves: string;
-                    };
+                    "application/json": components["schemas"]["Sent"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13197,30 +9451,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the app it was written in, as people know it */
-                        app: string;
-                        /** @description where to look at it and change it */
-                        url?: string;
-                        dealId: number;
-                        /** @description the card that sends it to them; left out: it is checked and sent in that app */
-                        next?: {
-                            waits: boolean;
-                            proposal: number;
-                            title: string;
-                            instead?: {
-                                proposal: number;
-                                title: string;
-                            }[];
-                            beside?: {
-                                proposal: number;
-                                title: string;
-                            }[];
-                            says: string;
-                        };
-                        /** @description it is ready, and that app asks for the yes to send it: nothing went out yet. Say so and give them the link */
-                        waitsThere?: boolean;
-                    };
+                    "application/json": components["schemas"]["Written"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13260,16 +9491,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description how many get it */
-                        to: number;
-                        /** @description when the first one goes out; undo reaches it until then, stopMany the rest */
-                        leaves: string;
-                        /** @description about how long it takes until the last one is out */
-                        minutes: number;
-                        days: number;
-                    };
+                    "application/json": components["schemas"]["OnItsWay"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13313,9 +9535,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        ok: boolean;
-                    };
+                    "application/json": components["schemas"]["Done"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13363,15 +9583,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        goals: {
-                            quarter: string;
-                            owner: string;
-                            amount: number;
-                            /** @enum {string} */
-                            per: "once" | "month" | "year";
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Aims"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13408,21 +9620,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        at: string;
-                        /** @description new: just came. in: with a customer. other: no customer, such as an applicant. out: advertising, thrown out */
-                        state: string;
-                        /** @description why it was thrown out, or what it is */
-                        why?: string;
-                        name?: string;
-                        mail?: string;
-                        phone?: string;
-                        text?: string;
-                        companyId?: number;
-                        company?: string;
-                        momentId?: number;
-                    };
+                    "application/json": components["schemas"]["Enquiry"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13458,36 +9656,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description whom to look for, in the person's words */
-                        text: string;
-                        title: string;
-                        /** @description looking: at work. waiting: for a yes or no to those found. paused */
-                        state: string;
-                        /** @description what it did last, or why it stopped */
-                        note?: string;
-                        found: {
-                            id: number;
-                            name: string;
-                            domain: string;
-                            url: string;
-                            about: string;
-                            /** @description why they might fit */
-                            why: string;
-                            /** @description the sentence on their page it rests on */
-                            quote?: string;
-                            city?: string;
-                            /** @description who runs it, or is responsible */
-                            person?: string;
-                            /** @description 3: fits very well. 2: fits. 1: perhaps */
-                            fit: number;
-                            /** @description new, yes or no */
-                            state: string;
-                            reason?: string;
-                            companyId?: null | number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Search"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13523,83 +9692,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what they asked for, in their words */
-                        said: string;
-                        /** @description whom they meant */
-                        whom: string;
-                        /**
-                         * @description news: about what already runs between us. offer: advertising for our own things. other: any other advertising
-                         * @enum {string}
-                         */
-                        about: "news" | "offer" | "other";
-                        /** @description why it counts as that */
-                        why: string;
-                        /** @description what differs from customer to customer, if they asked for it */
-                        varies?: string;
-                        /** @description by way of speaking: du, sie, en */
-                        texts: {
-                            [key: string]: {
-                                subject: string;
-                                /** @description without greeting, closing line and name: each mail gets its own */
-                                text: string;
-                            };
-                        };
-                        /** @description what goes along with each of them */
-                        files: {
-                            /** @description to open it; 0: only its name is kept */
-                            id?: number;
-                            name: string;
-                            mime: string;
-                            /** @description what stands in it */
-                            words?: string;
-                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                            unread?: string;
-                        }[];
-                        /** @description draft. going. held: the mail provider said stop, see stuck. stopped: a person did. done. off: dropped */
-                        state: string;
-                        stuck?: {
-                            error: string;
-                            code: string;
-                            detail?: string;
-                            next?: string;
-                            operation?: string;
-                            raw?: string;
-                            /** @description when it goes on by itself; empty: it takes a person */
-                            until?: string;
-                        };
-                        /** @description goes up with each change; sendToMany wants the one the person saw */
-                        version: number;
-                        by: string;
-                        at: string;
-                        startedAt?: string;
-                        doneAt?: string;
-                        count: {
-                            /** @description how many get it or got it */
-                            to: number;
-                            sent: number;
-                            /** @description still to go out */
-                            left: number;
-                            /** @description companies that wrote back */
-                            answered: number;
-                            /** @description of those, how many want something: a step is prepared for them */
-                            wants: number;
-                            /** @description addresses it did not reach */
-                            dead: number;
-                            /** @description the line broke while it went out. Nobody knows whether it arrived, so it is not sent again */
-                            unsure: number;
-                            /** @description people who want no such mail any more since */
-                            off: number;
-                            /** @description how many of those who get it are customers today */
-                            customers: number;
-                            /** @description how many customers there are in all */
-                            of: number;
-                            /** @description how many companies there are in all */
-                            known: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Many"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13758,73 +9851,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description customers added: companies, and people who stand for themselves */
-                        companies: number;
-                        /** @description how many of them are people who stand for themselves */
-                        alone: number;
-                        /** @description added */
-                        people: number;
-                        /** @description added */
-                        deals: number;
-                        /** @description deals that were here and have gone on */
-                        moved: number;
-                        /** @description added */
-                        notes: number;
-                        /** @description calls, meetings and other things done with them, added on their day */
-                        past: number;
-                        /** @description things still to be done, added on their day */
-                        todo: number;
-                        /** @description companies that were here and got what was missing */
-                        filled: number;
-                        /** @description companies that were here already */
-                        known: number;
-                        /** @description people who do not want advertising */
-                        objections: number;
-                        /** @description when it was one: which */
-                        companyId?: number;
-                        personId?: number;
-                        /** @description when it was one: its name */
-                        name?: string;
-                        /** @description a mailbox is connected: the mail of the last three months is looked through for them now. false: connecting one helps most now */
-                        mail: boolean;
-                        /** @description how many of them have notes that are being read now, for what is still open with them */
-                        reading: number;
-                        /** @description all deals of the list as they stand here now, to compare with the program they come from */
-                        sums?: {
-                            won: {
-                                n: number;
-                                /** @description in cents */
-                                amount: number;
-                            };
-                            lost: {
-                                n: number;
-                                /** @description in cents */
-                                amount: number;
-                            };
-                            open: {
-                                n: number;
-                                /** @description in cents */
-                                amount: number;
-                            };
-                        };
-                        /** @description whether they are the same there, in words */
-                        compared?: string;
-                        /** @description why they lose most often, in words */
-                        losing?: string;
-                        /** @description what needs somebody now, the most urgent first */
-                        needs: {
-                            title: string;
-                            why: string;
-                            n: number;
-                            /** @description the first of them, the most urgent first */
-                            of: {
-                                companyId: number;
-                                name: string;
-                                note?: string;
-                            }[];
-                        }[];
-                    };
+                    "application/json": components["schemas"]["TakenIn"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13860,73 +9887,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        name: string;
-                        /** @description what follows the @ in their addresses */
-                        domain?: string;
-                        website?: string;
-                        /** @description what they do, in one sentence */
-                        about?: string;
-                        industry?: string;
-                        /** @description how many people work there, as said */
-                        size?: string;
-                        street?: string;
-                        zip?: string;
-                        city?: string;
-                        /** @description two letters, such as DE */
-                        country?: string;
-                        phone?: string;
-                        /** @description VAT id */
-                        vat?: string;
-                        /** @description where invoices go */
-                        billingMail?: string;
-                        /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                        sole?: boolean;
-                        /** @description which colleague looks after them (sub from listPeople) */
-                        owner?: string;
-                        /** @description where things stand, in two or three sentences */
-                        standing?: string;
-                        standingAt?: string;
-                        /** @description how they feel about us: good, fine, unsure or upset */
-                        mood?: string;
-                        moodWhy?: string;
-                        /** @description how they came to us, such as: recommended, fair, website */
-                        came?: string;
-                        /** @description the sentence that says so */
-                        cameQuote?: string;
-                        /** @description how the entry got in here: mail, search, website or a list by its name */
-                        source?: string;
-                        at: string;
-                        /**
-                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                         * @enum {string}
-                         */
-                        stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description for a customer what they pay in all, else of that deal; in cents */
-                        amount?: null | number;
-                        /** @enum {string} */
-                        per?: "once" | "month" | "year";
-                        /**
-                         * @description a customer's further deal under way: its stage
-                         * @enum {string}
-                         */
-                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description they were a customer until this day */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                        /** @description who spoke last: them, us or both */
-                        lastDir?: string;
-                        /** @description warm, fine, cooling or cold, by the last contact */
-                        warmth?: string;
-                        /** @description where the words you looked for stand, if not in the name or town */
-                        hit?: string;
-                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                        mail?: string;
-                        /** @description opens them here */
-                        url?: string;
-                    };
+                    "application/json": components["schemas"]["Company"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -13964,9 +9925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        to: string;
-                    };
+                    "application/json": components["schemas"]["Tried"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14001,48 +9960,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        which: {
-                            /** @description words in any order, all of them have to fit: name, people there, town, street, postcode or its beginning, industry, domain, phone number, what we know. Or a sentence, such as customers in Hamburg above 1.000 € a month; the fields below are surer */
-                            text?: string;
-                            /**
-                             * @description customers: they buy from us. open: a deal is under way, not yet won or lost. quiet: no contact for 31 days, lost ones left out. never: no contact on record. Left out: all
-                             * @enum {string}
-                             */
-                            only?: "customers" | "open" | "quiet" | "never";
-                            /**
-                             * @description their most important deal is at this stage
-                             * @enum {string}
-                             */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description a colleague's name or me: those they look after; nobody: those without anyone */
-                            owner?: string;
-                            /** @description their town, or the beginning of their postcode; with commas: any of these. A part of a town, such as Altona, only by its postcodes */
-                            city?: string;
-                            /** @description one of getFilters; with commas: any of these */
-                            industry?: string;
-                            /** @description at least this much a year, in cents or with the currency: 1.000 € a month is 1200000 or 12.000 €. It is what was agreed, not what was invoiced */
-                            amountFrom?: number | string;
-                            /** @description at most this much a year, in cents or with the currency */
-                            amountTo?: number | string;
-                            /** @description no contact from this day on */
-                            lastBefore?: string;
-                            /** @description some contact on or after this day */
-                            lastAfter?: string;
-                            /** @description details of our own, from getFilters */
-                            details?: {
-                                key: string;
-                                /** @description left out: it is known at all */
-                                value?: string;
-                            }[];
-                        };
-                        /** @description the same in words */
-                        conditions: {
-                            /** @description the field it stands in; details/2 is the second detail */
-                            field: string;
-                            says: string;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Understood"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14078,18 +9996,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the undo's own act; undo it to have everything back */
-                        act: number;
-                        /** @description rows brought back */
-                        back: number;
-                        /** @description rows someone changed again since, left as they are */
-                        kept: number;
-                        /** @description by name, at most 20: what the act added and is still here, because something new came to it since */
-                        stays?: string[];
-                        /** @description how many more of these there are */
-                        more?: number;
-                    };
+                    "application/json": components["schemas"]["Undone"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14149,73 +10056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        name: string;
-                        /** @description what follows the @ in their addresses */
-                        domain?: string;
-                        website?: string;
-                        /** @description what they do, in one sentence */
-                        about?: string;
-                        industry?: string;
-                        /** @description how many people work there, as said */
-                        size?: string;
-                        street?: string;
-                        zip?: string;
-                        city?: string;
-                        /** @description two letters, such as DE */
-                        country?: string;
-                        phone?: string;
-                        /** @description VAT id */
-                        vat?: string;
-                        /** @description where invoices go */
-                        billingMail?: string;
-                        /** @description one person, not a company: a freelancer, a sole trader, a private customer */
-                        sole?: boolean;
-                        /** @description which colleague looks after them (sub from listPeople) */
-                        owner?: string;
-                        /** @description where things stand, in two or three sentences */
-                        standing?: string;
-                        standingAt?: string;
-                        /** @description how they feel about us: good, fine, unsure or upset */
-                        mood?: string;
-                        moodWhy?: string;
-                        /** @description how they came to us, such as: recommended, fair, website */
-                        came?: string;
-                        /** @description the sentence that says so */
-                        cameQuote?: string;
-                        /** @description how the entry got in here: mail, search, website or a list by its name */
-                        source?: string;
-                        at: string;
-                        /**
-                         * @description won: a customer, something they bought runs now. Else of their most important deal; empty: none
-                         * @enum {string}
-                         */
-                        stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description for a customer what they pay in all, else of that deal; in cents */
-                        amount?: null | number;
-                        /** @enum {string} */
-                        per?: "once" | "month" | "year";
-                        /**
-                         * @description a customer's further deal under way: its stage
-                         * @enum {string}
-                         */
-                        beside?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description they were a customer until this day */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                        /** @description who spoke last: them, us or both */
-                        lastDir?: string;
-                        /** @description warm, fine, cooling or cold, by the last contact */
-                        warmth?: string;
-                        /** @description where the words you looked for stand, if not in the name or town */
-                        hit?: string;
-                        /** @description where to write to them: where invoices go, else whoever there we were last in touch with */
-                        mail?: string;
-                        /** @description opens them here */
-                        url?: string;
-                    };
+                    "application/json": components["schemas"]["Company"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14283,80 +10124,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @description their website, for the logo */
-                        web?: string;
-                        /** @description what it is about */
-                        title: string;
-                        /** @enum {string} */
-                        stage: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                        /** @description in cents; absent: not known yet */
-                        amount?: null | number;
-                        /** @enum {string} */
-                        per: "once" | "month" | "year";
-                        /** @description the day a decision is expected */
-                        closeOn?: string;
-                        /** @description why it stands where it stands */
-                        why?: string;
-                        /** @description nothing to do before this day */
-                        restUntil?: string;
-                        /** @description since when it is at this stage; empty: nobody knows, such as in a list that came in */
-                        stageAt: string;
-                        /** @description since when it is in here */
-                        at: string;
-                        owner?: string;
-                        /** @description how the company came to us */
-                        came?: string;
-                        /** @description won or lost: what decided it, in a word or two other deals share */
-                        reason?: string;
-                        /** @description the sentence that says so */
-                        quote?: string;
-                        /** @description where it stands */
-                        momentId?: null | number;
-                        /** @description the offer written for it in another app, such as erp/document/12; getAround says how it stands */
-                        doc?: string;
-                        warmth?: string;
-                        lastAt?: string;
-                        lastDir?: string;
-                        /** @description the next meeting with them */
-                        ahead?: string;
-                        /** @description the step that is prepared or planned */
-                        next?: string;
-                        /** @description its card: proposal/12 */
-                        nextId?: number;
-                        /** @description open: how likely it becomes a customer */
-                        percent?: number;
-                        /** @description open: when it is likely decided, on the day they named or reckoned from how long deals usually take */
-                        on?: string;
-                        /** @description why that is less than usual at its stage. quiet: silent for longer than a deal usually stays there. late: the day they wanted to decide has passed */
-                        less?: ("quiet" | "late")[];
-                        /** @description open, and at its stage for clearly longer than usual: for so many days */
-                        stuck?: number;
-                        /** @description open, and nothing was heard for so long that hardly anything comes of it: closeDeals puts such ones aside */
-                        silent?: boolean;
-                        /** @description won: they have it now. false: it has ended, and it was won all the same */
-                        runs?: boolean;
-                        /** @description its last day; empty: without an end */
-                        runsUntil?: string;
-                        /** @description how long before that day one has to give notice: 3 months, 6 weeks, 14 days */
-                        notice?: string;
-                        /** @description so this is the last day for it */
-                        noticeBy?: string;
-                        /** @description by how many months it goes on by itself without a notice; 0: it ends */
-                        renews?: number;
-                        /** @description the sentence that says how long it runs */
-                        termsQuote?: string;
-                        termsMoment?: null | number;
-                        /** @description they stop, or have stopped: what decided it */
-                        leftWhy?: string;
-                        /** @description prepared steps that went with it, because they were to win this deal: tell the person */
-                        gone?: string[];
-                        /** @description what this customer has already: is the new one really another? */
-                        besides?: string[];
-                    };
+                    "application/json": components["schemas"]["Deal"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14398,95 +10166,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @enum {string} */
-                        kind: "mail" | "call" | "meeting" | "note" | "message" | "letter" | "enquiry";
-                        /** @description them: from them to us. us: from us to them. both: a talk. none: a note of ours */
-                        dir: string;
-                        at: string;
-                        endAt?: string;
-                        title?: string;
-                        /** @description what it comes down to */
-                        gist?: string;
-                        text?: string;
-                        /** @description what stands below their mail */
-                        foot?: string;
-                        place?: string;
-                        heads: {
-                            from: {
-                                name?: string;
-                                address: string;
-                            };
-                            to: {
-                                name?: string;
-                                address: string;
-                            }[];
-                            cc?: {
-                                name?: string;
-                                address: string;
-                            }[];
-                        };
-                        files: {
-                            /** @description to open it; 0: only its name is kept */
-                            id?: number;
-                            name: string;
-                            mime: string;
-                            /** @description what stands in it */
-                            words?: string;
-                            /** @description why nobody here knows what stands in it. locked: it wants a password. broken: it is damaged. big: too big to read. strange: a format nobody reads. blind: a picture nobody could look at. many: too many files came at once */
-                            unread?: string;
-                        }[];
-                        /** @description here. leaving: goes out in a few seconds. sent. off: called off */
-                        state: string;
-                        /** @description a mail of ours that did not arrive: nobody there has read it */
-                        back?: {
-                            /** @description the addresses it did not reach */
-                            to: string[];
-                            /** @description gone: there is no such address. full: the mailbox is full. refused: their mail server did not take it */
-                            why: string;
-                        };
-                        /** @description the AI has read it */
-                        read: boolean;
-                        /** @description the colleague it was with */
-                        by?: string;
-                        /** @description the enquiry of the website it came from */
-                        enquiryId?: number;
-                        /** @description the customer picked this time through a link */
-                        booked?: boolean;
-                        /** @description the message to many (getMany) this mail was part of */
-                        many?: number;
-                        /** @description only in getMoment: what was read out of it */
-                        understood?: {
-                            /** @description fact, promise, kept (a promise that is done now), meeting, person (somebody new), left (somebody no longer works there), or of a deal: amount, stage, day */
-                            what: string;
-                            /** @description its number, to change it: a fact (setFact), promise (updatePromise), moment (changeAppointment), person (updatePerson) or deal (updateDeal) */
-                            ref: number;
-                            text: string;
-                            /** @description of a fact: what it is about */
-                            key?: string;
-                            /** @description the day a promise is due or a deal decided, or when a meeting begins */
-                            at?: string;
-                            /** @description the meeting is called off */
-                            off?: boolean;
-                            /** @description we promised it */
-                            ours?: boolean;
-                            /** @description the colleague who does it or goes there */
-                            who?: string;
-                            /** @description in cents */
-                            amount?: null | number;
-                            /** @enum {string} */
-                            per?: "once" | "month" | "year";
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description the words it was read from */
-                            quote?: string;
-                        }[];
-                        /** @description what comes of the change: a mail that waits for a yes, or another meeting at the same time. Tell the person */
-                        note?: string;
-                    };
+                    "application/json": components["schemas"]["Moment"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14524,29 +10204,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description what one calls it, such as: price list */
-                        name: string;
-                        /** @description what it is and what for, in one sentence */
-                        about?: string;
-                        /** @description the version that counts: to attach it, give this number in fileIds */
-                        fileId: number;
-                        /** @description that file's name */
-                        file: string;
-                        mime: string;
-                        /** @description when this version came */
-                        since: string;
-                        /** @description it came here by itself, because it went to one customer after the other */
-                        self: boolean;
-                        versions: number;
-                        /** @description companies that have this version from us */
-                        got: number;
-                        /** @description companies that still have an earlier one; whoHasPaper names them */
-                        old: number;
-                        /** @description an older paper of the same name: this may be its next version */
-                        twin?: number;
-                    };
+                    "application/json": components["schemas"]["Paper"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14594,31 +10252,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        name: string;
-                        role?: string;
-                        mails: string[];
-                        phone?: string;
-                        mobile?: string;
-                        /** @description the number to call them on: their mobile, else the one at their desk */
-                        call?: string;
-                        about?: string;
-                        /** @description the language they write in, two letters */
-                        lang?: string;
-                        /** @description since when they agree to being sent offers */
-                        consentAt?: string;
-                        /** @description how they gave it */
-                        consentHow?: string;
-                        /** @description since when they do not want to be approached */
-                        objectedAt?: string;
-                        /** @description since when they no longer work there: nobody writes to them any more, what was said stays */
-                        left?: string;
-                        /** @description the last contact */
-                        lastAt?: string;
-                    };
+                    "application/json": components["schemas"]["crm_Person"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14663,30 +10297,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        companyId: number;
-                        company: string;
-                        /** @description true: we promised it. false: they did */
-                        ours: boolean;
-                        text: string;
-                        /** @description the day it is due */
-                        due?: string;
-                        quote?: string;
-                        momentId?: null | number;
-                        /** @description when it stands in a file that came along: which */
-                        fileId?: null | number;
-                        /** @description that file's name */
-                        file?: string;
-                        /** @description who on their side */
-                        person?: string;
-                        /** @description the colleague who takes care of it */
-                        owner?: string;
-                        /** @enum {string} */
-                        state: "open" | "kept" | "dropped";
-                        doneAt?: string;
-                        at: string;
-                    };
+                    "application/json": components["schemas"]["Promise"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14733,40 +10344,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        title: string;
-                        /** @description what to do each time, in the person's words */
-                        task: string;
-                        /** @description weekdays, 1 is Monday; empty: every day, or once a month where monthDay is set */
-                        days: number[];
-                        /** @description once a month on this day; a shorter month takes its last */
-                        monthDay?: number;
-                        /** @description the time of day where the company is */
-                        time: string;
-                        paused: boolean;
-                        /** @description when it runs, in words, to say it back to them */
-                        when: string;
-                        /** @description when it runs next (UTC); missing while it is paused */
-                        next?: string;
-                        /** @description the agent is at it right now */
-                        running: boolean;
-                        /** @description it did not work just now and is tried once more at this time (UTC) */
-                        again?: string;
-                        /** @description what became of it the last time; missing before the first */
-                        last?: {
-                            at: string;
-                            /**
-                             * @description said: it found something; nothing: there was nothing to say; failed: it did not work
-                             * @enum {string}
-                             */
-                            how: "said" | "nothing" | "failed";
-                            /** @description the conversation it was done in */
-                            talk: number;
-                            /** @description the number of the card with what it found */
-                            card?: number;
-                        };
-                    };
+                    "application/json": components["schemas"]["Routine"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14805,36 +10383,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                        /** @description whom to look for, in the person's words */
-                        text: string;
-                        title: string;
-                        /** @description looking: at work. waiting: for a yes or no to those found. paused */
-                        state: string;
-                        /** @description what it did last, or why it stopped */
-                        note?: string;
-                        found: {
-                            id: number;
-                            name: string;
-                            domain: string;
-                            url: string;
-                            about: string;
-                            /** @description why they might fit */
-                            why: string;
-                            /** @description the sentence on their page it rests on */
-                            quote?: string;
-                            city?: string;
-                            /** @description who runs it, or is responsible */
-                            person?: string;
-                            /** @description 3: fits very well. 2: fits. 1: perhaps */
-                            fit: number;
-                            /** @description new, yes or no */
-                            state: string;
-                            reason?: string;
-                            companyId?: null | number;
-                        }[];
-                    };
+                    "application/json": components["schemas"]["Search"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14875,61 +10424,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        paper: {
-                            id: number;
-                            /** @description what one calls it, such as: price list */
-                            name: string;
-                            /** @description what it is and what for, in one sentence */
-                            about?: string;
-                            /** @description the version that counts: to attach it, give this number in fileIds */
-                            fileId: number;
-                            /** @description that file's name */
-                            file: string;
-                            mime: string;
-                            /** @description when this version came */
-                            since: string;
-                            /** @description it came here by itself, because it went to one customer after the other */
-                            self: boolean;
-                            versions: number;
-                            /** @description companies that have this version from us */
-                            got: number;
-                            /** @description companies that still have an earlier one; whoHasPaper names them */
-                            old: number;
-                            /** @description an older paper of the same name: this may be its next version */
-                            twin?: number;
-                        };
-                        /** @description whoever got it last stands first */
-                        companies: {
-                            companyId: number;
-                            company: string;
-                            /** @description their website, for the logo */
-                            web?: string;
-                            /** @enum {string} */
-                            stage?: "found" | "contacted" | "talking" | "offer" | "won" | "lost";
-                            /** @description when they got it */
-                            at: string;
-                            /** @description the version they got */
-                            file: string;
-                            /** @description it is not the one that counts now */
-                            old: boolean;
-                            /** @description the mail it went with */
-                            momentId: number;
-                            /** @description a mail that brings them the one that counts is prepared already, or on its way */
-                            waits?: boolean;
-                            /** @description who there got it */
-                            people: {
-                                id: number;
-                                name: string;
-                                mail?: string;
-                                /** @description they do not want to be approached with offers */
-                                objected?: boolean;
-                            }[];
-                        }[];
-                        companyIds: number[];
-                        /** @description the people there who got it, without those who objected */
-                        personIds: number[];
-                    };
+                    "application/json": components["schemas"]["Holders"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */
@@ -14995,30 +10490,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the app it was written in, as people know it */
-                        app: string;
-                        /** @description where to look at it and change it */
-                        url?: string;
-                        dealId: number;
-                        /** @description the card that sends it to them; left out: it is checked and sent in that app */
-                        next?: {
-                            waits: boolean;
-                            proposal: number;
-                            title: string;
-                            instead?: {
-                                proposal: number;
-                                title: string;
-                            }[];
-                            beside?: {
-                                proposal: number;
-                                title: string;
-                            }[];
-                            says: string;
-                        };
-                        /** @description it is ready, and that app asks for the yes to send it: nothing went out yet. Say so and give them the link */
-                        waitsThere?: boolean;
-                    };
+                    "application/json": components["schemas"]["Written"];
                 };
             };
             /** @description It did not work: what happened, why and what helps. */

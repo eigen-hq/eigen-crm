@@ -519,17 +519,20 @@ func (c *CRM) trouble(ctx context.Context, id int64, err error) error {
 	f := fault.Of(err)
 	s := f.Both()
 	ctx = context.WithoutCancel(ctx)
-	if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM mailbox WHERE id=?`, id); n == 0 {
-		return nil // disconnected meanwhile
+	if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM mailbox WHERE id=?`, id); err != nil || n == 0 {
+		return err // disconnected meanwhile
 	}
-	tries, _ := store.One[int](ctx, c.DB, `SELECT tries FROM x_box WHERE mailbox_id=?`, id)
+	tries, e := store.Maybe[int](ctx, c.DB, `SELECT tries FROM x_box WHERE mailbox_id=?`, id)
+	if e != nil {
+		return e
+	}
 	shut := f.Code == "mailbox-refused" || f.Code == "mailbox-gone" || f.Code == "mailbox-locked"
 	wait := min(time.Duration(tries+1)*2*time.Minute, 10*time.Minute)
 	if shut {
 		wait = min(15*time.Minute<<min(tries, 8), 12*time.Hour)
 	}
 	c.Log.Warn("mailbox", "id", id, "code", f.Code, "again in", wait.String(), "error", err)
-	_, _, e := c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id, state, fault, looked_at, tries, next_at) VALUES (?1,'trouble',?2,?3,1,?4)
+	_, _, e = c.DB.Exec(ctx, `INSERT INTO x_box (mailbox_id, state, fault, looked_at, tries, next_at) VALUES (?1,'trouble',?2,?3,1,?4)
 		ON CONFLICT(mailbox_id) DO UPDATE SET state=CASE WHEN state='first' AND NOT ?5 THEN 'first' ELSE 'trouble' END, fault=excluded.fault, looked_at=excluded.looked_at, tries=tries+1, next_at=excluded.next_at`,
 		id, strings.TrimSpace(s.Error+" "+s.Detail+" "+s.Next), store.Now(), store.Time(time.Now().Add(wait)), shut)
 	c.DB.Tell("mailbox")
@@ -809,8 +812,8 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 	var company int64
 	err := c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		// A colleague was in copy, or we sent it from here. Two mailboxes may be read at once, so it is asked in here.
-		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE source=?`, "mail:"+m.ID); n > 0 {
-			return nil
+		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM moment WHERE source=?`, "mail:"+m.ID); err != nil || n > 0 {
+			return err
 		}
 		if at, err := c.saidNo(ctx, "mail:"+m.ID); at != "" || err != nil {
 			return err // it was here and did not belong
@@ -851,7 +854,10 @@ func (c *CRM) letIn(ctx context.Context, box int64, ours map[string]bool, m mail
 		if dir == "them" {
 			state, foot = "here", cut(m.Signature, 900)
 		}
-		sub, _ := store.One[string](ctx, c.DB, `SELECT sub FROM mailbox WHERE id=? AND everyone=0`, box)
+		sub, err := store.Maybe[string](ctx, c.DB, `SELECT sub FROM mailbox WHERE id=? AND everyone=0`, box)
+		if err != nil {
+			return err // without it the mail would be everyone's to read
+		}
 		id, err := c.DB.Insert(ctx, "moment", store.Set{"company_id": company, "kind": string(Mail), "dir": dir, "at": store.Time(m.At), "title": m.Subject, "text": m.Text, "foot": foot, "gist": cut(first(m.Text), 140), "source": "mail:" + m.ID, "thread": m.Thread(),
 			"heads": js(Heads{m.From, m.To, m.Cc}), "files": js(files), "mailbox_id": box, "by_sub": sub, "state": state})
 		if err != nil {

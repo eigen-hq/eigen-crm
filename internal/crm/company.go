@@ -487,7 +487,9 @@ func (c *CRM) companies() {
 			}
 			s := in.set()
 			if d, _ := s["domain"].(string); d != "" && d != x.Domain {
-				if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE domain=? AND id<>?`, d, x.ID); n > 0 {
+				if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE domain=? AND id<>?`, d, x.ID); err != nil {
+					return x, err
+				} else if n > 0 {
 					return x, c.taken(ctx, d)
 				}
 			}
@@ -638,7 +640,9 @@ func (c *CRM) newCompany(ctx context.Context, s store.Set) (id int64, err error)
 	err = c.DB.Do(ctx, func(ctx context.Context, _ *store.Tx) error {
 		d, _ := s["domain"].(string)
 		if d != "" {
-			if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE domain=?`, d); n > 0 {
+			if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM company WHERE domain=?`, d); err != nil {
+				return err
+			} else if n > 0 {
 				return c.taken(ctx, d)
 			}
 			// Someone wants them here, whatever was judged before.
