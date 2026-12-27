@@ -310,7 +310,9 @@ func (c *CRM) visited(ctx context.Context, x Company, state string, what func(ct
 		if what != nil {
 			set, from := what(ctx, x)
 			if d, _ := set["domain"].(string); d != "" {
-				if n, _ := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM company WHERE domain=?1)+(SELECT count(*) FROM alias WHERE domain=?1)`, d); n > 0 {
+				if n, err := store.One[int](ctx, c.DB, `SELECT (SELECT count(*) FROM company WHERE domain=?1)+(SELECT count(*) FROM alias WHERE domain=?1)`, d); err != nil {
+					return err
+				} else if n > 0 {
 					delete(set, "domain") // somebody else has it: two that may be one
 					delete(from, "domain")
 				}

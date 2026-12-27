@@ -664,7 +664,9 @@ func null(id int64) any {
 // It answers the number of the fact that says so now, 0: none does.
 func (c *CRM) keepFactIn(ctx context.Context, company int64, person any, question int64, key, value, quote string, moment, file int64, url string) (int64, error) {
 	if question != 0 {
-		if n, _ := store.One[int](ctx, c.DB, `SELECT count(*) FROM question WHERE id=?`, question); n == 0 {
+		if n, err := store.One[int](ctx, c.DB, `SELECT count(*) FROM question WHERE id=?`, question); err != nil {
+			return 0, err
+		} else if n == 0 {
 			question = 0
 		} else {
 			person = nil

@@ -226,6 +226,7 @@ func (c *CRM) goOn(ctx context.Context, in one) error {
 	if out.Files, err = c.carried(ctx, m.Files); err != nil {
 		return c.stuck(ctx, m, g, err)
 	}
+	ctx = context.WithoutCancel(ctx) // from here on it is sent and noted, also while the program ends
 	file, err := c.deliver(ctx, b, out)
 	if err != nil {
 		return c.stuck(ctx, m, g, err)

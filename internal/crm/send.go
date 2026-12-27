@@ -462,6 +462,7 @@ func (c *CRM) goOut(ctx context.Context, l leaving) error {
 		}
 		return c.DB.Update(ctx, "moment", m.ID, store.Set{"state": "sent", "at": store.Now()})
 	}
+	ctx = context.WithoutCancel(ctx) // from here on it is sent and noted, also while the program ends
 	raw, b, err := c.hand(ctx, m, l)
 	if err != nil {
 		var f *fault.Fault

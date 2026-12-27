@@ -27,6 +27,8 @@ type Runner struct {
 	// Zone is the company's time zone, for work at an hour of the day.
 	Zone func() *time.Location
 	busy sync.WaitGroup
+	// grace is how long a job under way may go on once the program is asked to end.
+	grace time.Duration
 }
 
 type kind struct {
@@ -44,7 +46,7 @@ type clocked struct {
 }
 
 func New(db *store.DB) *Runner {
-	return &Runner{db: db, kinds: map[string]kind{}, wake: make(chan struct{}, 1), Lang: func() string { return "en" }, Zone: func() *time.Location { return time.UTC }}
+	return &Runner{db: db, kinds: map[string]kind{}, wake: make(chan struct{}, 1), Lang: func() string { return "en" }, Zone: func() *time.Location { return time.UTC }, grace: 6 * time.Second}
 }
 
 // Handle says what runs a kind of job: at most slots at once, tries attempts.
@@ -128,23 +130,36 @@ type row struct {
 	At      string `json:"at"`
 }
 
-// Run works until the context ends, then waits for what is under way.
+// Run works until the context ends. A job under way has a few seconds more to come to its end: a mail that is
+// handed over is also noted as gone, and goes out once. What takes longer is done again after the next start.
 func (r *Runner) Run(ctx context.Context) error {
 	if err := r.resume(ctx); err != nil {
 		return err
 	}
+	work, stop := context.WithCancel(context.WithoutCancel(ctx))
+	defer stop()
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	for {
 		r.due(ctx)
-		if err := r.start(ctx); err != nil && ctx.Err() == nil {
-			slog.Error("jobs", "error", err)
+		if ctx.Err() == nil {
+			if err := r.start(work); err != nil {
+				slog.Error("jobs", "error", err)
+			}
 		}
 		select {
 		case <-ctx.Done():
+			ended := make(chan struct{})
+			go func() { r.busy.Wait(); close(ended) }()
+			select {
+			case <-ended:
+				return nil
+			case <-time.After(r.grace):
+			}
+			stop()
 			// Stopped on purpose: no fault of what is under way, also where it does not end in time.
 			_, _, err := r.db.Exec(context.WithoutCancel(ctx), `UPDATE OR REPLACE kit_job SET state='waiting', tries=tries-1 WHERE state='running'`)
-			r.busy.Wait()
+			<-ended
 			return err
 		case <-tick.C:
 		case <-r.wake:

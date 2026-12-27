@@ -93,6 +93,7 @@ func TestCutOff(t *testing.T) {
 		}
 	}
 	r, began := New(db), make(chan struct{})
+	r.grace = 20 * time.Millisecond
 	Handle(r, "read", 1, 2, func(ctx context.Context, _ json.RawMessage) error { close(began); <-ctx.Done(); return ctx.Err() })
 	done := make(chan error)
 	go func() { done <- r.Run(ctx) }()
@@ -118,6 +119,31 @@ func TestCutOff(t *testing.T) {
 	}
 	if j := all[2]; j.State != "failed" {
 		t.Errorf("cut off three times: %+v", j)
+	}
+}
+
+// The program is asked to end while a mail leaves: it is still noted as gone, and goes out once.
+func TestEndingLetsAJobEnd(t *testing.T) {
+	ctx, end := context.WithCancel(t.Context())
+	db, err := store.Open(ctx, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	r := New(db)
+	Handle(r, "send", 1, 2, func(ctx context.Context, _ json.RawMessage) error {
+		end()
+		time.Sleep(50 * time.Millisecond) // the mail server takes it
+		return db.SetSetting(ctx, "sent", "1")
+	})
+	if err := r.Add(ctx, "send", "1", 1, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := store.One[int](t.Context(), db, `SELECT count(*) FROM kit_job`); err != nil || n != 0 || db.Setting(t.Context(), "sent", "") != "1" {
+		t.Errorf("%d jobs are left, %v: the mail would go out again", n, err)
 	}
 }
 
