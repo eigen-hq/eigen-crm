@@ -212,32 +212,31 @@ func (r *Runner) due(ctx context.Context) {
 	}
 }
 
+// start begins what is due, as far as each kind has a free slot. It asks kind by kind: a thousand mails to
+// read never hold up the one to send. A job of a kind nobody handles waits for the release that knows it.
 func (r *Runner) start(ctx context.Context) error {
-	jobs, err := store.All[row](ctx, r.db, `SELECT id, kind, key, payload, tries, at FROM kit_job WHERE state='waiting' AND run_at<=? ORDER BY run_at LIMIT 200`, store.Now())
-	if err != nil {
-		return err
-	}
-	for _, j := range jobs {
-		k, ok := r.kinds[j.Kind]
-		if !ok {
-			continue // an older release's job; it waits for the one that knows it
-		}
-		select {
-		case k.slots <- struct{}{}:
-		default:
+	for name, k := range r.kinds {
+		free := cap(k.slots) - len(k.slots)
+		if free == 0 {
 			continue
 		}
-		if _, _, err := r.db.Exec(ctx, `UPDATE kit_job SET state='running', tries=tries+1 WHERE id=?`, j.ID); err != nil {
-			<-k.slots
+		jobs, err := store.All[row](ctx, r.db, `SELECT id, kind, key, payload, tries, at FROM kit_job WHERE state='waiting' AND kind=? AND run_at<=? ORDER BY run_at LIMIT ?`, name, store.Now(), free)
+		if err != nil {
 			return err
 		}
-		r.busy.Add(1)
-		go func() {
-			defer r.busy.Done()
-			defer r.Poke()
-			defer func() { <-k.slots }()
-			r.finish(ctx, j, k, fault.Safely(func() error { return k.run(r.ctx(ctx), json.RawMessage(j.Payload)) }))
-		}()
+		for _, j := range jobs {
+			if _, _, err := r.db.Exec(ctx, `UPDATE kit_job SET state='running', tries=tries+1 WHERE id=?`, j.ID); err != nil {
+				return err
+			}
+			k.slots <- struct{}{} // free: only start takes one
+			r.busy.Add(1)
+			go func() {
+				defer r.busy.Done()
+				defer r.Poke()
+				defer func() { <-k.slots }()
+				r.finish(ctx, j, k, fault.Safely(func() error { return k.run(r.ctx(ctx), json.RawMessage(j.Payload)) }))
+			}()
+		}
 	}
 	return nil
 }
